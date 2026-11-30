@@ -3635,9 +3635,9 @@ checksum = "610a5acd306ec67f907abe5567859a3c693fb9886eb1f012ab8f2a47bef3db51"
 
 [[package]]
 name = "notify"
-version = "8.2.2"
+version = "9.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c41a04a5f59df9322cc657286dd2d79f90816119b22c5f847607c850110205ab"
+checksum = "5482d5bd11b91a337521980e5d52fe115bdccfb4c217099daaf0abd69159dc4e"
 dependencies = [
  "bitflags 2.13.2",
  "inotify",
@@ -3650,6 +3650,7 @@ dependencies = [
  "objc2-core-services",
  "walkdir",
  "windows-sys 0.61.2",
+ "xxhash-rust",
 ]
 
 [[package]]
@@ -4965,7 +4966,7 @@ dependencies = [
  "webkit2gtk",
  "whisper-rs",
  "windows",
- "windows-numerics",
+ "windows-numerics 0.100.0",
  "x11rb 0.14.0",
  "xcap",
 ]
@@ -7491,7 +7492,7 @@ dependencies = [
  "windows-collections",
  "windows-core 0.62.2",
  "windows-future",
- "windows-numerics",
+ "windows-numerics 0.3.1",
 ]
 
 [[package]]
@@ -7604,6 +7605,15 @@ checksum = "6e2e40844ac143cdb44aead537bbf727de9b044e107a0f1220392177d15b0f26"
 dependencies = [
  "windows-core 0.62.2",
  "windows-link 0.2.1",
+]
+
+[[package]]
+name = "windows-numerics"
+version = "0.100.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d9c5500bf6a9098f27922953422ae7324cdd330c868e945801593455a6832701"
+dependencies = [
+ "windows-core 0.100.0",
 ]
 
 [[package]]
