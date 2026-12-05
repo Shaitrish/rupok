@@ -18,6 +18,7 @@
   var INIT_TIMEOUT_MS = 600;
   var SAVE_DEBOUNCE_MS = 200;
   var MAX_STATE_BYTES = 256 * 1024;
+  var MAX_APP_BYTES = 16 * 1024; /* object -> host `app` data (JSON text) */
   var MAX_STEPS = 500;
   var MAX_LOG_CHARS = 4000;
   var MAX_FORWARDED_ERRORS = 20;
@@ -74,6 +75,7 @@
   var stepSubs = [];
   var themeSubs = [];
   var modeSubs = [];
+  var appSubs = [];
   var pendingGoto = null;
   var pendingTimer = null;
   var pendingSave; /* JSON text waiting for the debounce, or undefined */
@@ -470,6 +472,9 @@
       if (!standalone) setMode(d.mode, true);
     } else if (d.type === "snapshot") {
       onSnapshot(d);
+    } else if (d.type === "app") {
+      /* Ephemeral data from the host (a partner panel through the board). */
+      if (!standalone && own(d, "data")) emit(appSubs, d.data);
     }
   }
 
@@ -940,6 +945,27 @@
           if (standalone) consoleCall("info", ["[rupok] quiz", p]);
           else post({ type: "quiz", payload: p });
         });
+      }
+    },
+    app: {
+      send: function (data) {
+        var json = stringify(data === undefined ? null : data);
+        if (json === undefined) {
+          warn("app.send(data): data is not JSON-serialisable; dropped.");
+          return;
+        }
+        var bytes = utf8Length(json);
+        if (bytes > MAX_APP_BYTES) {
+          warn("app.send(data): data is " + bytes + " bytes, over the " + MAX_APP_BYTES + " byte limit; dropped.");
+          return;
+        }
+        whenReady(function () {
+          if (standalone) consoleCall("info", ["[rupok] app.send (no host)", JSON.parse(json)]);
+          else post({ type: "app", data: JSON.parse(json) });
+        });
+      },
+      onMessage: function (cb) {
+        return subscribe(appSubs, cb, null);
       }
     },
     resize: function (w, h) {

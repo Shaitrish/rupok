@@ -1,0 +1,74 @@
+name: Web build
+
+# Builds the web app (rupok.app) exactly as deploy.yml does and uploads
+# apps/board/dist as an artifact, so it can be deployed with
+# `bunx wrangler deploy` without building on a laptop. With the input
+# `shots`, it also takes the home page's Classic screenshots
+# (e2e/shots.spec.ts) from that build and uploads them.
+
+on:
+  workflow_dispatch:
+    inputs:
+      shots:
+        description: "Also take the site screenshots"
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "docs/**", "spec/**", "skills/**", "examples/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Rust (from rust-toolchain.toml)
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - name: Install wasm-bindgen CLI
+        run: cargo install wasm-bindgen-cli --version 0.2.130 --locked
+      - name: Build board engine (wasm)
+        run: |
+          cargo build -p rupok-wasm --target wasm32-unknown-unknown --profile release-wasm
+          wasm-bindgen --target web --out-dir apps/board/src/wasm --out-name rupok \
+            target/wasm32-unknown-unknown/release-wasm/rupok_wasm.wasm
+      - uses: oven-sh/setup-bun@v2
+      - name: Build web app
+        working-directory: apps/board
+        run: |
+          bun install --frozen-lockfile
+          bun run vendor   # offline Smart Object libraries -> public/rupoklib/
+          bunx vite build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: rupok-web-dist
+          path: apps/board/dist
+          if-no-files-found: error
+          retention-days: 14
+      - name: Site screenshots
+        if: ${{ inputs.shots }}
+        working-directory: apps/board/e2e
+        env:
+          SHOTS: "1"
+          SHOTS_DIR: ${{ github.workspace }}/shots
+          E2E_BROWSERS: chromium
+        run: |
+          mkdir -p "$SHOTS_DIR"
+          bun install
+          bunx playwright install --with-deps chromium
+          bunx playwright test shots.spec.ts
+          sudo apt-get install -y webp
+          for f in "$SHOTS_DIR"/*.png; do cwebp -quiet -q 86 "$f" -o "${f%.png}.webp"; done
+      - uses: actions/upload-artifact@v7
+        if: ${{ inputs.shots }}
+        with:
+          name: rupok-site-shots
+          path: shots
+          if-no-files-found: error

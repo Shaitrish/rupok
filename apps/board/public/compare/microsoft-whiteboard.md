@@ -21,8 +21,8 @@ In 2026 Microsoft retired the standalone Whiteboard apps, and personal Microsoft
 | Interactive content | ✓ AI-made simulations, 3D models and quizzes that run live on the slide, plus a gallery of ready-made presets (physics, chemistry, maths, ICT, history, quiz) | ◐ Templates, Forms polls, links and video[^5] |
 | PDF and slides | ✓ Import a PDF and write on every page; export slides, or handouts with 2 or 3 slides per page and lines for notes | ◐ Exports images; no PDF export documented[^4] |
 | Smartboards and panels | ✓ Any smartboard, interactive panel, projector or laptop with Chrome, Edge or Safari | ✓ Any device with a supported browser |
-| Real-time collaboration | ◷ Live class and share links: coming soon with Rupok Cloud | ✓ Real-time co-editing with cursors, and live in Teams meetings[^5] |
-| Status (Nov 2026) | Actively developed: early alpha, v0.2.0 released 23 Nov 2026 | Standalone apps retired 16 Oct 2026; continues on the web and in Teams for work/school accounts[^1] |
+| Real-time collaboration | ◐ Live classes through a connected school system ([Course37](https://course37.com) today): quizzes from the slide, the pen passed to a student’s phone, students following the slides. Real-time co-editing: coming soon with Rupok Cloud | ✓ Real-time co-editing with cursors, and live in Teams meetings[^5] |
+| Status (Nov 2026) | Actively developed: early alpha, v0.2.6 released 27 Nov 2026 | Standalone apps retired 16 Oct 2026; continues on the web and in Teams for work/school accounts[^1] |
 
 ## Where Microsoft Whiteboard is stronger
 

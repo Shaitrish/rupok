@@ -270,6 +270,13 @@ fn mcp_server_over_stdio() {
         "swap_islands",
         "move_island",
         "show_pages_panel",
+        "open_partner_panel",
+        "close_partner_panel",
+        "cloud_upload_lesson",
+        "cloud_share_lesson",
+        "cloud_open_lesson",
+        "get_teaching_style",
+        "set_teaching_style",
     ] {
         assert!(names.contains(&expected), "missing tool {expected}");
     }
@@ -362,6 +369,55 @@ fn mcp_server_over_stdio() {
             .unwrap()
             .contains("no board is paired")
     );
+    // so does the partner class panel, and its arguments are checked first
+    let r = c.call("open_partner_panel", json!({ "partner": "course37" }));
+    assert_eq!(r["isError"], true);
+    assert!(
+        structured(&r)["error"]
+            .as_str()
+            .unwrap()
+            .contains("no board is paired")
+    );
+    let r = c.call("open_partner_panel", json!({ "side": "top" }));
+    assert_eq!(r["isError"], true);
+    assert!(
+        structured(&r)["error"]
+            .as_str()
+            .unwrap()
+            .contains("left or right")
+    );
+    // Rupok Cloud goes through the board (the teacher's account and consent live there)
+    let r = c.call("cloud_share_lesson", json!({}));
+    assert_eq!(r["isError"], true);
+    assert!(
+        structured(&r)["error"]
+            .as_str()
+            .unwrap()
+            .contains("no board is paired")
+    );
+    let r = c.call("cloud_open_lesson", json!({ "cloud_id": "../../x" }));
+    assert_eq!(r["isError"], true);
+    let r = c.call(
+        "get_lesson_outline",
+        json!({ "path": "cloud:AbCdEfGhIjKlMnOpQrStUv" }),
+    );
+    assert_eq!(r["isError"], true);
+    // without a board the teaching style is a file in the workspace
+    let r = structured(&c.call("get_teaching_style", json!({})));
+    assert_eq!(r["store"], "file");
+    assert_eq!(r["empty"], true);
+    let r = c.call(
+        "set_teaching_style",
+        json!({ "markdown": "- Bangla first\n- 40px text\n" }),
+    );
+    assert_ne!(r["isError"], true, "{r}");
+    let r = structured(&c.call("get_teaching_style", json!({})));
+    assert_eq!(r["markdown"], "- Bangla first\n- 40px text\n");
+    let r = c.call(
+        "set_teaching_style",
+        json!({ "markdown": "x", "store": "cloud" }),
+    );
+    assert_eq!(r["isError"], true);
     // settings that are the teacher's alone never reach the board
     let r = c.call(
         "set_setting",

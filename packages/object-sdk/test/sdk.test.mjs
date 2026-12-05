@@ -594,3 +594,81 @@ test("snapshot: a blank WebGL copy asks on-demand renderers to draw (resize)", a
   const copy = f.made[0];
   assert.deepEqual(copy.ops.filter((o) => o[0] === "drawImage").length, 2, "copied again after the resize");
 });
+
+test("app.send: queued before ready, size and JSON checks, never throws", async () => {
+  const env = makeEnv();
+  assert.doesNotThrow(() => {
+    env.rupok.app.send({ kind: "rupok.quiz/1", action: "hello" });
+    env.rupok.app.send("x".repeat(16 * 1024)); // 16 KiB + 2 quotes: over the limit
+    const cyc = {};
+    cyc.self = cyc;
+    env.rupok.app.send(cyc); // not serialisable
+    env.rupok.app.send(10n); // BigInt: not serialisable
+    env.rupok.app.send(); // undefined → null
+  });
+  assert.deepEqual(env.types(), ["hello"], "nothing but hello before init");
+  assert.equal(env.logs.warn.filter((l) => l.includes("app.send")).length, 3);
+
+  env.fromHost(INIT);
+  await env.rupok.ready;
+  const apps = env.posted.filter((p) => p.msg.type === "app").map((p) => p.msg);
+  assert.deepEqual(apps, [
+    { type: "app", data: { kind: "rupok.quiz/1", action: "hello" }, rupok: 1 },
+    { type: "app", data: null, rupok: 1 },
+  ]);
+
+  // After ready: sent at once; exactly 16 KiB of JSON is still allowed.
+  const big = "y".repeat(16 * 1024 - 2);
+  env.rupok.app.send(big);
+  assert.equal(env.last("app").data, big);
+  // The data is copied when sent: later changes don't leak in.
+  const live = { n: 1 };
+  env.rupok.app.send(live);
+  live.n = 2;
+  assert.deepEqual(env.last("app").data, { n: 1 });
+});
+
+test("app.onMessage: host app data from the parent only; unsubscribe; a failing listener", async () => {
+  const env = makeEnv();
+  const seen = [];
+  const other = [];
+  env.rupok.app.onMessage(() => {
+    throw new Error("boom");
+  });
+  const unsub = env.rupok.app.onMessage((d) => seen.push(plain(d)));
+  env.rupok.app.onMessage((d) => other.push(plain(d)));
+  assert.equal(typeof unsub, "function");
+  assert.doesNotThrow(() => env.rupok.app.onMessage("not a function")());
+
+  env.fromHost(INIT);
+  await env.rupok.ready;
+  env.fromHost({ rupok: 1, type: "app", data: { status: "lobby" } });
+  env.fromHost({ rupok: 1, type: "app", data: { status: "evil" } }, { postMessage() {} }); // not the parent
+  env.fromHost({ rupok: 2, type: "app", data: { status: "v2" } }); // other protocol
+  env.fromHost({ rupok: 1, type: "app" }); // no data field
+  env.fromHost({ rupok: 1, type: "app", data: 0 });
+  assert.deepEqual(seen, [{ status: "lobby" }, 0]);
+  assert.deepEqual(other, [{ status: "lobby" }, 0], "a throwing listener doesn't stop the others");
+  assert.ok(env.logs.error.some((l) => l.includes("listener failed")));
+
+  unsub();
+  env.fromHost({ rupok: 1, type: "app", data: "after" });
+  assert.deepEqual(seen, [{ status: "lobby" }, 0]);
+  assert.deepEqual(other.at(-1), "after");
+  // app messages are never stored as state or echoed back.
+  assert.equal(env.types().includes("state"), false);
+  assert.equal(env.posted.filter((p) => p.msg.type === "app").length, 0);
+});
+
+test("app channel in standalone mode: send logs to the console, nothing is posted", async () => {
+  const env = makeEnv({ standalone: true });
+  await env.rupok.ready;
+  const seen = [];
+  env.rupok.app.onMessage((d) => seen.push(d));
+  env.rupok.app.send({ action: "start" });
+  await sleep(5);
+  assert.equal(env.posted.length, 0);
+  assert.ok(env.logs.info.some((l) => l.includes("app.send")));
+  env.fromHost({ rupok: 1, type: "app", data: 1 }); // parent === window here
+  assert.deepEqual(seen, []);
+});

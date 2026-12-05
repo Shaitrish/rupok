@@ -31,9 +31,11 @@ Students open it at [rupok.app/open](https://rupok.app/open/), press play and wa
 - **Prepare live objects in advance:** ask your AI for the simulation the night before, so class time is for teaching.
 - **Keep slides simple:** big text survives video compression on slow connections.
 
-## Coming soon: students follow your board live
+## Live classes with your school system
 
-With Rupok Cloud, students will follow your board live in their browser from a link, sharp at any zoom instead of a blurry video, and the class becomes a replay automatically. Until then, screen sharing plus a replay file works well.
+If your school or coaching centre runs its classes on [Course37](https://course37.com), its class panel docks beside the board. Start a quiz from a slide and see the results and the first three answers on the board, pass the pen to a student who writes on their phone, pick a student at random, and keep the comments and raised hands in view. Students watch your YouTube or Facebook Live video with your slides beside it, sharp at any zoom, and get a class notes link afterwards: view it, copy it, or download a PDF.
+
+Other school systems can connect through the open [partner panel spec](https://github.com/Shaitrish/rupok/blob/main/spec/partner-panel.md). Live classes without a school system, from a plain Rupok link, are coming with Rupok Cloud.
 
 ## Questions people ask
 
@@ -51,7 +53,11 @@ No, but it helps a lot. Rupok supports pen pressure from pen tablets and pen-ena
 
 ### How do students watch the class later?
 
-Send them the `.rpk` lesson file. They open it at rupok.app/open on a phone or computer and press play. No account is needed.
+Send them the `.rpk` lesson file. They open it at rupok.app/open on a phone or computer and press play. No account is needed. With a connected school system such as Course37, they get a class notes link instead.
+
+### Can students answer quizzes or write on my board during an online class?
+
+Yes, when your classes run on a school system that connects to Rupok, such as [Course37](https://course37.com). Quizzes start from your slides and the answers come from students’ phones; you can pass the pen to one student at a time and take it back with one tap.
 
 ### Is Rupok a digital whiteboard or an interactive whiteboard?
 

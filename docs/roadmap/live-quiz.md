@@ -4,6 +4,13 @@
 
 Students answer a quiz Smart Object on their own devices during class, and the teacher sees results appear live on the board.
 
+> **Update (2026-12):** live quizzes run by a class platform (Course37) now
+> go through [partner panels](./partner-panel.md): a **quiz card**
+> (`rupok.quiz/1`, `spec/partner-panel.md`) on the slide holds the
+> questions, the platform runs the quiz on students' devices, and the card
+> shows its state through the Smart Object `app` channel. This plan remains
+> for quizzes without a platform (Rupok's own broadcast).
+
 ## Goal
 
 Turn any quiz Smart Object into a live class activity. Students in a
@@ -92,13 +99,17 @@ object per answer, plus a header line `{session, started, anonymous, lesson}`.
 and "Versioning and forward compatibility". Additive: v1 readers ignore unknown
 entries. Until then, results live in memory and are exported as CSV.
 
-### Showing results to the object (optional, requires an RFC)
+### Showing results to the object
 
-Some quiz objects may want to show the class distribution themselves. Proposed
-host → object message: `{rupok:1, type:"results", questionId, counts: {answer: n}, answered}`
-sent only in `present` mode on the teacher's screen. **Requires an RFC** for
-`spec/smart-object.md` "Bridge protocol" and a matching SDK addition
-(`rupok.quiz.onResults(cb)`). Phase 1 of this plan does not need it: the
+Some quiz objects may want to show the class distribution themselves. This
+plan proposed a host → object `results` message and `rupok.quiz.onResults(cb)`.
+**Replaced:** the Smart Object `app` channel (`spec/smart-object.md`, "Bridge
+protocol", approved change R1) does this generally: the host sends
+`{rupok:1, type:"app", data}` (≤ 64 KiB, never stored, never replayed) and
+the object reads it with `rupok.app.onMessage(cb)`; the object answers with
+`rupok.app.send(data)`. Quiz cards use it with `QuizCardState`
+([partner-panel](./partner-panel.md)); Rupok's own results would use the same
+channel with their own `kind`. Phase 1 of this plan does not need it: the
 teacher's results panel is native UI.
 
 ### Quick poll
@@ -123,7 +134,7 @@ rate-limit answers per student (max 5/s) and cap payload size (4 KB).
 6. Built-in quick poll object + toolbar button. (good-first-issue)
 7. CSV export and (after the RFC) `results/` persistence in `Engine::save`. (good-first-issue)
 8. Join flow: optional display name; anonymous by default. (good-first-issue)
-9. Optional: `results` host → object message + SDK `quiz.onResults` (separate RFC). (intermediate)
+9. Optional: show results inside the object over the `app` channel (replaces the proposed `results` message; see [partner-panel](./partner-panel.md)). (intermediate)
 
 ## Acceptance criteria and tests
 
@@ -157,4 +168,4 @@ rate-limit answers per student (max 5/s) and cap payload size (4 KB).
 - `spec/smart-object.md` — "Bridge protocol" (`quiz` message), "Modes" (`student`), "SDK API"
 - `spec/rupok-format.md` — "Package layout", "Versioning and forward compatibility"
 - `examples/objects/quiz-networking.html`
-- [live-broadcast](./live-broadcast.md), [web-viewer](./web-viewer.md), [student-layers](./student-layers.md)
+- [live-broadcast](./live-broadcast.md), [web-viewer](./web-viewer.md), [student-layers](./student-layers.md), [partner-panel](./partner-panel.md)

@@ -120,6 +120,24 @@ export interface QuizPayload {
   score?: number;
 }
 
+/**
+ * The app channel (spec/smart-object.md, "App channel and data island"):
+ * ephemeral JSON between the object and an app attached to the board, such
+ * as a partner panel (spec/partner-panel.md). Nothing sent here is stored,
+ * replayed or exported.
+ */
+export interface AppChannel {
+  /**
+   * Send JSON data to the host (up to 16 KiB of JSON text). Copied at once;
+   * queued until `ready`; dropped with a console warning when too large or not
+   * serialisable; only logged to the console in standalone mode. The host
+   * routes it to the attached app, or drops it when there is none.
+   */
+  send(data: unknown): void;
+  /** Called with each `app` message from the host (up to 64 KiB). Returns an unsubscribe function. */
+  onMessage(cb: (data: Json) => void): Unsubscribe;
+}
+
 export interface TexOptions {
   /** Display (block) style, like `$$…$$`. Default `false` (inline). */
   display?: boolean;
@@ -146,6 +164,8 @@ export interface Note37 {
   readonly state: State;
   readonly theme: ThemeApi;
   readonly quiz: { submit(payload: QuizPayload): void };
+  /** Ephemeral messages to and from an app attached to the board (a partner panel). */
+  readonly app: AppChannel;
   /** Ask the host for a new size in world units. Usually honoured only in edit mode. */
   resize(w: number, h: number): void;
   /** Log to the console and to the host. */
@@ -170,6 +190,8 @@ export type ObjectToHostMessage =
   | { rupok: 1; type: "resize"; w: number; h: number }
   | { rupok: 1; type: "quiz"; payload: QuizPayload }
   | { rupok: 1; type: "log"; level: LogLevel; message: string }
+  /** Ephemeral data for the attached app; JSON text ≤ 16 KiB. Never stored. */
+  | { rupok: 1; type: "app"; data: Json }
   | { rupok: 1; type: "key"; key: "PageDown" | "PageUp" | "ArrowRight" | "ArrowLeft" | "ArrowDown" | "ArrowUp" | "Escape" }
   /** Reply to a host `snapshot` request (sent by the SDK automatically). */
   | { rupok: 1; type: "snapshot"; id: string | number; dataUrl: string }
@@ -180,6 +202,8 @@ export type HostToObjectMessage =
   | { rupok: 1; type: "step"; step: number }
   | { rupok: 1; type: "theme"; theme: Theme }
   | { rupok: 1; type: "mode"; mode: Mode }
+  /** Ephemeral data from the attached app; JSON text ≤ 64 KiB. Never stored, never in `init`. */
+  | { rupok: 1; type: "app"; data: Json }
   /** Ask for a PNG of the object's viewport; `scale` defaults to 2, clamped to [0.25, 4]. */
   | { rupok: 1; type: "snapshot"; id: string | number; scale?: number };
 

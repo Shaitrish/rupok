@@ -15,7 +15,7 @@ Google stopped Jamboard editing on 1 October 2024 and wound the app down on 31 D
 | Runs on | Chrome, Edge or Safari on Windows, macOS, Linux and ChromeOS. Desktop app for Windows, macOS (beta) and Linux; installers not code-signed yet | ✗ Nowhere: no editing since 1 Oct 2024, and the app wound down on 31 Dec 2024[^1] |
 | Smartboards and panels | ✓ Any smartboard, interactive panel, projector or laptop with Chrome, Edge or Safari | ✗ The 55-inch Jamboard device reached end of life on 1 Oct 2024[^2] |
 | File format | Open `.rpk` (a ZIP package with a published spec) | Old Jams were converted to PDFs in Google Drive[^3] |
-| Status (Nov 2026) | Actively developed: early alpha, v0.2.0 released 23 Nov 2026 | Discontinued. Google pointed users to FigJam, Lucidspark and Miro[^1] |
+| Status (Nov 2026) | Actively developed: early alpha, v0.2.6 released 27 Nov 2026 | Discontinued. Google pointed users to FigJam, Lucidspark and Miro[^1] |
 
 *Jamboard no longer exists, so most rows don’t apply. The rows above are what changed.*
 

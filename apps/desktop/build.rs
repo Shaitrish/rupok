@@ -57,6 +57,14 @@ fn main() {
             "native_ink_points",
             "native_ink_end",
             "native_ink_stop",
+            "partner_open",
+            "partner_close",
+            "partner_set_bounds",
+            "partner_set_visible",
+            "partner_deliver",
+            // Granted only to the partner panel's URL, at run time
+            // (partner_cmd.rs), never in a capability file.
+            "partner_send",
         ]),
     ))
     .expect("tauri-build failed");

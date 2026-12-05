@@ -414,7 +414,7 @@ student view gets no pages panel.
           "items": {
             "enum": ["pen", "highlighter", "eraser", "lasso", "laser", "text", "voice", "stamp", "rect", "ellipse", "line", "arrow",
                      "hand", "interact", "smartink", "undo", "redo", "replay", "pager", "exit",
-                     "menu", "mode", "toolbox", "share", "zoom", "addpage", "recognize", "ai"]
+                     "menu", "mode", "toolbox", "share", "zoom", "addpage", "recognize", "ai", "partner"]
           }
         },
         "dock": {

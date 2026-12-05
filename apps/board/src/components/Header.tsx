@@ -31,6 +31,8 @@ import { current, flush } from "../library/session";
 import { openShareDialog } from "./ShareDialog";
 import { MenuButton, type MenuEntry } from "./HeaderMenu";
 import { AiStatus, aiConnected, aiStatusText, toggleAi } from "./AiStatus";
+import { openConnectSetup } from "./LivePanel";
+import { enabledPartners, openPartner, partnerBadge, partnerMenuLabel, togglePartnerPanel } from "../partner";
 import { pagesShown, togglePages } from "../viewport";
 import "./Header.css";
 import { MicButton } from "./MicButton";
@@ -213,6 +215,11 @@ export function Header(props: { onObject: () => void; onSettings: () => void }) 
     }
     if (k.replay && moved("replay")) out.push({ id: "replay", label: "Replay this page", icon: "replay", run: () => controller.board.replay_start() });
     if (!view() && (!k.ai || moved("ai"))) out.push({ id: "ai", label: aiConnected() ? aiStatusText() : "Connect AI…", icon: "smartink", dot: aiConnected(), run: toggleAi });
+    // The class panel (a partner platform, e.g. Course37): show, hide, or set one up.
+    if (!view()) {
+      const n = partnerBadge().count;
+      out.push({ id: "partner", label: openPartner() ? partnerMenuLabel() : enabledPartners().length ? `${partnerMenuLabel()}…` : "Class panel…", icon: "sidebar", state: n > 0 ? String(n) : undefined, dot: !!openPartner(), run: () => void togglePartnerPanel(controller) });
+    }
     if (!view() && k.settings && moved("settings")) out.push({ id: "settings", label: "Settings", icon: "settings", run: props.onSettings });
     sep();
 
@@ -242,6 +249,7 @@ export function Header(props: { onObject: () => void; onSettings: () => void }) 
     if (!view()) {
       sep();
       if (!k.settings) out.push({ id: "settings", label: "Settings", icon: "settings", run: props.onSettings });
+      out.push({ id: "connect-ai", label: "Connect your AI app…", icon: "ai", run: openConnectSetup });
       out.push({ id: "tour", label: "Quick tour", icon: "play", run: startTour });
       out.push({ id: "shortcuts", label: "Keyboard shortcuts", icon: "keyboard", run: () => openSettings("keyboard") });
       out.push({ id: "about", label: "Help & about", icon: "info", run: () => openSettings("about") });

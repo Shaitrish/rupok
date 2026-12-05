@@ -10,7 +10,7 @@
 //   billingLive - paid plans can be bought. Until then every paid plan says
 //                 "Coming soon" and no page claims you can pay.
 export const PRICING_CONFIG = {
-  cloudLive: false,
+  cloudLive: true,
   billingLive: false,
   trialDays: 14,
   /** Features still being built: marked "soon" wherever they are listed. */

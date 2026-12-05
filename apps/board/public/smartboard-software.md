@@ -21,18 +21,19 @@ Most smartboard software is free only on its maker’s own hardware, or keeps th
 - GPU ink that draws a stroke in about a millisecond and stays smooth with 100,000 strokes.
 - Pressure, palm rejection, highlighter, laser pointer, eraser and lasso. Rub with your palm to erase; swipe to change slides; tap with two fingers to undo.
 - Smart shapes, offline: hand-drawn shapes, arrows, graphs, flowcharts, logic gates, number lines and tables snap clean. Handwritten maths turns into typeset LaTeX.
-- The Smart Dock: a big, touch-friendly toolbar you drag anywhere and shrink to a bubble; keyboard shortcuts on a laptop.
+- Two layouts. Classic: big buttons in three islands along the bottom, a ☰ menu and a pages bar on the left or right, with two-tone icons you can read from the back of the room. Modern: the Smart Dock you drag anywhere and shrink to a bubble. Keyboard shortcuts on a laptop.
 
 ### Present
 
 - Import a PDF and write on every page. (Using PowerPoint? Save it as PDF first.)
-- Teach mode keeps the slide fitted to the screen with minimal chrome.
+- Teach mode keeps the slide fitted to the screen with minimal chrome, down to one small controller in the corner.
 - Step through slides and live objects with a presentation clicker.
 
 ### Bring lessons to life
 
 - Smart Objects: live simulations, 3D models and quizzes on the slide. Your AI makes them ([see how](https://rupok.app/ai-whiteboard/)).
 - Write on top of a running simulation with the pen.
+- Live classes with your school system ([Course37](https://course37.com) today): start a quiz from the slide, pass the pen to a student’s phone, pick a student at random ([more](https://rupok.app/online-class-whiteboard/)).
 
 ### Keep the class
 

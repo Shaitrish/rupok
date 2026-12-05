@@ -97,7 +97,7 @@ pub async fn voice_model_download<R: Runtime>(
     }
     #[cfg(feature = "whisper")]
     {
-        use tauri::Emitter;
+        use tauri::{Emitter, EventTarget};
         if let Some(why) = voice::cpu_problem() {
             return Err(why);
         }
@@ -113,7 +113,8 @@ pub async fn voice_model_download<R: Runtime>(
                 // About every 1 MB, so the event channel stays quiet.
                 if done - last >= 1 << 20 || done == total {
                     last = done;
-                    let _ = app.emit(
+                    let _ = app.emit_to(
+                        EventTarget::webview(crate::app::MAIN),
                         PROGRESS_EVENT,
                         Progress {
                             model: m.id,

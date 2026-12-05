@@ -99,7 +99,7 @@ jobs:
           node pen-latency.mjs --swiftshader --writing --check --label "CI, writing frames"
 
   sdk:
-    name: Object SDK (node --test)
+    name: Object and partner SDKs (node --test)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -108,7 +108,7 @@ jobs:
           node-version: 22
       # Node 22+ treats test arguments as globs; a bare directory is not expanded.
       - name: Test
-        run: node --test "packages/object-sdk/test/*.test.mjs"
+        run: node --test "packages/object-sdk/test/*.test.mjs" "packages/partner-sdk/test/*.test.mjs"
 
   board-unit:
     name: Board unit tests (node --test)

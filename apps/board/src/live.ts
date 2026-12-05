@@ -90,10 +90,12 @@ function access(op: any): "read" | "control" | "write" {
   switch (op?.op) {
     case "get_page": case "get_outline": case "get_selection": case "snapshot":
     case "list_pages": case "list_stamps": case "library_list": case "get_settings": case "get_dock_layout": case "list_dock_items":
+    case "cloud_read_lesson": case "get_teaching_style":
       return "read";
     case "go_to_page": case "point_at": case "select_items": case "set_mode": case "zoom_to": case "fit_page":
     case "start_replay": case "stop_replay": case "celebrate": case "set_tool": case "export_pdf": case "library_open":
-    case "show_progress": case "show_pages_panel":
+    case "show_progress": case "show_pages_panel": case "open_partner_panel": case "close_partner_panel":
+    case "cloud_share_lesson": case "cloud_open_lesson": // sharing asks the teacher in Rupok's own dialog
       return "control";
     case "set_board_theme": return op.page_color || op.pattern ? "write" : "control";
     default: return "write";
@@ -125,6 +127,10 @@ const LABELS: Record<string, string> = {
   save_dock_preset: "saved a dock layout", apply_dock_preset: "changed the dock", swap_islands: "swapped the islands", move_island: "moved an island",
   show_pages_panel: "showed or hid the pages",
   show_progress: "is working on something",
+  open_partner_panel: "opened the class panel", close_partner_panel: "closed the class panel",
+  cloud_upload_lesson: "put the lesson in Rupok Cloud", cloud_share_lesson: "asked to share the lesson",
+  cloud_open_lesson: "opened a cloud lesson", cloud_read_lesson: "is reading a cloud lesson",
+  get_teaching_style: "is reading your teaching style", set_teaching_style: "updated your teaching style",
 };
 export const opLabel = (op: any) => LABELS[op?.op] ?? "is working";
 

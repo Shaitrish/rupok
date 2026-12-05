@@ -43,7 +43,9 @@ changes alike (Auto-approve covers them the same way).
 | Smart Dock | ✗ | ✅ position, groups, split dock, sizes, named layouts |
 | Layout (Modern, Classic islands) | ✗ | ✅ switch layouts, rearrange and resize the islands |
 | Solve this, To text, maths, voice | ◐ | ✅ write handwriting, ink to text, Voice on the board (start, stop); recognition and dictation 🔒 (local input) |
-| Cloud and payments | ✗ | 🔒 account, sharing links, payments |
+| Cloud and payments | ✗ | ◐ upload, open and read cloud lessons; a view-only link with the teacher's confirmation; account, turning links off, payments 🔒 |
+| Class platforms (partner panels) | ✗ | ◐ open and close the class panel; turning a partner on, signing in, letting it add to the board and giving a student the pen 🔒 |
+| Teaching style (slide preferences) | ✗ | ✅ read and update |
 
 ## Pages
 
@@ -158,7 +160,11 @@ changes alike (Auto-approve covers them the same way).
 | Export PDF | ✗ | ✅ | `export_pdf` (saved in the workspace; `download` also on the board) | – | ✅ |
 | Export `.rpk` | ◐ | ✅ | Lesson files in the workspace are `.rpk`; live lessons save themselves (autosave). | ✅ | ✅ |
 | Choose the storage folder or browser storage | ✗ | 🔒 | Teacher only: storage location and file-system permission. | | |
-| Share links (Rupok Cloud), QR codes | ✗ | 🔒 | Teacher only: the teacher's cloud account. | | |
+| Put the open lesson in Rupok Cloud | ✗ | ✅ | `cloud_upload_lesson` → `cloud_id` (needs the teacher signed in on the board; otherwise Rupok shows them a sign-in prompt) | – | ✅ |
+| A view-only link for students ("can view and copy") | ✗ | ✅ | `cloud_share_lesson` → `url`, `embed_url`. The teacher confirms in Rupok's own dialog the first time for each lesson: sharing puts the lesson in front of other people, so an agent may ask but only the teacher agrees. | – | ✅ |
+| Open a lesson from Rupok Cloud by id | ✗ | ✅ | `cloud_open_lesson` (`cloud_id`); with unsaved changes the board asks | – | ✅ |
+| Read a cloud lesson without opening it | ✗ | ✅ | `get_lesson_outline` with `path: "cloud:<id>"` (live op `cloud_read_lesson`; quiz cards' data islands included) | – | ✅ |
+| Sign in to Rupok Cloud, editor links, turning links off, QR codes | ✗ | 🔒 | Teacher only: the teacher's cloud account, and who may change their lessons. | | |
 | Plans, payments, receipts | ✗ | 🔒 | Teacher only: account and payment actions. | | |
 
 ## Solve this, To text, maths, voice
@@ -172,6 +178,35 @@ changes alike (Auto-approve covers them the same way).
 | Teach Rupok my handwriting | ✗ | 🔒 | Teacher only: needs the teacher's own writing (physical input). | | |
 | Voice dictation | ✗ | 🔒 | Teacher only: the microphone. Language and style are settings (below). | | |
 | Voice on the board (speech becomes text or an AI question) | ✗ | ✅ | `start_voice_text`, `stop_voice_text` (the board's own microphone, which the teacher allows) | – | ✅ |
+
+## Class platforms (partner panels)
+
+A trusted learning platform's page docked beside the board
+([spec/partner-panel.md](../spec/partner-panel.md)); only platforms in
+Rupok's built-in registry (today Course37), only after the teacher turns
+one on.
+
+| Feature | Before | Now | How | File | Live |
+|---|---|---|---|---|---|
+| Open the class panel, choose its side and width | ✗ | ✅ | `open_partner_panel` (`partner`, `side`, `width`); refused in Student view and while the partner is off | – | ✅ |
+| Close the class panel | ✗ | ✅ | `close_partner_panel` | – | ✅ |
+| Live quiz cards on slides (`rupok.quiz/1`) | ✗ | ✅ | `add_smart_object`, `update_smart_object` with the questions in the card's data island (rupok-smart-objects skill, "Live quiz cards"); the panel runs the quiz | ✅ | ✅ |
+| Turn a partner on (and agree to what it may do) | ✗ | 🔒 | Teacher only: a permission. The consent lists what the platform can read and do on the board. | | |
+| Sign in to the partner | ✗ | 🔒 | Teacher only: the teacher's account on that platform. | | |
+| **Can add to the board** (notes, student ink) | ✗ | 🔒 | Teacher only: a permission for an outside platform to change the lesson. | | |
+| Give a student the pen, take it back | ✗ | 🔒 | Teacher only: a permission for a person outside the room to write on the board. The panel asks; the teacher takes it back from the board's chip. | | |
+| Share today's lesson with the class platform's students | ✗ | ✅ | `cloud_share_lesson` (teacher confirms), then the platform's own tool (e.g. `course37_update_live_class` with `rupokLesson`) | – | ✅ |
+| "Don't ask again" for a partner's share requests, loading the panel in the background | ✗ | 🔒 | Teacher only: permissions for an outside platform (Settings → Partners). | | |
+
+## Teaching style
+
+The teacher's standing preferences for slides, as short Markdown, so every
+agent makes slides the way they like.
+
+| Feature | Before | Now | How | File | Live |
+|---|---|---|---|---|---|
+| Read the teaching style | ✗ | ✅ | `get_teaching_style` (on the board, or `teaching-style.md` in the workspace without one) | ✅ | ✅ |
+| Update it from the teacher's feedback | ✗ | ✅ | `set_teaching_style` (`markdown`, ≤ 32 KiB; the AI chip's Undo puts the old one back) | ✅ | ✅ |
 
 ## Live operations
 
@@ -201,6 +236,10 @@ board and on files; **board** operations run in the board app
 | `start_voice_text`, `stop_voice_text` | board (`voice/board.ts`, the microphone) | write |
 | `library_list`, `get_settings`, `get_dock_layout`, `list_dock_items` | board | read |
 | `library_create_lesson`, `library_move`, `library_rename`, `library_trash`, `set_setting`, `set_dock_layout`, `save_dock_preset`, `apply_dock_preset`, `swap_islands`, `move_island` | board | write |
+| `open_partner_panel`, `close_partner_panel` | board (`partner/`, the class panel; not saved) | control |
+| `cloud_read_lesson`, `get_teaching_style` | board (`cloud/share.ts`, `teachingStyle.ts`) | read |
+| `cloud_share_lesson`, `cloud_open_lesson` | board (the teacher confirms in Rupok's dialog) | control |
+| `cloud_upload_lesson`, `set_teaching_style` | board | write |
 
 ## Settings
 
@@ -274,6 +313,7 @@ the AI chip's Undo puts it back.
 | `general.cloudUsage` | teacher only | The cloud account. |
 | `general.cloudPlan` | teacher only | Plans and payments. |
 | `general.cloudReceipts` | teacher only | Payments. |
+| `general.partners` | teacher only | Permissions and accounts: turning a partner on (and its consent), signing in to it, **Can add to the board** and giving a student the pen are the teacher's. Agents open and close the panel with `open_partner_panel` and `close_partner_panel`. |
 | `general.voiceInput` | teacher only | The microphone: a permission. |
 | `general.voiceLang` | agent | `set_setting` |
 | `general.voiceProvider` | teacher only | Privacy: where the teacher's voice is sent. |
@@ -363,11 +403,12 @@ What each button does is in the tables above.
 | `menu` | the ☰ menu's entries each have their own path: `library_create_lesson`, `library_open`, `export_pdf`, `get_settings`, `set_mode` |
 | `mode` | `set_mode` |
 | `toolbox` | `set_tool`, `add_text`, `add_smart_object`, `add_media`, `start_replay`, `celebrate` |
-| `share` | teacher only: sharing links are the teacher's cloud account |
+| `share` | `cloud_upload_lesson`, `cloud_share_lesson` (view-only links, the teacher confirms); editor links and turning links off are teacher only |
 | `zoom` | `zoom_to`, `fit_page` |
 | `addpage` | `add_page_after_current` |
 | `recognize` | `set_setting` `pen.smartShapes`, `replace_items_with_text`, `write_handwriting` |
 | `ai` | teacher only: Connect AI and the chat are the teacher's (the agent is already in them) |
+| `partner` | `open_partner_panel`, `close_partner_panel` (turning the partner on is teacher only) |
 
 ## Adding a feature
 

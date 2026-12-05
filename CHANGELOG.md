@@ -5,6 +5,51 @@ notes come after each list. Downloads are on
 [rupok.app/download](https://rupok.app/download/) and on
 [GitHub Releases](https://github.com/Shaitrish/rupok/releases).
 
+## v0.2.8 (5 December 2026)
+
+### For teachers
+
+- **"Connect your AI" in the menu:** ☰ → Connect your AI (Classic) or ⋯ →
+  Connect your AI app (Modern) opens the guided setup with **Copy setup
+  prompt for your AI**, also in the desktop app.
+- **Rupok Cloud's free plan is open:** sign in with Google for 500 MB and
+  view-only student links. Paid plans come later.
+- **The new Rupok icons now appear on boards set up before v0.2.7.** In
+  v0.2.7 only new boards got them; yours switch once when you update. The
+  old styles are still in Settings → Appearance → Icon style.
+- **Live classes from the board, with your school system:** a school's class
+  panel (Course37 first) docks beside the board. Start a quiz from a slide
+  and see the results and the first three answers on the board; pass the pen
+  to a student, who writes on their phone while the ink appears on your
+  board in their colour; pick a student with a name spinner; keep comments,
+  raised hands and the viewer count in view, and read a comment aloud or put
+  it on the board. An "Up next" chip opens the next lesson.
+- **Students follow along:** your slides and ink appear beside the YouTube
+  or Facebook Live video on their phones, view-only. After class they get a
+  class notes link instead of a PDF: view it, copy it to their own Rupok, or
+  download a PDF. Changes reach them when your pen rests, not on every
+  stroke.
+- **Your AI can run the prep:** open the class panel, share the lesson, and
+  remember your slide style (`get_teaching_style` / `set_teaching_style`).
+
+### For developers
+
+- New open bridge for school systems: `spec/partner-panel.md` (draft 0,
+  envelope `rupokPartner: 1`) and `packages/partner-sdk` (Apache-2.0). The
+  desktop app hosts the panel in a child webview with an injected
+  `window.rupokPartnerHost`; the web board uses an iframe and postMessage.
+- Smart Object SDK: the `app` channel (`rupok.app.send` / `onMessage`) and
+  the `rupok-data` JSON island; quiz cards follow `rupok.quiz/1`
+  (`skills/rupok-smart-objects/templates/live-quiz-card.html`).
+- Student viewer embed at `/embed/?share=<token>&page=N`, framed only by
+  allowed school origins.
+- Live ops and MCP tools: `open_partner_panel`, `close_partner_panel`,
+  `cloud_upload_lesson`, `cloud_share_lesson`, `cloud_open_lesson`,
+  `get_teaching_style`, `set_teaching_style`; `get_lesson_outline` takes
+  `cloud:<id>`.
+- Fix: the data-island reader accepts unquoted attribute values with a `/`
+  (`type=application/json`).
+
 ## v0.2.7 (5 December 2026)
 
 From the second smartboard test.
@@ -52,7 +97,7 @@ From the second smartboard test.
   and MCP tool `show_pages_panel`. `apps/board/src/connectAi.ts` builds the
   per-client setup steps and the setup prompt.
 - Icons: `apps/board/icons/rupok/*.svg`, loaded by `Icon.tsx`; `iconStyle`
-  gains `"rupok"` (the default; existing boards switch once, `iconsRev: 2`).
+  gains `"rupok"` (the default; existing boards switch once, `iconsRev`).
 
 ## v0.2.6 (27 November 2026)
 

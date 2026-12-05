@@ -8,7 +8,7 @@ Every board feature is free and open source, forever: ink, PDF, replay, Smart Ob
 
 ## Plans
 
-**Free (৳0 / $0):** the whole app and your own AI, now; when Rupok Cloud opens, 500 MB cloud, 10 active student links, 30 days of version history.
+**Free (৳0 / $0):** the whole app and your own AI, now; 500 MB cloud, 10 active student links, 30 days of version history.
 
 **Pro:** ৳299/month, ৳1,599/6 months or ৳2,999/year in Bangladesh (bKash, Nagad, cards; VAT included); $7/month or $60/year elsewhere. 20 GB, unlimited links, full history, 150 AI credits a month (soon).
 
@@ -30,10 +30,10 @@ Rupok Cloud opens soon. Items marked “soon” are being built; nothing on this
 |---|---|---|---|---|
 | The whole app: board, ink, PDF, Teach mode, replay, Smart Objects, desktop apps | ✓  | ✓  | ✓  | ✓  |
 | Your own AI (Claude Code, Codex, OpenCode) | ✓ unlimited | ✓ unlimited | ✓ unlimited | ✓ unlimited |
-| Cloud storage | ◷ 500 MB | ◷ 20 GB | ◷ 30 GB per teacher | ◷ 50 GB per teacher |
-| Student links (no student account needed) | ◷ 10 active | ◷ unlimited | ◷ unlimited | ◷ unlimited |
-| Make a copy, share with colleagues, sync devices | ◷  | ◷  | ◷  | ◷  |
-| Version history | ◷ 30 days | ◷ full | ◷ full | ◷ full |
+| Cloud storage | ✓ 500 MB | ✓ 20 GB | ✓ 30 GB per teacher | ✓ 50 GB per teacher |
+| Student links (no student account needed) | ✓ 10 active | ✓ unlimited | ✓ unlimited | ✓ unlimited |
+| Make a copy, share with colleagues, sync devices | ✓  | ✓  | ✓  | ✓  |
+| Version history | ✓ 30 days | ✓ full | ✓ full | ✓ full |
 | Rupok AI credits (no AI subscription needed) | ◷ 25 to try | ◷ 150 a month | ◷ 150 per teacher a month | ◷ 150 per teacher a month |
 | Live classes | ◷ 300 min a month, 30 students | ◷ 3,000 min a month, 100 students | ◷ 6,000 min, 300 students | ◷ 6,000 min, 300 students |
 | Student view analytics, branding templates | ✗  | ◷  | ◷  | ◷  |

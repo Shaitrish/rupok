@@ -30,8 +30,11 @@ const LIMITS = { [ASSETS]: 160, [PAGES]: 60 };
 /** Navigations that are the board app (any query: ?view, ?overlay, ?open=…). */
 const isBoard = (path) => path === "/board" || path.startsWith("/board/");
 /** Requests that must always reach the network. */
+// The embed (/embed/, framed by class platforms) always comes from the
+// network with its own framing headers, never from this cache.
 const bypass = (url) =>
-  url.pathname.startsWith("/api/") || url.pathname.startsWith("/s/") || url.pathname === "/version.json" || url.pathname === "/sw.js";
+  url.pathname.startsWith("/api/") || url.pathname.startsWith("/s/") || url.pathname === "/version.json" || url.pathname === "/sw.js" ||
+  url.pathname === "/embed" || url.pathname.startsWith("/embed/");
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

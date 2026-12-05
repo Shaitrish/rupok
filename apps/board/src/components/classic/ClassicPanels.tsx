@@ -49,6 +49,8 @@ const atTop = () => {
   return !!d && islandsAtTop(d, prefs().islandSwap);
 };
 import { toggleAi, aiConnected } from "../AiStatus";
+import { partnerBadge, partnerMenuLabel, togglePartnerPanel } from "../../partner";
+import { openConnectSetup } from "../LivePanel";
 
 /** 15 ink colours, 3 × 5, chosen to read from the back of a classroom on
  * white, paper and dark boards. */
@@ -264,7 +266,7 @@ export function ShapesPanel(props: { color: number; size: number; onSize: (w: nu
 
 // ------------------------------------------------------------ ☰ menu
 
-interface Row { id: string; label: string; icon: AnyIconName; key?: string; run?: () => void; sub?: Tile[]; hidden?: boolean }
+interface Row { id: string; label: string; icon: AnyIconName; key?: string; run?: () => void; sub?: Tile[]; hidden?: boolean; badge?: { count: number; tone: string } }
 interface Tile { id: string; label: string; icon: AnyIconName; key?: string; run: () => void; on?: boolean; hidden?: boolean; disabled?: boolean }
 
 export function MainMenu(props: { onClose: () => void }) {
@@ -320,6 +322,14 @@ export function MainMenu(props: { onClose: () => void }) {
       id: "hide-toolbar", label: allFolded() ? "Show toolbar" : "Hide toolbar", icon: allFolded() ? "eye" : "down",
       run: go(() => foldIslandsNow(!allFolded())), hidden: view(),
     },
+    // Claude Desktop, Claude Code, Codex… outside Rupok: the guided setup
+    // with "Copy setup prompt for your AI" (LivePanel.tsx).
+    { id: "connect-ai", label: "Connect your AI", icon: "ai", run: go(openConnectSetup), hidden: view() },
+    // The class panel (a partner platform, e.g. Course37), near Connect AI.
+    {
+      id: "partner", label: partnerMenuLabel(), icon: "sidebar", run: go(() => void togglePartnerPanel(controller)), hidden: view(),
+      badge: partnerBadge().count > 0 ? partnerBadge() : undefined,
+    },
     { id: "settings", label: "Settings", icon: "settings", run: go(() => openSettings()), hidden: view() },
     {
       id: "help", label: "Help", icon: "help", sub: [
@@ -356,11 +366,14 @@ export function MainMenu(props: { onClose: () => void }) {
               aria-expanded={r.sub ? open() === r.id : undefined}
               data-row={r.id}
               title={r.key ? `${r.label}  ·  ${r.key}` : r.label}
-              onPointerEnter={(e) => e.pointerType === "mouse" && r.sub && setOpen(r.id)}
+              // A moving mouse opens a row's tiles; not a pointer that was
+              // already there when the menu appeared over it (the ☰ button).
+              onPointerMove={(e) => e.pointerType === "mouse" && r.sub && open() !== r.id && setOpen(r.id)}
               onClick={() => (r.sub ? setOpen(r.id) : r.run?.())}
             >
               <Icon name={r.icon} size={28} active={!!r.sub && open() === r.id} />
               <span class="grow">{r.label}</span>
+              <Show when={r.badge}>{(b) => <span class="partner-badge" classList={{ alert: b().tone === "alert" }}>{b().count}</span>}</Show>
               <Show when={r.sub}><Icon name="next" size={20} /></Show>
             </button>
           )}

@@ -1,0 +1,19 @@
+{
+  "name": "@rupok/partner-sdk",
+  "version": "0.0.1",
+  "description": "Panel-side SDK for Rupok partner panels: the board bridge (draft 0) between a learning platform's panel and the Rupok whiteboard",
+  "license": "Apache-2.0",
+  "author": "Shaitrish and rupok contributors",
+  "homepage": "https://github.com/shaitrish/rupok/tree/main/packages/partner-sdk",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shaitrish/rupok.git",
+    "directory": "packages/partner-sdk"
+  },
+  "type": "module",
+  "main": "partner-sdk.js",
+  "types": "index.d.ts",
+  "files": ["partner-sdk.js", "index.d.ts", "README.md", "LICENSE"],
+  "sideEffects": false,
+  "scripts": { "test": "node --test" }
+}

@@ -14,11 +14,11 @@ Drop in your PDF slides, add text and images, and ask your AI for the interactiv
 
 ### In class: Teach
 
-Teach mode keeps the slide fitted to the board and the chrome out of the way. Write with the pen, use the live objects with touch, press the clicker to move on.
+Teach mode keeps the slide fitted to the board and the chrome out of the way. Write with the pen, use the live objects with touch, press the clicker to move on. Teaching a live class through your school system? Start the quiz from the slide and pass the pen to a student’s phone.
 
 ### After class: Share
 
-Save the lesson as one `.rpk` file and post it in the class group. Students open it at [rupok.app/open](https://rupok.app/open/) in Student mode: read-only, with replay.
+Save the lesson as one `.rpk` file and post it in the class group. Students open it at [rupok.app/open](https://rupok.app/open/) in Student mode: read-only, with replay. With a connected school system, students get a class notes link instead.
 
 ### Next year: Reuse
 

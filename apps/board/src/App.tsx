@@ -9,7 +9,7 @@ import { PagesEdgeTab } from "./components/PagesTab";
 import { ObjectDialog } from "./components/Dialogs";
 import { SettingsDialog } from "./components/settings/SettingsDialog";
 import { closeSettings, openSettings, settingsRequest } from "./settings/open";
-import { isView, prefs, showToast, sizes, title, toast, tool } from "./state";
+import { embedEntry, isView, prefs, showToast, sizes, title, toast, tool } from "./state";
 import { handleLink } from "./components/MediaDialog";
 import { Icon, Mark } from "./components/Icon";
 import { APP_NAME, FILE_EXT, TAGLINE, WORDMARK } from "./brand";
@@ -20,6 +20,11 @@ import { overlayRole } from "./overlay/role";
 import { registerSettingsOpener } from "./components/ToText";
 import LivePanel from "./components/LivePanel";
 import ChatPanel from "./components/ChatPanel";
+import PartnerPanel from "./components/PartnerPanel";
+import EmbedBar from "./components/EmbedBar";
+import { SharedLessonBar } from "./components/SharedLessonBar";
+import { ExportHost } from "./components/ExportDialog";
+import { startPartnerBackground } from "./partner";
 import AiActionLayer from "./aiAction/AiActionLayer";
 import { initAiAction } from "./aiAction";
 import VoiceLayer from "./voice/VoiceLayer";
@@ -123,6 +128,14 @@ export default function App() {
       input.addEventListener("pointerdown", eraserAt);
       for (const t of ["pointerup", "pointercancel", "pointerleave"]) input.addEventListener(t, eraserOff as EventListener);
       setReady(true);
+      if (embedEntry) {
+        // rupok.app/embed/: the read-only viewer inside another site's page.
+        // No library, no autosave, no service worker, no AI, no drops.
+        const { openSharedFromUrl } = await import("./cloud/viewer");
+        openSharedFromUrl(controller);
+        void import("./cloud/embed").then((m) => m.startEmbed(controller));
+        return;
+      }
       startUpdateChecks(); // desktop: new release; web: offline service worker, new build
       void import("./solve").then((m) => m.initSolve()); // Solve this: AI handwriting, preview, reveal
       initAiAction(controller); // AI in action: working cards, class mode, live solve, students ask
@@ -143,6 +156,7 @@ export default function App() {
       onLaunchFiles((files) => void controller.importFiles(files)); // installed PWA: "Open with Rupok"
       void takePendingLesson().then((f) => f && controller.importFiles([f])); // a file picked on /open/
       startDonateCard(); // desktop: "Support Rupok" on first launch, once more ~2 weeks later (donate.ts)
+      startPartnerBackground(); // a class platform the teacher turned on loads hidden, later, in idle time (partner/)
     } catch (e: any) {
       console.error(e);
       setError(String(e?.message ?? e));
@@ -185,7 +199,13 @@ export default function App() {
         {/* Voice text: speak, and the words go on the board (voice/board.ts). */}
         <Show when={ready()}><VoiceBoard /></Show>
       </div>
-      <Show when={ready()}>
+      <Show when={ready() && embedEntry}>
+        {/* The embedded viewer: page arrows, Download PDF, Make a copy (EmbedBar.tsx). */}
+        <EmbedBar />
+        <SharedLessonBar />
+        <ExportHost />
+      </Show>
+      <Show when={ready() && !embedEntry}>
         <TopBar onObject={() => setObjectDialog(true)} onSettings={() => openSettings()} />
         <Show when={pagesShown() || pagesDrawer()}>
           <PagesPanel />
@@ -204,6 +224,7 @@ export default function App() {
         <LivePanel />
         {/* AI chat with the teacher's own agent (chat.ts, `rupok agent`). */}
         <ChatPanel />
+        <PartnerPanel />
         {/* AI in action: working cards, Undo toasts, students' own layer (aiAction/). */}
         <AiActionLayer />
         <VoiceLayer />

@@ -5,6 +5,7 @@ import "@fontsource/hind-siliguri/600.css";
 import "@fontsource/hind-siliguri/700.css";
 import "./site.css";
 import "./pages.css"; // FAQ and five-column footer, shared with the static pages
+import "./site-live.css"; // the home page's Live class section
 import sdkSource from "../../../packages/object-sdk/sdk.js?raw";
 import { objectFontStyle } from "./objectFonts";
 import { PRESETS } from "./presets";

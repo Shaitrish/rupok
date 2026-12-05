@@ -10,7 +10,7 @@ Write on slides with a pen. Drop in live, interactive lessons your AI made. Repl
 
 <p align="center"><a href="https://rupok.app"><b>rupok.app</b></a> · works in Chrome, Edge and Safari, installable as an app · desktop app for Windows, macOS and Linux</p>
 
-> **Status: early alpha (v0.2.7).** The board works in the browser today at
+> **Status: early alpha (v0.2.8).** The board works in the browser today at
 > [rupok.app](https://rupok.app): pen and highlighter, slides and PDFs,
 > Smart Ink and maths, Smart Objects with presets, the Library, Teach mode,
 > replay, PDF export and `.rpk` lesson files, plus AI chat with your own
@@ -54,9 +54,12 @@ online and classroom teaching.
   JSON outline of the lesson, so ChatGPT, Claude or any script can read it.
   See [the RPK format](https://rupok.app/rpk/) and the
   [`read-rpk` skill](skills/read-rpk/SKILL.md).
-- **Rupok Cloud** *(coming soon)*. One-click sync between your laptop and the
-  classroom board, and share links your students open with no account (live
-  lessons, replay, make a copy). 500 MB free for every teacher.
+- **Rupok Cloud.** Sign in with Google: 500 MB free for every teacher, and
+  share links your students open with no account (live lessons, replay,
+  make a copy). Sync between your laptop and the classroom board is coming.
+- **Live classes with your school system.** A school's class panel
+  (Course37 first) docks beside the board: quizzes from the slide, pass the
+  pen to a student's phone, students follow your slides.
 - **Safe by design.** Smart Objects run in a locked-down sandbox: no network,
   no access to your files.
 
@@ -75,7 +78,8 @@ online and classroom teaching.
 | ✅ | AI chat inside the app with your own Claude, Codex or OpenCode, and live AI editing of the open lesson (v0.2.0) |
 | ✅ | Thumb and palm duster, Teach mode over the Windows taskbar, Note3-style thumbnails on either side, Rupok icons, one-click "Connect your AI" (v0.2.7) |
 | ✅ | Smart Ink (shapes, graphs, flowcharts, logic gates), offline handwritten maths to LaTeX, "Solve this", voice input in English and Bangla (v0.2.0) |
-| 📋 | Rupok Cloud sync and student share links (coming soon) |
+| ✅ | Rupok Cloud free plan (500 MB, student share links) and live classes through a school's class panel, Course37 first (v0.2.8) |
+| 📋 | Rupok Cloud sync between devices, paid plans |
 | 📋 | Live broadcast to students, live quizzes, subject tools (ruler, protractor, compass), Bangla interface, Android app |
 
 The full list, with a plan for every item, is in **[ROADMAP.md](ROADMAP.md)**.

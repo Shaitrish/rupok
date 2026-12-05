@@ -146,6 +146,10 @@ pub struct ItemOutline {
     pub shape: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub points: Option<usize>,
+    /// A Smart Object's data island (spec/smart-object.md, "Data island"),
+    /// e.g. a quiz card's questions and answers. Teacher-side reads only.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub data: Option<serde_json::Value>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -566,6 +570,7 @@ fn item_outline(item: &Item, pkg: &Package) -> ItemOutline {
         tool: None,
         shape: None,
         points: None,
+        data: None,
     };
     match &item.data {
         ItemData::Stroke(s) => {
@@ -600,8 +605,12 @@ fn item_outline(item: &Item, pkg: &Package) -> ItemOutline {
             o.geometry = ob.geom.into();
             o.title = Some(ob.title.clone());
             o.bundle_id = Some(ob.bundle.clone());
-            o.steps = pkg.objects.get(&ob.bundle).map(|b| b.manifest.steps);
+            let bundle = pkg.objects.get(&ob.bundle);
+            o.steps = bundle.map(|b| b.manifest.steps);
             o.step = Some(ob.step);
+            o.data = bundle
+                .and_then(|b| b.entry_html())
+                .and_then(read_data_island);
         }
     }
     o
@@ -637,6 +646,97 @@ pub fn outline_of(pkg: &Package, lesson: &Lesson) -> Result<LessonOutline> {
 pub fn outline(path: &Path) -> Result<LessonOutline> {
     let (pkg, lesson) = load(path)?;
     outline_of(&pkg, &lesson)
+}
+
+/// The outline of a lesson file held in memory (e.g. read from Rupok Cloud
+/// through the board: `get_lesson_outline` with `path: "cloud:<id>"`).
+pub fn outline_bytes(bytes: &[u8]) -> Result<LessonOutline> {
+    let pkg = Package::read(bytes)?;
+    let lesson = pkg.lesson()?;
+    outline_of(&pkg, &lesson)
+}
+
+/// Largest data island read (spec/smart-object.md, "Data island").
+pub const MAX_DATA_ISLAND: usize = 64 * 1024;
+
+/// The JSON object in an entry HTML's `<script type="application/json"
+/// id="rupok-data">`, read as text (the object is never run). `None` when
+/// absent, more than one, not a JSON object, without a string `kind`, or
+/// over 64 KiB. Mirrors `readDataIsland` in apps/board/src/partner/protocol.ts.
+pub fn read_data_island(html: &str) -> Option<serde_json::Value> {
+    let lower = html.to_ascii_lowercase();
+    let mut found: Option<&str> = None;
+    let mut at = 0;
+    while let Some(rel) = lower[at..].find("<script") {
+        let start = at + rel;
+        let after = start + "<script".len();
+        // `<scripts>` or `<script-x>` is not a script tag.
+        match lower.as_bytes().get(after) {
+            Some(b) if b.is_ascii_whitespace() || *b == b'>' || *b == b'/' => {}
+            _ => {
+                at = after;
+                continue;
+            }
+        }
+        let close_tag = lower[after..].find('>')? + after;
+        let attrs = &lower[after..close_tag];
+        let body_start = close_tag + 1;
+        let body_end = lower[body_start..].find("</script")? + body_start;
+        at = body_end + "</script".len();
+        if attr_is(attrs, "id", "rupok-data") && attr_is(attrs, "type", "application/json") {
+            if found.is_some() {
+                return None; // more than one
+            }
+            found = Some(&html[body_start..body_end]);
+        }
+    }
+    let text = found?.trim();
+    if text.len() > MAX_DATA_ISLAND {
+        return None;
+    }
+    let v: serde_json::Value = serde_json::from_str(text).ok()?;
+    let kind = v.get("kind").is_some_and(serde_json::Value::is_string);
+    kind.then_some(v)
+}
+
+/// Does a (lower-cased) attribute list set `name` to `value`, quoted or not?
+fn attr_is(attrs: &str, name: &str, value: &str) -> bool {
+    let mut rest = attrs;
+    while let Some(i) = rest.find(name) {
+        let before_ok = i == 0
+            || rest[..i]
+                .chars()
+                .next_back()
+                .is_some_and(|c| c.is_ascii_whitespace());
+        let tail = rest[i + name.len()..].trim_start();
+        rest = &rest[i + name.len()..];
+        if !before_ok {
+            continue;
+        }
+        let Some(tail) = tail.strip_prefix('=') else {
+            continue;
+        };
+        let tail = tail.trim_start();
+        let v = match tail.chars().next() {
+            Some(q @ ('"' | '\'')) => tail[1..].split(q).next().unwrap_or(""),
+            // Unquoted: up to whitespace; `/` belongs to the value
+            // (`type=application/json`) unless it closes a self-closing tag.
+            _ => tail
+                .split(|c: char| c.is_ascii_whitespace() || c == '>')
+                .next()
+                .unwrap_or("")
+                .trim_end_matches('/'),
+        };
+        let v = if name == "type" {
+            v.split(';').next().unwrap_or("")
+        } else {
+            v
+        };
+        if v.trim() == value {
+            return true;
+        }
+    }
+    false
 }
 
 /// The lesson as Markdown (the package's `content.md`, regenerated with
@@ -1450,6 +1550,41 @@ pub fn validate_path(target: &Path, steps: Option<u32>) -> Result<PathValidation
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn data_islands_are_read_as_text() {
+        let quiz = r#"<p>Quiz</p><script type="application/json" id="rupok-data">
+{"kind":"rupok.quiz/1","questions":[{"q":"2+2","answer":1}]}
+</script><script>var x = 1;</script>"#;
+        let v = read_data_island(quiz).expect("island");
+        assert_eq!(v["kind"], "rupok.quiz/1");
+        assert_eq!(v["questions"][0]["answer"], 1);
+        // Attribute order, single quotes, unquoted and upper case all work.
+        let upper = r#"<SCRIPT ID='rupok-data' TYPE=application/json>{"kind":"k"}</SCRIPT>"#;
+        assert!(read_data_island(upper).is_some());
+        // Absent, wrong type, not an object, no kind, two islands, a
+        // look-alike attribute, oversize, unclosed.
+        let one = r#"<script type="application/json" id="rupok-data">{"kind":"k"}</script>"#;
+        let no_type = r#"<script id="rupok-data">{"kind":"k"}</script>"#;
+        let array = r#"<script type="application/json" id="rupok-data">[1]</script>"#;
+        let no_kind = r#"<script type="application/json" id="rupok-data">{"a":1}</script>"#;
+        let data_id =
+            r#"<script type="application/json" data-id="rupok-data">{"kind":"k"}</script>"#;
+        let unclosed = r#"<script type="application/json" id="rupok-data">{"kind":"k"}"#;
+        let big = format!(
+            r#"<script type="application/json" id="rupok-data">{{"kind":"k","s":"{}"}}</script>"#,
+            "x".repeat(MAX_DATA_ISLAND)
+        );
+        assert!(read_data_island(one).is_some());
+        assert!(read_data_island("<p>nothing</p>").is_none());
+        assert!(read_data_island(no_type).is_none());
+        assert!(read_data_island(array).is_none());
+        assert!(read_data_island(no_kind).is_none());
+        assert!(read_data_island(&format!("{one}{one}")).is_none());
+        assert!(read_data_island(data_id).is_none());
+        assert!(read_data_island(&big).is_none());
+        assert!(read_data_island(unclosed).is_none());
+    }
 
     #[test]
     fn parsing_helpers() {
