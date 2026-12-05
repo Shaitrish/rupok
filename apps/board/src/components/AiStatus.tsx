@@ -10,7 +10,7 @@
 import { Show, createEffect, createSignal, on, onCleanup } from "solid-js";
 import { chatOpen, chatTucked, closeAiPanel, openAiPanel, setChatTucked } from "../chat";
 import { isView, mode, showToast } from "../state";
-import { allowEdit, live, liveHasChat, liveAgent, liveEditing, liveLastEdit, livePhase, liveWaiting } from "../live";
+import { allowEdit, live, liveAgent, liveEditing, liveLastEdit, livePhase, liveWaiting } from "../live";
 import { Icon } from "./Icon";
 import "./Header.css";
 
@@ -28,14 +28,10 @@ export function toggleAi() {
     if (mode() === "teach" && chatTucked()) return setChatTucked(false);
     return closeAiPanel();
   }
-  if (liveHasChat() || (window as any).__TAURI_INTERNALS__) {
-    setAiPanelOpen(false);
-    return openAiPanel();
-  }
-  if (aiPanelOpen()) return setAiPanelOpen(false);
-  const p = livePhase();
-  if (p === "idle" || p === "unreachable") live.connect();
-  setAiPanelOpen(true);
+  // Ask AI always opens the chat. The connection settings (codes, setup,
+  // Allow AI to edit live) are one tap away in it, and in ☰ → Connect your AI.
+  setAiPanelOpen(false);
+  openAiPanel();
 }
 
 const fmtCode = (c: string) => `${c.slice(0, 3)} ${c.slice(3)}`;
