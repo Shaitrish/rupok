@@ -9,6 +9,9 @@ notes come after each list. Downloads are on
 
 ### For teachers
 
+- **The new Rupok icons now appear on boards set up before v0.2.7.** In
+  v0.2.7 only new boards got them; yours switch once when you update. The
+  old styles are still in Settings → Appearance → Icon style.
 - **Live classes from the board, with your school system:** a school's class
   panel (Course37 first) docks beside the board. Start a quiz from a slide
   and see the results and the first three answers on the board; pass the pen
@@ -89,7 +92,7 @@ From the second smartboard test.
   and MCP tool `show_pages_panel`. `apps/board/src/connectAi.ts` builds the
   per-client setup steps and the setup prompt.
 - Icons: `apps/board/icons/rupok/*.svg`, loaded by `Icon.tsx`; `iconStyle`
-  gains `"rupok"` (the default; existing boards switch once, `iconsRev: 2`).
+  gains `"rupok"` (the default; existing boards switch once, `iconsRev`).
 
 ## v0.2.6 (27 November 2026)
 

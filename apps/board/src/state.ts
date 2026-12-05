@@ -199,11 +199,11 @@ export interface Prefs {
   /** Teach shows only a small controller in the bottom-left corner
    * (modes.ts → MINIMAL_TEACH); the teacher's own Teach layout is kept. */
   teachMinimal: boolean;
-  /** 2: the Rupok icons were turned on once (they replaced Linear as the default). */
+  /** 3: the Rupok icons were turned on once (they replaced Linear as the default; v0.2.7 stored 2 without switching). */
   iconsRev?: number;
 }
 const defaults: Prefs = {
-  theme: "system", accent: "mint", iconStyle: "rupok", iconsRev: 2, toolbar: "bottom", density: "comfortable",
+  theme: "system", accent: "mint", iconStyle: "rupok", iconsRev: 3, toolbar: "bottom", density: "comfortable",
   touchMode: "auto", smoothing: 0.25, pressure: 0.8, showStats: false, forceWebgl: true, showPages: true,
   renderer: "auto", renderScale: "auto", wetLayer: "medium", inkTrail: true, nativeWetInk: false, flatPanels: false,
   smartShapes: "off", smartLast: "auto", scratchOut: true, hand: "right", eraserMode: "partial", keepInkOnPage: true, pagesPinned: false, pagesSide: "left",
@@ -228,7 +228,8 @@ export const PREF_DEFAULTS: Readonly<Prefs> = defaults;
 
 function loadPrefs(): Prefs {
   try {
-    const saved = { ...defaults, ...JSON.parse(localStorage.getItem(PREF_KEY) || "{}") };
+    const stored = JSON.parse(localStorage.getItem(PREF_KEY) || "{}");
+    const saved = { ...defaults, ...stored };
     const known = ["mint", "graphite", "blue", "grass", "coral", "sun"];
     if (!known.includes(saved.accent)) saved.accent = "mint";
     if (!["off", "auto", "hold"].includes(saved.smartShapes)) saved.smartShapes = "off";
@@ -261,9 +262,12 @@ function loadPrefs(): Prefs {
     } else delete saved.modernDocks;
     // Linear was the default until the Rupok icons; a stored "linear" is that
     // default, so switch once. A teacher who picks a Solar style keeps it.
-    if (saved.iconsRev !== 2) {
+    // Read the stored prefs, not `saved`: the defaults already carry iconsRev 2,
+    // so checking `saved` never switched a board saved by v0.2.6 or before.
+    // 3: v0.2.7 stored 2 without switching, so those boards switch now.
+    if (stored?.iconsRev !== 3) {
       saved.iconStyle = "rupok";
-      saved.iconsRev = 2;
+      saved.iconsRev = 3;
     }
     if (!["rupok", "linear", "line-duotone", "broken", "bold"].includes(saved.iconStyle)) saved.iconStyle = "rupok";
     saved.layoutChosen = saved.layoutChosen === true;
