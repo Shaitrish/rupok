@@ -93,7 +93,7 @@ function access(op: any): "read" | "control" | "write" {
       return "read";
     case "go_to_page": case "point_at": case "select_items": case "set_mode": case "zoom_to": case "fit_page":
     case "start_replay": case "stop_replay": case "celebrate": case "set_tool": case "export_pdf": case "library_open":
-    case "show_progress":
+    case "show_progress": case "show_pages_panel":
       return "control";
     case "set_board_theme": return op.page_color || op.pattern ? "write" : "control";
     default: return "write";
@@ -123,6 +123,7 @@ const LABELS: Record<string, string> = {
   library_trash: "moved a lesson to the trash", get_settings: "is reading the settings", set_setting: "changed a setting",
   get_dock_layout: "is reading the dock", set_dock_layout: "changed the dock", list_dock_items: "is reading the dock",
   save_dock_preset: "saved a dock layout", apply_dock_preset: "changed the dock", swap_islands: "swapped the islands", move_island: "moved an island",
+  show_pages_panel: "showed or hid the pages",
   show_progress: "is working on something",
 };
 export const opLabel = (op: any) => LABELS[op?.op] ?? "is working";

@@ -155,7 +155,18 @@ pub enum Command {
 
 /// Entry point used by `main`.
 pub fn main() -> ExitCode {
-    let cli = Cli::parse();
+    main_from(std::env::args_os())
+}
+
+/// Run with these arguments (the first is the program name). The desktop app
+/// calls this when it is started as `rupok-desktop mcp …`, so an AI agent can
+/// use the bridge built into the installed app (no separate `rupok` install).
+pub fn main_from<I, T>(args: I) -> ExitCode
+where
+    I: IntoIterator<Item = T>,
+    T: Into<std::ffi::OsString> + Clone,
+{
+    let cli = Cli::parse_from(args);
     match run(cli) {
         Ok(code) => code,
         Err(e) => {

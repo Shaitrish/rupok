@@ -6,7 +6,21 @@
 // (prev, a, b, next). The fragment shader evaluates the union of the three
 // capsules prev→a, a→b, b→next, so joints get identical coverage from both
 // neighbouring segments; together with a per-stroke depth value and a `Less`
-// depth test, translucent strokes never double-blend over themselves.
+// depth test, translucent strokes do not double-blend over themselves.
+//
+// Where a stroke runs back over itself (the retraced down-strokes of n, m,
+// h, a scribble, Bangla letters written along their matra) a segment far
+// along the stroke meets pixels an earlier segment already touched. The
+// depth written is the stroke's depth stepped nearer by the pixel's ink
+// (`COVERAGE_LEVELS`), so a later fragment with more ink is drawn over the
+// earlier one and one with the same or less is not. When the first fragment
+// always won, the earlier segment's faint antialiased edge kept the later
+// segment's solid ink out: a hairline seam of page colour through the ink
+// (dark on a dark page, light on a white one). Equal ink (the joints, and
+// solid ink over solid ink) still blends once, so a translucent stroke
+// darkens over itself at most in the 1 px rim where a retrace meets its own
+// edge. Strokes are spaced `COVERAGE_LEVELS` depth steps apart
+// (InkRenderer::depth_of), so this never reorders two strokes.
 //
 // Brushes (rupok_ink::Brush, ids below) change only how a pixel's coverage
 // and colour follow from the points: its distance to the path, the distance
@@ -52,6 +66,8 @@ const DASH_PERIOD: f32 = 4.0;
 const DOT_PERIOD: f32 = 2.0;
 const RAINBOW_WIDTHS: f32 = 40.0;
 const RAINBOW_MIN: f32 = 160.0;
+// Mirrors ink.rs COVERAGE_LEVELS: depth steps (f32 ulps) between strokes.
+const COVERAGE_LEVELS: u32 = 64u;
 
 struct VIn {
     @builtin(vertex_index) vi: u32,
@@ -75,6 +91,13 @@ struct VOut {
     @location(5) @interpolate(flat) color: vec4<f32>,
     // brush id, stroke width, arc length at `a`
     @location(6) @interpolate(flat) info: vec3<f32>,
+    // The stroke's depth (InkRenderer::depth_of), exact.
+    @location(7) @interpolate(flat) depth: f32,
+};
+
+struct FOut {
+    @location(0) color: vec4<f32>,
+    @builtin(frag_depth) depth: f32,
 };
 
 fn min_r(r: f32) -> f32 {
@@ -102,6 +125,7 @@ fn vs_main(v: VIn) -> VOut {
     o.color = v.color;
     let k = brush_of(v.style);
     o.info = vec3<f32>(f32(k), width_of(v.style), v.arc);
+    o.depth = v.depth;
     if (v.a.z < 0.0 || v.b.z < 0.0) {
         // Separator: degenerate, clipped away.
         o.pos = vec4<f32>(2.0, 2.0, 2.0, 1.0);
@@ -126,10 +150,11 @@ fn vs_main(v: VIn) -> VOut {
     // The quad reaches `pad` behind `a` (the start cap, and the outer wedge of
     // the joint with the previous segment) but stops at `b` unless this is the
     // stroke's last segment (the end cap). Segments of one stroke share a
-    // depth and the first fragment wins, so a quad that reached ahead would
-    // claim pixels that belong to segments two or more steps on, which this
-    // instance cannot see: dense wet ink (a point every ~0.5 px) came out
-    // thinner than the same stroke dry, and thickened at pen-up.
+    // depth and, with as much ink, the first fragment wins, so a quad that
+    // reached ahead would claim pixels that belong to segments two or more
+    // steps on, which this instance cannot see: dense wet ink (a point every
+    // ~0.5 px) came out thinner than the same stroke dry, and thickened at
+    // pen-up.
     let along_end = (v.vi & 1u) == 1u;
     let side = select(-1.0, 1.0, (v.vi & 2u) == 2u);
     let ahead = select(0.0, pad, v.next.z < 0.0);
@@ -172,7 +197,7 @@ fn rainbow(s: f32, width: f32) -> vec3<f32> {
 }
 
 @fragment
-fn fs_main(i: VOut) -> @location(0) vec4<f32> {
+fn fs_main(i: VOut) -> FOut {
     let k = u32(round(i.info.x));
     let width = i.info.y;
     let p = i.world;
@@ -254,5 +279,11 @@ fn fs_main(i: VOut) -> @location(0) vec4<f32> {
 
     let a = alpha * cov;
     if (a <= 0.003) { discard; }
-    return vec4<f32>(rgb * a, a);
+    var o: FOut;
+    o.color = vec4<f32>(rgb * a, a);
+    // Fuller ink is nearer (see the top of this file): a later fragment of
+    // the same stroke is drawn over this one only where it has more ink.
+    let level = u32(round(clamp(a, 0.0, 1.0) * f32(COVERAGE_LEVELS - 1u)));
+    o.depth = bitcast<f32>(bitcast<u32>(i.depth) - level);
+    return o;
 }

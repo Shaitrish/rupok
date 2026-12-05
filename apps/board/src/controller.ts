@@ -15,6 +15,7 @@ import { type Mode, type ToolbarItem, hasTopBar, layoutPins } from "./modes";
 import { isClassic } from "./layout";
 import { dockSide } from "./dock";
 import { cssPx, isPhone, pagesDrawer, safeArea, setPagesDrawer, togglePagesDrawer } from "./viewport";
+import { pagesRoom } from "./pagesSide";
 import { type DesignDefault, setDesignDefault, setLessonBranding } from "./design";
 import { ObjectHost } from "./objects";
 import { attachTrackpadPinch } from "./pinch";
@@ -927,7 +928,10 @@ export class Controller {
     else if (side === "left") left += tb + gap;
     else if (side === "right") right += tb + gap;
     // On a phone the pages panel is a drawer over the board: no room kept for it.
-    if (p.showPages && cfg.chrome.pages && !phone && !classic) left = Math.max(left, inset + 176 + gap) + (dock && side === "left" ? tb + gap : 0);
+    if (p.showPages && cfg.chrome.pages && !phone && !classic) {
+      if (p.pagesSide === "right") right = Math.max(right, pagesRoom(inset, gap)) + (dock && side === "right" ? tb + gap : 0);
+      else left = Math.max(left, pagesRoom(inset, gap)) + (dock && side === "left" ? tb + gap : 0);
+    }
     // The docked chat panel (Prepare only; it is an overlay in Teach).
     if (this.chatInset > 0 && this.chatSide === "right") right = Math.max(right, inset + this.chatInset);
     if (this.chatInset > 0 && this.chatSide === "left") left += this.chatInset;

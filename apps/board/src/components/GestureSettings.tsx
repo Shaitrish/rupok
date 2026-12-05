@@ -156,10 +156,11 @@ export function GestureSettings() {
 const FINGER_MS = 900;
 const PALM_MS = 1200;
 
-/** "Calibrate my board": one finger, then a palm; the board's reported
- * contact sizes (PointerEvent width/height) pick the thresholds. */
+/** "Calibrate my board": one finger, a thumb pressed flat, then a palm; the
+ * board's reported contact sizes (PointerEvent width/height) pick the
+ * thresholds. */
 export function Calibration(props: { onClose: () => void }) {
-  const [step, setStep] = createSignal<"finger" | "palm" | "result">("finger");
+  const [step, setStep] = createSignal<"finger" | "thumb" | "palm" | "result">("finger");
   const [progress, setProgress] = createSignal(0);
   const [note, setNote] = createSignal("");
   const [reading, setReading] = createSignal("");
@@ -168,14 +169,17 @@ export function Calibration(props: { onClose: () => void }) {
   let samples: number[] = [];
   let since = 0;
   let finger = 0;
+  let thumb = 0;
   let palm = { size: 0, contacts: 0, spread: 0 };
+  /** The one-touch steps: a finger, then a thumb. */
+  const single = () => step() === "finger" || step() === "thumb";
   let raf = 0;
 
   const sizeOf = (e: PointerEvent) => Math.max(e.width || 0, e.height || 0);
   const median = (a: number[]) => (a.length ? [...a].sort((x, y) => x - y)[a.length >> 1] : 0);
 
   const finish = () => {
-    const r = calibrate({ size: finger }, palm);
+    const r = calibrate({ size: finger }, palm, Date.now(), { size: thumb });
     setGestures(r.patch);
     setResult(r.message);
     setStep("result");
@@ -186,13 +190,14 @@ export function Calibration(props: { onClose: () => void }) {
     raf = 0;
     if (!touches.size || step() === "result") return;
     const held = performance.now() - since;
-    if (step() === "finger") {
+    if (single()) {
       setProgress(Math.min(1, held / FINGER_MS));
       if (held >= FINGER_MS && touches.size === 1) {
-        finger = median(samples);
+        if (step() === "finger") finger = median(samples);
+        else thumb = median(samples);
         samples = [];
         touches.clear();
-        setStep("palm");
+        setStep(step() === "finger" ? "thumb" : "palm");
         setProgress(0);
         setNote("");
         setReading("");
@@ -210,9 +215,9 @@ export function Calibration(props: { onClose: () => void }) {
 
   const record = (e: PointerEvent) => {
     const s = sizeOf(e);
-    if (step() === "finger") {
+    if (single()) {
       samples.push(s);
-      setReading(s > 3 ? `Your finger: ${Math.round(s)} px wide` : "Your board reports no touch size");
+      setReading(s > 3 ? `Your ${step()}: ${Math.round(s)} px wide` : "Your board reports no touch size");
       return;
     }
     palm.size = Math.max(palm.size, s);
@@ -234,8 +239,8 @@ export function Calibration(props: { onClose: () => void }) {
       return;
     }
     (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
-    if (step() === "finger" && touches.size >= 1) {
-      setNote("Just one finger for now.");
+    if (single() && touches.size >= 1) {
+      setNote(step() === "finger" ? "Just one finger for now." : "Just your thumb for now.");
       touches.clear();
       samples = [];
       setProgress(0);
@@ -259,9 +264,9 @@ export function Calibration(props: { onClose: () => void }) {
     if (step() === "palm" && held >= 300) finish();
     else if (step() !== "result") {
       setProgress(0);
-      if (step() === "finger") {
+      if (single()) {
         samples = [];
-        setNote("Keep the finger down until the ring is full.");
+        setNote(`Keep the ${step()} down until the ring is full.`);
       }
     }
   };
@@ -301,7 +306,7 @@ export function Calibration(props: { onClose: () => void }) {
                 <h2>Your board is calibrated</h2>
                 <div class="g-cal-result" role="status">{result()}</div>
                 <div class="g-cal-actions">
-                  <button class="btn" onClick={() => { finger = 0; palm = { size: 0, contacts: 0, spread: 0 }; samples = []; setResult(null); setProgress(0); setReading(""); setStep("finger"); }}>
+                  <button class="btn" onClick={() => { finger = 0; thumb = 0; palm = { size: 0, contacts: 0, spread: 0 }; samples = []; setResult(null); setProgress(0); setReading(""); setStep("finger"); }}>
                     <Icon name="restart" /><span>Try again</span>
                   </button>
                   <button class="btn solid" onClick={props.onClose}>Done</button>
@@ -309,23 +314,32 @@ export function Calibration(props: { onClose: () => void }) {
               </>
             }
           >
-            <div class="g-cal-step">Step {step() === "finger" ? 1 : 2} of 2</div>
-            <h2>{step() === "finger" ? "Touch the board with one finger" : "Now lay your palm flat on the board"}</h2>
+            <div class="g-cal-step">Step {step() === "finger" ? 1 : step() === "thumb" ? 2 : 3} of 3</div>
+            <h2>
+              {step() === "finger" ? "Touch the board with one finger" : step() === "thumb" ? "Now press your thumb flat on the board" : "Now lay your palm flat on the board"}
+            </h2>
             <p>
               {step() === "finger"
                 ? "Anywhere on the screen. Hold it still until the ring is full."
-                : "Anywhere, the way you would wipe the board. Hold it until the ring is full."}
+                : step() === "thumb"
+                  ? "The way you would rub out a word with it. Hold it still until the ring is full."
+                  : "Anywhere, the way you would wipe the board. Hold it until the ring is full."}
             </p>
             <div class="g-cal-target" aria-hidden="true">
               <svg class="ring" viewBox="0 0 168 168">
                 <circle class="ring-track" cx="84" cy="84" r={R} />
                 <circle class="ring-fill" cx="84" cy="84" r={R} stroke-dasharray={String(C)} stroke-dashoffset={String(C * (1 - progress()))} />
               </svg>
-              <Icon name={step() === "finger" ? "interact" : "hand"} size={56} />
+              <Icon name={step() === "finger" ? "interact" : step() === "thumb" ? "eraser" : "hand"} size={56} />
             </div>
             <div class="g-cal-read" aria-live="polite">{note() || reading()}</div>
             <div class="g-cal-actions">
               <button class="btn" onClick={props.onClose}>Cancel</button>
+              <Show when={step() === "thumb"}>
+                <button class="btn soft" onClick={() => { thumb = 0; samples = []; touches.clear(); setProgress(0); setNote(""); setReading(""); setStep("palm"); }}>
+                  Skip the thumb
+                </button>
+              </Show>
               <Show when={step() === "palm"}>
                 <button class="btn soft" onClick={finish}>My palm is down — finish</button>
               </Show>

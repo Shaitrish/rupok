@@ -6,6 +6,7 @@
 // The file format is documented in docs/ui-config.md; keep the two in sync.
 
 import type { IconName } from "./icons.generated";
+import type { AnyIconName } from "./components/Icon";
 import type { Tool } from "./state";
 
 export type Mode = "prepare" | "teach" | "view";
@@ -111,14 +112,14 @@ export const MODES: { id: Mode; label: string; icon: IconName; key: string; hint
 ];
 
 /** Everything the toolbar can hold, in the default order. */
-export const TOOLBAR_ITEMS: { id: ToolbarItem; icon: IconName; label: string; key?: string; kind: "tool" | "action" | "nav" | "exit" }[] = [
+export const TOOLBAR_ITEMS: { id: ToolbarItem; icon: AnyIconName; label: string; key?: string; kind: "tool" | "action" | "nav" | "exit" }[] = [
   { id: "pen", icon: "pen", label: "Pen", key: "P", kind: "tool" },
   { id: "highlighter", icon: "highlighter", label: "Highlighter", key: "H", kind: "tool" },
   { id: "eraser", icon: "eraser", label: "Eraser", key: "E", kind: "tool" },
   { id: "lasso", icon: "select", label: "Select & move", key: "V", kind: "tool" },
   { id: "laser", icon: "laser", label: "Laser pointer", key: "L", kind: "tool" },
   { id: "text", icon: "text", label: "Text", key: "T", kind: "tool" },
-  { id: "shape", icon: "rect", label: "Shapes and tables", key: "S", kind: "tool" },
+  { id: "shape", icon: "shapes", label: "Shapes and tables", key: "S", kind: "tool" },
   { id: "stamp", icon: "stamp", label: "Stamps", key: "K", kind: "tool" },
   { id: "voice", icon: "voiceText", label: "Voice text", kind: "tool" },
   { id: "rect", icon: "rect", label: "Rectangle", key: "R", kind: "tool" },
@@ -142,12 +143,12 @@ export const TOOLBAR_ITEMS: { id: ToolbarItem; icon: IconName; label: string; ke
   { id: "toolbox", icon: "toolbox", label: "Tools", kind: "action" },
   { id: "share", icon: "share", label: "Share", kind: "action" },
   { id: "zoom", icon: "search", label: "Zoom", key: "+ −", kind: "action" },
-  { id: "addpage", icon: "plus", label: "New page", kind: "action" },
+  { id: "addpage", icon: "addPage", label: "New page", kind: "action" },
   { id: "recognize", icon: "recognize", label: "Recognise ink", key: "M", kind: "action" },
   { id: "ai", icon: "ai", label: "Ask AI", kind: "action" },
 ];
 /** "shapes" is a dock pin, not a toolbar entry: the Shapes button. */
-export const SHAPES_PIN = { id: "shapes" as const, icon: "rect" as IconName, label: "Shapes and tables" };
+export const SHAPES_PIN = { id: "shapes" as const, icon: "shapes" as AnyIconName, label: "Shapes and tables" };
 
 export const CHROME_ITEMS: { id: ChromeKey; label: string }[] = [
   { id: "switcher", label: "Mode switcher" },
@@ -497,6 +498,35 @@ export function sanitizeModes(raw: unknown): Partial<ModesConfig> {
 /** The effective config of a mode: the stored one, else the default. */
 export function resolveMode(stored: Partial<ModesConfig> | undefined, m: Mode): ModeConfig {
   return stored?.[m] ? sanitizeMode(m, stored[m]) : DEFAULT_MODES[m];
+}
+
+// ------------------------------------------------- small controller only
+
+/** "Teach shows only a small controller" (Settings → Teaching modes,
+ * `modes.teachMinimal`): no top bar, pages, zoom or islands, just one small
+ * dock in the bottom-left corner with the ink tools, undo, the pager and
+ * the way out of Teach (its ⋯ keeps everything else one tap away). The
+ * teacher's own Teach layout is kept and comes back when this is off. */
+export const MINIMAL_TEACH: ModeConfig = {
+  chrome: chrome(["sizes"]),
+  tools: ["pen", "highlighter", "eraser", "laser", "undo", "pager", "exit"],
+  dock: {
+    position: "bottom-left", orientation: "horizontal", minimized: false, pinned: ["pager", "exit"],
+    groups: [
+      { id: "ink", items: ["pen", "highlighter", "eraser", "laser"] },
+      { id: "history", items: ["undo"] },
+      { id: "nav", items: ["pager", "exit"] },
+    ],
+  },
+};
+
+/** The config a mode is shown with: the small controller in Teach when
+ * `minimalTeach` is on (keeping the teacher's "large icons"), else the
+ * stored one. */
+export function shownMode(stored: Partial<ModesConfig> | undefined, m: Mode, minimalTeach: boolean): ModeConfig {
+  if (m !== "teach" || !minimalTeach) return resolveMode(stored, m);
+  const large = resolveMode(stored, "teach").dock.large;
+  return large ? { ...MINIMAL_TEACH, dock: { ...MINIMAL_TEACH.dock, large } } : MINIMAL_TEACH;
 }
 
 /** True when any top-bar element is on, i.e. the top bar is drawn at all. */

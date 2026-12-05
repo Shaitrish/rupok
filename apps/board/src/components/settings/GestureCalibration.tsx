@@ -1,5 +1,5 @@
 // Settings → Touch & gestures → "Calibrate my board": what the board reports
-// for a finger and a palm, and the button that measures it again.
+// for a finger, a thumb and a palm, and the button that measures it again.
 
 import { Show, createSignal } from "solid-js";
 import { gestures } from "../../gesturePrefs";
@@ -17,14 +17,14 @@ export function GestureCalibration(props: SettingProps) {
         <b id={props.labelId}>Calibrate my board</b>
         <Show
           when={cal()}
-          fallback={<span>Not calibrated yet. A touch much wider than a finger, or 3 or more touches close together, erases.</span>}
+          fallback={<span>Not calibrated yet. A palm, or a thumb rubbing back and forth, erases. If yours doesn't, calibrate: it takes ten seconds.</span>}
         >
           {(c) => (
             <Show
               when={c().reportsSize}
-              fallback={<span>Your board does not report touch size, so Rupok uses hand-cluster detection{c().contacts >= 3 ? ` (your palm showed as ${c().contacts} touches)` : ""}.</span>}
+              fallback={<span>Your board does not report touch size, so it can't tell a thumb from a finger. Rub with your palm{c().contacts >= 3 ? ` (it showed as ${c().contacts} touches)` : ""}, or set Finger touches to Pan & zoom and rub fast with one touch.</span>}
             >
-              <span>A finger is about {c().finger} px and your palm about {c().palm} px; touches wider than {Math.round(gestures().palmSize)} px erase.</span>
+              <span>A finger is about {c().finger} px{c().thumb ? `, your thumb ${c().thumb} px` : ""} and your palm about {c().palm} px; touches wider than {Math.round(gestures().palmSize)} px erase when they rub.</span>
             </Show>
           )}
         </Show>

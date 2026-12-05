@@ -13,6 +13,13 @@ const PAGES = ["pages", "slides", "thumbnails", "পৃষ্ঠা", "পাত
 
 registerSettings([
   {
+    id: "appearance.pagesSide", category: "appearance", group: "Pages", order: 5, type: "segmented", label: "Pages panel side",
+    description: "The screen edge the page thumbnails sit on. Hidden, a small arrow tab on that edge brings them back, in every mode.",
+    keywords: [...PAGES, "side", "left", "right", "edge", "tab", "arrow", "sidebar", "smartboard", "বাম", "ডান", "পাশ"],
+    options: [{ value: "left", label: "Left" }, { value: "right", label: "Right" }],
+    ...pref("pagesSide"),
+  },
+  {
     id: "appearance.pagesPinned", category: "appearance", group: "Pages", order: 10, type: "toggle", label: "Keep the pages drawer open",
     description: "After you tap a page in Show pages (G), the drawer stays open instead of closing.",
     keywords: [...PAGES, "drawer", "pin", "overview", "jump", "go to page", "পিন", "ড্রয়ার"],

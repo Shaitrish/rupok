@@ -16,6 +16,8 @@ import {
   toggleDictation, toggleDictationLang, voicePrefs, voiceStatus,
 } from "../voice/dictation";
 import { VOICE_LANGS } from "../voice/types";
+import { prefs } from "../state";
+import { Icon } from "./Icon";
 import "../voice/voice.css";
 
 const LONG_PRESS_MS = 450;
@@ -58,11 +60,14 @@ export interface MicButtonProps {
 }
 
 export function MicIcon(props: { size?: number }) {
+  // The Rupok icon style has its own filled mic (icons/rupok/mic.svg).
   return (
+    <Show when={prefs().iconStyle !== "rupok"} fallback={<Icon name="mic" size={props.size ?? 18} />}>
     <svg viewBox="0 0 24 24" width={props.size ?? 18} height={props.size ?? 18} aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <rect x="8.5" y="2.75" width="7" height="12" rx="3.5" />
       <path d="M5 11.25a7 7 0 0 0 14 0M12 18.25v3" />
     </svg>
+    </Show>
   );
 }
 

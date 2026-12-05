@@ -850,6 +850,16 @@ pub enum Op {
         #[serde(default)]
         swapped: Option<bool>,
     },
+    /// Show or hide the page thumbnails on their screen edge, as the edge
+    /// tab does: `open` true or false (omitted: toggle). `side` (`left` or
+    /// `right`) also moves them to that edge and keeps it (the setting
+    /// `appearance.pagesSide`).
+    ShowPagesPanel {
+        #[serde(default)]
+        open: Option<bool>,
+        #[serde(default)]
+        side: Option<String>,
+    },
     /// The Classic layout: move an island (`island`: its id, label or
     /// 1-based number, or "all") to a `place` (`bottom-left` … `top-right`)
     /// or every island to an `edge` (top, bottom), fold it (`collapsed`), or
@@ -984,6 +994,7 @@ impl Op {
             Op::ApplyDockPreset { .. } => "apply_dock_preset",
             Op::SwapIslands { .. } => "swap_islands",
             Op::MoveIsland { .. } => "move_island",
+            Op::ShowPagesPanel { .. } => "show_pages_panel",
             Op::ShowProgress(_) => "show_progress",
         }
     }
@@ -1012,6 +1023,7 @@ impl Op {
             | Op::SetTool { .. }
             | Op::ExportPdf { .. }
             | Op::LibraryOpen { .. }
+            | Op::ShowPagesPanel { .. }
             | Op::ShowProgress(_) => Access::Control,
             Op::SetBoardTheme {
                 page_color,
@@ -1059,6 +1071,7 @@ impl Op {
                 | Op::ApplyDockPreset { .. }
                 | Op::SwapIslands { .. }
                 | Op::MoveIsland { .. }
+                | Op::ShowPagesPanel { .. }
                 | Op::StartVoiceText { .. }
                 | Op::StopVoiceText { .. }
                 | Op::ShowProgress(_)
@@ -1135,6 +1148,7 @@ impl Op {
             Op::ApplyDockPreset { .. } => "changed the dock",
             Op::SwapIslands { .. } => "swapped the islands",
             Op::MoveIsland { .. } => "moved an island",
+            Op::ShowPagesPanel { .. } => "showed or hid the pages",
             Op::ShowProgress(_) => "showed its progress",
         }
     }
@@ -1184,5 +1198,32 @@ mod tests {
         assert_eq!((v.name(), v.access()), ("start_voice_text", Access::Write));
         let v: Op = serde_json::from_str(r#"{"op":"stop_voice_text"}"#).unwrap();
         assert_eq!(v, Op::StopVoiceText { cancel: None });
+    }
+
+    #[test]
+    fn show_pages_panel_is_a_board_control() {
+        let o: Op =
+            serde_json::from_str(r#"{"op":"show_pages_panel","open":true,"side":"right"}"#)
+                .unwrap();
+        assert_eq!(
+            o,
+            Op::ShowPagesPanel {
+                open: Some(true),
+                side: Some("right".into()),
+            }
+        );
+        assert_eq!(
+            (o.name(), o.access(), o.board_only()),
+            ("show_pages_panel", Access::Control, true)
+        );
+        // Both fields are optional: the bare op toggles.
+        let t: Op = serde_json::from_str(r#"{"op":"show_pages_panel"}"#).unwrap();
+        assert_eq!(
+            t,
+            Op::ShowPagesPanel {
+                open: None,
+                side: None,
+            }
+        );
     }
 }

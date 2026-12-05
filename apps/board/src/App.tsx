@@ -5,6 +5,7 @@ import World from "./components/World";
 import Dock from "./components/Dock";
 import GestureLayer from "./components/GestureLayer";
 import { PagesPanel, StatusChips, TopBar } from "./components/Chrome";
+import { PagesEdgeTab } from "./components/PagesTab";
 import { ObjectDialog } from "./components/Dialogs";
 import { SettingsDialog } from "./components/settings/SettingsDialog";
 import { closeSettings, openSettings, settingsRequest } from "./settings/open";
@@ -90,7 +91,7 @@ export default function App() {
   // Re-fit when the chrome layout changes (toolbar side, size, pages panel).
   createEffect(() => {
     const p = prefs();
-    void p.toolbar; void p.density; void p.showPages; void isPhone();
+    void p.toolbar; void p.density; void p.showPages; void p.pagesSide; void isPhone();
     if (ready()) controller.updateInsets(true);
   });
 
@@ -189,6 +190,8 @@ export default function App() {
         <Show when={pagesShown() || pagesDrawer()}>
           <PagesPanel />
         </Show>
+        {/* The pages panel's arrow tab on its screen edge while the panel is hidden. */}
+        <PagesEdgeTab />
         <PageDesignHost />
         {/* The Smart Dock; it also holds the replay controls while a replay runs. */}
         <Dock onSettings={openSettings} />

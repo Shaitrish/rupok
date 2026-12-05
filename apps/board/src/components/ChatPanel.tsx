@@ -23,6 +23,7 @@ import {
 import { cloudProviders } from "../chatProviders";
 import { renderMarkdown, onMathReady } from "../markdown";
 import { setAiPanelOpen } from "./AiStatus";
+import { openConnectSetup } from "./LivePanel";
 import { Icon } from "./Icon";
 import { MicButton } from "./MicButton";
 import { SolveChipAction } from "../solve/SolveUI";
@@ -83,6 +84,15 @@ function CodeEntry(props: { port: number }) {
   );
 }
 
+/** Claude Desktop, Codex… outside Rupok: the Connect AI setup (LivePanel.tsx). */
+function UseAnotherApp() {
+  return (
+    <button class="chat-link" onClick={() => { closeAiPanel(); openConnectSetup(); }}>
+      Use Claude Desktop or another AI app instead
+    </button>
+  );
+}
+
 /** Not connected to a chat relay yet. */
 function Connect() {
   const boardPair = () => liveWaiting().find((w) => w.pair === "board");
@@ -120,6 +130,7 @@ function Connect() {
             <button class="btn solid" onClick={() => startRelay()}><Icon name="smartink" size={18} /><span class="label">Connect</span></button>
             <a class="chat-link" href={DOCS} target="_blank" rel="noopener">Setup guide</a>
           </div>
+          <UseAnotherApp />
         </Match>
       </Switch>
     </div>
@@ -158,6 +169,7 @@ function AgentProblem() {
             )}
           </For>
           <button class="btn chat-wide" onClick={refreshAgents}><span class="label">Refresh</span></button>
+          <UseAnotherApp />
         </Match>
         <Match when={true}>
           <p class="chat-lead"><b>{st().label ?? "The assistant"} stopped</b></p>

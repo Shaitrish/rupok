@@ -187,6 +187,33 @@ test.describe("Classic layout", () => {
     expect(errors.filter((e) => !/setPointerCapture|can not be found/.test(e))).toEqual([]);
   });
 
+  test("the edge tab slides the pages out on the teacher's side, and the agent moves them", async ({ page }) => {
+    const errors = trackErrors(page);
+    await openClassic(page);
+    // Hidden: one tab, on the left edge (the default side), big enough for a finger.
+    const tab = page.getByRole("button", { name: "Show pages" });
+    await expect(tab).toHaveCount(1);
+    const b = (await tab.boundingBox())!;
+    expect(b.x).toBeLessThan(4);
+    expect(b.width).toBeGreaterThanOrEqual(44);
+    expect(b.height).toBeGreaterThanOrEqual(44);
+    await tab.click();
+    const panel = page.locator(".pages.drawer.edge-left");
+    await expect(panel).toBeVisible();
+    // Open: the tab rides on the panel's inner edge and hides it again.
+    await panel.getByRole("button", { name: "Hide pages" }).click();
+    await expect(page.locator(".pages.drawer")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Show pages" })).toBeVisible();
+    // The agent: open on the right (a setting: kept, and undone from the AI chip).
+    const r = await page.evaluate(() => (window as any).rupokBoardOp({ op: "show_pages_panel", open: true, side: "right" }));
+    expect(r).toMatchObject({ open: true, side: "right" });
+    await expect(page.locator(".pages.drawer.edge-right")).toBeVisible();
+    await page.getByRole("button", { name: "Hide pages" }).click();
+    const right = (await page.getByRole("button", { name: "Show pages" }).boundingBox())!;
+    expect(right.x + right.width).toBeGreaterThan(page.viewportSize()!.width - 4);
+    expect(errors).toEqual([]);
+  });
+
   test("a selection gets the upright toolbar beside it", async ({ page }) => {
     const errors = trackErrors(page);
     await openClassic(page);

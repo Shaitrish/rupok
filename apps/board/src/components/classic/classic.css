@@ -49,7 +49,7 @@
 }
 .island .viewer-count:hover, .island .viewer-count[aria-expanded="true"] { background: var(--accent-3); color: var(--accent-11); }
 .island .dock-dot { right: 8px; bottom: 8px; }
-.island .dock-sep { height: 32px; }
+.island .dock-sep { height: calc(var(--isl) - 24px); } /* 32 at 56, 24 at 48, 20 at 44 */
 .island .dock-steps { font: 650 16px/1 var(--font); padding: 0 var(--s2); font-variant-numeric: tabular-nums; }
 .island .dock-replay, .island .dock-text { display: flex; align-items: center; gap: var(--s1); }
 .island .dock-range { width: 240px; }
@@ -126,7 +126,7 @@
 .cl-brush.on { background: var(--accent-3); color: var(--accent-11); box-shadow: inset 0 0 0 2px var(--accent-9); }
 .cl-brush.on .cl-art { transform: translateY(-4px); }
 .cl-seg { align-self: flex-start; }
-.cl-seg button { height: 40px; padding: 0 var(--s3); }
+.cl-seg button { height: 48px; padding: 0 var(--s3); } /* DESIGN.md: 48px segments */
 
 /* Colours: 3 × 5 and the eyedropper. */
 .cl-colours { display: grid; grid-template-columns: repeat(3, var(--cl-tile)); grid-auto-rows: var(--cl-tile); gap: var(--cl-gap); padding: var(--s2); border-radius: 16px; background: var(--gray-2); align-content: start; flex: none; }
@@ -245,8 +245,8 @@
   top: calc(var(--inset) + env(safe-area-inset-top, 0px)); bottom: calc(var(--inset) + env(safe-area-inset-bottom, 0px) + 92px);
   width: min(320px, calc(100vw - 2 * var(--inset)));
 }
-.pages.drawer.edge-left { left: calc(var(--inset) + env(safe-area-inset-left, 0px)); right: auto; animation: edge-in-left 200ms var(--ease); }
-.pages.drawer.edge-right { right: calc(var(--inset) + env(safe-area-inset-right, 0px)); left: auto; animation: edge-in-right 200ms var(--ease); }
+.pages.drawer.edge-left { left: calc(var(--inset) + env(safe-area-inset-left, 0px)); right: auto; animation: pages-in-left 220ms var(--ease); }
+.pages.drawer.edge-right { right: calc(var(--inset) + env(safe-area-inset-right, 0px)); left: auto; animation: pages-in-right 220ms var(--ease); }
 .pages.drawer.edge .pages-list { grid-template-columns: 1fr; }
 .pages.drawer.edge .page-thumb .num { left: auto; height: 28px; min-width: 28px; font-size: 15px; }
 .pages.drawer.edge .thumb-actions .btn { width: 44px; min-width: 44px; height: 44px; }
@@ -254,8 +254,7 @@
 .thumb-star.on { color: var(--accent-11); }
 .thumb-starred { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center; background: var(--surface-solid); color: var(--accent-11); box-shadow: var(--shadow-1); pointer-events: none; }
 .page-thumb:hover .thumb-starred, .page-thumb:focus-within .thumb-starred { display: none; }
-@keyframes edge-in-left { from { opacity: 0; transform: translateX(-32px); } }
-@keyframes edge-in-right { from { opacity: 0; transform: translateX(32px); } }
+/* pages-in-left / -right and the slide back out: PagesTab.css. */
 
 /* ------------------------------------------------- selection (Classic) */
 /* Corner brackets around the selection, and the toolbar upright beside it. */
@@ -338,7 +337,9 @@
   display: grid; place-items: center; background: var(--gray-a3); color: var(--text-2); touch-action: none;
   transition: background-color 120ms var(--ease), color 120ms var(--ease);
 }
-.isl-swap::before { content: ""; position: absolute; inset: 0 -10px; } /* a 44px hit area */
+/* A 44px hit area: the island clips anything past its 6px padding, and
+ * more than 6px on the inner side would take taps from the next button. */
+.isl-swap::before { content: ""; position: absolute; inset: 0 -6px; }
 .isl-swap.left { margin-right: 4px; }
 .isl-swap.right { margin-left: 4px; }
 .isl-swap:hover { background: var(--accent-3); color: var(--accent-11); }
@@ -489,7 +490,7 @@
   border-radius: 16px; background: var(--surface-solid); box-shadow: var(--shadow-2); pointer-events: auto; animation: dock-in 120ms var(--ease);
 }
 .isl-menu .cl-row { display: grid; grid-template-columns: 24px 1fr; align-items: center; column-gap: 12px; min-height: 52px; padding: 0 12px; border-radius: 12px; font-size: 15px; }
-.isl-swap { background: transparent; color: var(--text-3); width: 20px; }
+.isl-swap { background: transparent; color: var(--text-3); width: 32px; }
 
 /* A folded island: a small pill at its place. */
 .isl-pill {

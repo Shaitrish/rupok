@@ -14,36 +14,58 @@ const CLASSIC: Partial<Record<IconName, DrawnName>> = {
   ai: "ci-ai", undo: "ci-undo", redo: "ci-redo", plus: "ci-addpage", prev: "ci-prev", next: "ci-next",
 };
 
-/** Solar icon. Active tools render the bold-duotone weight for a clear "on" state. */
-export function Icon(props: { name: IconName; size?: number; active?: boolean; variant?: IconVariant }) {
+/** Rupok's own icons (icons/rupok/<name>.svg): filled, ink-dark (currentColor)
+ * with one mint part (class "a" fill / "as" stroke, retinted by CSS:
+ * styles.css → .icon.rp), drawn to read from the back of a classroom and on
+ * a video stream. Read at build time, no generation step: add a file and it
+ * is used. Names match the Solar names; a few are Rupok only (below). */
+const RUPOK_SRC = import.meta.glob<string>("../../icons/rupok/*.svg", { query: "?raw", import: "default", eager: true });
+const RUPOK: Record<string, string> = {};
+for (const [path, src] of Object.entries(RUPOK_SRC)) {
+  const body = /^<svg[^>]*>([\s\S]*)<\/svg>\s*$/.exec(src.trim())?.[1];
+  if (body) RUPOK[path.slice(path.lastIndexOf("/") + 1, -4)] = body.trim();
+}
+
+/** Icons only in the Rupok set; in the Solar styles they show their nearest Solar icon. */
+export type RupokOnlyName = "addPage" | "duster" | "mic" | "shapes";
+const SOLAR_FOR: Record<RupokOnlyName, IconName> = { addPage: "plus", duster: "eraser", mic: "voiceText", shapes: "rect" };
+export type AnyIconName = IconName | RupokOnlyName;
+const solarName = (n: AnyIconName): IconName => (n in SOLAR_FOR ? SOLAR_FOR[n as RupokOnlyName] : (n as IconName));
+
+/** A board icon: Rupok's own set by default (Settings → Appearance → Icon
+ * style "Rupok"); the Solar weights are still there as a choice, and for
+ * any name not drawn yet. Active Solar icons render the bold-duotone weight
+ * for a clear "on" state; Rupok icons keep their shape and take the active
+ * colour (and the mint part) from CSS. */
+export function Icon(props: { name: AnyIconName; size?: number; active?: boolean; variant?: IconVariant }) {
   const set = useContext(IconSet);
-  const drawn = () => (set === "classic" ? CLASSIC[props.name] : undefined);
-  if (drawn()) {
-    return (
-      <svg
-        class="icon ci"
-        classList={{ on: !!props.active }}
-        viewBox="0 0 24 24"
-        width={props.size ?? 20}
-        height={props.size ?? 20}
-        aria-hidden="true"
-        innerHTML={DRAWN[drawn()!].body}
-      />
-    );
-  }
+  // One reactive <svg>: the style (Settings) and the name may change while it is shown.
+  const rupok = (): string | undefined => (!props.variant && prefs().iconStyle === "rupok" ? RUPOK[props.name] : undefined);
+  /** The Classic islands' own line drawings (icons/drawn/ci-*.svg), with a Solar style. */
+  const drawn = (): DrawnName | undefined => (!rupok() && set === "classic" ? CLASSIC[solarName(props.name)] : undefined);
   const variant = (): IconVariant => {
     if (props.variant) return props.variant;
-    const base = prefs().iconStyle;
+    // "rupok" falls back to the filled Solar weight for anything not drawn yet.
+    const style = prefs().iconStyle;
+    const base: IconVariant = style === "rupok" ? "bold" : style;
     return props.active && (base === "linear" || base === "line-duotone" || base === "broken") ? "bold-duotone" : base;
+  };
+  const body = (): string => {
+    const r = rupok();
+    if (r) return r;
+    const d = drawn();
+    return d ? DRAWN[d].body : ICONS[solarName(props.name)][variant()];
   };
   return (
     <svg
       class="icon"
+      classList={{ rp: !!rupok(), ci: !!drawn(), on: !!props.active && (!!rupok() || !!drawn()) }}
       viewBox="0 0 24 24"
       width={props.size ?? 20}
       height={props.size ?? 20}
+      fill={rupok() ? "currentColor" : undefined}
       aria-hidden="true"
-      innerHTML={ICONS[props.name][variant()]}
+      innerHTML={body()}
     />
   );
 }

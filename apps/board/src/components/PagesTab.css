@@ -1,0 +1,73 @@
+/* The pages panel's edge tab (PagesTab.tsx) and the panel's slide on its
+ * screen edge (pagesPanel.ts). Tokens only (DESIGN.md).
+ *
+ * The tab is a 28 × 80 white pill flush with the edge, rounded on the board
+ * side, with a bold arrow; its button is 48 × 96 so a finger hits it (56 wide
+ * on Large board). Hidden panel: on the screen edge. Open panel: on the
+ * panel's inner edge, at the same height, so when the panel slides out to
+ * the edge the tab ends where the hidden one sits. */
+
+.pages-tab {
+  --tab-w: 28px; --tab-h: 80px; --tab-hit: 48px;
+  /* The panel's top and bottom (the slide panel; .docked: the docked column). */
+  --pt: calc(var(--inset) + env(safe-area-inset-top, 0px));
+  --pb: calc(var(--inset) + env(safe-area-inset-bottom, 0px) + 92px);
+  position: absolute; z-index: 12; top: calc((var(--pt) + 100dvh - var(--pb)) / 2); translate: 0 -50%;
+  width: var(--tab-hit); height: calc(var(--tab-h) + 16px); padding: 0; border: 0; margin: 0;
+  display: flex; align-items: center; background: transparent; color: var(--text); cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.pages-tab.docked { --pt: calc(var(--inset) + env(safe-area-inset-top, 0px) + var(--bar) + var(--s2)); --pb: calc(var(--inset) + 76px); }
+.pages-tab.docked.top { --pt: calc(var(--inset) + env(safe-area-inset-top, 0px)); }
+.pages-tab.left { left: env(safe-area-inset-left, 0px); justify-content: flex-start; }
+.pages-tab.right { right: env(safe-area-inset-right, 0px); justify-content: flex-end; }
+.pages-tab-pill {
+  width: var(--tab-w); height: var(--tab-h); display: grid; place-items: center;
+  background: var(--surface-solid); color: var(--text); box-shadow: var(--shadow-1);
+  transition: background-color 120ms var(--ease), color 120ms var(--ease), width 120ms var(--ease);
+}
+.pages-tab.left .pages-tab-pill { border-radius: 0 14px 14px 0; }
+.pages-tab.right .pages-tab-pill { border-radius: 14px 0 0 14px; }
+/* A bold arrow that reads across a room. */
+.pages-tab-pill .icon [stroke-width] { stroke-width: 2.4; }
+.pages-tab:hover .pages-tab-pill { background: var(--accent-3); color: var(--accent-11); }
+.pages-tab:active .pages-tab-pill { background: var(--accent-4); }
+.pages-tab:focus-visible { outline: none; }
+.pages-tab:focus-visible .pages-tab-pill { box-shadow: var(--shadow-1), 0 0 0 2px var(--surface-solid), 0 0 0 4px var(--accent-11); }
+:root[data-density="large"] .pages-tab { --tab-w: 32px; --tab-h: 96px; --tab-hit: 56px; }
+@media (pointer: coarse) { .pages-tab { --tab-w: 32px; --tab-h: 88px; --tab-hit: 56px; } }
+
+/* Open: on the panel's inner edge, half-way down (the panel is its containing block). */
+.pages-tab.attached { top: 50%; }
+.pages-tab.attached.left { left: 100%; right: auto; }
+.pages-tab.attached.right { right: 100%; left: auto; }
+
+/* The hidden panel's tab slides in from beyond the edge. */
+.pages-tab:not(.attached).left { animation: pages-tab-in-left 220ms var(--ease); }
+.pages-tab:not(.attached).right { animation: pages-tab-in-right 220ms var(--ease); }
+@keyframes pages-tab-in-left { from { transform: translateX(-12px); opacity: 0; } }
+@keyframes pages-tab-in-right { from { transform: translateX(12px); opacity: 0; } }
+
+/* ------------------------------------------------ the panel on its side */
+/* Docked column and grid drawer on the right edge (the slide panel has edge-right). */
+.pages.side-right:not(.edge) { left: auto; right: calc(var(--inset) + env(safe-area-inset-right, 0px)); }
+.pages.drawer.side-right:not(.edge) { animation-name: drawer-in-right; }
+@keyframes drawer-in-right { from { opacity: 0; transform: translateX(12px); } }
+
+/* The docked column and the slide panel (classic.css) slide in from their
+ * edge and back out, beyond the inset, so the tab on their inner edge lands
+ * where the hidden tab sits. */
+.pages:not(.drawer).side-left { animation: pages-in-left 220ms var(--ease); }
+.pages:not(.drawer).side-right { animation: pages-in-right 220ms var(--ease); }
+.pages:not(.drawer).leaving.side-left, .pages.drawer.edge-left.leaving { animation: pages-out-left 220ms var(--ease) forwards; pointer-events: none; }
+.pages:not(.drawer).leaving.side-right, .pages.drawer.edge-right.leaving { animation: pages-out-right 220ms var(--ease) forwards; pointer-events: none; }
+@keyframes pages-in-left { from { transform: translateX(calc(-100% - var(--inset))); } }
+@keyframes pages-in-right { from { transform: translateX(calc(100% + var(--inset))); } }
+@keyframes pages-out-left { to { transform: translateX(calc(-100% - var(--inset))); } }
+@keyframes pages-out-right { to { transform: translateX(calc(100% + var(--inset))); } }
+.pages-scrim.leaving { animation: pages-scrim-out 220ms var(--ease) forwards; }
+@keyframes pages-scrim-out { to { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .pages-tab, .pages-tab-pill, .pages:not(.drawer), .pages:not(.drawer).leaving, .pages.drawer.edge.leaving, .pages.drawer.side-right, .pages-scrim.leaving { animation: none; transition: none; }
+}

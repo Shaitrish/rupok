@@ -585,6 +585,18 @@ pub struct SwapIslandsParams {
 
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+pub struct PagesPanelParams {
+    /// true: show the page thumbnails; false: hide them. Omitted: toggle.
+    #[serde(default)]
+    pub open: Option<bool>,
+    /// `left` or `right`: the screen edge they sit on (kept as the
+    /// teacher's setting `appearance.pagesSide`). Omitted: where they are.
+    #[serde(default)]
+    pub side: Option<String>,
+}
+
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct MoveIslandParams {
     /// `prepare` or `teach`. Default: the mode on screen.
     #[serde(default)]
@@ -1587,6 +1599,31 @@ teacher is asked like for an edit and can undo it from the AI chip.",
     )]
     async fn swap_islands(&self, Parameters(p): Parameters<SwapIslandsParams>) -> CallToolResult {
         self.live_call(Op::SwapIslands { swapped: p.swapped }).await
+    }
+
+    #[tool(
+        description = "Show or hide the page thumbnails on their screen edge, as the teacher's edge \
+tab does (\"show the slides\", \"hide the thumbnails\", \"put the pages on the right, I stand on that \
+side\"). open: true or false (omitted: toggle); side: left or right (moves them there and keeps it). \
+Works in Prepare and Teach and in both layouts: a column beside the slide (Modern Prepare) or a panel \
+over the board from the edge. Returns open, side and form. Moving them to a side is a setting change: \
+the teacher is asked, and can undo it from the AI chip.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
+    )]
+    async fn show_pages_panel(
+        &self,
+        Parameters(p): Parameters<PagesPanelParams>,
+    ) -> CallToolResult {
+        self.live_call(Op::ShowPagesPanel {
+            open: p.open,
+            side: p.side,
+        })
+        .await
     }
 
     #[tool(

@@ -13,7 +13,7 @@ import { type JSX, For, Show, createSignal } from "solid-js";
 import { controller } from "../../controller";
 import { type BrushId, BRUSHES, TOOL_BRUSHES, brushInfo, brushOf, setBrushOf } from "../../brushes";
 import { DRAWN, type DrawnName } from "../../icons.generated";
-import type { IconName } from "../../icons.generated";
+import type { AnyIconName } from "../Icon";
 import { MODES, TOOLBAR_ITEMS, type ToolbarItem } from "../../modes";
 import * as platform from "../../platform";
 import {
@@ -264,8 +264,8 @@ export function ShapesPanel(props: { color: number; size: number; onSize: (w: nu
 
 // ------------------------------------------------------------ ☰ menu
 
-interface Row { id: string; label: string; icon: IconName; key?: string; run?: () => void; sub?: Tile[]; hidden?: boolean }
-interface Tile { id: string; label: string; icon: IconName; key?: string; run: () => void; on?: boolean; hidden?: boolean; disabled?: boolean }
+interface Row { id: string; label: string; icon: AnyIconName; key?: string; run?: () => void; sub?: Tile[]; hidden?: boolean }
+interface Tile { id: string; label: string; icon: AnyIconName; key?: string; run: () => void; on?: boolean; hidden?: boolean; disabled?: boolean }
 
 export function MainMenu(props: { onClose: () => void }) {
   const view = isView;
@@ -561,6 +561,8 @@ export function EraserPanel(props: {
   mode: "partial" | "stroke"; onMode: (m: "partial" | "stroke") => void;
   sizes: number[]; size: number; onSize: (w: number) => void;
   armed: boolean; onClear: () => void; canClear: boolean; onClose: () => void;
+  /** Open Settings at "Erase with palm or thumb". */
+  onDuster?: () => void;
 }) {
   return (
     <Panel title="Eraser" onClose={props.onClose} class="cl-eraser">
@@ -577,6 +579,13 @@ export function EraserPanel(props: {
             )}
           </For>
         </div>
+        <Show when={props.onDuster}>
+          <div class="cl-hr" />
+          <button class="cl-row" onClick={() => props.onDuster?.()}>
+            <Icon name="hand" size={28} />
+            <span class="grow">Erase with palm or thumb<small>Rub the board like a duster</small></span>
+          </button>
+        </Show>
         <Show when={props.canClear}>
           <div class="cl-hr" />
           <button class="cl-row danger" classList={{ armed: props.armed }} aria-live="polite" onClick={props.onClear}>
@@ -624,7 +633,7 @@ export function PageGrid(props: { onClose: () => void }) {
         </Show>
       </div>
       <div class="cl-grid-foot">
-        <button class="btn" onClick={() => { props.onClose(); openPagesPanel("right"); }} title="The slide panel: reorder, duplicate, star, delete  ·  swipe in from the screen edge">
+        <button class="btn" onClick={() => { props.onClose(); openPagesPanel(prefs().pagesSide); }} title="The slide panel: reorder, duplicate, star, delete  ·  swipe in from the screen edge">
           <Icon name="organise" size={20} /><span>Organise pages…</span>
         </button>
       </div>

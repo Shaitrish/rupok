@@ -12,14 +12,14 @@ import {
   resolveMode, sanitizeDockPresets, sanitizeModes,
 } from "../modes";
 import { openDockEditor } from "../dock";
-import { ACCENTS, type Prefs, mode, modeConfig, prefs, setPrefs, showToast } from "../state";
+import { ACCENTS, type Prefs, mode, savedModeConfig, prefs, setPrefs, showToast } from "../state";
 import { exportGestures, importGestures } from "../gesturePrefs";
 import { Icon } from "./Icon";
 
 const TOOL_META = new Map(TOOLBAR_ITEMS.map((t) => [t.id, t]));
 const APPEARANCE: Record<string, readonly string[]> = {
   theme: ["system", "light", "dark"],
-  iconStyle: ["linear", "line-duotone", "broken", "bold"],
+  iconStyle: ["rupok", "linear", "line-duotone", "broken", "bold"],
   toolbar: ["bottom", "left", "right"],
   density: ["compact", "comfortable", "large"],
   hand: ["right", "left"],
@@ -71,7 +71,7 @@ export function importUiConfig(raw: unknown): string {
 
 export function ModesSettings() {
   const [editing, setEditing] = createSignal<Mode>(mode());
-  const cfg = () => modeConfig(editing());
+  const cfg = () => savedModeConfig(editing());
   const save = (next: ModeConfig) => {
     setPrefs({ modes: { ...prefs().modes, [editing()]: next } });
     controller.updateInsets(mode() === "teach");
@@ -144,6 +144,9 @@ export function ModesSettings() {
           )}
         </For>
       </div>
+      <Show when={editing() === "teach" && prefs().teachMinimal}>
+        <p class="hint">“Teach with only a small controller” is on, so Teach shows just the small controller. What you set here comes back when you turn it off.</p>
+      </Show>
       <div class="modes-grid">
         <div class="field">
           <label>Show</label>

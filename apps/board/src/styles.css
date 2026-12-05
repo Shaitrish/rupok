@@ -100,6 +100,11 @@
 :root[data-theme="dark"] { --st-side-bg: #161719; --st-card-bg: var(--gray-2); --st-card-edge: var(--gray-a4); }
 :root[data-density="compact"] { --tb: 40px; --tb-pad: 4px; --tb-icon: 20px; --r-tb: 10px; }
 :root[data-density="large"] { --tb: 56px; --tb-pad: 8px; --tb-icon: 28px; --r-tb: 14px; }
+/* Touch screens (smartboards, tablets, touch laptops): top bar controls are
+ * 44px like every other touch target; the bar keeps its 4px padding (52px). */
+@media (any-pointer: coarse) {
+  :root { --bar: 52px; --ctl: 44px; --r-ctl: 12px; }
+}
 
 /* ------------------------------------------------------------------ base */
 * { box-sizing: border-box; }
@@ -120,6 +125,16 @@ button, input, select, textarea { font: inherit; color: inherit; }
 button { -webkit-tap-highlight-color: transparent; }
 :focus-visible { outline: 2px solid var(--accent-9); outline-offset: 2px; }
 svg.icon { display: block; flex: none; }
+/* Rupok icons (components/Icon.tsx, icons/rupok/*.svg): the body is
+ * currentColor, the one mint part (.a fill, .as stroke) is --icon-accent. */
+.icon.rp { --icon-accent: var(--accent-9); }
+:root[data-accent="graphite"] .icon.rp { --icon-accent: var(--gray-9); }
+.icon.rp .a { fill: var(--icon-accent); }
+.icon.rp .a[stroke], .icon.rp .as { stroke: var(--icon-accent); }
+/* Active in dark: the light body, its mint part cut in the tile's colour. */
+:root[data-theme="dark"] .icon.rp.on { --icon-accent: var(--accent-contrast); }
+/* No mint where it would mislead or vanish: disabled, on a solid accent button, in a danger row. */
+:disabled .icon.rp, .btn.solid .icon.rp, .danger .icon.rp, .mic-btn.on .icon.rp { --icon-accent: currentColor; }
 
 .app { position: fixed; inset: 0; }
 
@@ -237,14 +252,20 @@ svg.icon { display: block; flex: none; }
 .size-dot { border-radius: 50%; background: currentColor; }
 
 /* --------------------------------------------------------------- pages */
-.pages { position: absolute; left: var(--inset); top: calc(var(--inset) + var(--bar) + var(--s2)); width: 176px; max-height: calc(100dvh - 2 * var(--inset) - var(--bar) - var(--s2) - 76px); border-radius: 16px; z-index: 9; display: flex; flex-direction: column; padding: var(--s2); gap: var(--s2); }
-.pages-head { height: 32px; display: flex; align-items: center; justify-content: space-between; padding: 0 2px 0 var(--s2); font: 650 12px/16px var(--font); color: var(--text-2); letter-spacing: 0.02em; text-transform: uppercase; }
-.pages-head .btn { height: 32px; min-width: 32px; width: 32px; border-radius: 8px; }
-.pages-list { overflow-y: auto; display: flex; flex-direction: column; gap: var(--s2); padding: 2px; margin: -2px; scrollbar-width: thin; }
-.page-thumb { position: relative; height: 90px; flex: none; border-radius: 8px; cursor: pointer; box-shadow: 0 0 0 1px var(--hairline); display: flex; align-items: flex-end; padding: 6px; transition: box-shadow 120ms var(--ease); }
+/* The docked pages column (Chrome.tsx → PagesPanel): the full height beside
+ * the slide, on the teacher's side (prefs.pagesSide; pagesSide.ts → PAGES_W
+ * is its width). 12px padding, 12px between thumbnails, 8px thumbnail radii
+ * inside a 20px panel radius (concentric). The edge tab (PagesTab.css) hides it. */
+.pages { position: absolute; left: var(--inset); top: calc(var(--inset) + var(--bar) + var(--s2)); bottom: calc(var(--inset) + 76px); width: 192px; border-radius: 20px; z-index: 9; display: flex; flex-direction: column; padding: var(--s3); gap: var(--s3); }
+.pages-head { height: 40px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 0 0 var(--s1); font: 650 12px/16px var(--font); color: var(--text-2); letter-spacing: 0.02em; text-transform: uppercase; }
+.pages-head .btn { height: 40px; min-width: 40px; width: 40px; border-radius: 10px; }
+.pages-list { overflow-y: auto; display: flex; flex-direction: column; gap: var(--s3); padding: 4px; margin: -4px; flex: 1 1 auto; min-height: 0; scrollbar-width: thin; }
+.page-thumb { position: relative; height: auto; aspect-ratio: 16 / 9; flex: none; border-radius: 8px; cursor: pointer; box-shadow: 0 0 0 1px var(--hairline); display: flex; align-items: flex-end; padding: 6px; transition: box-shadow 120ms var(--ease); }
 .page-thumb:hover { box-shadow: 0 0 0 1px var(--gray-8); }
-.page-thumb.on { box-shadow: 0 0 0 2px var(--accent-9); }
-.page-thumb .num { height: 20px; min-width: 20px; padding: 0 6px; border-radius: 6px; display: grid; place-items: center; font: 650 12px/1 var(--font); font-variant-numeric: tabular-nums; background: rgba(28, 32, 36, 0.72); color: #fff; }
+/* The current page: a 3px accent ring and an accent number chip (never colour alone: the ring). */
+.page-thumb.on, .page-thumb.on:hover { box-shadow: 0 0 0 3px var(--accent-9); }
+.page-thumb .num { height: 22px; min-width: 22px; padding: 0 6px; border-radius: 6px; display: grid; place-items: center; font: 650 12px/1 var(--font); font-variant-numeric: tabular-nums; background: rgba(28, 32, 36, 0.72); color: #fff; }
+.page-thumb.on .num { background: var(--accent-9); color: var(--accent-contrast); }
 .page-thumb .meta { margin-left: auto; font: 550 11px/1 var(--font); color: rgba(28, 32, 36, 0.5); }
 .page-thumb .del { position: absolute; top: 4px; right: 4px; height: 28px; width: 28px; min-width: 28px; border-radius: 7px; opacity: 0; background: var(--surface-solid); box-shadow: var(--shadow-1); color: var(--text-2); }
 .page-thumb:hover .del { opacity: 1; }
@@ -449,11 +470,11 @@ kbd { font: 600 11px/1 var(--font); min-width: 22px; height: 22px; padding: 0 6p
 .view-empty p.hint { margin: var(--s3) 0 0; font: 450 12px/16px var(--font); color: var(--text-3); }
 .view-empty code { font: 500 12px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--gray-a3); padding: 2px 6px; border-radius: 6px; }
 
-/* Mode switcher: a 40px segmented pill in the top bar; 2px track padding,
- * 36px options, radii 10 / 8 (concentric). */
-.mode-seg { display: inline-flex; height: var(--ctl); padding: 2px; gap: 2px; border-radius: var(--r-ctl); background: var(--gray-a3); flex: none; }
+/* Mode switcher: a --ctl segmented pill in the top bar; 2px track padding,
+ * options 4px shorter (36 in 40, 40 in 44), radii concentric. */
+.mode-seg { display: inline-flex; align-items: center; height: var(--ctl); padding: 2px; gap: 2px; border-radius: var(--r-ctl); background: var(--gray-a3); flex: none; }
 .mode-seg button {
-  height: 36px; border: 0; padding: 0 var(--s3) 0 10px; border-radius: calc(var(--r-ctl) - 2px); background: transparent; cursor: pointer;
+  height: calc(var(--ctl) - 4px); border: 0; padding: 0 var(--s3) 0 10px; border-radius: calc(var(--r-ctl) - 2px); background: transparent; cursor: pointer;
   display: inline-flex; align-items: center; gap: 6px; font: 600 13px/16px var(--font); color: var(--text-2); white-space: nowrap;
   transition: background-color 120ms var(--ease), color 120ms var(--ease);
 }
@@ -461,11 +482,11 @@ kbd { font: 600 11px/1 var(--font); min-width: 22px; height: 22px; padding: 0 6p
 .mode-seg button.on { background: var(--surface-raised); color: var(--text); box-shadow: 0 0 0 1px var(--hairline); }
 .mode-seg button.on .icon { color: var(--accent-11); }
 @media (max-width: 1180px) {
-  .mode-seg button:not(.on) { width: 36px; padding: 0; justify-content: center; }
+  .mode-seg button:not(.on) { width: calc(var(--ctl) - 4px); padding: 0; justify-content: center; }
   .mode-seg button:not(.on) .mode-label { display: none; }
 }
 /* Without a top bar (Teach) the pages panel moves up. */
-.pages.top { top: var(--inset); max-height: calc(100dvh - 2 * var(--inset) - 76px); }
+.pages.top { top: var(--inset); }
 
 /* Settings → Modes */
 .modes-settings > .seg { margin-bottom: var(--s4); }

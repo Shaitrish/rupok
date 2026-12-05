@@ -7,7 +7,8 @@
 //! the camera changes, or when wet ink leaves the tile. See
 //! docs/performance.md, "The wet tile".
 
-use std::collections::HashMap;
+use std::cmp::Reverse;
+use std::collections::{BinaryHeap, HashMap};
 
 use bytemuck::{Pod, Zeroable};
 use rupok_core::StrokeData;
@@ -39,9 +40,22 @@ const SEP: InkVertex = InkVertex {
 };
 /// Vertices per culling chunk.
 const CHUNK: usize = 2048;
-/// Depth spacing between strokes: supports ~4M strokes before a renumber.
-const DEPTH_STEP: f32 = 1.0 / (1u32 << 22) as f32;
+/// Depth steps (f32 ulps) between strokes, mirrored in `ink.wgsl`: within
+/// its own step a fragment's depth says how much ink it has, so where a
+/// stroke runs back over itself the fuller ink wins (`ink.wgsl`, top).
+const COVERAGE_LEVELS: u32 = 64;
+/// Strokes before a renumber (~4M). The deepest, `depth_of(MAX_DEPTH_IDX)`,
+/// is still a normal float far from 0.
 const MAX_DEPTH_IDX: u32 = (1 << 22) - 2;
+/// Grid cell (world units) of the overlap test that orders the vertex
+/// buffer ([`draw_order`]).
+const ORDER_CELL: f32 = 256.0;
+/// How far past its bounds a stroke may still tint pixels (world units): an
+/// antialiased edge reaches half a device pixel out, which is a few world
+/// units when zoomed far out.
+const ORDER_MARGIN: f32 = 8.0;
+/// A stroke over more grid cells than this is ordered against everything.
+const ORDER_MAX_CELLS: f32 = 1024.0;
 const DEPTH_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Depth32Float;
 
 // The same vertex buffer is bound four times (prev, a, b, next).
@@ -266,6 +280,93 @@ fn morton_cell(x: f32, y: f32) -> u64 {
     let cx = ((x / 512.0).floor() as i64 + (1 << 31)) as u32;
     let cy = ((y / 512.0).floor() as i64 + (1 << 31)) as u32;
     spread(cx) | (spread(cy) << 1)
+}
+
+/// The grid cells (`ORDER_CELL`) that `b`, widened by `ORDER_MARGIN`,
+/// touches: `[x0, y0, x1, y1]`, inclusive. `None` for bounds too big (or not
+/// finite) to list cell by cell.
+fn order_cells(b: &[f32; 4]) -> Option<[i32; 4]> {
+    let c = [
+        ((b[0] - ORDER_MARGIN) / ORDER_CELL).floor(),
+        ((b[1] - ORDER_MARGIN) / ORDER_CELL).floor(),
+        ((b[2] + ORDER_MARGIN) / ORDER_CELL).floor(),
+        ((b[3] + ORDER_MARGIN) / ORDER_CELL).floor(),
+    ];
+    let fits = c.iter().all(|v| v.abs() < 1e9)
+        && c[0] <= c[2]
+        && c[1] <= c[3]
+        && (c[2] - c[0] + 1.0) * (c[3] - c[1] + 1.0) <= ORDER_MAX_CELLS;
+    fits.then(|| c.map(|v| v as i32))
+}
+
+/// The order to lay strokes out in the vertex buffer. `strokes` are in
+/// z-order, each with its bounds and a spatial key (Morton cell of its
+/// centre); the result lists their indices. It is as close to key order as
+/// it can be (small culling chunks) while every two strokes that may
+/// overlap keep their z-order: drawn back to front, their antialiased edges
+/// blend correctly.
+fn draw_order(strokes: &[([f32; 4], u64)]) -> Vec<usize> {
+    let cells: Vec<Option<[i32; 4]>> = strokes.iter().map(|(b, _)| order_cells(b)).collect();
+    let mut out = Vec::with_capacity(strokes.len());
+    let mut from = 0;
+    // A stroke too big for the grid is a barrier: everything under it is
+    // drawn before it, everything over it after.
+    for (i, c) in cells.iter().enumerate() {
+        if c.is_none() {
+            draw_order_run(strokes, &cells, from, i, &mut out);
+            out.push(i);
+            from = i + 1;
+        }
+    }
+    draw_order_run(strokes, &cells, from, strokes.len(), &mut out);
+    out
+}
+
+/// [`draw_order`] for `strokes[from..to]`, which all have grid cells: a
+/// topological sort of "comes after, in a shared cell", taking the lowest
+/// key whenever there is a choice.
+fn draw_order_run(
+    strokes: &[([f32; 4], u64)],
+    cells: &[Option<[i32; 4]>],
+    from: usize,
+    to: usize,
+    out: &mut Vec<usize>,
+) {
+    let n = to.saturating_sub(from);
+    let mut after: Vec<Vec<u32>> = vec![Vec::new(); n];
+    let mut waits = vec![0u32; n];
+    // The last stroke so far in each cell: each stroke waits for those of
+    // its cells (and so, in turn, for everything under it).
+    let mut last: HashMap<(i32, i32), u32> = HashMap::new();
+    for (k, c) in cells[from..to].iter().enumerate() {
+        let Some([x0, y0, x1, y1]) = *c else {
+            continue;
+        };
+        for y in y0..=y1 {
+            for x in x0..=x1 {
+                if let Some(p) = last.insert((x, y), k as u32) {
+                    let p = p as usize;
+                    if after[p].last() != Some(&(k as u32)) {
+                        after[p].push(k as u32);
+                        waits[k] += 1;
+                    }
+                }
+            }
+        }
+    }
+    let mut ready: BinaryHeap<Reverse<(u64, u32)>> = (0..n)
+        .filter(|&k| waits[k] == 0)
+        .map(|k| Reverse((strokes[from + k].1, k as u32)))
+        .collect();
+    while let Some(Reverse((_, k))) = ready.pop() {
+        out.push(from + k as usize);
+        for &q in &after[k as usize] {
+            waits[q as usize] -= 1;
+            if waits[q as usize] == 0 {
+                ready.push(Reverse((strokes[from + q as usize].1, q)));
+            }
+        }
+    }
 }
 
 fn intersects(a: &[f32; 4], b: &[f32; 4]) -> bool {
@@ -694,8 +795,11 @@ impl InkRenderer {
         self.slots.contains_key(id)
     }
 
+    /// Depth of the `idx`-th stroke: `COVERAGE_LEVELS` f32 steps nearer
+    /// than the one before (exact, by bit pattern: positive floats order
+    /// like their bits).
     fn depth_of(idx: u32) -> f32 {
-        1.0 - (idx + 1) as f32 * DEPTH_STEP
+        f32::from_bits(1.0f32.to_bits() - (idx.min(MAX_DEPTH_IDX) + 1) * COVERAGE_LEVELS)
     }
 
     fn bump_chunks(&mut self, idx: usize) {
@@ -802,29 +906,30 @@ impl InkRenderer {
     }
 
     /// Rebuild the vertex array from live strokes: drops tombstones, renumbers
-    /// depth in z-order, and lays strokes out by spatial cell (Morton order) so
-    /// culling chunks are spatially coherent. Draw order no longer has to match
-    /// z-order because the per-stroke depth test resolves stacking.
+    /// depth in z-order, and lays strokes out as spatially coherent as
+    /// [`draw_order`] allows, so culling chunks stay small. Strokes that may
+    /// overlap keep their z-order in the buffer: antialiased edges blend, so
+    /// they must be drawn back to front. (The depth test cannot repair a
+    /// wrong order: a nearer stroke drawn first kept the stroke under it out
+    /// of its own soft edge, and a seam of page colour outlined it wherever
+    /// it crossed older ink, on every page that had been loaded.)
     pub fn compact(&mut self) {
         let mut order: Vec<(String, Slot)> = self.slots.drain().collect();
         order.sort_by_key(|(_, s)| s.depth_idx);
         let old = std::mem::replace(&mut self.verts, vec![SEP]);
-        // Assign new depth numbers in z-order, then a spatial key per stroke.
-        let mut placed: Vec<(u64, u32, String, Slot)> = order
-            .into_iter()
-            .enumerate()
-            .map(|(z, (id, slot))| {
-                let mut b = empty_bounds();
-                for v in &old[slot.start..slot.start + slot.len] {
-                    grow(&mut b, v);
-                }
-                let key = morton_cell((b[0] + b[2]) * 0.5, (b[1] + b[3]) * 0.5);
-                (key, z as u32, id, slot)
+        let keyed: Vec<([f32; 4], u64)> = order
+            .iter()
+            .map(|(_, slot)| {
+                let b = bounds_of(&old[slot.start..slot.start + slot.len]);
+                (b, morton_cell((b[0] + b[2]) * 0.5, (b[1] + b[3]) * 0.5))
             })
             .collect();
-        placed.sort_by_key(|(key, z, _, _)| (*key, *z));
         self.chunk_bounds.clear();
-        for (_, z, id, slot) in placed {
+        // New depth numbers in z-order; the buffer in draw order.
+        for z in draw_order(&keyed) {
+            let id = std::mem::take(&mut order[z].0);
+            let slot = order[z].1;
+            let z = z as u32;
             let start = self.verts.len();
             let depth = Self::depth_of(z);
             for v in &old[slot.start..slot.start + slot.len] {
@@ -1720,5 +1825,78 @@ mod tests {
     fn depth_decreases_with_order() {
         assert!(InkRenderer::depth_of(1) < InkRenderer::depth_of(0));
         assert!(InkRenderer::depth_of(MAX_DEPTH_IDX) > 0.0);
+    }
+
+    /// `ink.wgsl` steps a fragment's depth up to `COVERAGE_LEVELS - 1` f32
+    /// steps nearer by its ink: no stroke may come within that of the next.
+    #[test]
+    fn strokes_leave_room_for_the_coverage_steps() {
+        let gap = |far: f32, near: f32| far.to_bits() - near.to_bits();
+        for i in [0, 1, 1000, MAX_DEPTH_IDX - 1] {
+            let (far, near) = (InkRenderer::depth_of(i), InkRenderer::depth_of(i + 1));
+            assert_eq!(gap(far, near), COVERAGE_LEVELS, "stroke {i}");
+        }
+        assert!(InkRenderer::depth_of(MAX_DEPTH_IDX).is_normal());
+        assert!(InkRenderer::depth_of(0) < 1.0);
+        // The wet tile: pending dry strokes, then wet ink nearer.
+        for k in [0, 1, 15_000, 29_999] {
+            let g = gap(pending_depth(k), pending_depth(k + 1));
+            assert!(g >= COVERAGE_LEVELS, "pending stroke {k}");
+        }
+        assert!(gap(pending_depth(30_000), 0.5) >= COVERAGE_LEVELS);
+        // Several wet strokes (set_wet_many).
+        assert!(gap(0.5, 0.5 - 1e-4) >= COVERAGE_LEVELS);
+    }
+
+    fn sq(x: f32, y: f32, r: f32) -> [f32; 4] {
+        [x - r, y - r, x + r, y + r]
+    }
+
+    #[test]
+    fn draw_order_keeps_overlapping_strokes_back_to_front() {
+        // A long line, then a stroke across it with a smaller spatial key,
+        // then one far away with the smallest key.
+        let line = [0.0, 95.0, 1500.0, 105.0];
+        let strokes = [
+            (line, 9),
+            (sq(700.0, 100.0, 30.0), 5),
+            (sq(5000.0, 5000.0, 30.0), 1),
+        ];
+        assert_eq!(draw_order(&strokes), vec![2, 0, 1]);
+        // Strokes that cannot overlap go by key; ties keep z-order.
+        let apart = [
+            (sq(0.0, 0.0, 10.0), 3),
+            (sq(2000.0, 0.0, 10.0), 1),
+            (sq(4000.0, 0.0, 10.0), 2),
+            (sq(6000.0, 0.0, 10.0), 1),
+        ];
+        assert_eq!(draw_order(&apart), vec![1, 3, 2, 0]);
+        // Antialiased edges reach past the bounds: near is overlapping.
+        let touching = [(sq(0.0, 0.0, 10.0), 2), (sq(0.0, 22.0, 10.0), 1)];
+        assert_eq!(draw_order(&touching), vec![0, 1]);
+    }
+
+    #[test]
+    fn a_stroke_too_big_for_the_grid_orders_against_everything() {
+        let huge = [-1e6, -1e6, 1e6, 1e6];
+        let strokes = [
+            (sq(5000.0, 0.0, 10.0), 2),
+            (huge, 0),
+            (sq(0.0, 0.0, 10.0), 0),
+            (sq(9000.0, 0.0, 10.0), 1),
+            ([f32::NAN; 4], 0),
+            (sq(0.0, 0.0, 10.0), 0),
+        ];
+        assert_eq!(draw_order(&strokes), vec![0, 1, 2, 3, 4, 5]);
+        // Every stroke is placed exactly once.
+        let many: Vec<([f32; 4], u64)> = (0..500u32)
+            .map(|i| {
+                let (x, y) = ((i * 37 % 900) as f32 * 7.0, (i % 13) as f32 * 90.0);
+                (sq(x, y, 20.0), u64::from(i * 7 % 11))
+            })
+            .collect();
+        let mut order = draw_order(&many);
+        order.sort_unstable();
+        assert_eq!(order, (0..500).collect::<Vec<_>>());
     }
 }

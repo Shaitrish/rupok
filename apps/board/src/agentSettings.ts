@@ -12,12 +12,12 @@ import { allSettings, settingById, type SettingDef } from "./settings";
 export const AGENT_SETTINGS: readonly string[] = [
   // Appearance
   "appearance.layout", "appearance.islandSwap", "appearance.theme", "appearance.accent", "appearance.density", "appearance.dockSide", "appearance.iconStyle",
-  "appearance.pagesPanel", "appearance.pagesPinned",
+  "appearance.pagesPanel", "appearance.pagesSide", "appearance.pagesPinned",
   // Pen and ink
   "pen.style", "pen.markerOpacity", "pen.pressure", "pen.smoothing", "pen.hand", "pen.eraserMode", "pen.keepInkOnPage",
   "pen.smartShapes", "pen.scratchOut", "pen.stampQuickMenu", "pen.stampSounds",
-  // Shapes after drawing
-  "modes.shapeAfterTeach", "modes.shapeAfterPrepare",
+  // Teaching modes: Teach with only the small controller; shapes after drawing
+  "modes.teachMinimal", "modes.shapeAfterTeach", "modes.shapeAfterPrepare",
   // Touch and gestures
   "touch.fingers", "touch.palmEraser", "touch.palmSize", "touch.eraserScale", "touch.handCluster", "touch.thumbScrub",
   "touch.swipe", "touch.swipeFingers", "touch.flick", "touch.swipeSensitivity", "touch.tapUndo", "touch.tapRedo",
