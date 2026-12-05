@@ -12,6 +12,8 @@ notes come after each list. Downloads are on
 - **The Course37 class panel opens:** it now loads from course37.com, where
   Course37 serves it (v0.2.8 pointed at admin.course37.com, which is not
   the class panel, so the panel said "refused to connect").
+- **Clearer mint in the icons on light backgrounds:** the mint part of each
+  icon is a deeper green in the light theme, so it no longer fades on white.
 
 ## v0.2.8 (5 December 2026)
 

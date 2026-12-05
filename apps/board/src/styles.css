@@ -128,6 +128,11 @@ svg.icon { display: block; flex: none; }
 /* Rupok icons (components/Icon.tsx, icons/rupok/*.svg): the body is
  * currentColor, the one mint part (.a fill, .as stroke) is --icon-accent. */
 .icon.rp { --icon-accent: var(--accent-9); }
+/* On a light surface the bright accent is too faint for a small shape (mint
+ * #20c997 is 2.1:1 on white): a deeper shade of it, 3:1 or more. */
+:root:not([data-theme="dark"]) .icon.rp { --icon-accent: var(--accent-10); }
+:root:not([data-theme="dark"]):not([data-accent]) .icon.rp,
+:root:not([data-theme="dark"])[data-accent="mint"] .icon.rp { --icon-accent: #099268; }
 :root[data-accent="graphite"] .icon.rp { --icon-accent: var(--gray-9); }
 .icon.rp .a { fill: var(--icon-accent); }
 .icon.rp .a[stroke], .icon.rp .as { stroke: var(--icon-accent); }
