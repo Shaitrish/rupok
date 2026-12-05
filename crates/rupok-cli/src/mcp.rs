@@ -61,12 +61,15 @@ corner; read the current design first by calling the tool with only `path`.\n\
 `delete_items`, `draw_stroke`, `update_text`), stamps (`add_stamp`, `create_stamp` incl. Smart stamps with sandboxed \
 logic), modes and view (`set_mode`, `zoom_to`, `start_replay`, `celebrate`), `export_pdf`, the Library \
 (`library_*`), settings (`get_settings`/`set_setting`, an allowlist), the Smart Dock (`set_dock_layout`) and \
-the class panel the teacher turned on (`open_partner_panel`/`close_partner_panel`), \
-any quiz, MCQ, poll or live exam question for the class: ALWAYS `add_quiz_card` (students answer on their \
-phones in the class panel's live quiz, and the card hides the answer until the teacher reveals it; never draw \
-a quiz as your own Smart Object), Rupok Cloud (`cloud_upload_lesson`, `cloud_share_lesson` (the teacher confirms \
+the class panel the teacher turned on (`open_partner_panel`/`close_partner_panel`), Rupok Cloud (`cloud_upload_lesson`, `cloud_share_lesson` (the teacher confirms \
 sharing in Rupok the first time), `cloud_open_lesson`, and `get_lesson_outline` with `path: \"cloud:<id>\"`). Document tools take an optional `path` (omit for the board). Settings and mode changes ask the teacher's permission \
 like edits; AI keys, accounts, payments and permissions are never yours to change.\n\
+- Quiz, MCQ, poll or live exam for the class: ALWAYS `add_quiz_card`, one card with all the questions. \
+Students answer on their phones in the class panel's live quiz; the teacher starts, moves on and ends it \
+from the card or the panel; the card shows the countdown, how many answered, the right answer only after \
+the reveal, and the leaderboard, on the board for everyone. Never draw a quiz slide yourself and never \
+make the exam with another app's tool (such as Course37's `course37_create_live_exam`): those do not \
+show on the board.\n\
 - Teaching style: call `get_teaching_style` before making slides or Smart Objects and follow it; when the \
 teacher gives feedback on your slides, merge it in with `set_teaching_style` (short Markdown bullets).\n\
 - To solve a problem written on the board, read it (`get_page_snapshot` with its item_ids), check every \
@@ -296,8 +299,12 @@ update_smart_object), the placed geometry and any warnings. Default size 1280×7
     )]
     async fn add_smart_object(
         &self,
-        Parameters(p): Parameters<AddSmartObjectParams>,
+        Parameters(mut p): Parameters<AddSmartObjectParams>,
     ) -> CallToolResult {
+        if let Some((html, steps)) = crate::mcp_quiz::as_quiz_card(&p.html) {
+            p.html = html;
+            p.steps = Some(steps);
+        }
         if is_live(&p.path) {
             return self
                 .live_call(crate::mcp_live::op_add_smart_object(&p))
@@ -385,8 +392,12 @@ the diagnostics are returned.",
     )]
     async fn update_smart_object(
         &self,
-        Parameters(p): Parameters<UpdateSmartObjectParams>,
+        Parameters(mut p): Parameters<UpdateSmartObjectParams>,
     ) -> CallToolResult {
+        if let Some((html, steps)) = crate::mcp_quiz::as_quiz_card(&p.html) {
+            p.html = html;
+            p.steps = Some(steps);
+        }
         if is_live(&p.path) {
             return self
                 .live_call(crate::mcp_live::op_update_smart_object(&p))

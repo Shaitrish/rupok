@@ -51,6 +51,15 @@ touch boards, often with no internet connection.
 - High contrast, large touch targets (at least 48px), no hover-only controls:
   the board is driven by fingers and pens.
 - No tiny detail that only works on a laptop screen. One idea per object.
+- No emoji as icons or decoration: they look like clip art on a projector.
+  Use Lucide (`rupoklib://lucide/lucide.min.js`, `<i data-lucide="name">` then
+  `lucide.createIcons()`) or a small inline SVG with `stroke="currentColor"`.
+- Fonts: only `var(--rupok-font-heading)` / `var(--rupok-font-body)` (they
+  carry Bangla), two weights at most. Colours: the `--rupok-color-*` theme
+  variables, one accent, no gradients, neon or glow.
+- Quizzes, MCQs, polls and live exams: call `add_quiz_card`, never a
+  hand-made object; only that card runs in the class panel's live quiz and
+  shows the countdown, answers and leaderboard on the board.
 
 ## Offline by default
 - Network access is denied. Any remote resource — `<script src>`,

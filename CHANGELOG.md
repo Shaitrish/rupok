@@ -21,7 +21,11 @@ notes come after each list. Downloads are on
 - **Real quiz cards from any AI app:** asking for a quiz, MCQ, poll or live
   exam question places Rupok's quiz card (new `add_quiz_card` tool), which
   your class panel runs on the students' phones and which hides the answer
-  until you reveal it.
+  until you reveal it. You start, move on and end it from the card (or the
+  clicker, or the panel's Quiz tab), and the countdown, the answers and the
+  leaderboard show on the board for everyone. A quiz an AI writes as its own
+  Smart Object becomes the real card too, and AI apps are told to use
+  icons and the theme fonts, never emoji.
 - **Use a Smart Object with one tap:** tap it with the Hand tool, or tap it
   again once selected; a selected object also has a **Use** button.
 - **Students see simulations:** slide pictures sent to the class panel show

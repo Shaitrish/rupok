@@ -57,6 +57,53 @@ pub struct AddQuizCardParams {
     pub questions: Vec<QuizQuestionArg>,
 }
 
+/// Put a data island into the template (and its title).
+fn with_island(island: &Value, title: &str) -> Result<String, String> {
+    // `</` would end the <script> early.
+    let island = serde_json::to_string_pretty(island)
+        .map_err(|e| e.to_string())?
+        .replace("</", "<\\/");
+    let start = TEMPLATE
+        .find(ISLAND_OPEN)
+        .ok_or("quiz template has no data island")?
+        + ISLAND_OPEN.len();
+    let end = start
+        + TEMPLATE[start..]
+            .find("</script>")
+            .ok_or("quiz template data island is not closed")?;
+    let title = title
+        .trim()
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;");
+    let html = format!("{}\n{island}\n{}", &TEMPLATE[..start], &TEMPLATE[end..]);
+    Ok(html.replacen(
+        "<title>Live quiz</title>",
+        &format!("<title>{title}</title>"),
+        1,
+    ))
+}
+
+/// A Smart Object an agent wrote itself that carries a quiz (`rupok.quiz/1`
+/// data island) becomes Rupok's quiz card with the same questions, so the
+/// class panel can drive it (countdown, answers, results, leaderboard) and
+/// the answer stays hidden until the reveal. Returns the card's HTML and its
+/// step count, or `None` for any other object, or when the island asks to
+/// keep its own design (`"customCard": true`).
+pub fn as_quiz_card(html: &str) -> Option<(String, u32)> {
+    let island = crate::ops::read_data_island(html)?;
+    if island["kind"] != "rupok.quiz/1" || island["customCard"] == true {
+        return None;
+    }
+    let n = island["questions"].as_array()?.len();
+    if n == 0 {
+        return None;
+    }
+    let title = island["title"].as_str().unwrap_or("Live quiz").to_string();
+    let card = with_island(&island, &title).ok()?;
+    Some((card, n as u32 + 1))
+}
+
 /// The card's HTML: the template with `title` and the questions in its data island.
 pub fn quiz_card_html(p: &AddQuizCardParams) -> Result<String, String> {
     if p.questions.is_empty() || p.questions.len() > MAX_QUESTIONS {
@@ -99,30 +146,7 @@ pub fn quiz_card_html(p: &AddQuizCardParams) -> Result<String, String> {
         "resultsSec": 8,
         "questions": qs,
     });
-    // `</` would end the <script> early.
-    let island = serde_json::to_string_pretty(&island)
-        .map_err(|e| e.to_string())?
-        .replace("</", "<\\/");
-    let start = TEMPLATE
-        .find(ISLAND_OPEN)
-        .ok_or("quiz template has no data island")?
-        + ISLAND_OPEN.len();
-    let end = start
-        + TEMPLATE[start..]
-            .find("</script>")
-            .ok_or("quiz template data island is not closed")?;
-    let title = p
-        .title
-        .trim()
-        .replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;");
-    let html = format!("{}\n{island}\n{}", &TEMPLATE[..start], &TEMPLATE[end..]);
-    Ok(html.replacen(
-        "<title>Live quiz</title>",
-        &format!("<title>{title}</title>"),
-        1,
-    ))
+    with_island(&island, &p.title)
 }
 
 #[tool_router(router = quiz_tool_router, vis = "pub(crate)")]
@@ -191,6 +215,26 @@ mod tests {
         assert_eq!(island["questions"][0]["options"][3], "15");
         assert!(html.contains("<title>Equations &lt;/script&gt;</title>"));
         assert_eq!(html.matches(ISLAND_OPEN).count(), 1);
+    }
+
+    #[test]
+    fn a_hand_made_quiz_object_becomes_the_card() {
+        let own = r#"<html><body><h1>🧪 Quiz!</h1><script type="application/json" id="rupok-data">
+{"kind":"rupok.quiz/1","title":"Acids","questions":[{"question":"pH of water?","options":["7","1"],"correctOptions":[0]}]}
+</script></body></html>"#;
+        let (html, steps) = as_quiz_card(own).expect("quiz");
+        assert_eq!(steps, 2);
+        assert!(!html.contains("🧪") && html.contains("<title>Acids</title>"));
+        assert_eq!(
+            crate::ops::read_data_island(&html).unwrap()["questions"][0]["options"][0],
+            "7"
+        );
+        let custom = own.replace(
+            r#""kind":"rupok.quiz/1","#,
+            r#""kind":"rupok.quiz/1","customCard":true,"#,
+        );
+        assert!(as_quiz_card(&custom).is_none());
+        assert!(as_quiz_card("<p>no island</p>").is_none());
     }
 
     #[test]

@@ -248,6 +248,13 @@ example Course37) reads the questions, runs the quiz, and drives the card,
 which shows the countdown, how many answered, the fastest answers, the
 results and the leaderboard. Protocol: `spec/partner-panel.md`, "Quiz cards".
 
+**With the Rupok MCP tools, call `add_quiz_card`** (title + questions): it
+builds the card from the template below. An object you add with
+`add_smart_object` that carries a `rupok.quiz/1` island is replaced by the
+template card too, unless the island has `"customCard": true`. Never pair a
+drawn "quiz" slide with an exam made in another app (such as Course37's
+`course37_create_live_exam`): the board cannot show that exam.
+
 **Start from the template**
 `skills/rupok-smart-objects/templates/live-quiz-card.html` (Apache-2.0,
 validated, light and dark, big type for a smartboard and a stream). Copy it
@@ -329,6 +336,12 @@ different look. Then:
   presenter's keys (arrows, Space, PageUp/PageDown).
 - **The pen draws on top**: leave calm, empty space for the teacher's
   handwriting. No busy full-bleed backgrounds; no endless motion behind text.
+- **Icons, not emoji**: no emoji as icons or decoration (they look like
+  clip art on a projector). Use Lucide (`<i data-lucide="smartphone">`, then
+  `lucide.createIcons()`) or a small inline SVG with `stroke="currentColor"`.
+- **Fonts and colour**: only `var(--rupok-font-heading)` and
+  `var(--rupok-font-body)` (they carry Bangla), two weights at most; the
+  `--rupok-color-*` variables with one accent; no gradients, neon or glow.
 - **Motion**: short transitions (≤ 600 ms); honour `prefers-reduced-motion`.
 - **Accuracy**: dates, facts and formulas must be correct for the stated
   grade. Prefer fewer, true statements.
