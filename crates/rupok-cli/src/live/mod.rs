@@ -952,7 +952,8 @@ pub fn agent_display_name(name: &str, title: Option<&str>) -> String {
     let n = name.to_ascii_lowercase();
     let pick = if n.contains("claude-code") || n == "claude code" {
         "Claude Code"
-    } else if n.starts_with("claude") {
+    } else if n.starts_with("claude") || n.starts_with("local-agent-mode") {
+        // Claude Desktop's agent mode names its MCP client "local-agent-mode-<server>".
         "Claude"
     } else if n.contains("codex") {
         "Codex"
@@ -999,6 +1000,7 @@ mod tests {
     fn agent_names() {
         assert_eq!(agent_display_name("claude-code", None), "Claude Code");
         assert_eq!(agent_display_name("claude-ai", None), "Claude");
+        assert_eq!(agent_display_name("local-agent-mode-rupok", None), "Claude");
         assert_eq!(agent_display_name("codex-mcp-client", None), "Codex");
         assert_eq!(agent_display_name("opencode", None), "OpenCode");
         assert_eq!(agent_display_name("x", Some("My Agent")), "My Agent");

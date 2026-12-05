@@ -7,7 +7,7 @@
 import { For, Match, Show, Switch, createEffect, createMemo, createSignal, on, onCleanup, onMount, type JSX } from "solid-js";
 import { controller } from "../controller";
 import { isView, mode, pageIndex } from "../state";
-import { livePairError, livePhase, liveHasChat, liveWaiting, live, liveAgent } from "../live";
+import { livePairError, livePhase, liveHasChat, liveWaiting, live, liveAgent, liveActivity, liveEditing } from "../live";
 import {
   SUGGESTIONS, agentCommands, agentSessions, answerPermission, attachPage, autoApprove, chat, chatAgent, chatAgents,
   chatBusy, chatHistory, chatOpen, chatPrefs, chatStatus, chatUsage, chatWidth, closeAiPanel, composerDraft, setComposerDraft, currentMode,
@@ -87,9 +87,55 @@ function CodeEntry(props: { port: number }) {
 /** Claude Desktop, Codex… outside Rupok: the Connect AI setup (LivePanel.tsx). */
 function UseAnotherApp() {
   return (
-    <button class="chat-link" onClick={() => { closeAiPanel(); openConnectSetup(); }}>
+    <button class="chat-link" onClick={() => { closeAiPanel(); openConnectSetup({ another: true }); }}>
       Use Claude Desktop or another AI app instead
     </button>
+  );
+}
+
+/** An AI app (Claude Desktop, Codex…) is connected through MCP: the teacher
+ * talks to it in that app. Its conversation lives there and Rupok cannot read
+ * it, so show what it is doing to the board instead, and keep the in-Rupok
+ * chat as a second, folded option. */
+function AppConnected() {
+  const name = () => liveAgent() ?? "Your AI";
+  return (
+    <div class="chat-connected">
+      <p class="chat-lead"><span class="ai-tick" aria-hidden="true">✓</span> <b>{name()}</b> is connected to this board.</p>
+      <p class="chat-p">Keep talking to {name()} in its own app, as you do now. Ask it for a quiz, a diagram or a simulation: it appears on your page, and each step shows below.</p>
+      <Show when={liveEditing()}>{(e) => <p class="chat-p"><b>{e().agent}</b> {e().label}…</p>}</Show>
+      <Show
+        when={liveActivity().length}
+        fallback={<p class="chat-p chat-muted">Nothing yet. Try asking it: “Make a 5-question quiz from this page.”</p>}
+      >
+        <ul class="ai-activity">
+          <For each={liveActivity().slice(0, 12)}>
+            {(a) => (
+              <li classList={{ failed: !a.ok }} title={a.error ?? ""}>
+                <span class="ai-time">{new Date(a.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</span>
+                <span class="ai-what">{a.ok ? `${a.agent} ${a.label}` : `Refused: ${a.label}`}</span>
+              </li>
+            )}
+          </For>
+        </ul>
+      </Show>
+      <div class="chat-row">
+        <button class="btn" onClick={() => { closeAiPanel(); setAiPanelOpen(true); }}>Connection settings</button>
+      </div>
+      <details class="chat-more">
+        <summary>Chat here inside Rupok instead</summary>
+        <Show
+          when={desktop()}
+          fallback={<>
+            <p class="chat-p">The chat inside Rupok runs Claude Code, Codex or Gemini CLI on this computer. In the browser it needs one command in a terminal (the Rupok desktop app has it built in):</p>
+            <Cmd text="rupok agent" />
+          </>}
+        >
+          <p class="chat-p">Rupok starts Claude Code, Codex or Gemini CLI on this computer for you.</p>
+        </Show>
+        <button class="btn solid" onClick={() => startRelay()}><span class="label">Start the chat</span></button>
+      </details>
+    </div>
   );
 }
 
@@ -110,13 +156,14 @@ function Connect() {
           <p class="chat-lead">Connection lost. Reconnecting…</p>
           <button class="btn" onClick={() => live.disconnect()}>Stop</button>
         </Match>
-        <Match when={agentOnly() || (livePhase() === "connected" && !liveHasChat())}>
-          <p class="chat-lead"><b>{liveAgent() ?? "Your AI"}</b> can edit this board, but chat inside Rupok needs the relay.</p>
-          <p class="chat-p">Run this in a terminal on this computer, then try again:</p>
-          <Cmd text="rupok agent" />
+        <Match when={livePhase() === "connected" && !liveHasChat()}>
+          <AppConnected />
+        </Match>
+        <Match when={agentOnly()}>
+          <p class="chat-lead"><b>{liveAgent() ?? "Your AI"}</b> is waiting for its code.</p>
+          <p class="chat-p">Give it the code shown in the Connect your AI panel.</p>
           <div class="chat-row">
-            <button class="btn solid" onClick={() => startRelay()}><span class="label">Try again</span></button>
-            <button class="btn" onClick={() => { closeAiPanel(); setAiPanelOpen(true); }}>Live edit settings</button>
+            <button class="btn solid" onClick={() => { closeAiPanel(); setAiPanelOpen(true); }}><span class="label">Show the code</span></button>
           </div>
         </Match>
         <Match when={true}>

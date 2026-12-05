@@ -65,7 +65,7 @@ jobs:
           bunx playwright install --with-deps chromium
           bunx playwright test shots.spec.ts
           sudo apt-get install -y webp
-          for f in "$SHOTS_DIR"/*.png; do cwebp -quiet -q 86 "$f" -o "${f%.png}.webp"; done
+          for f in "$SHOTS_DIR"/*.png; do cwebp -quiet -q 86 "$f" -o "${f%.png}.webp" || echo "skipped $f (too large for WebP)"; done
       - uses: actions/upload-artifact@v7
         if: ${{ always() && inputs.shots }}
         with:
