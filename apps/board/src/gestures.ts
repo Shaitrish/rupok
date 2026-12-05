@@ -9,7 +9,10 @@
 //   long-press   two fingers held still: the Smart Dock comes to that spot
 //
 // Detection works with and without contact size. Boards that report it
-// (PointerEvent width/height) get a palm from one large contact. Boards that
+// (PointerEvent width/height, CSS px) get a palm from one large contact,
+// which erases as soon as it moves, and a thumb from a contact clearly wider
+// than the board's fingers, which erases once it rubs back and forth (also
+// while fingers draw: a written letter is finger-sized). Boards that
 // don't (most IR frames, Linux WebKitGTK; they report 0 or 1) get a palm
 // from 3+ touches close together that move together, from two touches close
 // together rubbing back and forth (an IR frame often sees a palm as two),
@@ -30,6 +33,8 @@ export interface GestureCalibration {
   finger: number;
   /** Largest contact diameter of a palm, CSS px (0: not reported). */
   palm: number;
+  /** Median contact diameter of a thumb pressed flat, CSS px (0 or absent: not measured). */
+  thumb?: number;
   /** Most touches the palm produced at once. */
   contacts: number;
   /** Largest distance of a palm touch from their centre, CSS px. */
@@ -40,9 +45,12 @@ export interface GestureCalibration {
 }
 
 export interface GestureConfig {
-  /** Palm / hand eraser. */
+  /** Erase with palm or thumb (the duster). */
   palmErase: boolean;
-  /** Contact diameter (CSS px) from which one touch counts as a palm. */
+  /** Contact diameter (CSS px) from which one touch counts as a thumb or a
+   * palm. It must also be clearly wider than this board's fingers (learned,
+   * or calibrated); a thumb-sized touch erases once it rubs, a touch twice
+   * this wide (a palm) at once. */
   palmSize: number;
   /** Eraser radius relative to the contact (0.5–2). */
   eraserScale: number;
@@ -68,9 +76,14 @@ export interface GestureConfig {
   calibration: GestureCalibration | null;
 }
 
+/** The palmSize default up to v0.2.6: wider than most thumbs on a big board. */
+const OLD_PALM_SIZE = 40;
+
 export const DEFAULT_GESTURES: GestureConfig = {
   palmErase: true,
-  palmSize: 40,
+  // A thumb pressed flat on a 65–86" board at usual scaling is 24–44 CSS px,
+  // a fingertip 13–24 (1.3–1.8 CSS px per mm).
+  palmSize: 28,
   eraserScale: 1,
   handCluster: true,
   thumbScrub: true,
@@ -117,6 +130,7 @@ export function sanitizeGestures(raw: unknown): Partial<GestureConfig> {
     out.calibration = {
       finger: clamp(c.finger as number, 0, 400),
       palm: clamp(c.palm as number, 0, 800),
+      ...(num(c.thumb) ? { thumb: clamp(c.thumb as number, 0, 400) } : {}),
       contacts: num(c.contacts) ? clamp(Math.round(c.contacts as number), 0, 20) : 0,
       spread: num(c.spread) ? clamp(c.spread as number, 0, 800) : 0,
       reportsSize: c.reportsSize === true,
@@ -124,6 +138,39 @@ export function sanitizeGestures(raw: unknown): Partial<GestureConfig> {
     };
   }
   return out;
+}
+
+/** Stored with the config (`v`) since the thumb duster; older ones are migrated. */
+export const GESTURES_VERSION = 2;
+
+/**
+ * Bring a config stored by an older version up to date (before sanitizing).
+ * Up to v0.2.6 the whole config was stored, so the old palmSize default (40
+ * px, wider than most thumbs) was saved as if chosen: a stored 40 without a
+ * calibration is that default and goes. A calibration from before the thumb
+ * step set the threshold halfway to the palm; it is worked out again from the
+ * same finger and palm, nearer the finger, so a thumb erases.
+ */
+export function migrateGestures(raw: unknown): Record<string, unknown> {
+  if (!raw || typeof raw !== "object") return {};
+  const r = { ...(raw as Record<string, unknown>) };
+  if (num(r.v) && r.v >= GESTURES_VERSION) return r;
+  const c = r.calibration as Record<string, unknown> | null | undefined;
+  if (!c || typeof c !== "object") {
+    if (r.palmSize === OLD_PALM_SIZE) delete r.palmSize;
+    return r;
+  }
+  if (!("thumb" in c) && c.reportsSize === true && num(c.finger) && num(c.palm)) {
+    const again = calibrate(
+      { size: c.finger as number },
+      { size: c.palm as number, contacts: num(c.contacts) ? c.contacts : 0, spread: num(c.spread) ? c.spread : 0 },
+      num(c.at) ? c.at : 0,
+    );
+    const thr = again.patch.palmSize;
+    if (thr !== undefined) r.palmSize = num(r.palmSize) ? Math.min(r.palmSize, thr) : thr;
+    r.calibration = { ...c, thumb: 0 };
+  }
+  return r;
 }
 
 export function resolveGestures(raw: unknown): GestureConfig {
@@ -166,38 +213,63 @@ export function thresholds(c: GestureConfig) {
     scrubReversals: 3,
     scrubWindow: 900,
     scrubTravel: 120,
+    /** A thumb-sized touch erases once it rubs: this many reversals within
+     * scrubWindow and this much travel (a written line never reverses). */
+    thumbReversals: 2,
+    thumbTravel: 60,
     /** A palm erases once it has moved this far (a resting hand doesn't). */
     armTravel: 10,
-    minRadius: 16,
+    /** Smallest eraser radius: even a thumb rubs out a duster's width. */
+    minRadius: 22,
     maxRadius: 200,
     /** Widths at or below this mean "the board does not report size". */
     sizeFloor: 3,
     /** After the pen lifts, palm-sized contacts are the writing hand. */
     penGraceMs: 500,
+    /** A pen with no event for this long has lifted (its pointerup went
+     * elsewhere, e.g. to a menu off the board). */
+    penStaleMs: 4000,
   };
 }
 
 // ------------------------------------------------------------------ calibration
 
-/** Turn the "Calibrate my board" measurements into settings. */
+/** Turn the "Calibrate my board" measurements (a finger, then a thumb, then
+ * a palm) into settings. `thumb` is optional: 0 or absent, not measured. */
 export function calibrate(
   finger: { size: number },
   palm: { size: number; contacts: number; spread: number },
   now = Date.now(),
+  thumb: { size: number } = { size: 0 },
 ): { patch: Partial<GestureConfig>; reportsSize: boolean; message: string } {
   const f = finger.size > 3 ? Math.round(finger.size) : 0;
   const p = palm.size > 3 ? Math.round(palm.size) : 0;
+  const t = thumb.size > 3 ? Math.round(thumb.size) : 0;
   const reportsSize = f > 0 && p > 0 && p >= f * 1.5 && p - f >= 12;
   const calibration: GestureCalibration = {
-    finger: f, palm: p, contacts: palm.contacts, spread: Math.round(palm.spread), reportsSize, at: now,
+    finger: f, palm: p, thumb: t, contacts: palm.contacts, spread: Math.round(palm.spread), reportsSize, at: now,
   };
   if (reportsSize) {
-    // Between the two, nearer the finger: a thumb or the side of a hand counts.
-    const thr = Math.round(clamp(Math.sqrt(f * p), f * 1.35, p * 0.8));
+    // A thumb the board sees clearly wider than a finger: between the two.
+    if (t >= f * 1.3 && t - f >= 6) {
+      const thr = Math.round(clamp(Math.sqrt(f * t), f * 1.2, t * 0.85));
+      return {
+        reportsSize,
+        patch: { palmErase: true, palmSize: thr, calibration },
+        message: `Your board reports touch size: a finger is about ${f} px, your thumb ${t} px and your palm ${p} px. Rub with your thumb or palm to erase (touches wider than ${thr} px).`,
+      };
+    }
+    // No thumb reading (or one like a finger): just above the finger, so a
+    // thumb or the side of a hand still counts; a rub is what makes a
+    // thumb-sized touch erase.
+    const thr = Math.round(clamp(f * 1.5, f + 6, p * 0.6));
+    const thumbNote = t
+      ? ` Your thumb (${t} px) looks like a finger to this board, so rub with your palm or the side of your hand.`
+      : "";
     return {
       reportsSize,
       patch: { palmErase: true, palmSize: thr, calibration },
-      message: `Your board reports touch size: a finger is about ${f} px and your palm about ${p} px. Contacts wider than ${thr} px now erase.`,
+      message: `Your board reports touch size: a finger is about ${f} px and your palm about ${p} px. Touches wider than ${thr} px erase when they rub.${thumbNote}`,
     };
   }
   if (palm.contacts >= 3) {
@@ -210,7 +282,7 @@ export function calibrate(
   return {
     reportsSize,
     patch: { palmErase: true, handCluster: true, thumbScrub: true, calibration },
-    message: "Your board does not report touch size, using hand-cluster detection. Your palm showed as one touch, so rub quickly back and forth to erase (when fingers don't draw), or use the Eraser tool (E).",
+    message: "Your board does not report touch size, using hand-cluster detection. Your palm showed as one touch, so it can't tell a thumb or palm from a finger: rub quickly back and forth to erase when fingers don't draw (Finger touches: Pan & zoom, or after using a pen), or use the Eraser tool (E).",
   };
 }
 
@@ -317,6 +389,7 @@ export class GestureRecognizer {
   private lifted: Track[] = [];
   private pens = new Set<number>();
   private lastPenUp = -Infinity;
+  private lastPenEvent = -Infinity;
   private palm: PalmState | null = null;
   private swipe: { dir: 1 | -1; flick: boolean; valid: boolean } | null = null;
   private longPress: unknown = null;
@@ -366,6 +439,7 @@ export class GestureRecognizer {
   // ----------------------------------------------------------- pen
 
   private pen(kind: string, p: GPointer): Verdict {
+    this.lastPenEvent = p.t;
     if (kind === "down") {
       this.pens.add(p.id);
       this.penSeen = true;
@@ -387,7 +461,13 @@ export class GestureRecognizer {
   }
 
   private penBusy(t: number): boolean {
-    return this.pens.size > 0 || t - this.lastPenUp < thresholds(this.config()).penGraceMs;
+    const th = thresholds(this.config());
+    if (this.pens.size && t - this.lastPenEvent > th.penStaleMs) {
+      // Its pointerup never reached the board: it lifted long ago.
+      this.pens.clear();
+      this.lastPenUp = this.lastPenEvent;
+    }
+    return this.pens.size > 0 || t - this.lastPenUp < th.penGraceMs;
   }
 
   // ----------------------------------------------------------- touch
@@ -408,7 +488,7 @@ export class GestureRecognizer {
     // While writing, a palm-sized contact is the writing hand: ignore it.
     if (this.penBusy(p.t)) {
       if (this.phase === "pending") this.phase = "blocked";
-      if (this.palmSized(tr, true)) {
+      if (this.palmSized(tr)) {
         tr.claimed = true;
         return "consume";
       }
@@ -429,7 +509,9 @@ export class GestureRecognizer {
       default:
         break;
     }
-    if (this.palmAllowed(p.t) && this.palmSized(tr)) {
+    // A palm (or a thumb on a board whose fingers it knows): the duster shows
+    // at touch-down, under the hand.
+    if (this.palmAllowed(p.t) && this.sizeClass(tr) === "now") {
       this.enterPalm("size");
       return "consume";
     }
@@ -456,6 +538,10 @@ export class GestureRecognizer {
       case "done":
         return "consume";
       case "blocked":
+        if (this.rescued(tr, p.t)) {
+          this.enterPalm("size");
+          return "consume";
+        }
         return tr.claimed ? "consume" : "pass";
       default:
         break;
@@ -469,13 +555,20 @@ export class GestureRecognizer {
       return "pass";
     }
     const palmOk = this.palmAllowed(p.t);
-    if (palmOk && this.palmSized(tr)) {
+    const size = palmOk ? this.sizeClass(tr) : null;
+    if (size === "now") {
       this.enterPalm("size");
       return "consume";
     }
     const sw = this.swipeCandidate(p.t);
     if (sw) {
       this.enterSwipe(sw.dir, sw.flick);
+      return "consume";
+    }
+    // A thumb (wider than a finger, not a palm) that rubs back and forth.
+    // Also while fingers draw: a written line or letter is finger-sized.
+    if (size === "rub" && this.rubs(tr, p.t, th.thumbReversals, th.thumbTravel)) {
+      this.enterPalm("size");
       return "consume";
     }
     if (palmOk && cfg.handCluster && this.clusterHit(p.t)) {
@@ -579,19 +672,54 @@ export class GestureRecognizer {
     return cfg.palmErase && this.host.canEdit() && !this.penBusy(t);
   }
 
-  /** A contact much bigger than this board's fingers. `lenient` (palm
-   * rejection while writing) skips the finger comparison. */
-  private palmSized(tr: Track, lenient = false): boolean {
+  /** At least palmSize wide (palm rejection while writing: no finger comparison). */
+  private palmSized(tr: Track): boolean {
     const cfg = this.config();
     const size = Math.max(tr.size, tr.maxSize * 0.85);
     if (!size || size < cfg.palmSize) return false;
-    if (cfg.calibration && !cfg.calibration.reportsSize) return false;
-    if (lenient) return true;
-    // Much bigger than this board's fingers. Until a few fingers have been
-    // seen (or calibrated), ask for more, in case the board reports one
-    // size for every touch.
+    return !(cfg.calibration && !cfg.calibration.reportsSize);
+  }
+
+  /** What a touch is by its contact size: "now" (a palm, or a thumb clearly
+   * wider than this board's fingers) erases as soon as it moves; "rub" (a
+   * thumb-sized touch) erases once it rubs back and forth; null is a finger
+   * (or the board reports no size). */
+  private sizeClass(tr: Track): "now" | "rub" | null {
+    if (!this.palmSized(tr)) return null;
+    const cfg = this.config();
+    const size = Math.max(tr.size, tr.maxSize * 0.85);
     const typical = this.typicalFinger();
-    return size >= (typical ? Math.max(cfg.palmSize, typical * 1.6) : cfg.palmSize * 1.6);
+    if (typical) {
+      // A pen reported as a touch teaches a tiny "finger": palmSize × 1.3
+      // keeps a big fingertip from erasing at once.
+      if (size >= Math.max(cfg.palmSize * 1.3, typical * 1.6)) return "now";
+      return size >= typical * 1.3 ? "rub" : null;
+    }
+    // No finger seen yet (nor calibrated): the board may report one size for
+    // every touch, so only a clear palm erases at once.
+    return size >= cfg.palmSize * 2 ? "now" : "rub";
+  }
+
+  /** The touch rubs back and forth: `reversals` within scrubWindow, after
+   * `since`, and `travel` px in all. */
+  private rubs(tr: Track, t: number, reversals: number, travel: number, since = -Infinity): boolean {
+    const th = thresholds(this.config());
+    const recent = tr.reversals.filter((r) => t - r <= th.scrubWindow && r > since).length;
+    return recent >= reversals && tr.travel >= travel;
+  }
+
+  /** Palm rejection held back a thumb or palm that landed just after the pen
+   * lifted (the writing hand, maybe). Once the writing pause is over and it
+   * rubs on purpose, it is the duster after all. */
+  private rescued(tr: Track, t: number): boolean {
+    if (this.tracks.size !== 1 || !this.palmAllowed(t) || !this.palmSized(tr)) return false;
+    const th = thresholds(this.config());
+    if (!this.rubs(tr, t, th.scrubReversals, th.thumbTravel, this.lastPenUp + th.penGraceMs)) return false;
+    // Erase from here on, not where the hand rested while writing.
+    tr.path = [tr.x, tr.y];
+    tr.ex = tr.x;
+    tr.ey = tr.y;
+    return true;
   }
 
   private typicalFinger(): number {
@@ -651,8 +779,7 @@ export class GestureRecognizer {
 
   private scrubHit(tr: Track, t: number): boolean {
     const th = thresholds(this.config());
-    const recent = tr.reversals.filter((r) => t - r <= th.scrubWindow).length;
-    return recent >= th.scrubReversals && tr.travel >= th.scrubTravel;
+    return this.rubs(tr, t, th.scrubReversals, th.scrubTravel);
   }
 
   private claimAll() {

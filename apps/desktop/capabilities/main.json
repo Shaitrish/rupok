@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main",
-  "description": "The board window: open and save lessons, the lesson library (Documents/Rupok), export PDFs, open the overlay, receive overlay snapshots, open the donate page in the browser.",
+  "description": "The board window: open and save lessons, the lesson library (Documents/Rupok), export PDFs, open the overlay, receive overlay snapshots, open the donate page in the browser, full screen for Teach and the F key.",
   "windows": ["main"],
   "permissions": [
     "core:default",
@@ -32,12 +32,14 @@
     "allow-cloud-auth-begin",
     "allow-cloud-auth-wait",
     "allow-agent-start",
+    "allow-bridge-path",
     "allow-voice-status",
     "allow-voice-model-download",
     "allow-voice-model-cancel",
     "allow-voice-model-remove",
     "allow-voice-transcribe",
     "allow-open-donate-page",
+    "allow-window-fullscreen",
     "allow-save-speed-report",
     "allow-native-ink-start",
     "allow-native-ink-begin",

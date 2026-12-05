@@ -70,6 +70,15 @@ are the one standing at it.
 - The renderer draws both with the same shader. A segment's quad must not
   reach ahead of its end point (`ink.wgsl`), or dense wet strokes render
   thinner than their simplified dry copies.
+- Overlapping ink looks like one ink, wet and dry. Where a stroke runs back
+  over itself, the depth a fragment writes is its stroke's depth stepped
+  nearer by how much ink it has (`COVERAGE_LEVELS`), so the fuller ink wins;
+  when the first fragment won, an earlier segment's antialiased edge cut a
+  seam of page colour through the later segment's ink (v0.2.6 and before:
+  "dark edges like a shadow" on a dark page). Strokes that may overlap are
+  drawn back to front: `compact` (every page load) keeps their z-order
+  (`draw_order`), since the depth test cannot repair blending done in the
+  wrong order. Guarded by `crates/rupok-render/tests/ink_overlap.rs`.
 - Ink kept on the page (`engine/clip.rs`): wet ink is cut with `push_wet`,
   dry with `finish_clipped`, both by `clip_points` with the same inset. The OS
   ink trail is not drawn off the page, nor for a stroke that started off it

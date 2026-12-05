@@ -4,14 +4,16 @@
 
 import { createSignal } from "solid-js";
 import { APP_SLUG } from "./brand";
-import { DEFAULT_GESTURES, type GestureConfig, type GestureId, resolveGestures, sanitizeGestures } from "./gestures";
+import { DEFAULT_GESTURES, GESTURES_VERSION, type GestureConfig, type GestureId, migrateGestures, resolveGestures, sanitizeGestures } from "./gestures";
 
 const KEY = `${APP_SLUG}.gestures`;
 const SEEN_KEY = `${APP_SLUG}.gestures.seen`;
 
 function load(): GestureConfig {
   try {
-    return resolveGestures(JSON.parse(localStorage.getItem(KEY) || "{}"));
+    // migrateGestures: a stored config from v0.2.6 or before kept a palm
+    // size too wide for a thumb.
+    return resolveGestures(migrateGestures(JSON.parse(localStorage.getItem(KEY) || "{}")));
   } catch {
     return { ...DEFAULT_GESTURES };
   }
@@ -24,7 +26,7 @@ export function setGestures(patch: Partial<GestureConfig>) {
   const next = { ...gestures(), ...patch };
   setGesturesSignal(next);
   try {
-    localStorage.setItem(KEY, JSON.stringify(next));
+    localStorage.setItem(KEY, JSON.stringify({ ...next, v: GESTURES_VERSION }));
   } catch { /* storage unavailable */ }
 }
 

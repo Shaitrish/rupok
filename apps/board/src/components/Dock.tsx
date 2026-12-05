@@ -19,7 +19,7 @@ import {
 } from "../modes";
 import {
   type DomItem, HL_COLORS, PEN_COLORS, WIDTHS, type Tool, camera, canRedo, canUndo, color, editingText, hex, hlColor, isView, items,
-  lessonOpened, mode, modeConfig, pageIndex, pages, prefs, replay, selectionIds, setColor, setHlColor, setPrefs, setSizes, setWidth,
+  lessonOpened, mode, modeConfig, pageIndex, savedModeConfig, pages, prefs, replay, selectionIds, setColor, setHlColor, setPrefs, setSizes, setWidth,
   showToast, sizeKey, sizes, studentEntry, tool, width,
 } from "../state";
 import {
@@ -30,8 +30,7 @@ import {
 import { DockPopover, DockShell, longPress } from "./DockShell";
 import { isPhone, keyboard, pagesDrawer, setPagesDrawer, togglePagesDrawer } from "../viewport";
 import { addPageLike } from "./Chrome";
-import { Icon, IconSet } from "./Icon";
-import type { IconName } from "../icons.generated";
+import { type AnyIconName, Icon, IconSet } from "./Icon";
 import { APP_SLUG, FILE_EXT } from "../brand";
 import { ShapesPicker } from "./ShapesPicker";
 import { ShapeGlyph } from "./ShapeGlyph";
@@ -230,7 +229,7 @@ function pick(t: Tool) {
   if (SHAPES.includes(t)) setLastShape(t);
 }
 
-const iconOf = (t: ToolbarItem): IconName => META.get(t)?.icon ?? "pen";
+const iconOf = (t: ToolbarItem): AnyIconName => META.get(t)?.icon ?? "pen";
 const labelOf = (t: ToolbarItem) => META.get(t)?.label ?? t;
 const tipOf = (t: ToolbarItem, extra = "") => {
   const m = META.get(t);
@@ -345,7 +344,7 @@ export default function Dock(props: { onSettings?: (section?: string) => void })
   const vertical = () => isVertical(place(), cfg().dock.orientation);
   const minimized = () => dockMinimized(mode(), cfg());
   // On a phone the pages panel is a drawer over the board: the dock ignores it.
-  const pagesOn = () => prefs().showPages && cfg().chrome.pages && !isPhone();
+  const pagesOn = () => (prefs().showPages && cfg().chrome.pages && !isPhone() ? prefs().pagesSide : false);
   const frame = (edge: DockEdge, v: boolean, x?: number) => dockFrame(cfg(), edge, v, viewport().w, viewport().h, pagesOn(), x);
   // Compared by value: a stored mode config is re-parsed on every prefs
   // change, and the buttons must not be re-created (popovers anchor to them).
@@ -767,7 +766,7 @@ export default function Dock(props: { onSettings?: (section?: string) => void })
       {/* Teach: a new page (same look) without leaving the slide. */}
       <Show when={mode() === "teach" && !isPhone() && !islands()}>
         <button class="tool" title="New page after this one (same look)" aria-label="New page" onClick={() => addPageLike(false)}>
-          <Icon name="plus" size={iconSize()} />
+          <Icon name="addPage" size={iconSize()} />
         </button>
       </Show>
     </>
@@ -812,7 +811,7 @@ export default function Dock(props: { onSettings?: (section?: string) => void })
   const PopButton = (p: { kind: "menu" | "mode" | "toolbox" | "zoom" | "recognize" }) => {
     let btn!: HTMLButtonElement;
     const on = () => pop()?.kind === p.kind || (p.kind === "recognize" && prefs().smartShapes !== "off");
-    const icon = (): IconName => iconOf(p.kind);
+    const icon = (): AnyIconName => iconOf(p.kind);
     return (
       <button
         ref={btn}
@@ -958,7 +957,7 @@ export default function Dock(props: { onSettings?: (section?: string) => void })
       </Match>
       <Match when={p.e.kind === "addpage"}>
         <button class="tool" title="New page after this one (same look)" aria-label="New page" onClick={() => addPageLike(false)}>
-          <Icon name="plus" size={iconSize()} />
+          <Icon name="addPage" size={iconSize()} />
         </button>
       </Match>
       <Match when={p.e.kind === "more"}>
@@ -1125,7 +1124,7 @@ export default function Dock(props: { onSettings?: (section?: string) => void })
   const saveIslands = (groups: DockGroup[]) => {
     const m = mode();
     if (m === "view") return;
-    const cur = modeConfig(m);
+    const cur = savedModeConfig(m);
     setPrefs({ modes: { ...prefs().modes, [m]: sanitizeMode(m, { chrome: cur.chrome, tools: cur.tools, dock: { ...cur.dock, groups } }) }, islandSwap: false });
     requestAnimationFrame(() => controller.updateInsets(false));
   };
@@ -1583,6 +1582,10 @@ export default function Dock(props: { onSettings?: (section?: string) => void })
                     showToast("Page cleared. Undo brings it back.");
                     setPop(null);
                   }}
+                  onDuster={() => {
+                    setPop(null);
+                    props.onSettings?.("touch.palmEraser");
+                  }}
                   onClose={() => setPop(null)}
                 />
               </Match>
@@ -1652,6 +1655,17 @@ export default function Dock(props: { onSettings?: (section?: string) => void })
                     )}
                   </For>
                 </div>
+                {/* Where the duster lives: rubbing with a palm or thumb (Settings → Touch). */}
+                <button
+                  class="g-duster-link"
+                  onClick={() => {
+                    setPop(null);
+                    props.onSettings?.("touch.palmEraser");
+                  }}
+                >
+                  <Icon name="hand" size={16} />
+                  <span>Erase with palm or thumb</span>
+                </button>
               </Match>
             </Switch>
             <Show when={!islands() && (p().kind === "eraser" || p().kind === "pen" || p().kind === "highlighter") && cfg().chrome.sizes}>
@@ -1781,7 +1795,7 @@ export default function Dock(props: { onSettings?: (section?: string) => void })
                       addPageLike(false);
                     }}
                   >
-                    <Icon name="plus" size={20} /><span class="grow">New page</span>
+                    <Icon name="addPage" size={20} /><span class="grow">New page</span>
                   </button>
                 </Show>
                 <div class="dock-hr" />

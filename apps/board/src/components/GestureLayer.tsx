@@ -1,7 +1,8 @@
 // Classroom touch gestures on the board (the recogniser is gestures.ts):
-// connects it to the controller and draws its feedback — the soft eraser
-// circle under the hand, the edge arrow of a swipe with a short slide
-// transition, and a one-time hint the first time each gesture fires.
+// connects it to the controller and draws its feedback — the duster under
+// the palm or thumb (sized to the contact, fading when the hand lifts), the
+// edge arrow of a swipe with a short slide transition, and a one-time hint
+// the first time each gesture fires.
 // Mounted inside `.board`, next to the input layer.
 
 import { Show, createEffect, createSignal, onCleanup, onMount } from "solid-js";
@@ -17,7 +18,7 @@ import "../gestures.css";
 
 /** Hint text, icon, and the setting (settings/defs/touch.ts) that turns it off. */
 const HINTS: Record<GestureId, { icon: IconName; text: (fingers: number) => string; setting: string }> = {
-  palm: { icon: "eraser", text: () => "Palm eraser — rub to erase", setting: "touch.palmEraser" },
+  palm: { icon: "eraser", text: () => "Duster — rub with your palm or thumb to erase", setting: "touch.palmEraser" },
   swipe: { icon: "next", text: (n) => `${n}-finger swipe — next or previous slide`, setting: "touch.swipe" },
   flick: { icon: "next", text: () => "Flick — next or previous slide", setting: "touch.flick" },
   tapUndo: { icon: "undo", text: () => "Two-finger tap — undo", setting: "touch.tapUndo" },
@@ -26,14 +27,18 @@ const HINTS: Record<GestureId, { icon: IconName; text: (fingers: number) => stri
   longPressDock: { icon: "hand", text: () => "Two-finger hold — the dock comes to you", setting: "touch.longPressDock" },
 };
 
+/** How long the duster takes to fade after the hand lifts (gestures.css). */
+const DUSTER_FADE_MS = 220;
+
 export default function GestureLayer(props: { onSettings?: (section?: string) => void }) {
   let anchor!: HTMLDivElement;
-  const [palm, setPalm] = createSignal<{ x: number; y: number; r: number } | null>(null);
+  const [palm, setPalm] = createSignal<{ x: number; y: number; r: number; lift: boolean } | null>(null);
   const [swipe, setSwipe] = createSignal<{ dir: 1 | -1; progress: number; valid: boolean } | null>(null);
   const [landed, setLanded] = createSignal<{ dir: 1 | -1; label: string } | null>(null);
   const [hint, setHint] = createSignal<{ id: GestureId; text: string } | null>(null);
   let hintTimer: number | undefined;
   let landedTimer: number | undefined;
+  let liftTimer: number | undefined;
 
   // Large touch targets: an attribute on <html>, the CSS does the rest.
   createEffect(() => {
@@ -105,13 +110,19 @@ export default function GestureLayer(props: { onSettings?: (section?: string) =>
       feedback: (f) => {
         switch (f.kind) {
           case "palm":
-            setPalm({ x: f.x, y: f.y, r: f.r });
+            clearTimeout(liftTimer);
+            setPalm({ x: f.x, y: f.y, r: f.r, lift: false });
             root.dataset.gesture = "palm";
             break;
-          case "palm-end":
-            setPalm(null);
+          case "palm-end": {
+            // The duster fades where the hand left the board.
+            const p = palm();
+            if (p) setPalm({ ...p, lift: true });
+            clearTimeout(liftTimer);
+            liftTimer = window.setTimeout(() => setPalm(null), DUSTER_FADE_MS);
             delete root.dataset.gesture;
             break;
+          }
           case "swipe":
             setSwipe({ dir: f.dir, progress: f.progress, valid: f.valid });
             root.dataset.gesture = "swipe";
@@ -135,17 +146,24 @@ export default function GestureLayer(props: { onSettings?: (section?: string) =>
       rec.reset();
       clearTimeout(hintTimer);
       clearTimeout(landedTimer);
+      clearTimeout(liftTimer);
     });
   });
 
   return (
     <div ref={anchor} class="g-anchor">
+      {/* The duster: a soft rounded block the width of what it rubs out
+          (the erase is a circle of radius r; the block sits inside it). */}
       <Show when={palm()}>
         {(p) => (
           <div
             class="g-palm"
+            classList={{ lift: p().lift }}
             aria-hidden="true"
-            style={{ left: `${p().x}px`, top: `${p().y}px`, width: `${p().r * 2}px`, height: `${p().r * 2}px` }}
+            style={{
+              left: `${p().x}px`, top: `${p().y}px`, width: `${p().r * 2}px`, height: `${p().r * 1.6}px`,
+              "border-radius": `${p().r * 0.5}px`,
+            }}
           />
         )}
       </Show>

@@ -19,7 +19,7 @@ Adding a setting to the Settings dialog is separate: see
 | Id | Name | What it is for |
 |---|---|---|
 | `prepare` | Prepare | Building the lesson: every tool and panel. |
-| `teach` | Teach | Presenting. The slide fills the screen edge to edge with no margin (on resize, page change and fullscreen; a zoom or pan snaps back when released). In a window that is not 16:9 the page touches the limiting edges and the rest is painted in the page colour. Chrome floats over the slide and the toolbar fades after 3 idle seconds. F5 enters, Esc or the exit button leaves. |
+| `teach` | Teach | Presenting. The slide fills the screen edge to edge with no margin (on resize, page change and fullscreen; a zoom or pan snaps back when released). In a window that is not 16:9 the page touches the limiting edges and the rest is painted in the page colour. Chrome floats over the slide and the toolbar fades after 3 idle seconds. F5 enters, Esc or the exit button leaves. With Settings → Teaching modes → *Teach with only a small controller* (`modes.teachMinimal`), Teach shows only one small dock in the bottom-left corner (pen, highlighter, eraser, laser, undo, pager, exit) instead of this config, which is kept for when it is off. |
 | `view` | Student | Read-only: page through, zoom, use Smart Objects, replay. Opening `/board/?view` starts here. |
 
 The desktop app also shows **Overlay** in the mode switcher (draw over any
@@ -267,7 +267,7 @@ All optional; invalid values are ignored.
 |---|---|
 | `theme` | `system`, `light`, `dark` |
 | `accent` | `mint`, `graphite`, `blue`, `grass`, `coral`, `sun` |
-| `iconStyle` | `linear`, `line-duotone`, `broken`, `bold` |
+| `iconStyle` | `rupok` (the default: Rupok's own filled icons), `linear`, `line-duotone`, `broken`, `bold` |
 | `toolbar` | `bottom`, `left`, `right`: where the dock starts in modes whose `dock.position` is `"auto"` |
 | `density` | `compact`, `comfortable`, `large` |
 | `hand` | `right`, `left`: the writing hand. Dock popovers open away from it, so the arm never covers them |
@@ -284,7 +284,7 @@ stores them in `localStorage` under `rupok.gestures`. Source of truth:
 
 ```json
 "gestures": {
-  "palmErase": true, "palmSize": 40, "eraserScale": 1, "handCluster": true, "thumbScrub": true,
+  "palmErase": true, "palmSize": 28, "eraserScale": 1, "handCluster": true, "thumbScrub": true,
   "swipe": true, "swipeFingers": 2, "flick": true, "swipeSensitivity": 0.5,
   "tapUndo": true, "tapRedo": true, "doubleTapFit": true, "longPressDock": true,
   "largeTargets": false, "hints": true
@@ -293,11 +293,11 @@ stores them in `localStorage` under `rupok.gestures`. Source of truth:
 
 | Key | Values | Default | What it does | Button or shortcut |
 |---|---|---|---|---|
-| `palmErase` | `true`, `false` | `true` | Rubbing with the palm, the side of the hand or a thumb erases ink, like a board duster. Objects, images and text are never erased. One rub is one undo step. A pen touching the board ends the rub (the pen wins). | Eraser tool, `E` |
-| `palmSize` | 12–200 (CSS px) | `40` | Contact diameter from which one touch is a palm, on boards that report touch size. It must also be about 1.6× the board's usual finger, so a board that reports one size for every touch never erases with a finger. "Calibrate my board" sets it. | |
+| `palmErase` | `true`, `false` | `true` | "Erase with palm or thumb": rubbing with the palm, the side of the hand or a thumb erases ink, like a board duster, in every mode (not the student view). A duster shape shows under the hand from touch-down and fades when it lifts. Objects, images and text are never erased. One rub is one undo step. A pen touching the board ends the rub (the pen wins). | Eraser tool, `E` |
+| `palmSize` | 12–200 (CSS px) | `28` | "Thumb and palm size": contact diameter from which one touch is a thumb or a palm, on boards that report touch size (a thumb on a 65–86" board is about 24–44 CSS px, a fingertip 13–24). A thumb-sized touch erases once it rubs back and forth, also while fingers draw; a touch clearly wider than the board's fingers (1.6× the learned finger and 1.3× this, or 2× this before any finger is seen) erases as soon as it moves. So a board that reports one size for every touch never erases with a finger. "Calibrate my board" (finger, thumb, palm) sets it. A stored `40` from v0.2.6 or before, without a calibration, is taken as the old default and becomes `28`. | |
 | `eraserScale` | 0.5–2 | `1` | Eraser radius relative to the hand on the board. | Eraser sizes |
 | `handCluster` | `true`, `false` | `true` | For boards that don't report touch size (most IR frames, Linux): 3 or more touches close together that rub erase. | |
-| `thumbScrub` | `true`, `false` | `true` | One touch scrubbing fast back and forth erases, only when fingers don't draw (a pen board, the Pan tool). | |
+| `thumbScrub` | `true`, `false` | `true` | "Fast rub with one touch": one touch scrubbing fast back and forth erases, only when fingers don't draw (a pen board, the Pan tool). For boards that don't report touch size, where a thumb looks like a finger. | |
 | `swipe` | `true`, `false` | `true` | A fast horizontal swipe with `swipeFingers` fingers: left for the next slide or Smart Object step, right for the previous. Never while the pen draws. | `→` `←`, Page Down / Up, the pager |
 | `swipeFingers` | `2`, `3` | `2` | Fingers of a swipe. With 3, a 3-finger rub is still a hand eraser. | |
 | `flick` | `true`, `false` | `true` | In Teach and the student view, a one-finger flick also changes the slide, when fingers don't draw (a pen board, the Pan or Use objects tool). Never inside a Smart Object in use. | as `swipe` |
@@ -308,7 +308,7 @@ stores them in `localStorage` under `rupok.gestures`. Source of truth:
 | `longPressDock` | `true`, `false` | `true` | Two fingers held still for 0.65 s: the Smart Dock comes next to them. | Drag the dock |
 | `largeTargets` | `true`, `false` | `false` | Bigger buttons, switches, sliders and selection handles. | Settings |
 | `hints` | `true`, `false` | `true` | A short hint the first time each gesture fires, with a link to turn it off. | |
-| `calibration` | object or `null` | `null` | Written by "Calibrate my board": `finger`, `palm` (px), `contacts`, `spread` (px), `reportsSize`, `at`. With `reportsSize: false` contact size is ignored and hand clusters erase. Exports leave it out (it belongs to one board). | |
+| `calibration` | object or `null` | `null` | Written by "Calibrate my board": `finger`, `thumb` (0: skipped), `palm` (px), `contacts`, `spread` (px), `reportsSize`, `at`. With `reportsSize: false` contact size is ignored and hand clusters erase. Exports leave it out (it belongs to one board). | |
 
 Example: a pen-only IR board in a large room, with three-finger swipes and
 nothing that could surprise a class:
@@ -366,7 +366,7 @@ student view gets no pages panel.
       "properties": {
         "theme": { "enum": ["system", "light", "dark"] },
         "accent": { "enum": ["mint", "graphite", "blue", "grass", "coral", "sun"] },
-        "iconStyle": { "enum": ["linear", "line-duotone", "broken", "bold"] },
+        "iconStyle": { "enum": ["rupok", "linear", "line-duotone", "broken", "bold"] },
         "toolbar": { "enum": ["bottom", "left", "right"] },
         "density": { "enum": ["compact", "comfortable", "large"] },
         "hand": { "enum": ["right", "left"] },

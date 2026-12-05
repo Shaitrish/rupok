@@ -61,9 +61,9 @@ registerSettings([
   },
   {
     id: "appearance.iconStyle", category: "appearance", order: 50, type: "segmented", label: "Icon style",
-    description: "The weight of the icons in the toolbar and menus.",
-    keywords: ["icons", "আইকন", "bold", "duotone"],
-    options: [{ value: "linear", label: "Linear" }, { value: "line-duotone", label: "Duotone" }, { value: "broken", label: "Broken" }, { value: "bold", label: "Bold" }],
+    description: "Rupok: our filled icons that read from the back of the room. The others are thinner line icons.",
+    keywords: ["icons", "আইকন", "bold", "duotone", "filled", "big", "rupok"],
+    options: [{ value: "rupok", label: "Rupok" }, { value: "linear", label: "Linear" }, { value: "line-duotone", label: "Duotone" }, { value: "broken", label: "Broken" }, { value: "bold", label: "Bold" }],
     ...pref("iconStyle"),
   },
   {

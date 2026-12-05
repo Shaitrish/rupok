@@ -8,10 +8,12 @@
 //! The Tauri parts are behind the `app` feature (see `Cargo.toml`); the file
 //! and geometry helpers are plain Rust and always built and tested.
 
+pub mod bridge;
 pub mod cloud_auth;
 pub mod files;
 pub mod geometry;
 pub mod library;
+pub mod present;
 pub mod voice;
 
 #[cfg(feature = "capture")]
@@ -30,6 +32,8 @@ mod agent_cmd;
 mod overlay;
 #[cfg(feature = "app")]
 mod perf_cmd;
+#[cfg(feature = "app")]
+mod present_cmd;
 
 // The native wet-ink layer: Windows only, experimental (Settings → About →
 // Performance lab). Its commands exist everywhere and say so elsewhere.

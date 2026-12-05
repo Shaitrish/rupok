@@ -60,6 +60,7 @@
 .chat-wide { align-self: stretch; }
 .chat-link { font: 550 13px/16px var(--font); color: var(--accent-11); text-decoration: none; padding: 0 var(--s2); }
 .chat-link:hover { text-decoration: underline; }
+button.chat-link { background: none; border: 0; cursor: pointer; margin-top: var(--s2); }
 .chat-err, .chat-err-text { color: var(--danger); font: 500 13px/18px var(--font); }
 .chat-cmd { align-self: stretch; display: flex; align-items: center; gap: var(--s2); padding: 6px 6px 6px 12px; border-radius: 10px; background: var(--gray-a3); }
 .chat-cmd code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font: 500 13px/20px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--text); }

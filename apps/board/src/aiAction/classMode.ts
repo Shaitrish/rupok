@@ -26,6 +26,8 @@ const DESTRUCTIVE = new Set([
 export function isDestructiveOp(op: any): boolean {
   if (!op || typeof op.op !== "string") return false;
   if (DESTRUCTIVE.has(op.op)) return true;
+  // Showing the pages is like changing the page; moving them to a side is a setting.
+  if (op.op === "show_pages_panel") return typeof op.side === "string";
   return op.op === "set_board_theme" && typeof op.ui === "string";
 }
 
@@ -96,6 +98,7 @@ export function describeOp(op: any): string {
     case "clear_page": case "clear_board": return "clear this page";
     case "replace_items_with_text": return "replace your handwriting with typed text";
     case "set_board_theme": return `switch the app to ${op.ui} mode`;
+    case "show_pages_panel": return `move the pages panel to the ${op.side} edge`;
     case "set_mode": case "set_app_mode": return `switch to ${op.mode ?? "another"} mode`;
     default: return op?.op?.startsWith("set_") ? "change your settings" : `run ${op?.op ?? "an action"}`;
   }

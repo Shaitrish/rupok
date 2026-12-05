@@ -13,6 +13,7 @@
 // gestures (gestures.ts owns the two-finger long-press).
 
 import { createSignal } from "solid-js";
+import { type PagesSide, pagesRoom } from "./pagesSide";
 import { APP_SLUG } from "./brand";
 import { type DockOrientation, type DockPosition, type Mode, type ModeConfig, hasTopBar } from "./modes";
 import { type Tool, prefs } from "./state";
@@ -180,7 +181,7 @@ const GAP = 8;
 /** Margins for a dock on `edge` in the current mode (CSS px). `x` is where
  * along the width the dock is (0..1): only a dock towards the right end
  * keeps clear of the zoom chip, so a centred dock stays centred. */
-export function dockFrame(c: ModeConfig, edge: DockEdge, vertical: boolean, w: number, h: number, pagesOn: boolean, x = 0.5): DockFrame {
+export function dockFrame(c: ModeConfig, edge: DockEdge, vertical: boolean, w: number, h: number, pagesOn: boolean | PagesSide, x = 0.5): DockFrame {
   const topBar = hasTopBar(c);
   // Phones: a tighter inset, the taller phone top bar, and the safe area
   // (notch, home indicator); the on-screen keyboard pushes a bottom dock up.
@@ -191,8 +192,12 @@ export function dockFrame(c: ModeConfig, edge: DockEdge, vertical: boolean, w: n
   const f: DockFrame = {
     w, h, top: s.top + inset + (topBar ? cssPx("--bar", 48) + GAP : 0), left: s.left + inset, right: s.right + inset, bottom: s.bottom + inset + kb,
   };
-  // The pages panel runs from under the top bar to 76px above the bottom (a drawer over the board on phones).
-  if (pagesOn && !phone && (vertical || edge === "top")) f.left = INSET + 176 + GAP;
+  // The pages panel runs from under the top bar to 76px above the bottom, on
+  // its side (`true`: the left; a drawer over the board on phones).
+  if (pagesOn && !phone && (vertical || edge === "top")) {
+    if (pagesOn === "right") f.right = pagesRoom(INSET, GAP);
+    else f.left = pagesRoom(INSET, GAP);
+  }
   // The zoom chip sits in the bottom-right corner; on a phone it floats above
   // the dock (styles.css), so a bottom dock keeps the thumb's edge.
   // Tablets do the same under 1100px, so a centred dock has the full width.

@@ -269,6 +269,7 @@ fn mcp_server_over_stdio() {
         "apply_dock_preset",
         "swap_islands",
         "move_island",
+        "show_pages_panel",
     ] {
         assert!(names.contains(&expected), "missing tool {expected}");
     }

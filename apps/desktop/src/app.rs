@@ -11,7 +11,7 @@ use tauri_plugin_window_state::StateFlags;
 
 use crate::{
     agent_cmd, cloud_cmd, files, library_cmd, native_ink_cmd, overlay, pen_input, perf_cmd,
-    voice_cmd,
+    present_cmd, voice_cmd,
 };
 
 /// Label of the board window (`tauri.conf.json`).
@@ -55,12 +55,10 @@ pub fn run() {
         }))
         .plugin(
             tauri_plugin_window_state::Builder::new()
-                .with_state_flags(
-                    StateFlags::SIZE
-                        | StateFlags::POSITION
-                        | StateFlags::MAXIMIZED
-                        | StateFlags::FULLSCREEN,
-                )
+                // Not FULLSCREEN: full screen belongs to Teach and the F key
+                // (present_cmd.rs), and the board always starts in Prepare.
+                // A full screen restored at start-up was nobody's to end.
+                .with_state_flags(StateFlags::SIZE | StateFlags::POSITION | StateFlags::MAXIMIZED)
                 .with_denylist(&[overlay::INK, overlay::TOOLBAR])
                 .build(),
         )
@@ -77,6 +75,7 @@ pub fn run() {
         .manage(cloud_cmd::CloudAuthState::default())
         .manage(voice_cmd::VoiceState::default())
         .manage(agent_cmd::AgentState::default())
+        .manage(present_cmd::PresentState::default())
         // The board may use the microphone (voice input), without a prompt
         // from the web engine; the OS still asks where it does (macOS).
         .on_permission_request(voice_cmd::on_permission)
@@ -109,12 +108,14 @@ pub fn run() {
             cloud_cmd::cloud_auth_begin,
             cloud_cmd::cloud_auth_wait,
             agent_cmd::agent_start,
+            crate::bridge::bridge_path,
             voice_cmd::voice_status,
             voice_cmd::voice_model_download,
             voice_cmd::voice_model_cancel,
             voice_cmd::voice_model_remove,
             voice_cmd::voice_transcribe,
             open_donate_page,
+            present_cmd::window_fullscreen,
             perf_cmd::save_speed_report,
             native_ink_cmd::native_ink_start,
             native_ink_cmd::native_ink_begin,
@@ -142,6 +143,13 @@ pub fn run() {
             // The overlay windows are only hidden, never closed; quit with the board.
             if window.label() == MAIN && matches!(event, WindowEvent::Destroyed) {
                 window.app_handle().exit(0);
+            }
+            // Closed in Teach: leave full screen first, so the next start
+            // gets the teacher's window back, not one the size of the monitor.
+            if let WindowEvent::CloseRequested { api, .. } = event
+                && present_cmd::restore_before_close(window)
+            {
+                api.prevent_close();
             }
         })
         .build(tauri::generate_context!())

@@ -11,14 +11,19 @@
 // When it is a swipe, the few millimetres of ink it began are cancelled
 // (one pointercancel, as a palm does) and the panel opens on that side.
 
-import { createSignal } from "solid-js";
-import { setPagesDrawer } from "../../viewport";
+import { createEffect, createRoot, createSignal, on } from "solid-js";
+import { pagesDrawer, setPagesDrawer } from "../../viewport";
 import { isClassic } from "../../layout";
 import { edgeStart, edgeVerdict, type EdgeStart } from "./edgeRule";
 export { EDGE, TRAVEL, WINDOW } from "./edgeRule";
 
 /** Which edge the slide panel is on (null: the usual drawer). */
 export const [pagesSide, setPagesSide] = createSignal<"left" | "right" | null>(null);
+
+// Closed by any path (Esc, a jump, the scrim, the tab): forget the side, so
+// the next "Show pages" (G) in Modern is the grid drawer again. Here, not in
+// the panel, because the panel may unmount in the same tick.
+createRoot(() => createEffect(on(pagesDrawer, (o) => !o && setPagesSide(null), { defer: true })));
 
 export function openPagesPanel(side: "left" | "right") {
   setPagesSide(side);

@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  DEFAULT_GESTURES, GestureRecognizer, calibrate, resolveGestures, sanitizeGestures, thresholds,
+  DEFAULT_GESTURES, GestureRecognizer, calibrate, migrateGestures, resolveGestures, sanitizeGestures, thresholds,
   type Feedback, type FingerRole, type GestureConfig, type GestureHost, type Verdict,
 } from "../src/gestures.ts";
 
@@ -555,4 +555,172 @@ test("sensitivity: eager swipes need less distance and speed than strict ones", 
   const strict = thresholds({ ...DEFAULT_GESTURES, swipeSensitivity: 0 });
   const eager = thresholds({ ...DEFAULT_GESTURES, swipeSensitivity: 1 });
   assert.ok(eager.swipeDistance < strict.swipeDistance && eager.swipeVelocity < strict.swipeVelocity);
+});
+
+// ------------------------------------------------------------------ smartboard thumb / palm duster
+//
+// Sizes as a Windows smartboard reports them (PointerEvent width/height, CSS
+// px). A 65" panel at 1080p (or 4K at 200 % scaling) is about 1.33 CSS px per
+// mm; 4K at 150 % about 1.78. A fingertip is 10–15 mm (13–27 px), a thumb
+// pressed flat 18–25 mm (24–44 px), a palm 80+ mm (100+ px). IR frames that
+// don't measure contacts report width = height = 1.
+
+/** A thumb rubbing back and forth like a duster: ±`amp` px along x, 60 ms per stroke. */
+function rub(cx: number, cy: number, amp: number, strokes: number, t0: number) {
+  const out: { x: number; y: number; t: number }[] = [];
+  for (let s = 0; s < strokes; s++) {
+    const from = s % 2 ? amp : -amp, to = -from;
+    for (let k = 1; k <= 4; k++) out.push({ x: cx + from + ((to - from) * k) / 4, y: cy + s * 3, t: t0 + s * 60 + k * 15 });
+  }
+  return out;
+}
+
+test("smartboard: a thumb (≈22 mm, 29 px) rubbing erases while fingers draw", () => {
+  const g = setup({ role: "draw" });
+  g.ev("down", 1, 600, 400, 0, 29);
+  let v: Verdict = "pass";
+  for (const p of rub(600, 400, 40, 8, 0)) v = g.ev("move", 1, p.x, p.y, p.t, 29);
+  assert.equal(v, "consume", "the thumb is a duster, not a pen");
+  assert.equal(g.rec.state, "palm");
+  assert.equal(g.count("cancel"), 1, "the ink it began is taken back");
+  assert.ok(g.count("erase") > 3, "it erases where it rubbed");
+  g.ev("up", 1, 600, 420, 600);
+  assert.equal(g.count("eraseEnd"), 1, "one rub, one undo step");
+});
+
+test("smartboard: a thumb at 4K / 150 % (≈22 mm, 40 px) erases at once when the board's fingers are known", () => {
+  const g = setup({ role: "draw" });
+  // A few strokes with a finger (16 px) teach it this board's finger.
+  for (let k = 0; k < 3; k++) {
+    g.ev("down", 1, 100, 100 + k * 50, k * 1000, 16);
+    g.ev("move", 1, 300, 100 + k * 50, k * 1000 + 100, 16);
+    g.ev("up", 1, 300, 100 + k * 50, k * 1000 + 200);
+  }
+  assert.equal(g.ev("down", 2, 600, 400, 5000, 40), "consume", "a thumb, 2.5× a finger: a duster at touch-down");
+  const first = g.feedback.find((f) => f.kind === "palm");
+  assert.ok(first && first.kind === "palm" && first.x === 600 && first.y === 400, "the duster shows under the thumb before it moves");
+  for (let i = 1; i <= 6; i++) g.ev("move", 2, 600 + i * 12, 400, 5000 + i * 16, 40);
+  assert.ok(g.count("erase") > 0);
+});
+
+test("smartboard: a palm shows the duster at touch-down, sized to the contact", () => {
+  const g = setup({ role: "draw" });
+  assert.equal(g.ev("down", 1, 500, 500, 0, 110), "consume");
+  const f = g.feedback[0];
+  assert.ok(f && f.kind === "palm", "feedback on touch-down, before any movement");
+  if (f.kind === "palm") assert.ok(f.r >= 45 && f.r <= 70, `duster radius follows the palm: ${f.r}`);
+  g.ev("up", 1, 500, 500, 300);
+  assert.ok(g.feedback.some((x) => x.kind === "palm-end"), "and goes when the hand lifts");
+});
+
+test("smartboard: fingers (13–24 px) tapping, panning and writing zigzags never erase", () => {
+  for (const size of [13, 18, 24]) {
+    for (const role of ["draw", "pan"] as const) {
+      const g = setup({ role });
+      // A tap…
+      assert.equal(g.ev("down", 1, 300, 300, 0, size), "pass");
+      g.ev("up", 1, 301, 300, 80);
+      // …a "W" written fast (3 reversals; when fingers pan, a fast zigzag is
+      // the one-touch rub on purpose: "Fast rub with one touch")…
+      if (role === "draw") {
+        g.ev("down", 1, 300, 300, 1000, size);
+        const w = [[320, 360], [340, 300], [360, 360], [380, 300]];
+        w.forEach(([x, y], i) => assert.equal(g.ev("move", 1, x, y, 1000 + (i + 1) * 40, size), "pass", `W, size ${size}`));
+        g.ev("up", 1, 380, 300, 1300);
+      }
+      // …a long pan.
+      g.ev("down", 1, 300, 300, 2000, size);
+      for (let i = 1; i <= 20; i++) assert.equal(g.ev("move", 1, 300 + i * 15, 300 + i * 4, 2000 + i * 16, size), "pass");
+      g.ev("up", 1, 600, 380, 2400);
+      assert.equal(g.count("erase"), 0, `size ${size}, fingers ${role}`);
+    }
+  }
+});
+
+test("smartboard: a passive pen seen as a tiny touch doesn't make a big fingertip erase", () => {
+  const g = setup({ role: "draw" });
+  // Writing with the board's stylus: 5 px contacts, learned as "fingers".
+  for (let k = 0; k < 4; k++) {
+    g.ev("down", 1, 100, 100 + k * 40, k * 500, 5);
+    g.ev("move", 1, 300, 100 + k * 40, k * 500 + 100, 5);
+    g.ev("up", 1, 300, 100 + k * 40, k * 500 + 200);
+  }
+  // A fingertip pressed flat (27 px) draws a line: ink.
+  g.ev("down", 2, 200, 500, 5000, 27);
+  for (let i = 1; i <= 15; i++) assert.equal(g.ev("move", 2, 200 + i * 20, 500, 5000 + i * 16, 27), "pass");
+  g.ev("up", 2, 500, 500, 5300);
+  assert.equal(g.count("erase"), 0);
+  // A thumb (30 px) that rubs: the duster.
+  g.ev("down", 3, 600, 400, 6000, 30);
+  for (const p of rub(600, 400, 40, 6, 6000)) g.ev("move", 3, p.x, p.y, p.t, 30);
+  assert.equal(g.rec.state, "palm");
+});
+
+test("IR frame that reports no size (width 1): a palm as 3 touches erases; one touch rubbing erases when fingers pan", () => {
+  const g = setup({ role: "draw" });
+  g.ev("down", 1, 500, 400, 0, 1);
+  g.ev("down", 2, 540, 420, 5, 1);
+  g.ev("down", 3, 520, 450, 10, 1);
+  for (const p of circle(500, 400, 30, 16, 10)) for (const [id, dx, dy] of [[1, 0, 0], [2, 40, 20], [3, 20, 50]]) g.ev("move", id, p.x + dx, p.y + dy, p.t, 1);
+  assert.equal(g.rec.state, "palm");
+  assert.ok(g.count("erase") > 0);
+
+  const pan = setup({ role: "pan", mode: "teach" });
+  pan.ev("down", 1, 600, 400, 0, 1);
+  for (const p of rub(600, 400, 50, 10, 0)) pan.ev("move", 1, p.x, p.y, p.t, 1);
+  assert.equal(pan.rec.state, "palm", "one touch rubbing in Teach (fingers pan) erases");
+});
+
+test("Teach: a thumb rubbing erases after writing with a pen (fingers pan)", () => {
+  const g = setup({ role: "pan", mode: "teach" });
+  g.ev("down", 9, 100, 100, 0, 0, "pen");
+  g.ev("up", 9, 200, 100, 300, 0, "pen");
+  g.ev("down", 1, 600, 400, 2000, 30);
+  for (const p of rub(600, 400, 40, 8, 2000)) g.ev("move", 1, p.x, p.y, p.t, 30);
+  assert.equal(g.rec.state, "palm");
+  assert.ok(g.count("erase") > 0);
+});
+
+test("a thumb that lands just after the pen lifts, then rubs, erases once the writing pause is over", () => {
+  const g = setup({ role: "pan" });
+  g.ev("down", 9, 100, 100, 0, 0, "pen");
+  g.ev("up", 9, 200, 100, 300, 0, "pen");
+  // 150 ms after the pen: could be the writing hand, so it is held back…
+  assert.equal(g.ev("down", 1, 600, 400, 450, 34), "consume");
+  g.ev("move", 1, 604, 401, 500, 34);
+  assert.equal(g.count("erase"), 0, "no erase while it may be the writing hand");
+  // …but a deliberate rub afterwards is the duster.
+  for (const p of rub(600, 400, 40, 10, 900)) g.ev("move", 1, p.x, p.y, p.t, 34);
+  assert.equal(g.rec.state, "palm");
+  assert.ok(g.count("erase") > 0);
+});
+
+test("a pen whose pointerup never arrived does not switch the duster off for good", () => {
+  const g = setup();
+  g.ev("down", 9, 100, 100, 0, 0, "pen"); // its up went to a menu outside the board
+  assert.equal(g.ev("down", 1, 500, 500, 10_000, 110), "consume");
+  assert.equal(g.rec.state, "palm", "ten seconds later a palm erases again");
+});
+
+test("calibrate(): a measured thumb sets the threshold between finger and thumb", () => {
+  const r = calibrate({ size: 16 }, { size: 110, contacts: 1, spread: 0 }, 1, { size: 32 });
+  assert.equal(r.reportsSize, true);
+  assert.ok(r.patch.palmSize! > 16 && r.patch.palmSize! < 32, `threshold ${r.patch.palmSize}`);
+  assert.equal(r.patch.calibration?.thumb, 32);
+  assert.match(r.message, /thumb/);
+  // Without a thumb reading the threshold still sits well under a thumb.
+  const n = calibrate({ size: 16 }, { size: 110, contacts: 1, spread: 0 }, 1);
+  assert.ok(n.patch.palmSize! <= 28, `threshold ${n.patch.palmSize}`);
+  // A thumb the board can't tell from a finger: say so.
+  const same = calibrate({ size: 20 }, { size: 110, contacts: 1, spread: 0 }, 1, { size: 22 });
+  assert.match(same.message, /palm/);
+});
+
+test("migrateGestures: the old 40 px default and old calibrations no longer shut the thumb out", () => {
+  assert.equal(migrateGestures({ palmSize: 40, swipe: false }).palmSize, undefined, "the stored old default goes");
+  assert.equal(migrateGestures({ palmSize: 60 }).palmSize, 60, "a size the teacher chose stays");
+  assert.equal(migrateGestures({ palmSize: 40, v: 2 }).palmSize, 40, "40 chosen after the update stays");
+  const old = { palmSize: 38, calibration: { finger: 16, palm: 96, contacts: 1, spread: 0, reportsSize: true, at: 1 } };
+  const m = migrateGestures(old) as { palmSize: number };
+  assert.ok(m.palmSize <= 28, `an old finger+palm calibration is recomputed for thumbs: ${m.palmSize}`);
 });

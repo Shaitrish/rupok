@@ -11,7 +11,7 @@
 
 import type { Controller } from "./controller";
 import { type DockGroup, ISLAND_PLACES, type Mode, type ToolbarItem, DEFAULT_MODES, DOCK_PRESETS, TOOLBAR_ITEMS, CORE_TOOLS, SHAPES_PIN, dockWarnings, sanitizeMode, type DockConfig } from "./modes";
-import { type Prefs, isView, mode, modeConfig, pages, prefs, setColor, setHlColor, setPrefs, setSizes, sizes, title, type Tool } from "./state";
+import { type Prefs, isView, mode, savedModeConfig, pages, prefs, setColor, setHlColor, setPrefs, setSizes, sizes, title, type Tool } from "./state";
 import { celebrate, type CelebrateKind, freshStamps } from "./stamps";
 import { agentSettings, setAgentSetting } from "./agentSettings";
 import { applyPreset, placeable, resetIslands, saveDock, savePreset, savedPresets } from "./components/DockEditor";
@@ -21,6 +21,9 @@ import { layout } from "./layout";
 import { isBrush, setBrushOf } from "./brushes";
 import { myStamps, resolveStamp } from "./stampLib";
 import { deleteStamp as deleteLibStamp, saveStamp } from "./customStamps";
+import { pagesFormNow, pagesPanelOpen, panelSide, setPagesPanel } from "./pagesPanel";
+import { openPagesPanel } from "./components/classic/edge";
+import { setPagesDrawer } from "./viewport";
 
 function b64(bytes: Uint8Array): string {
   let s = "";
@@ -47,7 +50,7 @@ export const BOARD_OPS = new Set([
   "set_mode", "zoom_to", "fit_page", "start_replay", "stop_replay", "celebrate", "set_tool", "undo", "export_pdf",
   "library_list", "library_open", "library_create_lesson", "library_move", "library_rename", "library_trash",
   "get_settings", "set_setting", "get_dock_layout", "set_dock_layout", "list_dock_items", "save_dock_preset", "apply_dock_preset",
-  "swap_islands", "move_island",
+  "swap_islands", "move_island", "show_pages_panel",
 ]);
 
 const fail = (m: string): never => {
@@ -187,8 +190,12 @@ export async function runBoardOp(c: Controller, op: any, agent: string, lastAgen
     // -------------------------------------------------------------- dock
     case "get_dock_layout": {
       const m = dockMode(op.mode);
-      const cfg = modeConfig(m);
-      return { result: { mode: m, dock: cfg.dock, tools: cfg.tools, warnings: dockWarnings(m, cfg), ...(cfg.dock.style === "islands" ? { islands: islandReport(m) } : {}) } };
+      const cfg = savedModeConfig(m);
+      // Teach set to the small controller: this layout waits until that is off.
+      const minimal = m === "teach" && prefs().teachMinimal
+        ? { small_controller_only: true, note: "Teach shows only the small controller in the bottom-left corner (set_setting modes.teachMinimal false shows this layout)" }
+        : {};
+      return { result: { mode: m, dock: cfg.dock, tools: cfg.tools, warnings: dockWarnings(m, cfg), ...(cfg.dock.style === "islands" ? { islands: islandReport(m) } : {}), ...minimal } };
     }
     case "list_dock_items": {
       const items = [...TOOLBAR_ITEMS.map((t) => ({ id: t.id, label: t.label, key: t.key })), { id: SHAPES_PIN.id, label: SHAPES_PIN.label }]
@@ -223,7 +230,7 @@ export async function runBoardOp(c: Controller, op: any, agent: string, lastAgen
       const bad = items.filter((x: unknown) => typeof x !== "string" || !placeableIds.has(x));
       if (bad.length) fail(`not dock buttons in ${m === "teach" ? "Teach" : "Prepare"}: ${bad.join(", ")} (list_dock_items shows the ids)`);
       const undo = prefsUndo(c, ["modes"]);
-      const cur = modeConfig(m);
+      const cur = savedModeConfig(m);
       const dock: Partial<DockConfig> = { ...cur.dock, ...layout };
       // A new grouping replaces the old one; a layout without groups keeps them.
       if ("groups" in layout && !layout.groups) delete dock.groups;
@@ -242,6 +249,23 @@ export async function runBoardOp(c: Controller, op: any, agent: string, lastAgen
       const p = savePreset(name, modes);
       return { result: { saved: p.name, modes: Object.keys(p.modes) }, undo };
     }
+    case "show_pages_panel": {
+      // The page thumbnails on their screen edge (pagesPanel.ts), as the edge tab does.
+      if (op.open !== undefined && typeof op.open !== "boolean") fail("open must be true, false or left out (to toggle)");
+      if (op.side !== undefined && op.side !== "left" && op.side !== "right") fail("side must be left or right");
+      const before = { open: pagesPanelOpen(), side: panelSide() };
+      const restore = prefsUndo(c, ["showPages", "pagesSide"]);
+      const open = setPagesPanel(op.open, op.side);
+      const undo = () => {
+        restore(); // the docked column, and the side
+        if (pagesFormNow() === "edge") before.open ? openPagesPanel(before.side) : setPagesDrawer(false);
+      };
+      return {
+        result: { open, side: panelSide(), form: pagesFormNow() === "docked" ? "column" : "slide panel" },
+        undo,
+        changed: true,
+      };
+    }
     case "swap_islands": {
       if (op.swapped !== undefined && typeof op.swapped !== "boolean") fail("swapped must be true, false or left out (to swap)");
       const undo = prefsUndo(c, ["islandSwap"]);
@@ -255,7 +279,7 @@ export async function runBoardOp(c: Controller, op: any, agent: string, lastAgen
     }
     case "move_island": {
       const m = dockMode(op.mode);
-      const d = modeConfig(m).dock;
+      const d = savedModeConfig(m).dock;
       if (d.style !== "islands") fail(`${m === "teach" ? "Teach" : "Prepare"} does not use the Classic islands (set_setting appearance.layout classic first)`);
       const undo = prefsUndo(c, ["modes", "islandSwap"]);
       if (op.reset === true) {
@@ -289,7 +313,7 @@ export async function runBoardOp(c: Controller, op: any, agent: string, lastAgen
         ?? fail(`no layout “${op.name}”; list_dock_items shows the layouts`);
       const undo = prefsUndo(c, ["modes", "hand"]);
       applyPreset(p!);
-      return { result: { applied: p!.name, prepare: modeConfig("prepare").dock, teach: modeConfig("teach").dock }, undo, changed: true };
+      return { result: { applied: p!.name, prepare: savedModeConfig("prepare").dock, teach: savedModeConfig("teach").dock }, undo, changed: true };
     }
   }
   throw new AgentOpError(`the board does not know \`${op.op}\``);
@@ -297,7 +321,7 @@ export async function runBoardOp(c: Controller, op: any, agent: string, lastAgen
 
 /** Where each island is now (for agents). */
 function islandReport(m: "prepare" | "teach") {
-  const d = modeConfig(m).dock;
+  const d = savedModeConfig(m).dock;
   const places = islandPlaces(d, prefs().islandSwap);
   return (d.groups ?? []).map((g, i) => ({ island: g.id, label: g.label, place: places[i], collapsed: !!g.collapsed, items: g.items }));
 }

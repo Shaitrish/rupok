@@ -37,9 +37,9 @@ changes alike (Auto-approve covers them the same way).
 | Images, PDF, media, Smart Objects | ◐ | ◐ media and objects ✅; PDF import and pictures 🔒 (files from the teacher's computer) |
 | Selection | ◐ read | ✅ select, group, move, align, distribute, reorder, delete |
 | Undo | ✗ | ✅ the agent's own last change; teacher's history 🔒 |
-| Modes, view, replay | ◐ go to page, point | ✅ Prepare/Teach/Student, zoom, fit, replay, tool |
+| Modes, view, replay | ◐ go to page, point | ✅ Prepare/Teach/Student, zoom, fit, replay, tool, pages panel (side, show, hide) |
 | Library, export, save | ◐ workspace files | ✅ list, open, create, move, rename, trash, export PDF |
-| Settings | ◐ theme | ✅ allowlisted settings (58), dock layout; secrets 🔒 |
+| Settings | ◐ theme | ✅ allowlisted settings (63), dock layout; secrets 🔒 |
 | Smart Dock | ✗ | ✅ position, groups, split dock, sizes, named layouts |
 | Layout (Modern, Classic islands) | ✗ | ✅ switch layouts, rearrange and resize the islands |
 | Solve this, To text, maths, voice | ◐ | ✅ write handwriting, ink to text, Voice on the board (start, stop); recognition and dictation 🔒 (local input) |
@@ -138,6 +138,7 @@ changes alike (Auto-approve covers them the same way).
 | Theme (light, dark) | ✅ | ✅ | `set_board_theme` (ui), `set_setting` | – | ✅ |
 | Fullscreen, the overlay over other apps | ✗ | 🔒 | Teacher only: the browser and the OS allow it only from a user gesture. | | |
 | Pages drawer | ✗ | ✅ | `set_setting` `appearance.pagesPanel`, `appearance.pagesPinned` | – | ✅ |
+| Page thumbnails on the left or right edge; show or hide them (the edge tab) | ✗ | ✅ | `show_pages_panel` (`open`: true, false or toggle; `side`: left or right), `set_setting` `appearance.pagesSide` | – | ✅ |
 | Layout: Modern or Classic | ✗ | ✅ | `set_setting` `appearance.layout`, or `apply_dock_preset` `Classic` / `Default` | – | ✅ |
 | Rearrange, resize, move the Classic islands | ✗ | ✅ | `set_dock_layout` with `style: "islands"` (each group is an island), `get_dock_layout` | – | ✅ |
 | Swap the side islands (menu island left or right) | ✗ | ✅ | `swap_islands` (`swapped`: true, false, or toggle), `set_setting` `appearance.islandSwap` | – | ✅ |
@@ -195,6 +196,7 @@ board and on files; **board** operations run in the board app
 | `list_stamps` | document + board library | read |
 | `create_stamp`, `update_stamp`, `delete_stamp`, `add_stamp` | document + board library | write |
 | `set_mode`, `zoom_to`, `fit_page`, `start_replay`, `stop_replay`, `celebrate`, `set_tool`, `export_pdf`, `library_open` | board | control |
+| `show_pages_panel` | board (`pagesPanel.ts`; with `side` it changes a setting, so Class mode still asks) | control |
 | `undo` | board | write |
 | `start_voice_text`, `stop_voice_text` | board (`voice/board.ts`, the microphone) | write |
 | `library_list`, `get_settings`, `get_dock_layout`, `list_dock_items` | board | read |
@@ -218,6 +220,7 @@ the AI chip's Undo puts it back.
 | `appearance.dockSide` | agent | `set_setting` |
 | `appearance.iconStyle` | agent | `set_setting` |
 | `appearance.pagesPanel` | agent | `set_setting` |
+| `appearance.pagesSide` | agent | `set_setting`, or `show_pages_panel` with `side` |
 | `appearance.pagesPinned` | agent | `set_setting` |
 | `appearance.pageDesign` | agent | `set_page_design`, `set_branding` (this entry only opens the sheet) |
 | `appearance.pageDesignDefault` | teacher only | Changes every future lesson on this device; agents design each lesson. |
@@ -234,6 +237,7 @@ the AI chip's Undo puts it back.
 | `pen.stampSounds` | agent | `set_setting` |
 | `pen.stampFavorites` | teacher only | A personal picker; agents place stamps with `add_stamp`. |
 | `pen.teachHandwriting` | teacher only | Needs the teacher's own handwriting (physical input). |
+| `modes.teachMinimal` | agent | `set_setting` (Teach with only the small controller in the bottom-left corner) |
 | `modes.shapeAfterTeach` | agent | `set_setting` |
 | `modes.shapeAfterPrepare` | agent | `set_setting` |
 | `modes.editor` | agent | `get_dock_layout`, `set_dock_layout` (this entry is the editor section) |
@@ -352,7 +356,7 @@ What each button does is in the tables above.
 | `pager` | `go_to_page` |
 | `exit` | `set_mode` |
 | `celebrate` | `celebrate` |
-| `pages` | `list_pages`, `set_setting` `appearance.pagesPinned` |
+| `pages` | `list_pages`, `show_pages_panel`, `set_setting` `appearance.pagesPinned` |
 | `solve` | `write_handwriting` |
 | `settings` | `get_settings`, `set_setting` |
 | `shapes` | `add_shape`, `add_table` |

@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rupok icons: directions, full set, in the chrome</title>
+<!-- Static and self-contained: open by double-clicking. No script. The icons are
+     <symbol>s copied from apps/board/icons/rupok/*.svg (the app reads those files). -->
+<style>
+  :root { --font: "Figtree Variable", Figtree, "Inter Variable", Inter, system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 450 14px/20px var(--font); color: #1c2024; background: #f4f5f7; }
+  main { max-width: 1320px; margin: 0 auto; padding: 32px 24px 80px; }
+  h1 { font: 700 28px/36px var(--font); margin: 0 0 4px; letter-spacing: -0.01em; }
+  h2 { font: 700 22px/28px var(--font); margin: 40px 0 8px; }
+  h3 { font: 700 18px/24px var(--font); margin: 0; }
+  h4 { font: 650 12px/16px var(--font); text-transform: uppercase; letter-spacing: .04em; margin: 16px 0 8px; opacity: .65; }
+  p { margin: 0 0 12px; max-width: 900px; }
+  .muted { color: #60646c; }
+  code { font: 500 12.5px/1 ui-monospace, monospace; background: #eceef2; padding: 2px 5px; border-radius: 5px; }
+  .verdict { background: #e6fcf5; border-radius: 16px; padding: 18px 20px; margin: 16px 0 8px; }
+  .verdict b { color: #087f5b; }
+  section.dir { background: #fff; border-radius: 20px; box-shadow: 0 0 0 1px #e0e1e6; padding: 24px; margin-top: 20px; }
+  section.dir.pick { box-shadow: 0 0 0 3px #20c997; }
+  .tag { display: inline-block; font: 650 12px/16px var(--font); text-transform: uppercase; letter-spacing: .04em; padding: 4px 10px; border-radius: 999px; background: #e6fcf5; color: #087f5b; margin-left: 8px; vertical-align: 3px; }
+  .panes { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 12px; }
+  .pane { border-radius: 16px; padding: 16px; min-width: 0; color: var(--fg); background: var(--canvas); }
+  .light { --fg: #1c2024; --fg2: #60646c; --acc: #20c997; --a3: #e6fcf5; --a9: #20c997; --a11: #087f5b; --ac: #04241b; --surf: #fff; --canvas: #eceef2; --hair: #e0e1e6; --gray3: rgba(0,0,40,.06); }
+  .dark  { --fg: #edeef0; --fg2: #b0b4ba; --acc: #3ee6b0; --a3: #0b2b23; --a9: #3ee6b0; --a11: #63e6be; --ac: #04241b; --surf: #1b1c1f; --canvas: #0d0e10; --hair: #2e3035; --gray3: rgba(255,255,255,.07); }
+  /* The two tones, as in apps/board/src/styles.css (.icon.rp). */
+  .ic { display: block; flex: none; fill: currentColor; overflow: visible; }
+  .a { fill: var(--acc); } .a[stroke] { stroke: var(--acc); } .as { stroke: var(--acc); }
+  .s { opacity: .38; } .t { fill: color-mix(in srgb, var(--acc) 42%, transparent); }
+  .on { color: var(--a11); } .dark .on { --acc: var(--ac); }
+  .w16 { width: 16px; height: 16px; } .w20 { width: 20px; height: 20px; } .w24 { width: 24px; height: 24px; }
+  .w28 { width: 28px; height: 28px; } .w32 { width: 32px; height: 32px; } .w48 { width: 48px; height: 48px; }
+  .grid8 { display: grid; grid-template-columns: 56px repeat(8, 1fr); align-items: center; row-gap: 10px; }
+  .grid8 .lbl, .grid8 .nm { font: 600 11px/12px var(--font); opacity: .6; }
+  .grid8 .nm { text-align: center; }
+  .grid8 .c { display: grid; place-items: center; }
+  .tile { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--a3); box-shadow: inset 0 0 0 1.5px var(--a9); color: var(--a11); }
+  .dark .tile { --acc: var(--ac); }
+  .far { margin-top: 14px; display: flex; gap: 22px; align-items: center; }
+  .far small { font: 600 11px/12px var(--font); opacity: .6; }
+  .far .ic { filter: blur(.9px) contrast(.8); }
+  .crit { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+  .crit div { background: #f7f8f9; border-radius: 12px; padding: 12px 14px; }
+  .crit b { display: block; font: 650 12px/16px var(--font); text-transform: uppercase; letter-spacing: .04em; color: #60646c; margin-bottom: 4px; }
+  .crit ul { margin: 0; padding-left: 18px; }
+  /* Mock chrome (same tokens and sizes as Dock.css and classic.css). */
+  .bar { display: inline-flex; align-items: center; gap: 2px; padding: 6px; border-radius: 18px; background: var(--surf); box-shadow: 0 0 0 1px var(--hair), 0 6px 16px -8px rgba(0,0,40,.2); margin-top: 14px; max-width: 100%; overflow: hidden; }
+  .cell { position: relative; width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; color: var(--fg2); flex: none; }
+  .cell.on { background: var(--a3); color: var(--a11); }
+  .cell.flip .ic { transform: scaleX(-1); }
+  .dot { position: absolute; right: 9px; bottom: 9px; width: 9px; height: 9px; border-radius: 50%; box-shadow: 0 0 0 2px var(--surf); }
+  .on .dot { box-shadow: 0 0 0 2px var(--a3); }
+  .sw { width: 26px; height: 26px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0,0,40,.15); }
+  .sep { width: 1px; height: 24px; background: var(--hair); margin: 0 6px; flex: none; }
+  .num { font: 650 15px/1 var(--font); font-variant-numeric: tabular-nums; padding: 0 8px; white-space: nowrap; color: var(--fg); }
+  .teach .cell { width: 40px; height: 40px; border-radius: 10px; } .teach.bar { padding: 4px; border-radius: 14px; } .teach .sep { height: 20px; }
+  .islands { display: flex; justify-content: space-between; align-items: end; gap: 8px; margin-top: 14px; }
+  .island { display: flex; align-items: center; gap: 2px; padding: 6px; border-radius: 20px; background: var(--surf); box-shadow: 0 0 0 1px var(--hair), 0 4px 14px -6px rgba(0,0,40,.2); }
+  .island .cell { width: 56px; height: 56px; border-radius: 14px; color: var(--fg); }
+  .island .cell.on { box-shadow: inset 0 0 0 1.5px var(--a9); }
+  .island .sep { height: 32px; }
+  .island .count { height: 56px; padding: 0 14px; border-radius: 14px; display: grid; place-items: center; background: var(--gray3); font: 650 18px/1 var(--font); color: var(--fg); }
+  .swap { width: 32px; height: 56px; display: grid; place-items: center; color: var(--fg2); opacity: .6; }
+  .full { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 6px; }
+  .full .cellx { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px 8px; border-radius: 12px; background: var(--surf); }
+  .full .pair { display: flex; align-items: end; gap: 12px; height: 48px; }
+  .full span { font: 550 11px/14px var(--font); opacity: .7; }
+  .full .new span::after { content: " · new"; color: var(--a9); opacity: 1; font-weight: 700; }
+  .shots { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .shots figure { margin: 0; background: #fff; border-radius: 14px; padding: 10px; box-shadow: 0 0 0 1px #e0e1e6; }
+  .shots img { width: 100%; display: block; border-radius: 8px; }
+  .shots figcaption { font: 600 12px/16px var(--font); color: #60646c; margin-top: 6px; }
+  ul.notes li { margin-bottom: 6px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- ======================= The full Rupok set (= direction A) ======================= -->
+  <symbol id="r-pen" viewBox="0 0 24 24"><g transform="translate(-1.6 1.6) rotate(45 12 12)"><rect x="8.4" y="0.6" width="7.2" height="4.6" rx="2"/><rect x="8.4" y="6.4" width="7.2" height="9.4" rx="1.2"/><path class="a" fill="#20C997" d="M8.4 17h7.2l-2.75 5.3a.95.95 0 0 1-1.7 0z"/></g></symbol>
+  <symbol id="r-highlighter" viewBox="0 0 24 24"><g transform="translate(1.2 -1.8) rotate(45 12 12)"><rect x="7.2" y="0.6" width="9.6" height="10.6" rx="2.6"/><rect x="8" y="12.4" width="8" height="3.4" rx="1"/><path class="a" fill="#20C997" d="M9 17h6v2.4l-6 3.1z"/></g><rect class="a" fill="#20C997" x="2.2" y="19.6" width="11.6" height="3.4" rx="1.7"/></symbol>
+  <symbol id="r-eraser" viewBox="0 0 24 24"><g transform="translate(1.4 -1.2) rotate(45 12 12)"><path d="M7.4 4.6A2.6 2.6 0 0 1 10 2h4a2.6 2.6 0 0 1 2.6 2.6V12H7.4z"/><path class="a" fill="#20C997" d="M7.4 13.3h9.2v6.1a2.6 2.6 0 0 1-2.6 2.6h-4a2.6 2.6 0 0 1-2.6-2.6z"/></g><rect opacity=".4" x="11.5" y="20.4" width="10" height="2.4" rx="1.2"/></symbol>
+  <symbol id="r-duster" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M3.6 11.4V8.6A4.6 4.6 0 0 1 8.2 4h7.6a4.6 4.6 0 0 1 4.6 4.6v2.8zM8.6 7a1.2 1.2 0 0 0 0 2.4h6.8a1.2 1.2 0 0 0 0-2.4z"/><rect class="a" fill="#20C997" x="2" y="12.6" width="20" height="5.6" rx="1.8"/><g opacity=".4"><circle cx="5.5" cy="21" r="1.3"/><circle cx="10" cy="21.6" r="1.1"/><circle cx="14.2" cy="20.8" r="1.3"/><circle cx="18.6" cy="21.5" r="1.1"/></g></symbol>
+  <symbol id="r-broom" viewBox="0 0 24 24"><g transform="translate(.8 -1.2) rotate(45 12 12)"><rect x="10.8" y="0.6" width="2.4" height="9.4" rx="1.2"/><rect x="7.6" y="11" width="8.8" height="3.2" rx="1.2"/><path class="a" fill="#20C997" stroke="#20C997" stroke-width="1.2" stroke-linejoin="round" d="M7.8 15.4h8.4l1.2 6.2H6.6z"/></g></symbol>
+  <symbol id="r-undo" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" d="M9.4 9h5.1a5.6 5.6 0 0 1 0 11.2h-3.6"/><path class="a" fill="#20C997" stroke="#20C997" stroke-width="1.8" stroke-linejoin="round" d="M2.8 9 9.8 3.4v11.2z"/></symbol>
+  <symbol id="r-redo" viewBox="0 0 24 24"><g transform="matrix(-1 0 0 1 24 0)"><path fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" d="M9.4 9h5.1a5.6 5.6 0 0 1 0 11.2h-3.6"/><path class="a" fill="#20C997" stroke="#20C997" stroke-width="1.8" stroke-linejoin="round" d="M2.8 9 9.8 3.4v11.2z"/></g></symbol>
+  <symbol id="r-select" viewBox="0 0 24 24"><ellipse class="as" cx="9.2" cy="8.6" rx="6.6" ry="5.4" fill="none" stroke="#20C997" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="3 2.9"/><path stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M9.4 8.4 21 13.6l-5 1.8 3.1 5.2-2.7 1.6-3.1-5.3-3.6 3.6z"/></symbol>
+  <symbol id="r-interact" viewBox="0 0 24 24"><path class="as" fill="none" stroke="#20C997" stroke-width="2.4" stroke-linecap="round" d="M4.4 4.4 6 6M8.8 2.2v2.4M2.2 8.8h2.4M13.4 3.6l-1.3 1.6"/><path stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M8.8 8.6 20.4 13.6l-5 1.8 3.1 5.2-2.7 1.6-3.1-5.3-3.6 3.6z"/></symbol>
+  <symbol id="r-hand" viewBox="0 0 24 24"><rect x="6.3" y="4.5" width="3" height="10" rx="1.5"/><rect x="9.9" y="2.5" width="3" height="11" rx="1.5"/><rect x="13.5" y="3.5" width="3" height="10" rx="1.5"/><rect x="17.1" y="6" width="3" height="8" rx="1.5"/><path d="M6.3 11h13.8v4a7 7 0 0 1-7 7h-1.2a6.5 6.5 0 0 1-5.4-2.9l-3.9-5.5a1.8 1.8 0 0 1 2.7-2.3l1 1.2z"/></symbol>
+  <symbol id="r-laser" viewBox="0 0 24 24"><g transform="translate(-1 1) rotate(45 12 12)"><path fill-rule="evenodd" d="M9.5 13.5a2.5 2.5 0 0 1 5 0v7a2.5 2.5 0 0 1-5 0zM12 14.4a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 1 0 0-2.4z"/><rect x="10.2" y="8.8" width="3.6" height="1.6" rx=".6"/></g><circle class="a" fill="#20C997" cx="17.4" cy="6.6" r="3.2"/></symbol>
+  <symbol id="r-text" viewBox="0 0 24 24"><path d="M3 5.2A2.2 2.2 0 0 1 5.2 3h9.6A2.2 2.2 0 0 1 17 5.2v3.2h-3.4V6.4h-2.1V18h1.7v3H6.8v-3h1.7V6.4H6.4v2H3z"/><rect class="a" fill="#20C997" x="18.6" y="8.4" width="2.8" height="12.6" rx="1.4"/></symbol>
+  <symbol id="r-shapes" viewBox="0 0 24 24"><rect x="2.5" y="11.5" width="10" height="10" rx="2.2"/><circle class="a" fill="#20C997" cx="16.6" cy="7.4" r="4.9"/></symbol>
+  <symbol id="r-rect" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="14.5" height="13.5" rx="2.6" fill="none" stroke="currentColor" stroke-width="3"/><rect class="a" fill="#20C997" x="16" y="15.5" width="6" height="6" rx="1.6"/></symbol>
+  <symbol id="r-ellipse" viewBox="0 0 24 24"><ellipse cx="11" cy="11.5" rx="8.2" ry="7" fill="none" stroke="currentColor" stroke-width="3"/><circle class="a" fill="#20C997" cx="18.4" cy="18.2" r="3.2"/></symbol>
+  <symbol id="r-line" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" d="M6.5 17.5 17.5 6.5"/><circle class="a" fill="#20C997" cx="5" cy="19" r="3"/><circle class="a" fill="#20C997" cx="19" cy="5" r="3"/></symbol>
+  <symbol id="r-arrow" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" d="M4.5 19.5 14.5 9.5"/><path class="a" fill="#20C997" stroke="#20C997" stroke-width="1.6" stroke-linejoin="round" d="M20.5 3.5 18.4 11.3 12.7 5.6z"/></symbol>
+  <symbol id="r-stamp" viewBox="0 0 24 24"><circle cx="12" cy="5.4" r="3.4"/><rect x="10.4" y="7.6" width="3.2" height="5.4" rx=".8"/><rect x="4" y="12.4" width="16" height="4.6" rx="1.6"/><rect class="a" fill="#20C997" x="5" y="18.8" width="14" height="2.8" rx="1.4"/></symbol>
+  <symbol id="r-smartink" viewBox="0 0 24 24"><circle class="as" cx="7" cy="17" r="4.6" fill="none" stroke="#20C997" stroke-width="2.6"/><g transform="translate(10.3 13.7) rotate(45)"><path stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" d="M0 0-2.4-4.6h4.8z"/><rect x="-2.8" y="-11.4" width="5.6" height="5.6" rx="1"/><rect x="-2.8" y="-14.4" width="5.6" height="2.2" rx="1"/></g></symbol>
+  <symbol id="r-recognize" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" d="M4 20 13.6 10.4"/><path class="as" fill="none" stroke="#20C997" stroke-width="3.2" stroke-linecap="round" d="M16.2 7.8l2.2-2.2"/><circle class="a" fill="#20C997" cx="19.8" cy="11" r="1.4"/><circle class="a" fill="#20C997" cx="13" cy="4.2" r="1.4"/><circle class="a" fill="#20C997" cx="20.4" cy="3.6" r="1.1"/></symbol>
+  <symbol id="r-pipette" viewBox="0 0 24 24"><g transform="translate(-.6 .6) rotate(45 12 12)"><rect x="8.5" y="1" width="7" height="6" rx="3"/><rect x="7.5" y="7.8" width="9" height="2.4" rx="1.2"/><rect class="a" fill="#20C997" x="10" y="11.2" width="4" height="8" rx="1"/><path stroke="currentColor" stroke-width="1" stroke-linejoin="round" d="M10.6 19.8h2.8L12 22.6z"/></g></symbol>
+  <symbol id="r-voiceText" viewBox="0 0 24 24"><rect class="a" fill="#20C997" x="5" y="2.5" width="7" height="11.5" rx="3.5"/><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="M3 11.5a5.5 5.5 0 0 0 11 0M8.5 17v3.5M14.6 14.5h7M18.1 14.5v7"/></symbol>
+  <symbol id="r-mic" viewBox="0 0 24 24"><rect class="a" fill="#20C997" x="8.5" y="2" width="7" height="12" rx="3.5"/><path fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.6 21.4h6.8"/></symbol>
+  <symbol id="r-ai" viewBox="0 0 24 24"><path d="M4.6 3h14.8A2.6 2.6 0 0 1 22 5.6v9.8a2.6 2.6 0 0 1-2.6 2.6H12l-5.2 3.8a.8.8 0 0 1-1.3-.65V18h-.9A2.6 2.6 0 0 1 2 15.4V5.6A2.6 2.6 0 0 1 4.6 3z"/><g class="a" fill="#20C997"><circle cx="7.5" cy="10.5" r="1.8"/><circle cx="12" cy="10.5" r="1.8"/><circle cx="16.5" cy="10.5" r="1.8"/></g></symbol>
+  <symbol id="r-monitor" viewBox="0 0 24 24"><rect x="2.2" y="2.6" width="19.6" height="13" rx="2.4"/><path class="as" fill="none" stroke="#20C997" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M5.8 11.6 9 8.4l2.8 2.4 5-4.6"/><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="M12 16v5.4M7.4 21.4l2.4-5.4M16.6 21.4l-2.4-5.4"/></symbol>
+  <symbol id="r-exit" viewBox="0 0 24 24"><rect x="3" y="2.5" width="10" height="19" rx="2.4"/><path class="as" fill="none" stroke="#20C997" stroke-width="3" stroke-linecap="round" d="M9.5 12h8.4"/><path class="a" fill="#20C997" stroke="#20C997" stroke-width="1.4" stroke-linejoin="round" d="M17.4 7.4 22 12l-4.6 4.6z"/></symbol>
+  <symbol id="r-next" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" d="M8.8 4.4 16.4 12l-7.6 7.6"/></symbol>
+  <symbol id="r-prev" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" d="M15.2 4.4 7.6 12l7.6 7.6"/></symbol>
+  <symbol id="r-up" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" d="M4.6 15.4 12 8l7.4 7.4"/></symbol>
+  <symbol id="r-down" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" d="M4.6 8.6 12 16l7.4-7.4"/></symbol>
+  <symbol id="r-plus" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" d="M12 4.5v15M4.5 12h15"/></symbol>
+  <symbol id="r-addPage" viewBox="0 0 24 24"><path d="M3.5 4.6A2.6 2.6 0 0 1 6.1 2h6.3L17 6.6v4.6a6.3 6.3 0 0 0-4.74 9.8H6.1a2.6 2.6 0 0 1-2.6-2.6z"/><path class="as" fill="none" stroke="#20C997" stroke-width="2.8" stroke-linecap="round" d="M17.5 14v7M14 17.5h7"/></symbol>
+  <symbol id="r-pages" viewBox="0 0 24 24"><rect class="a" fill="#20C997" x="2.5" y="4" width="8.6" height="6.8" rx="1.8"/><rect x="12.9" y="4" width="8.6" height="6.8" rx="1.8"/><rect x="2.5" y="13.2" width="8.6" height="6.8" rx="1.8"/><rect x="12.9" y="13.2" width="8.6" height="6.8" rx="1.8"/></symbol>
+  <symbol id="r-sidebar" viewBox="0 0 24 24"><rect x="3.4" y="4.4" width="17.2" height="15.2" rx="3" fill="none" stroke="currentColor" stroke-width="2.8"/><rect class="a" fill="#20C997" x="6.2" y="7.2" width="4.2" height="9.6" rx="1.2"/></symbol>
+  <symbol id="r-organise" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" d="M8 7.5V20"/><path stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" d="M8 3 3.8 8.2h8.4z"/><path class="as" fill="none" stroke="#20C997" stroke-width="3" stroke-linecap="round" d="M16 4v12.5"/><path class="a" fill="#20C997" stroke="#20C997" stroke-width="1.2" stroke-linejoin="round" d="M16 21l-4.2-5.2h8.4z"/></symbol>
+  <symbol id="r-menu" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="3" rx="1.5"/><rect x="3" y="10.5" width="18" height="3" rx="1.5"/><rect x="3" y="16.5" width="18" height="3" rx="1.5"/></symbol>
+  <symbol id="r-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="2.4"/><circle cx="12" cy="12" r="2.4"/><circle cx="19" cy="12" r="2.4"/></symbol>
+  <symbol id="r-close" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="r-settings" viewBox="0 0 24 24"><g><rect x="10" y="1.6" width="4" height="4.6" rx="1.2"/><rect x="10" y="1.6" width="4" height="4.6" rx="1.2" transform="rotate(45 12 12)"/><rect x="10" y="1.6" width="4" height="4.6" rx="1.2" transform="rotate(90 12 12)"/><rect x="10" y="1.6" width="4" height="4.6" rx="1.2" transform="rotate(135 12 12)"/><rect x="10" y="1.6" width="4" height="4.6" rx="1.2" transform="rotate(180 12 12)"/><rect x="10" y="1.6" width="4" height="4.6" rx="1.2" transform="rotate(225 12 12)"/><rect x="10" y="1.6" width="4" height="4.6" rx="1.2" transform="rotate(270 12 12)"/><rect x="10" y="1.6" width="4" height="4.6" rx="1.2" transform="rotate(315 12 12)"/></g><path fill-rule="evenodd" d="M12 4.6a7.4 7.4 0 1 0 0 14.8 7.4 7.4 0 1 0 0-14.8zM12 7.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 1 1 0-9z"/><circle class="a" fill="#20C997" cx="12" cy="12" r="2.6"/></symbol>
+  <symbol id="r-fullscreen" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M3.5 8.5v-3a2 2 0 0 1 2-2h3M15.5 3.5h3a2 2 0 0 1 2 2v3M20.5 15.5v3a2 2 0 0 1-2 2h-3M8.5 20.5h-3a2 2 0 0 1-2-2v-3"/><rect class="a" fill="#20C997" x="8.5" y="8.5" width="7" height="7" rx="1.6"/></symbol>
+  <symbol id="r-grow" viewBox="0 0 24 24"><rect x="3" y="11" width="10" height="10" rx="2.2"/><path class="as" fill="none" stroke="#20C997" stroke-width="2.8" stroke-linecap="round" d="M14.5 9.5l3-3"/><path class="a" fill="#20C997" stroke="#20C997" stroke-width="1.2" stroke-linejoin="round" d="M20.5 3.5 19.4 8.8 15.2 4.6z"/></symbol>
+  <symbol id="r-shrink" viewBox="0 0 24 24"><rect x="3" y="11" width="10" height="10" rx="2.2"/><path class="as" fill="none" stroke="#20C997" stroke-width="2.8" stroke-linecap="round" d="M21 3l-2.6 2.6"/><path class="a" fill="#20C997" stroke="#20C997" stroke-width="1.2" stroke-linejoin="round" d="M14.6 9.4 15.5 4.3 19.7 8.5z"/></symbol>
+  <symbol id="r-zoomIn" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.6" fill="none" stroke="currentColor" stroke-width="3"/><path fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" d="M15.6 15.6l5 5"/><path class="as" fill="none" stroke="#20C997" stroke-width="2.4" stroke-linecap="round" d="M10.5 7.8v5.4M7.8 10.5h5.4"/></symbol>
+  <symbol id="r-zoomOut" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.6" fill="none" stroke="currentColor" stroke-width="3"/><path fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" d="M15.6 15.6l5 5"/><path class="as" fill="none" stroke="#20C997" stroke-width="2.4" stroke-linecap="round" d="M7.8 10.5h5.4"/></symbol>
+  <symbol id="r-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.6" fill="none" stroke="currentColor" stroke-width="3"/><path fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" d="M15.6 15.6l5 5"/><circle class="a" fill="#20C997" cx="10.5" cy="10.5" r="3.4"/></symbol>
+  <symbol id="r-replay" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" d="M4 12a8 8 0 1 0 2.3-5.6"/><path stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" d="M3.5 9.2 4.3 4.4l4 4z"/><path class="a" fill="#20C997" stroke="#20C997" stroke-width="1.4" stroke-linejoin="round" d="M10 8.6v6.8l5.4-3.4z"/></symbol>
+  <symbol id="r-restart" viewBox="0 0 24 24"><g transform="matrix(-1 0 0 1 24 0)"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" d="M4 12a8 8 0 1 0 2.3-5.6"/><path class="a" fill="#20C997" stroke="#20C997" stroke-width="1.4" stroke-linejoin="round" d="M3.5 9.2 4.3 4.4l4 4z"/></g></symbol>
+  <symbol id="r-play" viewBox="0 0 24 24"><path d="M5.8 4.6v14.8a1.4 1.4 0 0 0 2.1 1.2l11.6-7.4a1.4 1.4 0 0 0 0-2.4L7.9 3.4a1.4 1.4 0 0 0-2.1 1.2z"/></symbol>
+  <symbol id="r-pause" viewBox="0 0 24 24"><rect x="5" y="3.5" width="5" height="17" rx="1.8"/><rect x="14" y="3.5" width="5" height="17" rx="1.8"/></symbol>
+  <symbol id="r-image" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="16" rx="3"/><path class="a" fill="#20C997" stroke="#20C997" stroke-width="1.2" stroke-linejoin="round" d="M5.4 17.2 9.6 11.8l3 3.6 2.4-2.6 3.6 4.4z"/><circle class="a" fill="#20C997" cx="15.6" cy="8.6" r="1.9"/></symbol>
+  <symbol id="r-object" viewBox="0 0 24 24"><g transform="translate(.9 0)"><path d="M3 8.4A2.4 2.4 0 0 1 5.4 6H8a2.6 2.6 0 1 1 5 0h.6A2.4 2.4 0 0 1 16 8.4V10a2.6 2.6 0 1 1 0 5v3.6a2.4 2.4 0 0 1-2.4 2.4H5.4A2.4 2.4 0 0 1 3 18.6z"/><circle class="a" fill="#20C997" cx="9.5" cy="13.5" r="2.6"/></g></symbol>
+  <symbol id="r-insert" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><path class="as" fill="none" stroke="#20C997" stroke-width="2.8" stroke-linecap="round" d="M17 13.6v6.8M13.6 17h6.8"/></symbol>
+  <symbol id="r-palette" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2.5a9.5 9.5 0 0 0 0 19c1.4 0 2.2-1 2.2-2.1 0-.6-.3-1-.6-1.5-.3-.4-.6-.9-.6-1.5 0-1.2 1-2 2.1-2H18a3.5 3.5 0 0 0 3.5-3.5C21.5 6.4 17.2 2.5 12 2.5zM9.6 5.4a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 1 0 0-3.4zM14.8 5.4a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 1 0 0-3.4z"/><circle class="a" fill="#20C997" cx="6.8" cy="12" r="2"/></symbol>
+  <symbol id="r-layers" viewBox="0 0 24 24"><path class="a" fill="#20C997" stroke="#20C997" stroke-width="1.4" stroke-linejoin="round" d="M12 2.8 20.6 7.4 12 12 3.4 7.4z"/><path fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" d="M3.6 12.2 12 16.6l8.4-4.4M3.6 16.8 12 21.2l8.4-4.4"/></symbol>
+  <symbol id="r-overlay" viewBox="0 0 24 24"><rect x="2.5" y="3" width="19" height="13.4" rx="2.6"/><path class="as" fill="none" stroke="#20C997" stroke-width="2.6" stroke-linecap="round" d="M4.6 20.6c2.6-1.4 4-4.6 6.6-6.6s5.4-1.2 8.4-4.6"/></symbol>
+  <symbol id="r-keyboard" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M4.6 5.5h14.8A2.6 2.6 0 0 1 22 8.1v7.8a2.6 2.6 0 0 1-2.6 2.6H4.6A2.6 2.6 0 0 1 2 15.9V8.1a2.6 2.6 0 0 1 2.6-2.6zM4.4 8.2v2.2h2.2V8.2zm3.6 0v2.2h2.2V8.2zm3.6 0v2.2h2.2V8.2zm3.6 0v2.2h2.2V8.2zM5.6 11.6v2.2h2.2v-2.2zm3.6 0v2.2h2.2v-2.2zm3.6 0v2.2h2.2v-2.2zm3.6 0v2.2h2.2v-2.2z"/><rect class="a" fill="#20C997" x="7.6" y="15" width="8.8" height="1.9" rx=".95"/></symbol>
+  <symbol id="r-info" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2.4a9.6 9.6 0 1 0 0 19.2 9.6 9.6 0 1 0 0-19.2zM12 6.1a1.6 1.6 0 1 1 0 3.2 1.6 1.6 0 1 1 0-3.2zM10.6 11.8a1.4 1.4 0 0 1 2.8 0v4.8a1.4 1.4 0 0 1-2.8 0z"/></symbol>
+  <symbol id="r-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.6"/><path class="as" fill="none" stroke="#20C997" stroke-width="2.4" stroke-linecap="round" d="M9.4 9.4a2.6 2.6 0 1 1 3.8 2.3c-.8.4-1.2 1-1.2 1.8v.4"/><circle class="a" fill="#20C997" cx="12" cy="17" r="1.4"/></symbol>
+  <symbol id="r-duplicate" viewBox="0 0 24 24"><path d="M5.1 2.5h6.3a2.6 2.6 0 0 1 2.6 2.6V8H8v6H5.1a2.6 2.6 0 0 1-2.6-2.6V5.1a2.6 2.6 0 0 1 2.6-2.6z"/><rect x="9.5" y="9.5" width="12" height="12" rx="2.6"/></symbol>
+  <symbol id="r-front" viewBox="0 0 24 24"><path d="M16 9.5h2.9a2.6 2.6 0 0 1 2.6 2.6v6.8a2.6 2.6 0 0 1-2.6 2.6h-6.8a2.6 2.6 0 0 1-2.6-2.6V16H16z"/><rect class="a" fill="#20C997" x="2.5" y="2.5" width="12" height="12" rx="2.6"/></symbol>
+  <symbol id="r-eye" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 4.5c5.2 0 8.8 4 10 7.5-1.2 3.5-4.8 7.5-10 7.5S3.2 15.5 2 12c1.2-3.5 4.8-7.5 10-7.5zM12 7.4a4.6 4.6 0 1 0 0 9.2 4.6 4.6 0 1 0 0-9.2z"/><circle class="a" fill="#20C997" cx="12" cy="12" r="2.8"/></symbol>
+  <symbol id="r-group" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" d="M8.6 11.1 6.5 13.2a3.6 3.6 0 0 0 5.1 5.1l2.1-2.1M15.4 12.9l2.1-2.1a3.6 3.6 0 0 0-5.1-5.1l-2.1 2.1"/><path class="as" fill="none" stroke="#20C997" stroke-width="3" stroke-linecap="round" d="M10.2 13.8l3.6-3.6"/></symbol>
+  <symbol id="r-ungroup" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" d="M8.6 11.1 6.5 13.2a3.6 3.6 0 0 0 5.1 5.1l2.1-2.1M15.4 12.9l2.1-2.1a3.6 3.6 0 0 0-5.1-5.1l-2.1 2.1"/><path class="as" fill="none" stroke="#20C997" stroke-width="2.4" stroke-linecap="round" d="M2.6 8.4h2.6M8.4 2.6v2.6M21.4 15.6h-2.6M15.6 21.4v-2.6"/></symbol>
+  <symbol id="r-merge" viewBox="0 0 24 24"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/><path class="a" fill="#20C997" d="M12 6.8A6 6 0 0 1 12 17.2 6 6 0 0 1 12 6.8z"/></symbol>
+  <symbol id="r-import" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M3.5 14.5v3.9A2.6 2.6 0 0 0 6.1 21h11.8a2.6 2.6 0 0 0 2.6-2.6v-3.9"/><path class="as" fill="none" stroke="#20C997" stroke-width="3" stroke-linecap="round" d="M12 3v8.5"/><path class="a" fill="#20C997" stroke="#20C997" stroke-width="1.2" stroke-linejoin="round" d="M7.4 10.6 12 15.8l4.6-5.2z"/></symbol>
+  <symbol id="r-export" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M3.5 14.5v3.9A2.6 2.6 0 0 0 6.1 21h11.8a2.6 2.6 0 0 0 2.6-2.6v-3.9"/><path class="as" fill="none" stroke="#20C997" stroke-width="3" stroke-linecap="round" d="M12 15.5V7"/><path class="a" fill="#20C997" stroke="#20C997" stroke-width="1.2" stroke-linejoin="round" d="M7.4 8 12 2.8 16.6 8z"/></symbol>
+  <symbol id="r-download" viewBox="0 0 24 24"><path class="as" fill="none" stroke="#20C997" stroke-width="3" stroke-linecap="round" d="M12 2.8v8.4"/><path class="a" fill="#20C997" stroke="#20C997" stroke-width="1.2" stroke-linejoin="round" d="M6.8 10.2 12 15.8l5.2-5.6z"/><rect x="3.5" y="18.2" width="17" height="3.2" rx="1.6"/></symbol>
+  <symbol id="r-save" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M3 5.6A2.6 2.6 0 0 1 5.6 3h10.8L21 7.6v10.8a2.6 2.6 0 0 1-2.6 2.6H5.6A2.6 2.6 0 0 1 3 18.4zM7.6 12.6a1.2 1.2 0 0 0-1.2 1.2v4.4h11.2v-4.4a1.2 1.2 0 0 0-1.2-1.2z"/><rect class="a" fill="#20C997" x="7.2" y="5.2" width="7.6" height="3.6" rx="1"/></symbol>
+  <symbol id="r-open" viewBox="0 0 24 24"><path d="M2.5 6.2A2.2 2.2 0 0 1 4.7 4h4.4l2 2.2h7.2a2.2 2.2 0 0 1 2.2 2.2V10H2.5z"/><path class="a" fill="#20C997" d="M3.4 11.6h18.2a.9.9 0 0 1 .9 1.1l-1.5 6.3A2.6 2.6 0 0 1 18.5 21H5.4a2.6 2.6 0 0 1-2.6-2.4l-.3-6a.9.9 0 0 1 .9-1z"/></symbol>
+  <symbol id="r-folder" viewBox="0 0 24 24"><path d="M2.5 5.4A2.4 2.4 0 0 1 4.9 3h4.3l2.2 2.4h7.7a2.4 2.4 0 0 1 2.4 2.4v10.8a2.4 2.4 0 0 1-2.4 2.4H4.9a2.4 2.4 0 0 1-2.4-2.4z"/><rect class="a" fill="#20C997" x="6" y="12.6" width="12" height="3" rx="1.5"/></symbol>
+  <symbol id="r-file" viewBox="0 0 24 24"><path d="M4 4.6A2.6 2.6 0 0 1 6.6 2h6.6v4.4a2.6 2.6 0 0 0 2.6 2.6H20v10.4a2.6 2.6 0 0 1-2.6 2.6H6.6A2.6 2.6 0 0 1 4 19.4z"/><path d="M14.8 2.4 19.6 7.2h-3.4a1.4 1.4 0 0 1-1.4-1.4z"/><rect class="a" fill="#20C997" x="7.5" y="12" width="9" height="2.2" rx="1.1"/><rect class="a" fill="#20C997" x="7.5" y="16" width="6" height="2.2" rx="1.1"/></symbol>
+  <symbol id="r-pdf" viewBox="0 0 24 24"><path d="M5 4.6A2.6 2.6 0 0 1 7.6 2h6.6v4.4a2.6 2.6 0 0 0 2.6 2.6H21v10.4a2.6 2.6 0 0 1-2.6 2.6H7.6A2.6 2.6 0 0 1 5 19.4z"/><path d="M15.8 2.4 20.6 7.2h-3.4a1.4 1.4 0 0 1-1.4-1.4z"/><rect class="a" fill="#20C997" x="2" y="12" width="13.4" height="6.4" rx="1.6"/></symbol>
+  <symbol id="r-video" viewBox="0 0 24 24"><rect x="2" y="6" width="13.5" height="12" rx="2.6"/><path class="a" fill="#20C997" d="M17 10.6l4.1-2.6a.8.8 0 0 1 1.2.7v6.6a.8.8 0 0 1-1.2.7L17 13.4z"/></symbol>
+  <symbol id="r-audio" viewBox="0 0 24 24"><circle cx="7.6" cy="17.6" r="3.8"/><rect x="9.4" y="3.6" width="2.6" height="14" rx="1"/><path class="a" fill="#20C997" d="M13.4 3.6l5.8 1.8a1 1 0 0 1 .7 1V9a1 1 0 0 1-1.3 1l-5.2-1.6z"/></symbol>
+  <symbol id="r-cube" viewBox="0 0 24 24"><path class="a" fill="#20C997" stroke="#20C997" stroke-width="1" stroke-linejoin="round" d="M12 2.6 20.4 7.2 12 11.8 3.6 7.2z"/><path d="M3 8.8l8.2 4.5v8.6l-7.3-4.1A1.8 1.8 0 0 1 3 16.2z"/><path d="M21 8.8l-8.2 4.5v8.6l7.3-4.1a1.8 1.8 0 0 0 .9-1.6z"/></symbol>
+  <symbol id="r-camera3d" viewBox="0 0 24 24"><g transform="translate(3.36 1.2) scale(.72)"><path d="M12 2.6 20.4 7.2 12 11.8 3.6 7.2z"/><path d="M3 8.8l8.2 4.5v8.6l-7.3-4.1A1.8 1.8 0 0 1 3 16.2z"/><path d="M21 8.8l-8.2 4.5v8.6l7.3-4.1a1.8 1.8 0 0 0 .9-1.6z"/></g><path class="as" fill="none" stroke="#20C997" stroke-width="2.4" stroke-linecap="round" d="M3.4 14.6c-1.6 2.6 2.8 5.8 8.6 5.8s10.2-3.2 8.6-5.8"/></symbol>
+  <symbol id="r-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="2.8"/><ellipse class="as" cx="12" cy="12" rx="3.6" ry="8.4" fill="none" stroke="#20C997" stroke-width="2.2"/><path class="as" fill="none" stroke="#20C997" stroke-width="2.2" d="M3.8 12h16.4"/></symbol>
+  <symbol id="r-volume" viewBox="0 0 24 24"><path d="M2.6 9.6A1.6 1.6 0 0 1 4.2 8h2.6l4.6-3.8a.9.9 0 0 1 1.4.7v14.2a.9.9 0 0 1-1.4.7L6.8 16H4.2a1.6 1.6 0 0 1-1.6-1.6z"/><path class="as" fill="none" stroke="#20C997" stroke-width="2.4" stroke-linecap="round" d="M16 8.8a4.6 4.6 0 0 1 0 6.4M18.8 6a8.4 8.4 0 0 1 0 12"/></symbol>
+  <symbol id="r-mute" viewBox="0 0 24 24"><path d="M2.6 9.6A1.6 1.6 0 0 1 4.2 8h2.6l4.6-3.8a.9.9 0 0 1 1.4.7v14.2a.9.9 0 0 1-1.4.7L6.8 16H4.2a1.6 1.6 0 0 1-1.6-1.6z"/><path class="as" fill="none" stroke="#20C997" stroke-width="2.6" stroke-linecap="round" d="M16 9.5l5 5M21 9.5l-5 5"/></symbol>
+  <symbol id="r-openLink" viewBox="0 0 24 24"><rect x="3" y="8" width="13" height="13" rx="2.6"/><path class="as" fill="none" stroke="#20C997" stroke-width="2.8" stroke-linecap="round" d="M10.5 13.5 17.6 6.4"/><path class="a" fill="#20C997" stroke="#20C997" stroke-width="1.2" stroke-linejoin="round" d="M21 3 20 8.2 15.8 4z"/></symbol>
+  <symbol id="r-replace" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" d="M3.6 8h11.4"/><path stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" d="M15 3.6 20.4 8 15 12.4z"/><path class="as" fill="none" stroke="#20C997" stroke-width="2.8" stroke-linecap="round" d="M20.4 16H9"/><path class="a" fill="#20C997" stroke="#20C997" stroke-width="1.2" stroke-linejoin="round" d="M9 11.6 3.6 16 9 20.4z"/></symbol>
+  <symbol id="r-celebrate" viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M3 21l4.6-12.4 7.8 7.8z"/><path class="as" fill="none" stroke="#20C997" stroke-width="2.2" stroke-linecap="round" d="M12.4 8.4c1-2 .2-3.6 1.8-5M15.6 11.6c2-1 3.6-.2 5-1.8"/><g class="a" fill="#20C997"><circle cx="18" cy="5" r="1.6"/><circle cx="20.6" cy="14.4" r="1.3"/><circle cx="9.6" cy="3.6" r="1.3"/></g></symbol>
+  <symbol id="r-heart" viewBox="0 0 24 24"><path d="M12 20.6s-8.6-5-8.6-11.2A4.9 4.9 0 0 1 12 6.6a4.9 4.9 0 0 1 8.6 2.8c0 6.2-8.6 11.2-8.6 11.2z"/></symbol>
+  <symbol id="r-star" viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M12 2.8l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.7l-5.4 2.9 1.1-6.1-4.5-4.3 6.1-.8z"/></symbol>
+  <symbol id="r-trash" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="3.6" rx="1.4"/><rect x="3" y="4.6" width="18" height="3" rx="1.5"/><path fill-rule="evenodd" d="M4.6 9.2h14.8l-1.1 10.4a2.6 2.6 0 0 1-2.6 2.4H8.3a2.6 2.6 0 0 1-2.6-2.4zM9.2 12v6.4a.9.9 0 0 0 1.8 0V12a.9.9 0 0 0-1.8 0zm3.8 0v6.4a.9.9 0 0 0 1.8 0V12a.9.9 0 0 0-1.8 0z"/></symbol>
+  <symbol id="r-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.6"/><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="M12 2.2v2.2M12 19.6v2.2M2.2 12h2.2M19.6 12h2.2M5.1 5.1l1.5 1.5M17.4 17.4l1.5 1.5M5.1 18.9l1.5-1.5M17.4 6.6l1.5-1.5"/></symbol>
+  <symbol id="r-moon" viewBox="0 0 24 24"><path d="M20.5 14.6A8.6 8.6 0 0 1 9.4 3.5a8.6 8.6 0 1 0 11.1 11.1z"/></symbol>
+  <symbol id="r-share" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" d="M8.6 10.6l6.8-3.7M8.6 13.4l6.8 3.7"/><circle cx="18" cy="5.5" r="3.2"/><circle cx="18" cy="18.5" r="3.2"/><circle class="a" fill="#20C997" cx="6" cy="12" r="3.4"/></symbol>
+  <symbol id="r-print" viewBox="0 0 24 24"><rect x="6.6" y="2.5" width="10.8" height="4.6" rx="1.2"/><rect x="2.5" y="8.4" width="19" height="8.6" rx="2.6"/><rect class="a" fill="#20C997" x="6.6" y="14.2" width="10.8" height="7.3" rx="1.2"/></symbol>
+  <symbol id="r-toolbox" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="M8.6 6.4V4.8a1.6 1.6 0 0 1 1.6-1.6h3.6a1.6 1.6 0 0 1 1.6 1.6v1.6"/><rect x="2.5" y="7" width="19" height="13.5" rx="2.6"/><rect class="a" fill="#20C997" x="9.6" y="11" width="4.8" height="3.4" rx="1"/></symbol>
+  <symbol id="r-library" viewBox="0 0 24 24"><rect x="3" y="4" width="4" height="16.5" rx="1.2"/><rect x="8.4" y="6" width="4" height="14.5" rx="1.2"/><rect class="a" fill="#20C997" x="14" y="4.6" width="4" height="15.9" rx="1.2" transform="rotate(15 18 20.5)"/></symbol>
+  <symbol id="r-totext" viewBox="0 0 24 24"><path class="as" fill="none" stroke="#20C997" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M3 8.4c1.6-3 3.2-3 4.2 0s2.6 3 4.2 0 2.6-3 4.2 0"/><rect x="3" y="13" width="18" height="3" rx="1.5"/><rect x="3" y="18" width="12" height="3" rx="1.5"/></symbol>
+  <symbol id="r-pin" viewBox="0 0 24 24"><g transform="rotate(30 12 12)"><rect x="7.5" y="2" width="9" height="3.4" rx="1.4"/><path d="M9 6.4h6l1.2 6.2H7.8z"/><rect x="5.5" y="13.6" width="13" height="3" rx="1.5"/><rect class="a" fill="#20C997" x="11" y="17.6" width="2" height="5" rx="1"/></g></symbol>
+
+  <!-- ======================= Direction B: sticker outline ======================= -->
+  <symbol id="b-pen" viewBox="0 0 24 24"><g transform="translate(-1.6 1.6) rotate(45 12 12)" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect class="t" x="8.6" y="1.4" width="6.8" height="14.2" rx="2"/><path d="M8.6 15.6h6.8L12 22.2z"/></g></symbol>
+  <symbol id="b-highlighter" viewBox="0 0 24 24"><g transform="translate(1.2 -1.8) rotate(45 12 12)" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect class="t" x="7.4" y="1.2" width="9.2" height="13.4" rx="2.4"/><path d="M9 14.6h6v4.6l-6 3z"/></g><rect class="t" x="2.6" y="19.4" width="11" height="3.4" rx="1.7" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="b-eraser" viewBox="0 0 24 24"><g transform="translate(1.4 -1.2) rotate(45 12 12)" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="7.6" y="2.2" width="8.8" height="19.6" rx="2.6" fill="none"/><path class="t" d="M7.6 13h8.8v6.2a2.6 2.6 0 0 1-2.6 2.6h-3.6a2.6 2.6 0 0 1-2.6-2.6z"/></g><path stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M12.5 21.4h8.5"/></symbol>
+  <symbol id="b-duster" viewBox="0 0 24 24"><g stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path fill="none" d="M4.4 12V8.8a4 4 0 0 1 4-4h7.2a4 4 0 0 1 4 4V12"/><rect class="t" x="2.6" y="12" width="18.8" height="5.6" rx="1.6"/><path stroke-linecap="round" d="M9 8.6h6M5 21h2M11 21h2M17 21h2"/></g></symbol>
+  <symbol id="b-undo" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 13.5 3.5 8.5l5-5"/><path d="M3.5 8.5h11a5.5 5.5 0 0 1 0 11H11"/></g></symbol>
+  <symbol id="b-select" viewBox="0 0 24 24"><path class="t" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" d="M4.6 3.6 19 10.4l-6.2 2.2-2.6 6.4z"/><path stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="m13.4 13.4 5.8 5.8"/></symbol>
+  <symbol id="b-next" viewBox="0 0 24 24"><circle class="t" cx="12" cy="12" r="9.4" stroke="currentColor" stroke-width="2.2"/><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M10.4 7.6 14.8 12l-4.4 4.4"/></symbol>
+  <symbol id="b-teach" viewBox="0 0 24 24"><g stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect class="t" x="2.6" y="3" width="18.8" height="12.4" rx="2"/><path fill="none" d="M12 15.4v5.6M7.6 21l2.2-5.6M16.4 21l-2.2-5.6M6.4 11.4l3-3 2.6 2.2 4.6-4.2"/></g></symbol>
+
+  <!-- ======================= Direction C: object portraits ======================= -->
+  <symbol id="c-pen" viewBox="0 0 24 24"><g transform="translate(-1.6 1.6) rotate(45 12 12)"><rect x="8.4" y="0.6" width="7.2" height="6.4" rx="2"/><rect x="16.4" y="1.6" width="1.8" height="6.6" rx=".9"/><rect class="s" x="8.4" y="8" width="7.2" height="5.2" rx="1"/><rect x="8.4" y="14.2" width="7.2" height="2.4" rx=".8"/><path class="a" fill="#20C997" d="M9 17.6h6l-2.3 4.6a.8.8 0 0 1-1.4 0z"/></g></symbol>
+  <symbol id="c-highlighter" viewBox="0 0 24 24"><g class="s"><rect x="2" y="15.2" width="9" height="2" rx="1"/><rect x="2" y="20.4" width="13" height="2" rx="1"/></g><rect class="a" fill="#20C997" x="1.6" y="17.8" width="11.6" height="3.4" rx="1" opacity=".9"/><g transform="translate(2.6 -3) rotate(45 12 12) scale(.88) translate(1.6 1.6)"><rect x="7.2" y="0.6" width="9.6" height="5" rx="2.4"/><rect class="s" x="7.2" y="6.6" width="9.6" height="5.4" rx="1"/><rect x="8" y="13" width="8" height="3" rx="1"/><path class="a" fill="#20C997" d="M9 17h6v2.4l-6 3.1z"/></g></symbol>
+  <symbol id="c-eraser" viewBox="0 0 24 24"><g transform="translate(1.4 -1.2) rotate(45 12 12)"><path d="M7.4 4.6A2.6 2.6 0 0 1 10 2h4a2.6 2.6 0 0 1 2.6 2.6V8H7.4z"/><rect class="s" x="7.4" y="9" width="9.2" height="5.8"/><path class="a" fill="#20C997" d="M7.4 15.8h9.2v3.6a2.6 2.6 0 0 1-2.6 2.6h-4a2.6 2.6 0 0 1-2.6-2.6z"/></g><g class="s"><circle cx="13" cy="21.4" r="1.1"/><circle cx="16.4" cy="21.8" r="1"/><circle cx="19.6" cy="21.2" r="1.1"/></g></symbol>
+  <symbol id="c-duster" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M3.6 11V8.6A4.6 4.6 0 0 1 8.2 4h7.6a4.6 4.6 0 0 1 4.6 4.6V11zM7 6.8h3.2v1.4H7zm5 1.8h5v1.4h-5z"/><path class="a" fill="#20C997" fill-rule="evenodd" d="M2 13.6a1.4 1.4 0 0 1 1.4-1.4h17.2a1.4 1.4 0 0 1 1.4 1.4v3.4a1.4 1.4 0 0 1-1.4 1.4H3.4A1.4 1.4 0 0 1 2 17zm2.4 1.4v1h2v-1zm4.4 0v1h2v-1zm4.4 0v1h2v-1zm4.4 0v1h2v-1z"/><path class="s" d="M4 22.4a2.2 2.2 0 0 1 2.6-2.8 2.6 2.6 0 0 1 4.6-.4 2.2 2.2 0 0 1 3.4 1.2 2 2 0 0 1 2.4 2z"/></symbol>
+  <symbol id="c-undo" viewBox="0 0 24 24"><path class="s" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="2.2 2.4" d="M13 6.4c3-1.8 6.4.4 6 3.2"/><path fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" d="M9.4 11h4.6a4.8 4.8 0 0 1 0 9.6h-3.2"/><path class="a" fill="#20C997" stroke="#20C997" stroke-width="1.6" stroke-linejoin="round" d="M3.2 11 9.6 5.8v10.4z"/></symbol>
+  <symbol id="c-select" viewBox="0 0 24 24"><rect class="s" x="3" y="3" width="12" height="12" rx="2.4"/><g class="a" fill="#20C997"><rect x="1.6" y="1.6" width="3.6" height="3.6" rx="1"/><rect x="12.8" y="1.6" width="3.6" height="3.6" rx="1"/><rect x="1.6" y="12.8" width="3.6" height="3.6" rx="1"/></g><path stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M10.6 10.4 21.2 14.8l-4.6 1.6 2.8 4.8-2.4 1.4-2.8-4.8-3.3 3.3z"/></symbol>
+  <symbol id="c-next" viewBox="0 0 24 24"><path class="s" d="M3 4.6A2.6 2.6 0 0 1 5.6 2h7.2L17 6.2v13.2a2.6 2.6 0 0 1-2.6 2.6H5.6A2.6 2.6 0 0 1 3 19.4z"/><path d="M12.8 2v2.6a1.6 1.6 0 0 0 1.6 1.6H17z"/><path class="a" fill="#20C997" stroke="#20C997" stroke-width="1.4" stroke-linejoin="round" d="M8 10.8h7.2V7.6l6.4 5-6.4 5v-3.2H8z"/></symbol>
+  <symbol id="c-teach" viewBox="0 0 24 24"><rect x="1.8" y="2.4" width="20.4" height="12.6" rx="2"/><path class="as" fill="none" stroke="#20C997" stroke-width="2" stroke-linecap="round" d="M4.8 6.4h6.4M4.8 10h4"/><circle class="s" cx="17.2" cy="13.4" r="3"/><path class="s" d="M11.6 22.4a5.6 5.6 0 0 1 11.2 0z"/><circle class="a" fill="#20C997" cx="17.2" cy="13.4" r="2.4"/></symbol>
+</svg>
+
+<main>
+  <h1>Rupok icons</h1>
+  <p class="muted">Static page: open it by double-clicking. Every icon is drawn on a 24-unit grid. The dark body is <code>currentColor</code> and the one mint part is the accent token, so dark mode, every accent and the disabled state recolour it in CSS. Sources: <code>apps/board/icons/rupok/*.svg</code> (93 files).</p>
+
+  <div class="verdict"><b>Recommended: A, Solid two-tone.</b> It has the biggest, darkest silhouettes, so it still reads on a washed-out projector, blurred, or in a compressed video stream. Mint always marks the part that does the work (nib, chisel, rubber, felt, arrowhead), so teachers learn the set once. The parts are separated by real gaps, so every icon still reads in one colour (Graphite accent, a black-and-white print). A also borrows two ideas from C where they cost nothing at 20 px: the highlighter's band of colour and the duster's chalk dust. B looked closest to stock sets and loses its tint on a projector. C is the most memorable at 48 px but turns to noise at 20 px in the dock.</div>
+
+  <h2>1 · Three directions, eight teaching icons</h2>
+  <p class="muted">Rows: 24, 32 and 48 px, then the active tile. Below each grid is a mock dock, then "back of the room" (16 px, blurred), which is roughly what a student sees on a projector or a video call.</p>
+
+  <!-- ---------------- A ---------------- -->
+  <section class="dir pick">
+    <h3>A · Solid two-tone<span class="tag">Recommended</span></h3>
+    <p class="muted">Chunky filled silhouettes in ink-dark, with one mint part: the end that touches the board.</p>
+    <div class="panes">
+      <div class="pane light">
+        <div class="grid8"><div></div><div class="nm">pen</div><div class="nm">highlighter</div><div class="nm">eraser</div><div class="nm">duster</div><div class="nm">undo</div><div class="nm">select</div><div class="nm">next</div><div class="nm">teach</div>
+          <div class="lbl">24 px</div><div class="c"><svg class="ic w24"><use href="#r-pen"/></svg></div><div class="c"><svg class="ic w24"><use href="#r-highlighter"/></svg></div><div class="c"><svg class="ic w24"><use href="#r-eraser"/></svg></div><div class="c"><svg class="ic w24"><use href="#r-duster"/></svg></div><div class="c"><svg class="ic w24"><use href="#r-undo"/></svg></div><div class="c"><svg class="ic w24"><use href="#r-select"/></svg></div><div class="c"><svg class="ic w24"><use href="#r-next"/></svg></div><div class="c"><svg class="ic w24"><use href="#r-monitor"/></svg></div>
+          <div class="lbl">32 px</div><div class="c"><svg class="ic w32"><use href="#r-pen"/></svg></div><div class="c"><svg class="ic w32"><use href="#r-highlighter"/></svg></div><div class="c"><svg class="ic w32"><use href="#r-eraser"/></svg></div><div class="c"><svg class="ic w32"><use href="#r-duster"/></svg></div><div class="c"><svg class="ic w32"><use href="#r-undo"/></svg></div><div class="c"><svg class="ic w32"><use href="#r-select"/></svg></div><div class="c"><svg class="ic w32"><use href="#r-next"/></svg></div><div class="c"><svg class="ic w32"><use href="#r-monitor"/></svg></div>
+          <div class="lbl">48 px</div><div class="c"><svg class="ic w48"><use href="#r-pen"/></svg></div><div class="c"><svg class="ic w48"><use href="#r-highlighter"/></svg></div><div class="c"><svg class="ic w48"><use href="#r-eraser"/></svg></div><div class="c"><svg class="ic w48"><use href="#r-duster"/></svg></div><div class="c"><svg class="ic w48"><use href="#r-undo"/></svg></div><div class="c"><svg class="ic w48"><use href="#r-select"/></svg></div><div class="c"><svg class="ic w48"><use href="#r-next"/></svg></div><div class="c"><svg class="ic w48"><use href="#r-monitor"/></svg></div>
+          <div class="lbl">active</div><div class="c"><div class="tile"><svg class="ic w24"><use href="#r-pen"/></svg></div></div><div class="c"><div class="tile"><svg class="ic w24"><use href="#r-highlighter"/></svg></div></div><div class="c"><div class="tile"><svg class="ic w24"><use href="#r-eraser"/></svg></div></div><div class="c"><div class="tile"><svg class="ic w24"><use href="#r-duster"/></svg></div></div><div class="c"><div class="tile"><svg class="ic w24"><use href="#r-undo"/></svg></div></div><div class="c"><div class="tile"><svg class="ic w24"><use href="#r-select"/></svg></div></div><div class="c"><div class="tile"><svg class="ic w24"><use href="#r-next"/></svg></div></div><div class="c"><div class="tile"><svg class="ic w24"><use href="#r-monitor"/></svg></div></div>
+        </div>
+        <div class="bar"><div class="cell on"><svg class="ic w24"><use href="#r-pen"/></svg></div><div class="cell"><svg class="ic w24"><use href="#r-highlighter"/></svg></div><div class="cell"><svg class="ic w24"><use href="#r-eraser"/></svg></div><div class="cell"><svg class="ic w24"><use href="#r-duster"/></svg></div><div class="sep"></div><div class="cell"><svg class="ic w24"><use href="#r-select"/></svg></div><div class="sep"></div><div class="cell"><svg class="ic w24"><use href="#r-undo"/></svg></div><div class="cell"><svg class="ic w24"><use href="#r-redo"/></svg></div><div class="sep"></div><div class="cell"><svg class="ic w24"><use href="#r-prev"/></svg></div><div class="num">3 / 9</div><div class="cell"><svg class="ic w24"><use href="#r-next"/></svg></div></div>
+        <div class="far"><small>back of the room</small><svg class="ic w16"><use href="#r-pen"/></svg><svg class="ic w16"><use href="#r-highlighter"/></svg><svg class="ic w16"><use href="#r-eraser"/></svg><svg class="ic w16"><use href="#r-duster"/></svg><svg class="ic w16"><use href="#r-undo"/></svg><svg class="ic w16"><use href="#r-select"/></svg><svg class="ic w16"><use href="#r-next"/></svg><svg class="ic w16"><use href="#r-monitor"/></svg></div>
+      </div>
+      <div class="pane dark">
+        <div class="grid8"><div></div><div class="nm">pen</div><div class="nm">highlighter</div><div class="nm">eraser</div><div class="nm">duster</div><div class="nm">undo</div><div class="nm">select</div><div class="nm">next</div><div class="nm">teach</div>
+          <div class="lbl">24 px</div><div class="c"><svg class="ic w24"><use href="#r-pen"/></svg></div><div class="c"><svg class="ic w24"><use href="#r-highlighter"/></svg></div><div class="c"><svg class="ic w24"><use href="#r-eraser"/></svg></div><div class="c"><svg class="ic w24"><use href="#r-duster"/></svg></div><div class="c"><svg class="ic w24"><use href="#r-undo"/></svg></div><div class="c"><svg class="ic w24"><use href="#r-select"/></svg></div><div class="c"><svg class="ic w24"><use href="#r-next"/></svg></div><div class="c"><svg class="ic w24"><use href="#r-monitor"/></svg></div>
+          <div class="lbl">32 px</div><div class="c"><svg class="ic w32"><use href="#r-pen"/></svg></div><div class="c"><svg class="ic w32"><use href="#r-highlighter"/></svg></div><div class="c"><svg class="ic w32"><use href="#r-eraser"/></svg></div><div class="c"><svg class="ic w32"><use href="#r-duster"/></svg></div><div class="c"><svg class="ic w32"><use href="#r-undo"/></svg></div><div class="c"><svg class="ic w32"><use href="#r-select"/></svg></div><div class="c"><svg class="ic w32"><use href="#r-next"/></svg></div><div class="c"><svg class="ic w32"><use href="#r-monitor"/></svg></div>
+          <div class="lbl">48 px</div><div class="c"><svg class="ic w48"><use href="#r-pen"/></svg></div><div class="c"><svg class="ic w48"><use href="#r-highlighter"/></svg></div><div class="c"><svg class="ic w48"><use href="#r-eraser"/></svg></div><div class="c"><svg class="ic w48"><use href="#r-duster"/></svg></div><div class="c"><svg class="ic w48"><use href="#r-undo"/></svg></div><div class="c"><svg class="ic w48"><use href="#r-select"/></svg></div><div class="c"><svg class="ic w48"><use href="#r-next"/></svg></div><div class="c"><svg class="ic w48"><use href="#r-monitor"/></svg></div>
+          <div class="lbl">active</div><div class="c"><div class="tile"><svg class="ic w24"><use href="#r-pen"/></svg></div></div><div class="c"><div class="tile"><svg class="ic w24"><use href="#r-highlighter"/></svg></div></div><div class="c"><div class="tile"><svg class="ic w24"><use href="#r-eraser"/></svg></div></div><div class="c"><div class="tile"><svg class="ic w24"><use href="#r-duster"/></svg></div></div><div class="c"><div class="tile"><svg class="ic w24"><use href="#r-undo"/></svg></div></div><div class="c"><div class="tile"><svg class="ic w24"><use href="#r-select"/></svg></div></div><div class="c"><div class="tile"><svg class="ic w24"><use href="#r-next"/></svg></div></div><div class="c"><div class="tile"><svg class="ic w24"><use href="#r-monitor"/></svg></div></div>
+        </div>
+        <div class="bar"><div class="cell on"><svg class="ic w24"><use href="#r-pen"/></svg></div><div class="cell"><svg class="ic w24"><use href="#r-highlighter"/></svg></div><div class="cell"><svg class="ic w24"><use href="#r-eraser"/></svg></div><div class="cell"><svg class="ic w24"><use href="#r-duster"/></svg></div><div class="sep"></div><div class="cell"><svg class="ic w24"><use href="#r-select"/></svg></div><div class="sep"></div><div class="cell"><svg class="ic w24"><use href="#r-undo"/></svg></div><div class="cell"><svg class="ic w24"><use href="#r-redo"/></svg></div><div class="sep"></div><div class="cell"><svg class="ic w24"><use href="#r-prev"/></svg></div><div class="num">3 / 9</div><div class="cell"><svg class="ic w24"><use href="#r-next"/></svg></div></div>
+        <div class="far"><small>back of the room</small><svg class="ic w16"><use href="#r-pen"/></svg><svg class="ic w16"><use href="#r-highlighter"/></svg><svg class="ic w16"><use href="#r-eraser"/></svg><svg class="ic w16"><use href="#r-duster"/></svg><svg class="ic w16"><use href="#r-undo"/></svg><svg class="ic w16"><use href="#r-select"/></svg><svg class="ic w16"><use href="#r-next"/></svg><svg class="ic w16"><use href="#r-monitor"/></svg></div>
+      </div>
+    </div>
+    <div class="crit"><div><b>Works</b><ul><li>Biggest, darkest silhouettes, so they survive blur, video compression and a 3 m viewing distance best.</li><li>Mint always means the same thing ("the end that does the work"), so a teacher learns the set once.</li><li>Pen, highlighter, eraser and duster have different outlines (slim and pointed; fat with a chisel and a band; a block; wide and flat), not only different details.</li></ul></div><div><b>Against lookalikes and risks</b><ul><li>Undo and next are close to Material Filled and Fluent Filled at first glance. The mint arrowhead and the chunky rounded ends carry the identity there.</li><li>It has the heaviest visual weight. The dock keeps its lighter rest colour (text-2), so the bar does not look loud.</li></ul></div></div>
+  </section>
+
+  <!-- ---------------- B ---------------- -->
+  <section class="dir">
+    <h3>B · Sticker outline</h3>
+    <p class="muted">Thick 2.2 rounded outlines around a mint-tinted body, like FigJam stickers and the current Classic drawings.</p>
+    <div class="panes">
+      <div class="pane light">
+        <div class="grid8"><div></div><div class="nm">pen</div><div class="nm">highlighter</div><div class="nm">eraser</div><div class="nm">duster</div><div class="nm">undo</div><div class="nm">select</div><div class="nm">next</div><div class="nm">teach</div>
+          <div class="lbl">24 px</div><div class="c"><svg class="ic w24"><use href="#b-pen"/></svg></div><div class="c"><svg class="ic w24"><use href="#b-highlighter"/></svg></div><div class="c"><svg class="ic w24"><use href="#b-eraser"/></svg></div><div class="c"><svg class="ic w24"><use href="#b-duster"/></svg></div><div class="c"><svg class="ic w24"><use href="#b-undo"/></svg></div><div class="c"><svg class="ic w24"><use href="#b-select"/></svg></div><div class="c"><svg class="ic w24"><use href="#b-next"/></svg></div><div class="c"><svg class="ic w24"><use href="#b-teach"/></svg></div>
+          <div class="lbl">32 px</div><div class="c"><svg class="ic w32"><use href="#b-pen"/></svg></div><div class="c"><svg class="ic w32"><use href="#b-highlighter"/></svg></div><div class="c"><svg class="ic w32"><use href="#b-eraser"/></svg></div><div class="c"><svg class="ic w32"><use href="#b-duster"/></svg></div><div class="c"><svg class="ic w32"><use href="#b-undo"/></svg></div><div class="c"><svg class="ic w32"><use href="#b-select"/></svg></div><div class="c"><svg class="ic w32"><use href="#b-next"/></svg></div><div class="c"><svg class="ic w32"><use href="#b-teach"/></svg></div>
+          <div class="lbl">48 px</div><div class="c"><svg class="ic w48"><use href="#b-pen"/></svg></div><div class="c"><svg class="ic w48"><use href="#b-highlighter"/></svg></div><div class="c"><svg class="ic w48"><use href="#b-eraser"/></svg></div><div class="c"><svg class="ic w48"><use href="#b-duster"/></svg></div><div class="c"><svg class="ic w48"><use href="#b-undo"/></svg></div><div class="c"><svg class="ic w48"><use href="#b-select"/></svg></div><div class="c"><svg class="ic w48"><use href="#b-next"/></svg></div><div class="c"><svg class="ic w48"><use href="#b-teach"/></svg></div>
+          <div class="lbl">active</div><div class="c"><div class="tile"><svg class="ic w24"><use href="#b-pen"/></svg></div></div><div class="c"><div class="tile"><svg class="ic w24"><use href="#b-highlighter"/></svg></div></div><div class="c"><div class="tile"><svg class="ic w24"><use href="#b-eraser"/></svg></div></div><div class="c"><div class="tile"><svg class="ic w24"><use href="#b-duster"/></svg></div></div><div class="c"><div class="tile"><svg class="ic w24"><use href="#b-undo"/></svg></div></div><div class="c"><div class="tile"><svg class="ic w24"><use href="#b-select"/></svg></div></div><div class="c"><div class="tile"><svg class="ic w24"><use href="#b-next"/></svg></div></div><div class="c"><div class="tile"><svg class="ic w24"><use href="#b-teach"/></svg></div></div>
+        </div>
+        <div class="bar"><div class="cell on"><svg class="ic w24"><use href="#b-pen"/></svg></div><div class="cell"><svg class="ic w24"><use href="#b-highlighter"/></svg></div><div class="cell"><svg class="ic w24"><use href="#b-eraser"/></svg></div><div class="cell"><svg class="ic w24"><use href="#b-duster"/></svg></div><div class="sep"></div><div class="cell"><svg class="ic w24"><use href="#b-select"/></svg></div><div class="sep"></div><div class="cell"><svg class="ic w24"><use href="#b-undo"/></svg></div><div class="cell flip"><svg class="ic w24"><use href="#b-undo"/></svg></div><div class="sep"></div><div class="cell flip"><svg class="ic w24"><use href="#b-next"/></svg></div><div class="num">3 / 9</div><div class="cell"><svg class="ic w24"><use href="#b-next"/></svg></div></div>
+        <div class="far"><small>back of the room</small><svg class="ic w16"><use href="#b-pen"/></svg><svg class="ic w16"><use href="#b-highlighter"/></svg><svg class="ic w16"><use href="#b-eraser"/></svg><svg class="ic w16"><use href="#b-duster"/></svg><svg class="ic w16"><use href="#b-undo"/></svg><svg class="ic w16"><use href="#b-select"/></svg><svg class="ic w16"><use href="#b-next"/></svg><svg class="ic w16"><use href="#b-teach"/></svg></div>
+      </div>
+      <div class="pane dark">
+        <div class="grid8"><div></div><div class="nm">pen</div><div class="nm">highlighter</div><div class="nm">eraser</div><div class="nm">duster</div><div class="nm">undo</div><div class="nm">select</div><div class="nm">next</div><div class="nm">teach</div>
+          <div class="lbl">24 px</div><div class="c"><svg class="ic w24"><use href="#b-pen"/></svg></div><div class="c"><svg class="ic w24"><use href="#b-highlighter"/></svg></div><div class="c"><svg class="ic w24"><use href="#b-eraser"/></svg></div><div class="c"><svg class="ic w24"><use href="#b-duster"/></svg></div><div class="c"><svg class="ic w24"><use href="#b-undo"/></svg></div><div class="c"><svg class="ic w24"><use href="#b-select"/></svg></div><div class="c"><svg class="ic w24"><use href="#b-next"/></svg></div><div class="c"><svg class="ic w24"><use href="#b-teach"/></svg></div>
+          <div class="lbl">32 px</div><div class="c"><svg class="ic w32"><use href="#b-pen"/></svg></div><div class="c"><svg class="ic w32"><use href="#b-highlighter"/></svg></div><div class="c"><svg class="ic w32"><use href="#b-eraser"/></svg></div><div class="c"><svg class="ic w32"><use href="#b-duster"/></svg></div><div class="c"><svg class="ic w32"><use href="#b-undo"/></svg></div><div class="c"><svg class="ic w32"><use href="#b-select"/></svg></div><div class="c"><svg class="ic w32"><use href="#b-next"/></svg></div><div class="c"><svg class="ic w32"><use href="#b-teach"/></svg></div>
+          <div class="lbl">48 px</div><div class="c"><svg class="ic w48"><use href="#b-pen"/></svg></div><div class="c"><svg class="ic w48"><use href="#b-highlighter"/></svg></div><div class="c"><svg class="ic w48"><use href="#b-eraser"/></svg></div><div class="c"><svg class="ic w48"><use href="#b-duster"/></svg></div><div class="c"><svg class="ic w48"><use href="#b-undo"/></svg></div><div class="c"><svg class="ic w48"><use href="#b-select"/></svg></div><div class="c"><svg class="ic w48"><use href="#b-next"/></svg></div><div class="c"><svg class="ic w48"><use href="#b-teach"/></svg></div>
+          <div class="lbl">active</div><div class="c"><div class="tile"><svg class="ic w24"><use href="#b-pen"/></svg></div></div><div class="c"><div class="tile"><svg class="ic w24"><use href="#b-highlighter"/></svg></div></div><div class="c"><div class="tile"><svg class="ic w24"><use href="#b-eraser"/></svg></div></div><div class="c"><div class="tile"><svg class="ic w24"><use href="#b-duster"/></svg></div></div><div class="c"><div class="tile"><svg class="ic w24"><use href="#b-undo"/></svg></div></div><div class="c"><div class="tile"><svg class="ic w24"><use href="#b-select"/></svg></div></div><div class="c"><div class="tile"><svg class="ic w24"><use href="#b-next"/></svg></div></div><div class="c"><div class="tile"><svg class="ic w24"><use href="#b-teach"/></svg></div></div>
+        </div>
+        <div class="bar"><div class="cell on"><svg class="ic w24"><use href="#b-pen"/></svg></div><div class="cell"><svg class="ic w24"><use href="#b-highlighter"/></svg></div><div class="cell"><svg class="ic w24"><use href="#b-eraser"/></svg></div><div class="cell"><svg class="ic w24"><use href="#b-duster"/></svg></div><div class="sep"></div><div class="cell"><svg class="ic w24"><use href="#b-select"/></svg></div><div class="sep"></div><div class="cell"><svg class="ic w24"><use href="#b-undo"/></svg></div><div class="cell flip"><svg class="ic w24"><use href="#b-undo"/></svg></div><div class="sep"></div><div class="cell flip"><svg class="ic w24"><use href="#b-next"/></svg></div><div class="num">3 / 9</div><div class="cell"><svg class="ic w24"><use href="#b-next"/></svg></div></div>
+        <div class="far"><small>back of the room</small><svg class="ic w16"><use href="#b-pen"/></svg><svg class="ic w16"><use href="#b-highlighter"/></svg><svg class="ic w16"><use href="#b-eraser"/></svg><svg class="ic w16"><use href="#b-duster"/></svg><svg class="ic w16"><use href="#b-undo"/></svg><svg class="ic w16"><use href="#b-select"/></svg><svg class="ic w16"><use href="#b-next"/></svg><svg class="ic w16"><use href="#b-teach"/></svg></div>
+      </div>
+    </div>
+    <div class="crit"><div><b>Works</b><ul><li>The friendliest and most hand-drawn, and consistent with the Classic island drawings we already ship.</li><li>Light weight, so a long dock stays calm.</li></ul></div><div><b>Against lookalikes and risks</b><ul><li>Closest to Phosphor Duotone and to Lucide with a fill, so it reads as a stock set, not Rupok's own.</li><li>The tint disappears on a washed-out projector and in a compressed video stream. Only the outlines are left, which is the thin-icon problem the teacher just reported.</li><li>Pen, highlighter and eraser differ mostly inside the outline, so they blur together at 20 px.</li></ul></div></div>
+  </section>
+
+  <!-- ---------------- C ---------------- -->
+  <section class="dir">
+    <h3>C · Object portraits</h3>
+    <p class="muted">Three tones (ink-dark, a soft 38 % ink, mint) and real classroom objects with their details: the pen's clip, the highlighter over lines of text, the eraser's sleeve, the duster's felt and chalk dust, and a teacher in front of the board.</p>
+    <div class="panes">
+      <div class="pane light">
+        <div class="grid8"><div></div><div class="nm">pen</div><div class="nm">highlighter</div><div class="nm">eraser</div><div class="nm">duster</div><div class="nm">undo</div><div class="nm">select</div><div class="nm">next</div><div class="nm">teach</div>
+          <div class="lbl">24 px</div><div class="c"><svg class="ic w24"><use href="#c-pen"/></svg></div><div class="c"><svg class="ic w24"><use href="#c-highlighter"/></svg></div><div class="c"><svg class="ic w24"><use href="#c-eraser"/></svg></div><div class="c"><svg class="ic w24"><use href="#c-duster"/></svg></div><div class="c"><svg class="ic w24"><use href="#c-undo"/></svg></div><div class="c"><svg class="ic w24"><use href="#c-select"/></svg></div><div class="c"><svg class="ic w24"><use href="#c-next"/></svg></div><div class="c"><svg class="ic w24"><use href="#c-teach"/></svg></div>
+          <div class="lbl">32 px</div><div class="c"><svg class="ic w32"><use href="#c-pen"/></svg></div><div class="c"><svg class="ic w32"><use href="#c-highlighter"/></svg></div><div class="c"><svg class="ic w32"><use href="#c-eraser"/></svg></div><div class="c"><svg class="ic w32"><use href="#c-duster"/></svg></div><div class="c"><svg class="ic w32"><use href="#c-undo"/></svg></div><div class="c"><svg class="ic w32"><use href="#c-select"/></svg></div><div class="c"><svg class="ic w32"><use href="#c-next"/></svg></div><div class="c"><svg class="ic w32"><use href="#c-teach"/></svg></div>
+          <div class="lbl">48 px</div><div class="c"><svg class="ic w48"><use href="#c-pen"/></svg></div><div class="c"><svg class="ic w48"><use href="#c-highlighter"/></svg></div><div class="c"><svg class="ic w48"><use href="#c-eraser"/></svg></div><div class="c"><svg class="ic w48"><use href="#c-duster"/></svg></div><div class="c"><svg class="ic w48"><use href="#c-undo"/></svg></div><div class="c"><svg class="ic w48"><use href="#c-select"/></svg></div><div class="c"><svg class="ic w48"><use href="#c-next"/></svg></div><div class="c"><svg class="ic w48"><use href="#c-teach"/></svg></div>
+          <div class="lbl">active</div><div class="c"><div class="tile"><svg class="ic w24"><use href="#c-pen"/></svg></div></div><div class="c"><div class="tile"><svg class="ic w24"><use href="#c-highlighter"/></svg></div></div><div class="c"><div class="tile"><svg class="ic w24"><use href="#c-eraser"/></svg></div></div><div class="c"><div class="tile"><svg class="ic w24"><use href="#c-duster"/></svg></div></div><div class="c"><div class="tile"><svg class="ic w24"><use href="#c-undo"/></svg></div></div><div class="c"><div class="tile"><svg class="ic w24"><use href="#c-select"/></svg></div></div><div class="c"><div class="tile"><svg class="ic w24"><use href="#c-next"/></svg></div></div><div class="c"><div class="tile"><svg class="ic w24"><use href="#c-teach"/></svg></div></div>
+        </div>
+        <div class="bar"><div class="cell on"><svg class="ic w24"><use href="#c-pen"/></svg></div><div class="cell"><svg class="ic w24"><use href="#c-highlighter"/></svg></div><div class="cell"><svg class="ic w24"><use href="#c-eraser"/></svg></div><div class="cell"><svg class="ic w24"><use href="#c-duster"/></svg></div><div class="sep"></div><div class="cell"><svg class="ic w24"><use href="#c-select"/></svg></div><div class="sep"></div><div class="cell"><svg class="ic w24"><use href="#c-undo"/></svg></div><div class="cell flip"><svg class="ic w24"><use href="#c-undo"/></svg></div><div class="sep"></div><div class="cell flip"><svg class="ic w24"><use href="#c-next"/></svg></div><div class="num">3 / 9</div><div class="cell"><svg class="ic w24"><use href="#c-next"/></svg></div></div>
+        <div class="far"><small>back of the room</small><svg class="ic w16"><use href="#c-pen"/></svg><svg class="ic w16"><use href="#c-highlighter"/></svg><svg class="ic w16"><use href="#c-eraser"/></svg><svg class="ic w16"><use href="#c-duster"/></svg><svg class="ic w16"><use href="#c-undo"/></svg><svg class="ic w16"><use href="#c-select"/></svg><svg class="ic w16"><use href="#c-next"/></svg><svg class="ic w16"><use href="#c-teach"/></svg></div>
+      </div>
+      <div class="pane dark">
+        <div class="grid8"><div></div><div class="nm">pen</div><div class="nm">highlighter</div><div class="nm">eraser</div><div class="nm">duster</div><div class="nm">undo</div><div class="nm">select</div><div class="nm">next</div><div class="nm">teach</div>
+          <div class="lbl">24 px</div><div class="c"><svg class="ic w24"><use href="#c-pen"/></svg></div><div class="c"><svg class="ic w24"><use href="#c-highlighter"/></svg></div><div class="c"><svg class="ic w24"><use href="#c-eraser"/></svg></div><div class="c"><svg class="ic w24"><use href="#c-duster"/></svg></div><div class="c"><svg class="ic w24"><use href="#c-undo"/></svg></div><div class="c"><svg class="ic w24"><use href="#c-select"/></svg></div><div class="c"><svg class="ic w24"><use href="#c-next"/></svg></div><div class="c"><svg class="ic w24"><use href="#c-teach"/></svg></div>
+          <div class="lbl">32 px</div><div class="c"><svg class="ic w32"><use href="#c-pen"/></svg></div><div class="c"><svg class="ic w32"><use href="#c-highlighter"/></svg></div><div class="c"><svg class="ic w32"><use href="#c-eraser"/></svg></div><div class="c"><svg class="ic w32"><use href="#c-duster"/></svg></div><div class="c"><svg class="ic w32"><use href="#c-undo"/></svg></div><div class="c"><svg class="ic w32"><use href="#c-select"/></svg></div><div class="c"><svg class="ic w32"><use href="#c-next"/></svg></div><div class="c"><svg class="ic w32"><use href="#c-teach"/></svg></div>
+          <div class="lbl">48 px</div><div class="c"><svg class="ic w48"><use href="#c-pen"/></svg></div><div class="c"><svg class="ic w48"><use href="#c-highlighter"/></svg></div><div class="c"><svg class="ic w48"><use href="#c-eraser"/></svg></div><div class="c"><svg class="ic w48"><use href="#c-duster"/></svg></div><div class="c"><svg class="ic w48"><use href="#c-undo"/></svg></div><div class="c"><svg class="ic w48"><use href="#c-select"/></svg></div><div class="c"><svg class="ic w48"><use href="#c-next"/></svg></div><div class="c"><svg class="ic w48"><use href="#c-teach"/></svg></div>
+          <div class="lbl">active</div><div class="c"><div class="tile"><svg class="ic w24"><use href="#c-pen"/></svg></div></div><div class="c"><div class="tile"><svg class="ic w24"><use href="#c-highlighter"/></svg></div></div><div class="c"><div class="tile"><svg class="ic w24"><use href="#c-eraser"/></svg></div></div><div class="c"><div class="tile"><svg class="ic w24"><use href="#c-duster"/></svg></div></div><div class="c"><div class="tile"><svg class="ic w24"><use href="#c-undo"/></svg></div></div><div class="c"><div class="tile"><svg class="ic w24"><use href="#c-select"/></svg></div></div><div class="c"><div class="tile"><svg class="ic w24"><use href="#c-next"/></svg></div></div><div class="c"><div class="tile"><svg class="ic w24"><use href="#c-teach"/></svg></div></div>
+        </div>
+        <div class="bar"><div class="cell on"><svg class="ic w24"><use href="#c-pen"/></svg></div><div class="cell"><svg class="ic w24"><use href="#c-highlighter"/></svg></div><div class="cell"><svg class="ic w24"><use href="#c-eraser"/></svg></div><div class="cell"><svg class="ic w24"><use href="#c-duster"/></svg></div><div class="sep"></div><div class="cell"><svg class="ic w24"><use href="#c-select"/></svg></div><div class="sep"></div><div class="cell"><svg class="ic w24"><use href="#c-undo"/></svg></div><div class="cell flip"><svg class="ic w24"><use href="#c-undo"/></svg></div><div class="sep"></div><div class="cell flip"><svg class="ic w24"><use href="#c-next"/></svg></div><div class="num">3 / 9</div><div class="cell"><svg class="ic w24"><use href="#c-next"/></svg></div></div>
+        <div class="far"><small>back of the room</small><svg class="ic w16"><use href="#c-pen"/></svg><svg class="ic w16"><use href="#c-highlighter"/></svg><svg class="ic w16"><use href="#c-eraser"/></svg><svg class="ic w16"><use href="#c-duster"/></svg><svg class="ic w16"><use href="#c-undo"/></svg><svg class="ic w16"><use href="#c-select"/></svg><svg class="ic w16"><use href="#c-next"/></svg><svg class="ic w16"><use href="#c-teach"/></svg></div>
+      </div>
+    </div>
+    <div class="crit"><div><b>Works</b><ul><li>The most memorable and the most "ours": nobody ships a duster with chalk dust or a teacher at a board.</li><li>Great at 32–48 px (Classic islands, menus, panels, the first-run tour).</li></ul></div><div><b>Against lookalikes and risks</b><ul><li>At 20–24 px the details turn to noise, and the soft tone vanishes on projectors. The busier silhouettes make tools slower to find in a long dock.</li><li>Hard to keep consistent across about 100 icons: zoom, settings and export have no physical object to draw.</li></ul></div></div>
+  </section>
+
+  <!-- ======================= Full set ======================= -->
+  <h2>2 · The full set (direction A), 93 icons</h2>
+  <p class="muted">Each cell shows 24 and 48 px. The groups run in teaching order. Names are the app's icon names, and "new" marks a name that only the Rupok set has (in the Solar styles it falls back to its nearest Solar icon: addPage to plus, duster to eraser, mic to voiceText, shapes to rect).</p>
+  <div class="panes">
+    <div class="pane light">
+      <h4>Teaching tools</h4>
+      <div class="full">
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-pen"/></svg><svg class="ic w48"><use href="#r-pen"/></svg></div><span>pen</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-highlighter"/></svg><svg class="ic w48"><use href="#r-highlighter"/></svg></div><span>highlighter</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-eraser"/></svg><svg class="ic w48"><use href="#r-eraser"/></svg></div><span>eraser</span></div>
+        <div class="cellx new"><div class="pair"><svg class="ic w24"><use href="#r-duster"/></svg><svg class="ic w48"><use href="#r-duster"/></svg></div><span>duster</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-broom"/></svg><svg class="ic w48"><use href="#r-broom"/></svg></div><span>broom (clear page)</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-select"/></svg><svg class="ic w48"><use href="#r-select"/></svg></div><span>select</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-hand"/></svg><svg class="ic w48"><use href="#r-hand"/></svg></div><span>hand</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-laser"/></svg><svg class="ic w48"><use href="#r-laser"/></svg></div><span>laser</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-text"/></svg><svg class="ic w48"><use href="#r-text"/></svg></div><span>text</span></div>
+        <div class="cellx new"><div class="pair"><svg class="ic w24"><use href="#r-shapes"/></svg><svg class="ic w48"><use href="#r-shapes"/></svg></div><span>shapes</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-rect"/></svg><svg class="ic w48"><use href="#r-rect"/></svg></div><span>rect</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-ellipse"/></svg><svg class="ic w48"><use href="#r-ellipse"/></svg></div><span>ellipse</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-line"/></svg><svg class="ic w48"><use href="#r-line"/></svg></div><span>line</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-arrow"/></svg><svg class="ic w48"><use href="#r-arrow"/></svg></div><span>arrow</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-stamp"/></svg><svg class="ic w48"><use href="#r-stamp"/></svg></div><span>stamp</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-smartink"/></svg><svg class="ic w48"><use href="#r-smartink"/></svg></div><span>smartink</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-recognize"/></svg><svg class="ic w48"><use href="#r-recognize"/></svg></div><span>recognize</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-interact"/></svg><svg class="ic w48"><use href="#r-interact"/></svg></div><span>interact</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-pipette"/></svg><svg class="ic w48"><use href="#r-pipette"/></svg></div><span>pipette</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-undo"/></svg><svg class="ic w48"><use href="#r-undo"/></svg></div><span>undo</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-redo"/></svg><svg class="ic w48"><use href="#r-redo"/></svg></div><span>redo</span></div>
+      </div>
+      <h4>Pages, Teach, view</h4>
+      <div class="full">
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-prev"/></svg><svg class="ic w48"><use href="#r-prev"/></svg></div><span>prev</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-next"/></svg><svg class="ic w48"><use href="#r-next"/></svg></div><span>next</span></div>
+        <div class="cellx new"><div class="pair"><svg class="ic w24"><use href="#r-addPage"/></svg><svg class="ic w48"><use href="#r-addPage"/></svg></div><span>addPage</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-pages"/></svg><svg class="ic w48"><use href="#r-pages"/></svg></div><span>pages</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-sidebar"/></svg><svg class="ic w48"><use href="#r-sidebar"/></svg></div><span>sidebar</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-organise"/></svg><svg class="ic w48"><use href="#r-organise"/></svg></div><span>organise</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-monitor"/></svg><svg class="ic w48"><use href="#r-monitor"/></svg></div><span>monitor (Teach)</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-exit"/></svg><svg class="ic w48"><use href="#r-exit"/></svg></div><span>exit</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-fullscreen"/></svg><svg class="ic w48"><use href="#r-fullscreen"/></svg></div><span>fullscreen</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-grow"/></svg><svg class="ic w48"><use href="#r-grow"/></svg></div><span>grow</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-shrink"/></svg><svg class="ic w48"><use href="#r-shrink"/></svg></div><span>shrink</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-zoomIn"/></svg><svg class="ic w48"><use href="#r-zoomIn"/></svg></div><span>zoomIn</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-zoomOut"/></svg><svg class="ic w48"><use href="#r-zoomOut"/></svg></div><span>zoomOut</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-search"/></svg><svg class="ic w48"><use href="#r-search"/></svg></div><span>search (zoom)</span></div>
+      </div>
+      <h4>Insert, media, AI</h4>
+      <div class="full">
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-image"/></svg><svg class="ic w48"><use href="#r-image"/></svg></div><span>image</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-pdf"/></svg><svg class="ic w48"><use href="#r-pdf"/></svg></div><span>pdf</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-object"/></svg><svg class="ic w48"><use href="#r-object"/></svg></div><span>object</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-insert"/></svg><svg class="ic w48"><use href="#r-insert"/></svg></div><span>insert</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-video"/></svg><svg class="ic w48"><use href="#r-video"/></svg></div><span>video</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-audio"/></svg><svg class="ic w48"><use href="#r-audio"/></svg></div><span>audio</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-cube"/></svg><svg class="ic w48"><use href="#r-cube"/></svg></div><span>cube</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-camera3d"/></svg><svg class="ic w48"><use href="#r-camera3d"/></svg></div><span>camera3d</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-globe"/></svg><svg class="ic w48"><use href="#r-globe"/></svg></div><span>globe</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-openLink"/></svg><svg class="ic w48"><use href="#r-openLink"/></svg></div><span>openLink</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-replace"/></svg><svg class="ic w48"><use href="#r-replace"/></svg></div><span>replace</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-play"/></svg><svg class="ic w48"><use href="#r-play"/></svg></div><span>play</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-pause"/></svg><svg class="ic w48"><use href="#r-pause"/></svg></div><span>pause</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-replay"/></svg><svg class="ic w48"><use href="#r-replay"/></svg></div><span>replay</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-restart"/></svg><svg class="ic w48"><use href="#r-restart"/></svg></div><span>restart</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-volume"/></svg><svg class="ic w48"><use href="#r-volume"/></svg></div><span>volume</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-mute"/></svg><svg class="ic w48"><use href="#r-mute"/></svg></div><span>mute</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-voiceText"/></svg><svg class="ic w48"><use href="#r-voiceText"/></svg></div><span>voiceText</span></div>
+        <div class="cellx new"><div class="pair"><svg class="ic w24"><use href="#r-mic"/></svg><svg class="ic w48"><use href="#r-mic"/></svg></div><span>mic</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-ai"/></svg><svg class="ic w48"><use href="#r-ai"/></svg></div><span>ai</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-celebrate"/></svg><svg class="ic w48"><use href="#r-celebrate"/></svg></div><span>celebrate</span></div>
+      </div>
+      <h4>Lesson and app</h4>
+      <div class="full">
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-menu"/></svg><svg class="ic w48"><use href="#r-menu"/></svg></div><span>menu</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-more"/></svg><svg class="ic w48"><use href="#r-more"/></svg></div><span>more</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-settings"/></svg><svg class="ic w48"><use href="#r-settings"/></svg></div><span>settings</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-toolbox"/></svg><svg class="ic w48"><use href="#r-toolbox"/></svg></div><span>toolbox</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-share"/></svg><svg class="ic w48"><use href="#r-share"/></svg></div><span>share</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-save"/></svg><svg class="ic w48"><use href="#r-save"/></svg></div><span>save</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-open"/></svg><svg class="ic w48"><use href="#r-open"/></svg></div><span>open</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-folder"/></svg><svg class="ic w48"><use href="#r-folder"/></svg></div><span>folder</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-file"/></svg><svg class="ic w48"><use href="#r-file"/></svg></div><span>file</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-import"/></svg><svg class="ic w48"><use href="#r-import"/></svg></div><span>import</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-export"/></svg><svg class="ic w48"><use href="#r-export"/></svg></div><span>export</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-download"/></svg><svg class="ic w48"><use href="#r-download"/></svg></div><span>download</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-print"/></svg><svg class="ic w48"><use href="#r-print"/></svg></div><span>print</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-library"/></svg><svg class="ic w48"><use href="#r-library"/></svg></div><span>library</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-palette"/></svg><svg class="ic w48"><use href="#r-palette"/></svg></div><span>palette</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-layers"/></svg><svg class="ic w48"><use href="#r-layers"/></svg></div><span>layers</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-overlay"/></svg><svg class="ic w48"><use href="#r-overlay"/></svg></div><span>overlay</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-front"/></svg><svg class="ic w48"><use href="#r-front"/></svg></div><span>front</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-duplicate"/></svg><svg class="ic w48"><use href="#r-duplicate"/></svg></div><span>duplicate</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-group"/></svg><svg class="ic w48"><use href="#r-group"/></svg></div><span>group</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-ungroup"/></svg><svg class="ic w48"><use href="#r-ungroup"/></svg></div><span>ungroup</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-merge"/></svg><svg class="ic w48"><use href="#r-merge"/></svg></div><span>merge</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-trash"/></svg><svg class="ic w48"><use href="#r-trash"/></svg></div><span>trash</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-close"/></svg><svg class="ic w48"><use href="#r-close"/></svg></div><span>close</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-plus"/></svg><svg class="ic w48"><use href="#r-plus"/></svg></div><span>plus</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-up"/></svg><svg class="ic w48"><use href="#r-up"/></svg></div><span>up</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-down"/></svg><svg class="ic w48"><use href="#r-down"/></svg></div><span>down</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-eye"/></svg><svg class="ic w48"><use href="#r-eye"/></svg></div><span>eye</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-pin"/></svg><svg class="ic w48"><use href="#r-pin"/></svg></div><span>pin</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-star"/></svg><svg class="ic w48"><use href="#r-star"/></svg></div><span>star</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-heart"/></svg><svg class="ic w48"><use href="#r-heart"/></svg></div><span>heart</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-help"/></svg><svg class="ic w48"><use href="#r-help"/></svg></div><span>help</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-info"/></svg><svg class="ic w48"><use href="#r-info"/></svg></div><span>info</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-keyboard"/></svg><svg class="ic w48"><use href="#r-keyboard"/></svg></div><span>keyboard</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-sun"/></svg><svg class="ic w48"><use href="#r-sun"/></svg></div><span>sun</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-moon"/></svg><svg class="ic w48"><use href="#r-moon"/></svg></div><span>moon</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-totext"/></svg><svg class="ic w48"><use href="#r-totext"/></svg></div><span>totext</span></div>
+      </div>
+    </div>
+    <div class="pane dark">
+      <h4>Teaching tools</h4>
+      <div class="full">
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-pen"/></svg><svg class="ic w48"><use href="#r-pen"/></svg></div><span>pen</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-highlighter"/></svg><svg class="ic w48"><use href="#r-highlighter"/></svg></div><span>highlighter</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-eraser"/></svg><svg class="ic w48"><use href="#r-eraser"/></svg></div><span>eraser</span></div>
+        <div class="cellx new"><div class="pair"><svg class="ic w24"><use href="#r-duster"/></svg><svg class="ic w48"><use href="#r-duster"/></svg></div><span>duster</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-broom"/></svg><svg class="ic w48"><use href="#r-broom"/></svg></div><span>broom (clear page)</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-select"/></svg><svg class="ic w48"><use href="#r-select"/></svg></div><span>select</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-hand"/></svg><svg class="ic w48"><use href="#r-hand"/></svg></div><span>hand</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-laser"/></svg><svg class="ic w48"><use href="#r-laser"/></svg></div><span>laser</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-text"/></svg><svg class="ic w48"><use href="#r-text"/></svg></div><span>text</span></div>
+        <div class="cellx new"><div class="pair"><svg class="ic w24"><use href="#r-shapes"/></svg><svg class="ic w48"><use href="#r-shapes"/></svg></div><span>shapes</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-rect"/></svg><svg class="ic w48"><use href="#r-rect"/></svg></div><span>rect</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-ellipse"/></svg><svg class="ic w48"><use href="#r-ellipse"/></svg></div><span>ellipse</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-line"/></svg><svg class="ic w48"><use href="#r-line"/></svg></div><span>line</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-arrow"/></svg><svg class="ic w48"><use href="#r-arrow"/></svg></div><span>arrow</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-stamp"/></svg><svg class="ic w48"><use href="#r-stamp"/></svg></div><span>stamp</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-smartink"/></svg><svg class="ic w48"><use href="#r-smartink"/></svg></div><span>smartink</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-recognize"/></svg><svg class="ic w48"><use href="#r-recognize"/></svg></div><span>recognize</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-interact"/></svg><svg class="ic w48"><use href="#r-interact"/></svg></div><span>interact</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-pipette"/></svg><svg class="ic w48"><use href="#r-pipette"/></svg></div><span>pipette</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-undo"/></svg><svg class="ic w48"><use href="#r-undo"/></svg></div><span>undo</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-redo"/></svg><svg class="ic w48"><use href="#r-redo"/></svg></div><span>redo</span></div>
+      </div>
+      <h4>Pages, Teach, view</h4>
+      <div class="full">
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-prev"/></svg><svg class="ic w48"><use href="#r-prev"/></svg></div><span>prev</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-next"/></svg><svg class="ic w48"><use href="#r-next"/></svg></div><span>next</span></div>
+        <div class="cellx new"><div class="pair"><svg class="ic w24"><use href="#r-addPage"/></svg><svg class="ic w48"><use href="#r-addPage"/></svg></div><span>addPage</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-pages"/></svg><svg class="ic w48"><use href="#r-pages"/></svg></div><span>pages</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-sidebar"/></svg><svg class="ic w48"><use href="#r-sidebar"/></svg></div><span>sidebar</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-organise"/></svg><svg class="ic w48"><use href="#r-organise"/></svg></div><span>organise</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-monitor"/></svg><svg class="ic w48"><use href="#r-monitor"/></svg></div><span>monitor (Teach)</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-exit"/></svg><svg class="ic w48"><use href="#r-exit"/></svg></div><span>exit</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-fullscreen"/></svg><svg class="ic w48"><use href="#r-fullscreen"/></svg></div><span>fullscreen</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-grow"/></svg><svg class="ic w48"><use href="#r-grow"/></svg></div><span>grow</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-shrink"/></svg><svg class="ic w48"><use href="#r-shrink"/></svg></div><span>shrink</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-zoomIn"/></svg><svg class="ic w48"><use href="#r-zoomIn"/></svg></div><span>zoomIn</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-zoomOut"/></svg><svg class="ic w48"><use href="#r-zoomOut"/></svg></div><span>zoomOut</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-search"/></svg><svg class="ic w48"><use href="#r-search"/></svg></div><span>search (zoom)</span></div>
+      </div>
+      <h4>Insert, media, AI</h4>
+      <div class="full">
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-image"/></svg><svg class="ic w48"><use href="#r-image"/></svg></div><span>image</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-pdf"/></svg><svg class="ic w48"><use href="#r-pdf"/></svg></div><span>pdf</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-object"/></svg><svg class="ic w48"><use href="#r-object"/></svg></div><span>object</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-insert"/></svg><svg class="ic w48"><use href="#r-insert"/></svg></div><span>insert</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-video"/></svg><svg class="ic w48"><use href="#r-video"/></svg></div><span>video</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-audio"/></svg><svg class="ic w48"><use href="#r-audio"/></svg></div><span>audio</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-cube"/></svg><svg class="ic w48"><use href="#r-cube"/></svg></div><span>cube</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-camera3d"/></svg><svg class="ic w48"><use href="#r-camera3d"/></svg></div><span>camera3d</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-globe"/></svg><svg class="ic w48"><use href="#r-globe"/></svg></div><span>globe</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-openLink"/></svg><svg class="ic w48"><use href="#r-openLink"/></svg></div><span>openLink</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-replace"/></svg><svg class="ic w48"><use href="#r-replace"/></svg></div><span>replace</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-play"/></svg><svg class="ic w48"><use href="#r-play"/></svg></div><span>play</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-pause"/></svg><svg class="ic w48"><use href="#r-pause"/></svg></div><span>pause</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-replay"/></svg><svg class="ic w48"><use href="#r-replay"/></svg></div><span>replay</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-restart"/></svg><svg class="ic w48"><use href="#r-restart"/></svg></div><span>restart</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-volume"/></svg><svg class="ic w48"><use href="#r-volume"/></svg></div><span>volume</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-mute"/></svg><svg class="ic w48"><use href="#r-mute"/></svg></div><span>mute</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-voiceText"/></svg><svg class="ic w48"><use href="#r-voiceText"/></svg></div><span>voiceText</span></div>
+        <div class="cellx new"><div class="pair"><svg class="ic w24"><use href="#r-mic"/></svg><svg class="ic w48"><use href="#r-mic"/></svg></div><span>mic</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-ai"/></svg><svg class="ic w48"><use href="#r-ai"/></svg></div><span>ai</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-celebrate"/></svg><svg class="ic w48"><use href="#r-celebrate"/></svg></div><span>celebrate</span></div>
+      </div>
+      <h4>Lesson and app</h4>
+      <div class="full">
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-menu"/></svg><svg class="ic w48"><use href="#r-menu"/></svg></div><span>menu</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-more"/></svg><svg class="ic w48"><use href="#r-more"/></svg></div><span>more</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-settings"/></svg><svg class="ic w48"><use href="#r-settings"/></svg></div><span>settings</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-toolbox"/></svg><svg class="ic w48"><use href="#r-toolbox"/></svg></div><span>toolbox</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-share"/></svg><svg class="ic w48"><use href="#r-share"/></svg></div><span>share</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-save"/></svg><svg class="ic w48"><use href="#r-save"/></svg></div><span>save</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-open"/></svg><svg class="ic w48"><use href="#r-open"/></svg></div><span>open</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-folder"/></svg><svg class="ic w48"><use href="#r-folder"/></svg></div><span>folder</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-file"/></svg><svg class="ic w48"><use href="#r-file"/></svg></div><span>file</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-import"/></svg><svg class="ic w48"><use href="#r-import"/></svg></div><span>import</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-export"/></svg><svg class="ic w48"><use href="#r-export"/></svg></div><span>export</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-download"/></svg><svg class="ic w48"><use href="#r-download"/></svg></div><span>download</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-print"/></svg><svg class="ic w48"><use href="#r-print"/></svg></div><span>print</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-library"/></svg><svg class="ic w48"><use href="#r-library"/></svg></div><span>library</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-palette"/></svg><svg class="ic w48"><use href="#r-palette"/></svg></div><span>palette</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-layers"/></svg><svg class="ic w48"><use href="#r-layers"/></svg></div><span>layers</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-overlay"/></svg><svg class="ic w48"><use href="#r-overlay"/></svg></div><span>overlay</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-front"/></svg><svg class="ic w48"><use href="#r-front"/></svg></div><span>front</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-duplicate"/></svg><svg class="ic w48"><use href="#r-duplicate"/></svg></div><span>duplicate</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-group"/></svg><svg class="ic w48"><use href="#r-group"/></svg></div><span>group</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-ungroup"/></svg><svg class="ic w48"><use href="#r-ungroup"/></svg></div><span>ungroup</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-merge"/></svg><svg class="ic w48"><use href="#r-merge"/></svg></div><span>merge</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-trash"/></svg><svg class="ic w48"><use href="#r-trash"/></svg></div><span>trash</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-close"/></svg><svg class="ic w48"><use href="#r-close"/></svg></div><span>close</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-plus"/></svg><svg class="ic w48"><use href="#r-plus"/></svg></div><span>plus</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-up"/></svg><svg class="ic w48"><use href="#r-up"/></svg></div><span>up</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-down"/></svg><svg class="ic w48"><use href="#r-down"/></svg></div><span>down</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-eye"/></svg><svg class="ic w48"><use href="#r-eye"/></svg></div><span>eye</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-pin"/></svg><svg class="ic w48"><use href="#r-pin"/></svg></div><span>pin</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-star"/></svg><svg class="ic w48"><use href="#r-star"/></svg></div><span>star</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-heart"/></svg><svg class="ic w48"><use href="#r-heart"/></svg></div><span>heart</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-help"/></svg><svg class="ic w48"><use href="#r-help"/></svg></div><span>help</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-info"/></svg><svg class="ic w48"><use href="#r-info"/></svg></div><span>info</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-keyboard"/></svg><svg class="ic w48"><use href="#r-keyboard"/></svg></div><span>keyboard</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-sun"/></svg><svg class="ic w48"><use href="#r-sun"/></svg></div><span>sun</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-moon"/></svg><svg class="ic w48"><use href="#r-moon"/></svg></div><span>moon</span></div>
+        <div class="cellx"><div class="pair"><svg class="ic w24"><use href="#r-totext"/></svg><svg class="ic w48"><use href="#r-totext"/></svg></div><span>totext</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================= In the chrome ======================= -->
+  <h2>3 · In the chrome: before (screenshots) and after (mock)</h2>
+  <p class="muted">"Before" is the app as it was before this change (Solar Linear icons and the Classic line drawings). "After" is a hand-built mock that uses the same cell sizes as Dock.css and classic.css. It is not a screenshot: no build was run for this change.</p>
+  <div class="shots">
+    <figure><img src="before/modern-light-prepare.png" alt="Before: Modern layout, light, Prepare"><figcaption>Before · Modern, light, Prepare</figcaption></figure>
+    <figure><img src="before/modern-dark-teach.png" alt="Before: Modern layout, dark, Teach"><figcaption>Before · Modern, dark, Teach</figcaption></figure>
+    <figure><img src="before/classic-light-prepare.png" alt="Before: Classic layout, light"><figcaption>Before · Classic, light</figcaption></figure>
+    <figure><img src="before/classic-dark-prepare.png" alt="Before: Classic layout, dark"><figcaption>Before · Classic, dark</figcaption></figure>
+  </div>
+
+  <div class="panes">
+    <div class="pane light">
+      <h4>After · Modern dock, Prepare (48 px cells)</h4>
+      <div class="bar">
+        <div class="cell" style="width:32px;opacity:.5"><svg class="ic w16"><use href="#r-more"/></svg></div>
+        <div class="cell on"><svg class="ic w24"><use href="#r-pen"/></svg><span class="dot" style="background:#1c2024"></span></div>
+        <div class="cell"><svg class="ic w24"><use href="#r-highlighter"/></svg><span class="dot" style="background:#ffe066"></span></div>
+        <div class="cell"><svg class="ic w24"><use href="#r-eraser"/></svg></div>
+        <div class="sep"></div>
+        <div class="cell"><span class="sw" style="background:#1c2024"></span></div><div class="cell"><span class="sw" style="background:#3e63dd"></span></div><div class="cell"><span class="sw" style="background:#e5484d"></span></div>
+        <div class="sep"></div>
+        <div class="cell"><svg class="ic w24"><use href="#r-shapes"/></svg></div><div class="cell"><svg class="ic w24"><use href="#r-text"/></svg></div><div class="cell"><svg class="ic w24"><use href="#r-voiceText"/></svg></div><div class="cell"><svg class="ic w24"><use href="#r-stamp"/></svg></div>
+        <div class="sep"></div>
+        <div class="cell"><svg class="ic w24"><use href="#r-select"/></svg></div><div class="cell"><svg class="ic w24"><use href="#r-laser"/></svg></div>
+        <div class="sep"></div>
+        <div class="cell"><svg class="ic w24"><use href="#r-undo"/></svg></div><div class="cell"><svg class="ic w24"><use href="#r-more"/></svg></div>
+      </div>
+      <h4>After · Classic islands (56 px cells, 32 px icons)</h4>
+      <div class="islands">
+        <div class="island"><div class="swap"><svg class="ic w16"><use href="#r-next"/></svg></div><div class="cell"><svg class="ic w32"><use href="#r-menu"/></svg></div><div class="cell"><svg class="ic w32"><use href="#r-monitor"/></svg></div><div class="cell"><svg class="ic w32"><use href="#r-ai"/></svg></div></div>
+        <div class="island"><div class="cell"><svg class="ic w32"><use href="#r-select"/></svg></div><div class="cell on"><svg class="ic w32"><use href="#r-pen"/></svg></div><div class="cell"><svg class="ic w32"><use href="#r-eraser"/></svg></div><div class="cell"><svg class="ic w32"><use href="#r-shapes"/></svg></div><div class="cell"><svg class="ic w32"><use href="#r-hand"/></svg></div><div class="cell"><svg class="ic w32"><use href="#r-undo"/></svg></div><div class="cell"><svg class="ic w32"><use href="#r-redo"/></svg></div></div>
+        <div class="island"><div class="cell"><svg class="ic w32"><use href="#r-addPage"/></svg></div><div class="cell"><svg class="ic w32"><use href="#r-prev"/></svg></div><div class="count">3 / 9</div><div class="cell"><svg class="ic w32"><use href="#r-next"/></svg></div></div>
+      </div>
+    </div>
+    <div class="pane dark">
+      <h4>After · Modern dock, Teach (40 px mouse cells; 48 on a touch board)</h4>
+      <div class="bar teach">
+        <div class="cell on"><svg class="ic w20"><use href="#r-pen"/></svg><span class="dot" style="background:#fff;right:6px;bottom:6px;width:8px;height:8px"></span></div>
+        <div class="cell"><svg class="ic w20"><use href="#r-highlighter"/></svg></div><div class="cell"><svg class="ic w20"><use href="#r-eraser"/></svg></div>
+        <div class="sep"></div>
+        <div class="cell"><svg class="ic w20"><use href="#r-shapes"/></svg></div><div class="cell"><svg class="ic w20"><use href="#r-text"/></svg></div><div class="cell"><svg class="ic w20"><use href="#r-select"/></svg></div><div class="cell"><svg class="ic w20"><use href="#r-laser"/></svg></div>
+        <div class="sep"></div>
+        <div class="cell"><svg class="ic w20"><use href="#r-undo"/></svg></div>
+        <div class="sep"></div>
+        <div class="cell"><svg class="ic w20"><use href="#r-prev"/></svg></div><div class="num">3 / 9</div><div class="cell"><svg class="ic w20"><use href="#r-next"/></svg></div><div class="cell"><svg class="ic w20"><use href="#r-addPage"/></svg></div>
+        <div class="sep"></div>
+        <div class="cell"><svg class="ic w20"><use href="#r-pages"/></svg></div><div class="cell"><svg class="ic w20"><use href="#r-more"/></svg></div><div class="cell"><svg class="ic w20"><use href="#r-exit"/></svg></div>
+      </div>
+      <h4>After · Classic islands, dark</h4>
+      <div class="islands">
+        <div class="island"><div class="swap"><svg class="ic w16"><use href="#r-next"/></svg></div><div class="cell"><svg class="ic w32"><use href="#r-menu"/></svg></div><div class="cell"><svg class="ic w32"><use href="#r-monitor"/></svg></div><div class="cell"><svg class="ic w32"><use href="#r-ai"/></svg></div></div>
+        <div class="island"><div class="cell"><svg class="ic w32"><use href="#r-select"/></svg></div><div class="cell on"><svg class="ic w32"><use href="#r-pen"/></svg></div><div class="cell"><svg class="ic w32"><use href="#r-eraser"/></svg></div><div class="cell"><svg class="ic w32"><use href="#r-shapes"/></svg></div><div class="cell"><svg class="ic w32"><use href="#r-hand"/></svg></div><div class="cell"><svg class="ic w32"><use href="#r-undo"/></svg></div><div class="cell"><svg class="ic w32"><use href="#r-redo"/></svg></div></div>
+        <div class="island"><div class="cell"><svg class="ic w32"><use href="#r-addPage"/></svg></div><div class="cell"><svg class="ic w32"><use href="#r-prev"/></svg></div><div class="count">3 / 9</div><div class="cell"><svg class="ic w32"><use href="#r-next"/></svg></div></div>
+      </div>
+    </div>
+  </div>
+
+  <h2>4 · How it is wired, and what is not checked yet</h2>
+  <ul class="notes">
+    <li>The app reads <code>apps/board/icons/rupok/*.svg</code> directly (<code>components/Icon.tsx</code>, Vite <code>import.meta.glob</code> with <code>?raw</code>). There is no generation step: to add or change an icon, edit the file.</li>
+    <li>Settings → Appearance → Icon style has a new first option, <b>Rupok</b>, which is the default. Linear, Duotone, Broken and Bold (Solar) are still there. An existing board switches to Rupok once (the stored "linear" was the old default), and a teacher who then picks a Solar style keeps it.</li>
+    <li>Mint is the accent token. With the Graphite accent it becomes gray, so it never merges into the body. It turns off (becomes the body colour) on disabled buttons, on solid accent buttons, in danger rows and on the live mic. On the active tile in dark mode it becomes the tile's dark colour, which reads as a cut-out.</li>
+    <li><b>Not verified:</b> no build, typecheck, test or browser run was made after the icon set was drawn (the founder asked for none on this laptop). The 93 icons were drawn by coordinates. The 8 direction icons were seen rendered once, earlier, and the rest have only been checked by reading their geometry. Open this page to look at them all.</li>
+  </ul>
+</main>
+</body>
+</html>

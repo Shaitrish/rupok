@@ -18,9 +18,11 @@ import { FloatingAiStatus, Header } from "./Header";
 import { livePhase } from "../live";
 import { isPhone, pagesDrawer, setPagesDrawer } from "../viewport";
 import { isClassic } from "../layout";
-import { pagesSide, setPagesSide } from "./classic/edge";
+import { pagesSide } from "./classic/edge";
 import { isStarred, toggleStar } from "./classic/stars";
 import { ClassicTitle } from "./classic/ClassicTitle";
+import { PagesTab } from "./PagesTab";
+import { pagesLeaving, setPagesPanel } from "../pagesPanel";
 
 // The top bar itself lives in Header.tsx (with HeaderMenu.tsx for Insert ▾
 // and ⋯, and AiStatus.tsx for the AI). Add top-bar actions there: an item on
@@ -69,18 +71,27 @@ export function useLookForAllPages() {
 }
 
 /**
- * The pages panel. Two forms:
+ * The pages panel, on the teacher's screen edge (prefs.pagesSide, left or
+ * right; pagesSide.ts). Its forms:
  * - docked: the thumbnail column at the side in Prepare (Settings →
  *   Appearance → Pages panel); the board keeps room for it;
+ * - slide panel: one column over the board from the edge (Classic, Teach;
+ *   the edge tab, an edge swipe in Classic);
  * - drawer: an overlay with large thumbnails that never refits the slide
  *   ("Show pages" in the dock's ⋯, the page counter, G; the only form on
  *   phones). A tap jumps and closes it unless it is pinned.
+ * The docked column and the slide panel carry the edge tab (PagesTab.tsx)
+ * on their inner edge, which hides them.
  */
 export function PagesPanel() {
   const drawer = () => pagesDrawer() || isPhone();
-  /** Classic: the slide panel, slid in from a screen edge (classic/edge.ts). */
-  const edge = () => (isClassic() && drawer() ? pagesSide() ?? "right" : null);
-  createEffect(on(pagesDrawer, (o) => !o && setPagesSide(null), { defer: true }));
+  /** The slide panel, in from a screen edge (classic/edge.ts, pagesPanel.ts):
+   * the drawer in Classic, or opened on a side (the edge tab). */
+  const edge = () => (drawer() && (isClassic() || pagesSide() !== null) ? pagesSide() ?? prefs().pagesSide : null);
+  /** The edge it is on (phones: the drawer stays on the left). */
+  const side = () => edge() ?? (isPhone() ? "left" : prefs().pagesSide);
+  /** It carries the edge tab: the docked column and the slide panel, not the grid drawer or phones. */
+  const tabbed = () => !isPhone() && (!drawer() || !!edge());
   const editable = () => !isView();
   const current = () => pages()[pageIndex()];
   const thumbBg = (c: number) => "#" + (c >>> 8).toString(16).padStart(6, "0");
@@ -191,7 +202,7 @@ export function PagesPanel() {
       const r = el.getBoundingClientRect();
       const top = r.top - lr.top + list.scrollTop;
       // Docked: a line across the column. Drawer (a grid): a bar beside the thumbnail.
-      if (!drawer()) return { top: after ? top + r.height + 3 : top - 5, left: 2, width: lr.width - 4, height: 2 };
+      if (!drawer()) return { top: after ? top + r.height + 5 : top - 7, left: 4, width: lr.width - 8, height: 2 };
       return { top, left: (after ? r.right + 3 : r.left - 5) - lr.left, width: 2, height: r.height };
     };
     return d.gap < thumbs.length ? at(thumbs[d.gap], false) : at(thumbs[thumbs.length - 1], true);
@@ -287,13 +298,14 @@ export function PagesPanel() {
     <Show when={drawer() || (modeConfig().chrome.pages && !isClassic())}>
     {/* The drawer floats over the board; tapping outside closes it (unless pinned). */}
     <Show when={drawer() && !pinned()}>
-      <div class="pages-scrim" onClick={close} />
+      <div class="pages-scrim" classList={{ leaving: pagesLeaving() }} onClick={() => (edge() ? setPagesPanel(false) : close())} />
     </Show>
     <aside
       class="pages surface"
       classList={{
         viewing: isView(), top: !hasTopBar(modeConfig()) || isClassic(), drawer: drawer(), pinned: pinned(),
         edge: !!edge(), "edge-left": edge() === "left", "edge-right": edge() === "right",
+        "side-left": side() === "left", "side-right": side() === "right", leaving: pagesLeaving() && tabbed(),
       }}
       aria-label="Pages"
       role={drawer() ? "dialog" : undefined}
@@ -385,7 +397,7 @@ export function PagesPanel() {
           </button>
         </Show>
         <Show when={drawer()}>
-          <button class="btn icon" title="Close  ·  Esc" aria-label="Close pages" onClick={close}>
+          <button class="btn icon" title="Close  ·  Esc" aria-label="Close pages" onClick={() => (edge() ? setPagesPanel(false) : close())}>
             <Icon name="close" size={20} />
           </button>
         </Show>
@@ -573,6 +585,9 @@ export function PagesPanel() {
             </button>
           </div>
         </div>
+      </Show>
+      <Show when={tabbed()}>
+        <PagesTab attached />
       </Show>
     </aside>
     <Show when={menu()}>

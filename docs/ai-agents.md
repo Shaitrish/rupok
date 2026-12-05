@@ -24,6 +24,10 @@ the board and the agent.
    (MCP tools, Loro mirror)        loopback only                (the lesson, the undo history)
 ```
 
+**Teachers: start with [Connect your AI](connect-your-ai.md)**, the plain-language
+guide (desktop app and browser, step by step, troubleshooting). This page is
+the full reference.
+
 - [Chat in Rupok](#chat-in-rupok): chat with your agent inside the board (`rupok agent`, or the desktop app).
 - [AI in action](#ai-in-action): working cards, class mode, live solutions, students asking AI.
 - [Make AI smoother: pre-approve Rupok tools](#make-ai-smoother-pre-approve-rupok-tools).
@@ -281,9 +285,29 @@ where the agent reads them.)
 
 ## Setup
 
-### 1. Install the `rupok` command
+The Connect AI panel walks through this for each AI and computer, and its
+**Copy setup prompt for your AI** button copies one prompt that makes the
+agent do all of it (find the bridge, merge its own config, restart, pair,
+say hello), asking before every change. Plain-language guide:
+[connect-your-ai.md](connect-your-ai.md). The panel text and the prompt come
+from `apps/board/src/connectAi.ts`.
 
-From a checkout of the Rupok repository (release binaries will follow):
+### 1. Get the `rupok` bridge
+
+**The desktop app carries it** (version 0.2.7 or newer): its own program,
+started as `rupok-desktop mcp …`, is `rupok mcp …` (`apps/desktop/src/bridge.rs`),
+with no window. Use it wherever this page says `rupok`, also when you teach in
+the browser:
+
+| System | Program |
+|---|---|
+| Windows (per-user `.exe` installer) | `%LOCALAPPDATA%\Rupok\rupok-desktop.exe` |
+| Windows (`.msi`) | `C:\Program Files\Rupok\rupok-desktop.exe` |
+| macOS | `/Applications/Rupok.app/Contents/MacOS/rupok-desktop` |
+| Linux | `/usr/bin/rupok-desktop` (`.deb`), or the `.AppImage` file |
+
+In the desktop app the Connect AI panel shows the exact path (command
+`bridge_path`). Or, from a checkout of the repository:
 
 ```sh
 cargo install --path crates/rupok-cli
@@ -367,8 +391,12 @@ into `~/.claude/skills/`; other agents read `skills/AGENTS.md`.
 
 1. Open Rupok (rupok.app, the desktop app, or a local copy) with your lesson.
 2. Click the **AI icon** (Connect AI) at the top right of the board, next to
-   Settings. Rupok finds the AI assistants running on this computer and shows
-   a **6-digit code** for each.
+   Settings (in the desktop app the icon opens the chat: click *Use Claude
+   Desktop or another AI app instead*). Rupok finds the AI assistants running
+   on this computer and shows a **6-digit code** for each. Until one is found,
+   the panel shows the setup (*Which AI do you use?*, *Where is Rupok
+   running?*, the steps, *Copy setup prompt for your AI*) and keeps looking
+   every 4 seconds: *Waiting for your AI…*.
 3. Tell your AI: *"Connect to my Rupok board, code 482 913."* It calls
    `connect_board`, and the icon gets a mint dot (hover it for the AI's name).
 4. Ask. While the AI works, the dot pulses and the tooltip says **"Claude Code
@@ -384,6 +412,7 @@ Clicking the icon opens the AI panel, which has:
   stored in the lesson history, so it survives saving and reopening.
 - **Activity**: what the AI did, and what was refused.
 - **Disconnect.** The AI can pair again only with a new code.
+- **Set up another AI**: the setup again, with the connection kept.
 
 A page reload keeps the connection (the tab remembers its session); closing
 the tab ends it. In Student view the AI cannot edit.
@@ -394,7 +423,12 @@ wants to connect to apps on this device"). Choose **Allow**. If you clicked
 Block, open the site settings from the icon left of the address bar and set
 *Local network access* to *Allow*. The Connect AI panel explains this when it
 detects the permission. Firefox and Chrome allow `ws://127.0.0.1` from an
-https page; Safari may not, so use the desktop app there.
+https page; Safari may not, so use the desktop app there. Brave asks for
+*Localhost access*. No server change is needed for any of them: loopback is a
+secure context (no mixed-content block), Local Network Access is a permission
+prompt, not a CORS preflight, and the bridge already accepts the
+`https://rupok.app` origin. Troubleshooting for teachers:
+[connect-your-ai.md](connect-your-ai.md#troubleshooting).
 
 **Several agents.** Each `rupok mcp` takes the next free port (47373, 47374,
 47375, 47376), and the board shows one code per agent with its name ("Claude
@@ -509,7 +543,7 @@ edit a lesson file with the same code. Board tools need a paired board.
 | Select and arrange | `select_items(item_ids)` (live), `move_items(item_ids, dx/dy or x/y)`, `align_items(item_ids, align?, distribute?, relative_to?)`, `group_items`, `ungroup_items`, `bring_to_front`, `send_to_back`, `delete_items` | ✅ | ✅ |
 | Ink and style | `draw_stroke(points or strokes, color?, width?, brush?, opacity?, tool?)`, `restyle_items(item_ids, color?, width?, brush?, fill?, opacity?, dashed?, text_size?)`, `scale_items(item_ids, factor)`, `update_text(item_id, text?, size?, color?, x?, y?, w?)` | ✅ | ✅ |
 | Stamps | `list_stamps`, `add_stamp(stamp, x?, y?, size?, color?, text?)`, `create_stamp`, `update_stamp`, `delete_stamp` (see [Custom stamps](#custom-stamps)) | ✅ | ✅ |
-| Modes and view | `set_mode(prepare \| teach \| student)`, `zoom_to(zoom?, x?, y?)`, `fit_page`, `start_replay(page?, speed?)`, `stop_replay`, `celebrate(kind?)`, `set_tool(tool, color?, width?, brush?)`, `undo_last_change` | – | ✅ |
+| Modes and view | `set_mode(prepare \| teach \| student)`, `zoom_to(zoom?, x?, y?)`, `fit_page`, `start_replay(page?, speed?)`, `stop_replay`, `celebrate(kind?)`, `set_tool(tool, color?, width?, brush?)`, `undo_last_change`, `show_pages_panel(open?, side?)` (the page thumbnails on the left or right edge, as the teacher's edge tab does) | – | ✅ |
 | Export | `export_pdf(pages?, layout?, ink?, print_friendly?, save_as?, download?)`: the board makes the PDF, the server saves it in the workspace | – | ✅ |
 | Library | `library_list(folder?, query?)`, `library_open(id)`, `library_create_lesson(title, folder?, template?, open?)`, `library_move(id, folder?)`, `library_rename(id, name)`, `library_trash(id)` | – | ✅ |
 | Settings | `get_settings`, `set_setting(key, value)`: an allowlist (theme, accent, density, pen style and defaults, gestures, PDF defaults, voice language, ink sharpness and the wet-ink layer…). Never AI keys, the cloud account, payments, storage or permissions. | – | ✅ |
@@ -528,6 +562,8 @@ export_pdf(pages: "2-5", layout: "handout-2", save_as: "handouts/forces.pdf")
 library_create_lesson(title: "Week 3: Forces", template: "slides", open: true)
 set_setting(key: "appearance.theme", value: "dark")
 set_setting(key: "appearance.layout", value: "classic")      # three big islands, no top bar
+set_setting(key: "modes.teachMinimal", value: true)         # Teach: only a small controller, bottom-left
+show_pages_panel(open: true, side: "right")                  # the thumbnails on the right edge
 set_dock_layout(mode: "teach", layout: {groups: [{items: ["pen", "highlighter", "eraser"]}], split: {position: "right", groups: [{items: ["undo"]}, {items: ["pager"]}]}, size: "l"})
 ```
 
@@ -614,6 +650,15 @@ to write at the bottom of the board: `move_island(island: "all", edge:
 to a small pill, `reset: true` puts every island back along the bottom. The
 result (and `get_dock_layout`) lists where every island is.
 
+**Teach with only a small controller** is the setting `modes.teachMinimal`
+(Settings → Teaching modes): Teach then hides the top bar, the pages, zoom
+and the islands, and shows one small dock in the bottom-left corner (pen,
+highlighter, eraser, laser, undo, page back and next, Exit; its ⋯ holds the
+rest). The teacher's own Teach layout is kept: `get_dock_layout(mode:
+"teach")` still returns it, with `small_controller_only: true`, and
+`set_dock_layout` changes it for when the setting is off. Like every
+setting, the teacher is asked first and the AI chip's Undo puts it back.
+
 ```text
 list_dock_items()                          # ids: pen, highlighter, eraser, lasso, laser, text, shapes, stamp,
                                            # undo, redo, pager, exit, celebrate, pages, solve, settings…
@@ -629,6 +674,22 @@ that leaves one out gets it back in its first group). The result lists
 `warnings`, e.g. when no button leads back to Settings. In Rupok's chat,
 **/dock** and the dock's ⋯ → **Customize dock with AI…** start this; the
 teacher's own editor is ⋯ → **Customize dock…** (or hold the dock's grip).
+
+### The pages panel's side
+
+The page thumbnails sit on the left or the right screen edge (the
+teacher's choice: on a big classroom panel they stand on one side). Hidden,
+a small arrow tab stays on that edge (in Prepare and Teach, in both
+layouts); tapping it slides the thumbnails out, and the same tab on the
+panel's edge slides them back. `show_pages_panel(open?, side?)` does the
+same: `open` true or false (left out, it toggles), `side` `left` or
+`right` moves them there and keeps it (the setting `appearance.pagesSide`,
+also `set_setting(key: "appearance.pagesSide", value: "right")`). In
+Modern Prepare it is the column beside the slide (the board makes room);
+in Classic and Teach it is a panel over the board from the edge. The result
+says `open`, `side` and `form`. Showing or hiding is like changing the
+page; moving them to a side is a setting change (the teacher is asked, and
+Undo on the AI chip puts it back).
 
 ## Designing pages
 
@@ -899,8 +960,8 @@ An operation is `{"op": "<name>", …fields}`; the names and fields are the
 `export_pdf`, `library_list`, `library_open`, `library_create_lesson`,
 `library_move`, `library_rename`, `library_trash`, `get_settings`,
 `set_setting`, `get_dock_layout`, `set_dock_layout`, `list_dock_items`,
-`save_dock_preset`, `apply_dock_preset`, `start_voice_text`,
-`stop_voice_text`). `add_shape` and `add_table` run in the board's engine
+`save_dock_preset`, `apply_dock_preset`, `swap_islands`, `move_island`,
+`show_pages_panel`, `start_voice_text`, `stop_voice_text`). `add_shape` and `add_table` run in the board's engine
 (`crates/rupok-wasm` `engine/insert.rs`) and are drawn on stroke by stroke;
 `show_progress` runs in the web app; the board ops run in
 `apps/board/src/agentControl.ts`; the voice ops in the board app, which

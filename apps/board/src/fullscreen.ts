@@ -4,18 +4,20 @@
 // screen Teach turned on is turned off again: a teacher who was already in
 // full screen stays there.
 //
+// Desktop app: the `window_fullscreen` command (apps/desktop/src/present.rs),
+// never the window's own setFullscreen: on Windows a maximized window must be
+// un-maximized first or the taskbar stays on top of the board (and of Teach's
+// controller); the command does that and maximizes it again afterwards.
+//
 // Esc: in a browser, Esc ends full screen before the page sees the key, so
 // while presenting we ask for the Keyboard Lock (Chromium), which hands Esc
 // to the board (clear the selection, then leave Teach); holding Esc still
 // leaves full screen. If full screen ends any other way (browser UI, F11),
 // Teach ends with it.
 
-import { isDesktop } from "./platform";
+import { desktopInvoke, isDesktop } from "./platform";
 
-type TauriWindow = {
-  isFullscreen(): Promise<boolean>;
-  setFullscreen(on: boolean): Promise<void>;
-};
+type TauriWindow = { isFullscreen(): Promise<boolean> };
 
 /** Full screen we turned on for Teach (and so turn off when Teach ends). */
 let ours = false;
@@ -42,8 +44,21 @@ export async function isFullscreen(): Promise<boolean> {
   return !!document.fullscreenElement;
 }
 
+/** Full-screen changes run one after another: leaving Teach right after
+ * entering it must see the full screen the entry turned on. */
+let queue: Promise<unknown> = Promise.resolve();
+const inTurn = <T>(f: () => Promise<T>): Promise<T> => {
+  const next = queue.then(f, f);
+  queue = next.catch(() => {});
+  return next;
+};
+
 /** Enter (Teach) or leave (any other mode) presenting full screen. */
-export async function presentFullscreen(on: boolean): Promise<void> {
+export function presentFullscreen(on: boolean): Promise<void> {
+  return inTurn(() => present(on));
+}
+
+async function present(on: boolean): Promise<void> {
   if (on) {
     if (await isFullscreen()) return;
     ours = await setFullscreen(true);
@@ -56,19 +71,19 @@ export async function presentFullscreen(on: boolean): Promise<void> {
 }
 
 /** The F key and the ⋯ menu: full screen on or off, by the teacher's hand. */
-export async function toggleFullscreen(): Promise<void> {
-  const on = !(await isFullscreen());
-  ours = false;
-  await setFullscreen(on);
+export function toggleFullscreen(): Promise<void> {
+  return inTurn(async () => {
+    const on = !(await isFullscreen());
+    ours = false;
+    await setFullscreen(on);
+  });
 }
 
 async function setFullscreen(on: boolean): Promise<boolean> {
   if (isDesktop) {
-    const w = await tauriWindow();
-    if (!w) return false;
     try {
-      await w.setFullscreen(on);
-      return true;
+      // True when the window changed (false: it already was full screen).
+      return await desktopInvoke<boolean>("window_fullscreen", { on });
     } catch (e) {
       console.warn("full screen is not available", e);
       return false;

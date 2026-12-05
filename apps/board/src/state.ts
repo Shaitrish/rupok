@@ -1,7 +1,7 @@
 import { createSignal } from "solid-js";
 import { createStore } from "solid-js/store";
 import { APP_SLUG } from "./brand";
-import { type Mode, type ModeConfig, type ModesConfig, resolveMode, sanitizeDockPresets, sanitizeMode, sanitizeModes } from "./modes";
+import { type Mode, type ModeConfig, type ModesConfig, resolveMode, sanitizeDockPresets, sanitizeMode, sanitizeModes, shownMode } from "./modes";
 
 export type Tool =
   | "pen" | "highlighter" | "eraser" | "lasso" | "hand" | "laser" | "interact" | "text"
@@ -118,7 +118,8 @@ export type SmartShapes = "off" | "auto" | "hold";
 export interface Prefs {
   theme: "light" | "dark" | "system";
   accent: Accent;
-  iconStyle: import("./icons.generated").IconVariant;
+  /** "rupok": our own filled icons (icons/rupok/); the rest are Solar weights. */
+  iconStyle: import("./icons.generated").IconVariant | "rupok";
   toolbar: "bottom" | "left" | "right";
   density: "compact" | "comfortable" | "large";
   touchMode: "auto" | "draw" | "navigate";
@@ -166,6 +167,8 @@ export interface Prefs {
   keepInkOnPage: boolean;
   /** The pages drawer stays open after a jump (Teach, phones, "Show pages"). */
   pagesPinned: boolean;
+  /** The screen edge the pages panel and its edge tab sit on (pagesSide.ts). */
+  pagesSide: import("./pagesSide").PagesSide;
   /** Pen style of each ink tool (brushes.ts). */
   penBrush: string;
   hlBrush: string;
@@ -187,15 +190,20 @@ export interface Prefs {
   islandSwap: boolean;
   /** The first-run "Which layout do you prefer?" was answered. */
   layoutChosen?: boolean;
+  /** Teach shows only a small controller in the bottom-left corner
+   * (modes.ts → MINIMAL_TEACH); the teacher's own Teach layout is kept. */
+  teachMinimal: boolean;
+  /** 2: the Rupok icons were turned on once (they replaced Linear as the default). */
+  iconsRev?: number;
 }
 const defaults: Prefs = {
-  theme: "system", accent: "mint", iconStyle: "linear", toolbar: "bottom", density: "comfortable",
+  theme: "system", accent: "mint", iconStyle: "rupok", iconsRev: 2, toolbar: "bottom", density: "comfortable",
   touchMode: "auto", smoothing: 0.25, pressure: 0.8, showStats: false, forceWebgl: true, showPages: true,
   renderer: "auto", renderScale: "auto", wetLayer: "medium", inkTrail: true, nativeWetInk: false, flatPanels: false,
-  smartShapes: "off", smartLast: "auto", scratchOut: true, hand: "right", eraserMode: "partial", keepInkOnPage: true, pagesPinned: false,
+  smartShapes: "off", smartLast: "auto", scratchOut: true, hand: "right", eraserMode: "partial", keepInkOnPage: true, pagesPinned: false, pagesSide: "left",
   smartGraphs: true, smartFlowchart: true, smartGates: true, smartNumberLine: true,
   smartGeometry: true, smartTables: true, smartScience: false, smartMath: true,
-  islandSwap: false, penBrush: "pen", hlBrush: "pen", shapeBrush: "pen", markerOpacity: 0.8,
+  islandSwap: false, teachMinimal: false, penBrush: "pen", hlBrush: "pen", shapeBrush: "pen", markerOpacity: 0.8,
   stampFavorites: ["star", "tick", "cross", "thumbs-up", "hundred", "excellent"], stampQuickMenu: true, stampSounds: true,
 };
 
@@ -222,6 +230,7 @@ function loadPrefs(): Prefs {
     if (saved.hand !== "left") saved.hand = "right";
     if (saved.eraserMode !== "stroke") saved.eraserMode = "partial";
     saved.keepInkOnPage = saved.keepInkOnPage !== false;
+    saved.pagesSide = saved.pagesSide === "right" ? "right" : "left";
     for (const k of ["penBrush", "hlBrush", "shapeBrush"] as const) if (typeof saved[k] !== "string") saved[k] = "pen";
     if (!(typeof saved.markerOpacity === "number" && saved.markerOpacity >= 0.2 && saved.markerOpacity <= 1)) saved.markerOpacity = 0.8;
     if (!Array.isArray(saved.stampFavorites)) saved.stampFavorites = [...defaults.stampFavorites];
@@ -244,8 +253,16 @@ function loadPrefs(): Prefs {
       }
       saved.modernDocks = md;
     } else delete saved.modernDocks;
+    // Linear was the default until the Rupok icons; a stored "linear" is that
+    // default, so switch once. A teacher who picks a Solar style keeps it.
+    if (saved.iconsRev !== 2) {
+      saved.iconStyle = "rupok";
+      saved.iconsRev = 2;
+    }
+    if (!["rupok", "linear", "line-duotone", "broken", "bold"].includes(saved.iconStyle)) saved.iconStyle = "rupok";
     saved.layoutChosen = saved.layoutChosen === true;
     saved.islandSwap = saved.islandSwap === true;
+    saved.teachMinimal = saved.teachMinimal === true;
     // Classic previews before v0.2.6 had Share and Zoom on the left island:
     // they moved into the ☰ menu (an island the teacher arranged is kept).
     for (const m of ["prepare", "teach"] as const) {
@@ -263,8 +280,12 @@ function loadPrefs(): Prefs {
   }
 }
 export const [prefs, setPrefsSignal] = createSignal<Prefs>(loadPrefs());
-/** The effective configuration of a mode (stored, else default). */
-export const modeConfig = (m: Mode = mode()): ModeConfig => resolveMode(prefs().modes, m);
+/** The configuration a mode is shown with: the stored one (else the
+ * default), or the small controller when Teach is set to show only that. */
+export const modeConfig = (m: Mode = mode()): ModeConfig => shownMode(prefs().modes, m, prefs().teachMinimal);
+/** The teacher's own configuration of a mode (stored, else default): what
+ * the editors and the agent ops read and change. */
+export const savedModeConfig = (m: Mode): ModeConfig => resolveMode(prefs().modes, m);
 export function setPrefs(p: Partial<Prefs>) {
   const next = { ...prefs(), ...p };
   setPrefsSignal(next);

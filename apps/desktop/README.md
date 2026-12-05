@@ -30,8 +30,10 @@ Plans: [tauri-desktop](../../docs/roadmap/tauri-desktop.md) ·
 | `src/overlay.rs` | Overlay windows, click-through, global shortcut, capture, snapshot hand-off; macOS window level and Spaces |
 | `src/pen_input.rs` | Linux: every pointer sample reaches the board (GTK motion compression off for the web view), hardware-accelerated compositing asked for outright; see docs/performance.md, "WebKitGTK notes" |
 | `src/files.rs` | Atomic save and argv parsing (plain Rust, unit-tested) |
+| `src/bridge.rs` | The built-in AI bridge: `rupok-desktop mcp --live` runs `rupok mcp` (no window), so Claude Desktop, Claude Code or Codex need no separate install; `bridge_path` tells the Connect AI panel the exact path ([docs/connect-your-ai.md](../../docs/connect-your-ai.md)) |
 | `src/capture.rs` | Screen capture: `xcap` on Windows and macOS (with the Screen Recording permission check), pure-Rust X11 on Linux |
 | `src/geometry.rs` | Toolbar placement, points/pixels, and the screenshot wire format (unit-tested) |
+| `src/present.rs`, `src/present_cmd.rs` | Full screen for Teach and the F key (`window_fullscreen`): on Windows a maximized window is un-maximized first (else the taskbar stays over the board), goes full screen on its own monitor, and is maximized again after; closing in Teach restores the window first, so the next start is not monitor-sized (unit-tested) |
 | `linux/` | `.desktop` template (`Exec=… %F`) and the shared-mime-info entry for `.rpk` |
 | `macos/` | `Entitlements.plist` for the hardened runtime (no exceptions; see the comment in it) |
 | `icons/` | Generated app icons (see below) |

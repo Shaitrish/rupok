@@ -17,15 +17,15 @@ import {
   CLASSIC_ITEMS,
 } from "../modes";
 import { dockEditor, resetDock, setDockEditor } from "../dock";
-import { mode, modeConfig, prefs, setPrefs, showToast } from "../state";
+import { mode, savedModeConfig, prefs, setPrefs, showToast } from "../state";
 import { dockLayout } from "./Dock";
 import { type Layout, layout } from "../layout";
 import { Icon } from "./Icon";
-import type { IconName } from "../icons.generated";
+import type { AnyIconName } from "./Icon";
 import "./DockEditor.css";
 
 type EditMode = Exclude<Mode, "view">;
-const META = new Map<string, { icon: IconName; label: string }>(TOOLBAR_ITEMS.map((t) => [t.id, { icon: t.icon, label: t.label }]));
+const META = new Map<string, { icon: AnyIconName; label: string }>(TOOLBAR_ITEMS.map((t) => [t.id, { icon: t.icon, label: t.label }]));
 META.set("shapes", { icon: SHAPES_PIN.icon, label: SHAPES_PIN.label });
 const labelOf = (p: DockPin) => META.get(p)?.label ?? p;
 const iconOf = (p: DockPin) => META.get(p)?.icon ?? "pen";
@@ -46,7 +46,7 @@ export function placeable(m: Mode): DockPin[] {
 
 /** The dock as groups: the teacher's, or the automatic grouping turned into groups. */
 export function groupsOf(m: EditMode): { main: DockGroup[]; split: DockGroup[] } {
-  const c = modeConfig(m);
+  const c = savedModeConfig(m);
   if (c.dock.groups?.length || c.dock.split) return { main: structuredClone(c.dock.groups ?? []), split: structuredClone(c.dock.split?.groups ?? []) };
   const bar = dockLayout(c, true, false).bar.filter((e) => e.kind !== "colors" && e.kind !== "context" && e.kind !== "more");
   const main: DockGroup[] = [];
@@ -61,7 +61,7 @@ export function groupsOf(m: EditMode): { main: DockGroup[]; split: DockGroup[] }
 
 /** Save a mode's dock (validated like an imported config). */
 export function saveDock(m: EditMode, patch: Partial<DockConfig>) {
-  const cur = modeConfig(m);
+  const cur = savedModeConfig(m);
   const next = sanitizeMode(m, { chrome: cur.chrome, tools: cur.tools, dock: { ...cur.dock, ...patch } });
   setPrefs({ modes: { ...prefs().modes, [m]: next } });
   resetDock(m);
@@ -75,7 +75,7 @@ export function applyPreset(p: DockPreset) {
   const toIslands = Object.values(p.modes).some((d) => d?.style === "islands");
   // Going Classic: keep the Modern docks, so the Layout switch brings them back.
   const keep = toIslands && layout() === "modern"
-    ? { modernDocks: { prepare: structuredClone(modeConfig("prepare").dock), teach: structuredClone(modeConfig("teach").dock) } }
+    ? { modernDocks: { prepare: structuredClone(savedModeConfig("prepare").dock), teach: structuredClone(savedModeConfig("teach").dock) } }
     : {};
   setPrefs({ modes: applyDockPreset(prefs().modes, p), ...(p.hand ? { hand: p.hand } : {}), ...keep });
   resetDock("prepare");
@@ -93,7 +93,7 @@ export function setLayout(to: Layout, opts: { chosen?: boolean } = {}) {
   const kept = prefs().modernDocks;
   const modes = { ...prefs().modes };
   for (const m of ["prepare", "teach"] as const) {
-    const cur = modeConfig(m);
+    const cur = savedModeConfig(m);
     const dock = kept?.[m] ?? DEFAULT_MODES[m].dock;
     // The islands' own buttons leave with them, unless the Modern dock has them too.
     const pins = new Set<string>([...dock.pinned, ...layoutPins(dock)]);
@@ -110,7 +110,7 @@ export function setLayout(to: Layout, opts: { chosen?: boolean } = {}) {
 export function resetIslands(modes: EditMode[] = ["prepare", "teach"]) {
   setPrefs({ islandSwap: false });
   for (const m of modes) {
-    const d = modeConfig(m).dock;
+    const d = savedModeConfig(m).dock;
     if (d.style !== "islands") continue;
     saveDock(m, { position: "bottom", groups: (d.groups ?? []).map(({ place: _p, collapsed: _c, ...g }) => g) });
   }
@@ -120,7 +120,7 @@ export function resetIslands(modes: EditMode[] = ["prepare", "teach"]) {
 export function savePreset(name: string, modes: EditMode[] = ["prepare", "teach"]): DockPreset {
   const clean = name.trim().slice(0, 32) || "My layout";
   const p: DockPreset = { name: clean, hint: "Saved by you", modes: {} };
-  for (const m of modes) p.modes[m] = structuredClone(modeConfig(m).dock);
+  for (const m of modes) p.modes[m] = structuredClone(savedModeConfig(m).dock);
   const rest = savedPresets().filter((x) => x.name.toLowerCase() !== clean.toLowerCase());
   setPrefs({ dockPresets: [...rest, p].slice(-12) });
   return p;
@@ -144,7 +144,7 @@ export function DockEditor() {
 
 function Editor(props: { mode: EditMode }) {
   const [m, setM] = createSignal<EditMode>(props.mode);
-  const cfg = () => modeConfig(m());
+  const cfg = () => savedModeConfig(m());
   const isles = () => cfg().dock.style === "islands";
   const groups = createMemo(() => groupsOf(m()));
   const [picked, setPicked] = createSignal<Slot | null>(null);
@@ -334,7 +334,7 @@ function Editor(props: { mode: EditMode }) {
     }
   };
   const reset = () => {
-    const cur = modeConfig(m());
+    const cur = savedModeConfig(m());
     setPrefs({ modes: { ...prefs().modes, [m()]: sanitizeMode(m(), { chrome: cur.chrome, tools: DEFAULT_MODES[m()].tools, dock: DEFAULT_MODES[m()].dock }) } });
     resetDock(m());
     controller.updateInsets(mode() === "teach");

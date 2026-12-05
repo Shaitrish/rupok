@@ -229,6 +229,10 @@ the teacher (full list: `docs/agent-capabilities.md`; document tools take
 - **Settings**: `get_settings`, then `set_setting(key, value)`. Only the
   listed keys; AI keys, accounts, payments, storage and permissions are the
   teacher's alone, so don't try.
+- "Just let me teach" / "hide the toolbars in Teach":
+  `set_setting(key: "modes.teachMinimal", value: true)`: Teach shows only a
+  small controller in the bottom-left corner (pen, highlighter, eraser,
+  laser, undo, pager, Exit). `false` brings the teacher's Teach layout back.
 
 Settings, dock and mode changes ask the teacher's permission like edits;
 the AI chip's Undo puts a settings change back. Say what you changed in one line.
@@ -298,6 +302,11 @@ teachers coming from classroom whiteboard software.
   and `edge: "bottom"` to bring them back. One island: `move_island(island:
   "right", place: "top-right")`; fold one: `collapsed: true`; everything
   back: `reset: true`. `get_dock_layout` lists each island's place.
+- "Put the slides on the right, I stand on that side": `show_pages_panel(open:
+  true, side: "right")` (the setting `appearance.pagesSide`). "Hide the
+  thumbnails": `show_pages_panel(open: false)`; left out, it toggles, as the
+  teacher's arrow tab on that screen edge does. Works in Prepare and Teach,
+  Modern and Classic.
 
 ```text
 set_dock_layout(mode: "teach", layout: {style: "islands", size: "l", groups: [
@@ -329,7 +338,7 @@ set_dock_layout(mode: "teach", layout: {style: "islands", size: "l", groups: [
 | `list_pages`, `move_pages`, `duplicate_pages`, `delete_pages`, `set_page_title` | Pages (file or live). |
 | `select_items`, `move_items`, `align_items`, `restyle_items`, `scale_items`, `group_items`, `ungroup_items`, `bring_to_front`, `send_to_back`, `delete_items`, `draw_stroke`, `update_text` | Items (file or live; `select_items` live). |
 | `list_stamps`, `add_stamp`, `create_stamp`, `update_stamp`, `delete_stamp`, `celebrate` | Stamps and celebrations. |
-| `set_mode`, `zoom_to`, `fit_page`, `start_replay`, `stop_replay`, `set_tool`, `undo_last_change` | Presenting (live). |
+| `set_mode`, `zoom_to`, `fit_page`, `start_replay`, `stop_replay`, `set_tool`, `undo_last_change`, `show_pages_panel(open?, side?)` | Presenting (live); `show_pages_panel` shows or hides the page thumbnails on the left or right edge. |
 | `export_pdf`, `library_list`, `library_open`, `library_create_lesson`, `library_move`, `library_rename`, `library_trash` | Files and the Library (live). |
 | `get_settings`, `set_setting`, `list_dock_items`, `get_dock_layout`, `set_dock_layout`, `save_dock_preset`, `apply_dock_preset` | Settings and the Smart Dock (live). |
 
