@@ -5,6 +5,42 @@ notes come after each list. Downloads are on
 [rupok.app/download](https://rupok.app/download/) and on
 [GitHub Releases](https://github.com/Shaitrish/rupok/releases).
 
+## v0.2.9 (5 December 2026)
+
+### For teachers
+
+- **The Course37 class panel opens:** it now loads from course37.com, where
+  Course37 serves it (v0.2.8 pointed at admin.course37.com, which is not
+  the class panel, so the panel said "refused to connect").
+- **Chat inside Rupok with Ask AI, no terminal:** once Claude Desktop (or
+  another AI app) is connected, the Rupok helper it starts also runs the
+  chat, answered by Claude Code, Codex, OpenCode or Gemini CLI on your
+  computer. Restart Claude Desktop after updating. Ask AI now always opens
+  the chat; the connection settings are in ☰ → Connect your AI, which shows
+  "Connected" instead of the setup steps once an AI is connected.
+- **Real quiz cards from any AI app:** asking for a quiz, MCQ, poll or live
+  exam question places Rupok's quiz card (new `add_quiz_card` tool), which
+  your class panel runs on the students' phones and which hides the answer
+  until you reveal it. You start, move on and end it from the card (or the
+  clicker, or the panel's Quiz tab), and the countdown, the answers and the
+  leaderboard show on the board for everyone. A quiz an AI writes as its own
+  Smart Object becomes the real card too, and AI apps are told to use
+  icons and the theme fonts, never emoji.
+- **Use a Smart Object with one tap:** tap it with the Hand tool, or tap it
+  again once selected; a selected object also has a **Use** button.
+- **Students see simulations:** slide pictures sent to the class panel show
+  the Smart Object itself, not a placeholder card.
+- **Students can erase their own ink** when they hold the pen (never yours).
+- **The Course37 panel stays inside the app,** and its sign-in works inside
+  rupok.app in browsers that ask before sharing sign-ins.
+- **Phones:** the Classic islands no longer overlap on a phone held upright,
+  and the page keeps clear of them.
+- **Clearer mint everywhere:** the icons' mint part shows on both their
+  light and dark parts in both themes, and focus rings, the active tool and
+  the current page are a deeper mint on light surfaces.
+- **Claude Desktop's agent mode** shows as "Claude", not
+  "local-agent-mode-rupok".
+
 ## v0.2.8 (5 December 2026)
 
 ### For teachers

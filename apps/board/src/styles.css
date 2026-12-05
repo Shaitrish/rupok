@@ -60,7 +60,9 @@
 /* Mint is the default: it means "alive" (active tool, live object, primary).
  * Graphite is the monochrome, Figma-like option. No purple, by brand rule. */
 :root, :root[data-accent="mint"] {
-  --accent-3: #e6fcf5; --accent-4: #c3fae8; --accent-5: #96f2d7; --accent-9: #20c997; --accent-10: #12b886; --accent-11: #087f5b; --accent-contrast: #04241b;
+  /* 9 is 3.1:1 on white (rings, focus, borders, the active page stay visible
+   * on a light surface; #20c997 was 2.0:1); 10 is its hover/pressed shade. */
+  --accent-3: #e6fcf5; --accent-4: #c3fae8; --accent-5: #96f2d7; --accent-9: #0ca678; --accent-10: #099268; --accent-11: #087f5b; --accent-contrast: #04241b;
 }
 :root[data-theme="dark"], :root[data-theme="dark"][data-accent="mint"] {
   --accent-3: #0b2b23; --accent-4: #0f3a2f; --accent-5: #134a3b; --accent-9: #3ee6b0; --accent-10: #63e6be; --accent-11: #63e6be; --accent-contrast: #04241b;
@@ -128,11 +130,19 @@ svg.icon { display: block; flex: none; }
 /* Rupok icons (components/Icon.tsx, icons/rupok/*.svg): the body is
  * currentColor, the one mint part (.a fill, .as stroke) is --icon-accent. */
 .icon.rp { --icon-accent: var(--accent-9); }
+/* The mint part sits both on the surface and on the icon's own body, so it
+ * must stand out from both: light theme, white surface and a near-black
+ * body (#099268: 4.0:1 and 4.2:1); dark theme, a dark surface and a
+ * near-white body (#0ca678: 5.4:1 and 3.1:1). The dark theme's bright mint
+ * (#3ee6b0) vanished on the white body (1.3:1), and on white chips.
+ * :where() keeps these as weak as the base rule, so the graphite, disabled,
+ * solid and danger rules below still win. */
+:where(:root:not([data-theme="dark"])) .icon.rp { --icon-accent: var(--accent-10); }
+:where(:root:not([data-theme="dark"]):not([data-accent]), :root:not([data-theme="dark"])[data-accent="mint"]) .icon.rp { --icon-accent: #099268; }
+:where(:root[data-theme="dark"]:not([data-accent]), :root[data-theme="dark"][data-accent="mint"]) .icon.rp { --icon-accent: #0ca678; }
 :root[data-accent="graphite"] .icon.rp { --icon-accent: var(--gray-9); }
 .icon.rp .a { fill: var(--icon-accent); }
 .icon.rp .a[stroke], .icon.rp .as { stroke: var(--icon-accent); }
-/* Active in dark: the light body, its mint part cut in the tile's colour. */
-:root[data-theme="dark"] .icon.rp.on { --icon-accent: var(--accent-contrast); }
 /* No mint where it would mislead or vanish: disabled, on a solid accent button, in a danger row. */
 :disabled .icon.rp, .btn.solid .icon.rp, .danger .icon.rp, .mic-btn.on .icon.rp { --icon-accent: currentColor; }
 

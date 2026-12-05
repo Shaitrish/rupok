@@ -190,7 +190,7 @@ one on.
 |---|---|---|---|---|---|
 | Open the class panel, choose its side and width | ✗ | ✅ | `open_partner_panel` (`partner`, `side`, `width`); refused in Student view and while the partner is off | – | ✅ |
 | Close the class panel | ✗ | ✅ | `close_partner_panel` | – | ✅ |
-| Live quiz cards on slides (`rupok.quiz/1`) | ✗ | ✅ | `add_smart_object`, `update_smart_object` with the questions in the card's data island (rupok-smart-objects skill, "Live quiz cards"); the panel runs the quiz | ✅ | ✅ |
+| Live quiz cards on slides (`rupok.quiz/1`) | ✗ | ✅ | `add_quiz_card` (the questions; it places Rupok's quiz card full slide), or `add_smart_object` / `update_smart_object` with the questions in the card's data island (rupok-smart-objects skill, "Live quiz cards"); the panel runs the quiz | ✅ | ✅ |
 | Turn a partner on (and agree to what it may do) | ✗ | 🔒 | Teacher only: a permission. The consent lists what the platform can read and do on the board. | | |
 | Sign in to the partner | ✗ | 🔒 | Teacher only: the teacher's account on that platform. | | |
 | **Can add to the board** (notes, student ink) | ✗ | 🔒 | Teacher only: a permission for an outside platform to change the lesson. | | |

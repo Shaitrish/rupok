@@ -19,6 +19,7 @@ pub mod mcp_agent;
 pub mod mcp_http;
 pub mod mcp_live;
 pub mod mcp_progress;
+pub mod mcp_quiz;
 pub mod ops;
 pub mod spec;
 pub mod tools;

@@ -547,6 +547,21 @@ export function SelectionOverlay() {
                   </button>
                   <div class="vsep" />
                 </Show>
+                <Show when={single()?.kind === "object"}>
+                  <button
+                    class="btn totext"
+                    title="Use it: tap its buttons and sliders (I)"
+                    onClick={() => {
+                      const id = single()!.id;
+                      controller.board.select_json("[]");
+                      controller.objects.activate(id);
+                    }}
+                  >
+                    <Icon name="interact" size={18} />
+                    <span>Use</span>
+                  </button>
+                  <div class="vsep" />
+                </Show>
                 <Show when={colorable()}>
                   <button
                     class="btn icon sel-color"

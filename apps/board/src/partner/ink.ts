@@ -85,6 +85,32 @@ export async function commitInk(c: Controller, partnerName: string, author: stri
   return Array.isArray(r?.item_ids) ? r.item_ids : [];
 }
 
+/** Remove strokes a student added (ids and their 0-based pages, already
+ * checked by the bridge): one undo step per page. Ids no longer on the board
+ * (the teacher erased or undid them) are skipped. Returns the ids removed. */
+export async function eraseInk(c: Controller, partnerName: string, author: string, items: { id: string; page: number }[]): Promise<string[]> {
+  if (!items.length) return [];
+  await whenPenIdle();
+  const who = `${partnerName}: ${author}`;
+  const byPage = new Map<number, string[]>();
+  for (const it of items) byPage.set(it.page, [...(byPage.get(it.page) ?? []), it.id]);
+  const erased: string[] = [];
+  const del = (page: number, ids: string[]) => apply(c, { op: "delete_items", page: page + 1, item_ids: ids }, who);
+  for (const [page, ids] of byPage) {
+    try {
+      del(page, ids);
+      erased.push(...ids);
+    } catch {
+      // Some are gone already: remove the rest one by one.
+      for (const id of ids) {
+        try { del(page, [id]); erased.push(id); } catch { /* not on the board any more */ }
+      }
+    }
+  }
+  c.sync(true);
+  return erased;
+}
+
 /** Notes stack down the right side of the slide, newest below. */
 const noteSlot = new Map<string, number>();
 const NOTE_W = 520;

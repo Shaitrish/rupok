@@ -683,6 +683,27 @@ export class Controller {
       this.menuPointers.add(id);
     };
     el.addEventListener("contextmenu", (e) => e.preventDefault());
+    // Tap a Smart Object to use it (its buttons and sliders take the next
+    // taps): with the Hand tool, or with Select once it is already selected,
+    // the way a second click opens a text box. Dragging still pans or moves it.
+    let tapObj: { id: string; x: number; y: number } | null = null;
+    el.addEventListener("pointerdown", (e) => {
+      tapObj = null;
+      const t = tool();
+      if (!e.isPrimary || (t !== "hand" && t !== "lasso")) return;
+      const hit = this.itemAt(e.clientX, e.clientY);
+      if (hit?.kind !== "object") return;
+      const sel = selectionIds();
+      if (t === "hand" || (sel.length === 1 && sel[0] === hit.id)) tapObj = { id: hit.id, x: e.clientX, y: e.clientY };
+    }, { capture: true });
+    el.addEventListener("pointerup", (e) => {
+      const t = tapObj;
+      tapObj = null;
+      if (!t || Math.hypot(e.clientX - t.x, e.clientY - t.y) > 8) return;
+      this.board.select_json("[]");
+      this.objects.activate(t.id);
+      showToast("Using the Smart Object: tap its buttons. Pick a pen to write again.", 3200);
+    });
     el.addEventListener("dblclick", (e) => {
       // Double-click a text item to edit it.
       const hit = this.itemAt(e.clientX, e.clientY);
@@ -926,9 +947,12 @@ export class Controller {
     if (!dock || side === "none") bottom = safe.bottom + inset;
     else if (classic) {
       // The islands' real height on each edge (they grow on very large screens,
-      // a folded island is a small pill, and islands may sit on both edges).
-      const rowH = (edge: string) =>
-        Math.max(0, ...Array.from(document.querySelectorAll<HTMLElement>(`.islands-row.${edge} .island, .islands-row.${edge} .isl-pill`), (n) => n.offsetHeight));
+      // a folded island is a small pill, islands may sit on both edges, and on
+      // a narrow screen an edge's islands stack on two or three lines).
+      const rowH = (edge: string) => {
+        const rs = Array.from(document.querySelectorAll<HTMLElement>(`.islands-row.${edge} .island, .islands-row.${edge} .isl-pill`), (n) => n.getBoundingClientRect());
+        return rs.length ? Math.max(0, Math.max(...rs.map((r) => r.bottom)) - Math.min(...rs.map((r) => r.top))) : 0;
+      };
       const hb = document.querySelector(".islands") ? rowH("bottom") : tb, ht = rowH("top");
       if (hb) bottom += hb;
       else bottom = safe.bottom + inset;

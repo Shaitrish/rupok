@@ -57,6 +57,14 @@
 .chat-hint { margin: 0; font: 450 12px/18px var(--font); color: var(--text-3); }
 .chat-p code, .chat-hint code, .chat-pair-label code { font: 500 12px/18px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--gray-a3); padding: 1px 5px; border-radius: 5px; color: var(--text); }
 .chat-row { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
+/* An AI app connected through MCP (ChatPanel.tsx AppConnected). */
+.chat-connected { align-self: stretch; display: flex; flex-direction: column; gap: var(--s3); }
+.chat-connected .ai-activity { border-top: 1px solid var(--hairline); padding-top: var(--s2); }
+.chat-muted { color: var(--text-3); }
+.chat-more { border-top: 1px solid var(--hairline); padding-top: var(--s3); }
+.chat-more summary { cursor: pointer; font: 550 13px/20px var(--font); color: var(--text-2); }
+.chat-more[open] { display: flex; flex-direction: column; gap: var(--s2); }
+.chat-more[open] > .btn { align-self: flex-start; }
 .chat-wide { align-self: stretch; }
 .chat-link { font: 550 13px/16px var(--font); color: var(--accent-11); text-decoration: none; padding: 0 var(--s2); }
 .chat-link:hover { text-decoration: underline; }

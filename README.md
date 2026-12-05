@@ -10,7 +10,7 @@ Write on slides with a pen. Drop in live, interactive lessons your AI made. Repl
 
 <p align="center"><a href="https://rupok.app"><b>rupok.app</b></a> · works in Chrome, Edge and Safari, installable as an app · desktop app for Windows, macOS and Linux</p>
 
-> **Status: early alpha (v0.2.8).** The board works in the browser today at
+> **Status: early alpha (v0.2.9).** The board works in the browser today at
 > [rupok.app](https://rupok.app): pen and highlighter, slides and PDFs,
 > Smart Ink and maths, Smart Objects with presets, the Library, Teach mode,
 > replay, PDF export and `.rpk` lesson files, plus AI chat with your own

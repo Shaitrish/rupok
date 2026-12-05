@@ -131,6 +131,8 @@ export class PartnerHost {
   revokePen(): Promise<{}>;
   previewInk(stroke: { strokeId: string; points: InkPoints; color: string; size: number; done?: boolean; page?: number }): void;
   commitInk(strokes: Array<{ points: InkPoints; color: string; size: number }>, opts?: { page?: number }): Promise<{ itemIds: string[] }>;
+  /** Remove strokes your students added with commitInk (ids from its result); other ids are ignored. */
+  eraseInk(itemIds: string[]): Promise<{ erased: string[] }>;
   badge(count?: number, tone?: "accent" | "alert"): Promise<{}>;
   notify(text: string, tone?: "info" | "alert"): Promise<{}>;
   status(text: string | null, icon?: "speaking" | "quiz" | "live"): Promise<{}>;

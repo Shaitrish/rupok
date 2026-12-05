@@ -782,6 +782,26 @@ back of the room, and written on with a pen.
   variables, which default to dark text on white.
 - Never rely on colour alone: add labels, icons or patterns.
 
+**Look: icons, fonts, colour**
+
+- **No emoji as icons or decoration** (📱 🧪 ✅ 🎉 …). They render differently
+  on every device, look like clip art on a projector and clash with the
+  board. Use Lucide icons (`rupoklib://lucide/lucide.min.js`,
+  `<i data-lucide="smartphone"></i>` then `lucide.createIcons()`) or a small
+  inline SVG drawn with `stroke="currentColor"`, at the size of the text next
+  to it.
+- Fonts: only the theme fonts, `var(--rupok-font-heading)` for headings and
+  `var(--rupok-font-body)` for text (they carry Bangla). Two weights at most
+  (for example 700 and 500); no decorative, rounded or handwriting fonts.
+- Colour: the theme variables (`--rupok-color-bg`, `-fg`, `-surface`,
+  `-line`, `-muted`, `-accent`, `-accent-text`, `-on-accent`). One accent,
+  used for the one thing to look at; no gradients, neon or glow, no rainbow
+  of pill colours. Flat tiles with a thin line or a soft surface, a
+  consistent corner radius.
+- Quizzes, MCQs, polls and live exams are not hand-made objects: use
+  `add_quiz_card`. The class panel runs that card as the live quiz, and only
+  that card shows the countdown, the answers and the leaderboard on the board.
+
 **Interaction**
 
 - **Touch first.** Interactive boards and tablets have no hover. Nothing may

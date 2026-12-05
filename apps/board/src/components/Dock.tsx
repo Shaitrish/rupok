@@ -1316,16 +1316,23 @@ export default function Dock(props: { onSettings?: (section?: string) => void })
     // The page fits between the islands once they have their real height.
     onMount(() => requestAnimationFrame(() => controller.board && controller.updateInsets(true)));
     /** One edge's islands. When the three thirds do not fit side by side,
-     * the middle island takes its own line (measured, so they never overlap). */
+     * the middle island takes its own line; when the two side islands still
+     * do not fit beside each other (a phone held upright), every island takes
+     * its own line. Measured, so they never overlap. */
     const Row = (p: { edge: Edge }) => {
-      const [stacked, setStacked] = createSignal(false);
+      const [fitAs, setFitAs] = createSignal<"" | "stacked" | "narrow">("");
+      const stacked = () => fitAs() !== "";
       let row!: HTMLDivElement;
       const fit = () => {
         if (!row) return;
-        const slots = Array.from(row.children) as HTMLElement[];
-        const need = slots.reduce((n, sl) => n + Array.from(sl.children).reduce((m, c) => m + (c as HTMLElement).offsetWidth, 0), 0) + 2 * 16;
-        setStacked(need > row.clientWidth);
+        const width = (sl: Element | undefined) =>
+          sl ? Array.from(sl.children).reduce((m, c) => m + (c as HTMLElement).offsetWidth, 0) : 0;
+        const [l, c, r] = (Array.from(row.children) as HTMLElement[]).map(width);
+        const room = row.clientWidth;
+        setFitAs(l + c + r + 2 * 16 <= room ? "" : l + r + 16 <= room ? "stacked" : "narrow");
       };
+      // The page keeps clear of the islands' new height.
+      createEffect(on(fitAs, () => requestAnimationFrame(() => controller.board && controller.updateInsets(true)), { defer: true }));
       onMount(() => {
         const ro = new ResizeObserver(() => requestAnimationFrame(fit));
         ro.observe(row);
@@ -1336,7 +1343,7 @@ export default function Dock(props: { onSettings?: (section?: string) => void })
         fit();
       });
       return (
-        <div class={`islands-row ${p.edge}`} classList={{ stacked: stacked() }} ref={(d) => { row = d; if (p.edge === "bottom") el = d; }}>
+        <div class={`islands-row ${p.edge}`} classList={{ stacked: stacked(), narrow: fitAs() === "narrow" }} ref={(d) => { row = d; if (p.edge === "bottom") el = d; }}>
           <For each={["left", "centre", "right"] as const}>
             {(slot) => (
               <div class={`island-slot ${slot}`}>

@@ -132,6 +132,14 @@ const LABELS: Record<string, string> = {
   cloud_open_lesson: "opened a cloud lesson", cloud_read_lesson: "is reading a cloud lesson",
   get_teaching_style: "is reading your teaching style", set_teaching_style: "updated your teaching style",
 };
+/** The name teachers know an AI app by. The server names the MCP client;
+ * Claude Desktop's agent mode calls itself "local-agent-mode-<server>". */
+export function agentName(raw: string): string {
+  const n = raw.trim().toLowerCase();
+  if (n.startsWith("local-agent-mode") || n === "claude-ai" || n === "claude desktop") return "Claude";
+  return raw;
+}
+
 export const opLabel = (op: any) => LABELS[op?.op] ?? "is working";
 
 /** Break an agent's `add_text` lines at its box width `w`, as the board will
@@ -323,6 +331,7 @@ class LiveClient {
     let f: any;
     try { f = JSON.parse(String(data)); } catch { return; }
     if (!f || typeof f.ch !== "string") return;
+    if (typeof f.agent === "string") f.agent = agentName(f.agent);
     if (f.ch === "session") {
       if (f.t === "welcome") {
         const pair = f.pair === "board" ? "board" : "agent";

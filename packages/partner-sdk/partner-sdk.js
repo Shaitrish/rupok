@@ -150,6 +150,8 @@ export class PartnerHost {
   revokePen() { return this.request("pen.revoke"); }
   previewInk(stroke) { this.send("ink.preview", stroke); }
   commitInk(strokes, opts = {}) { return this.request("ink.commit", { strokes, ...opts }); }
+  /** Remove strokes your students added with commitInk (ids from its result). */
+  eraseInk(itemIds) { return this.request("ink.erase", { itemIds }); }
   badge(count, tone) { return this.request("panel.badge", { count, tone }); }
   notify(text, tone) { return this.request("panel.notify", { text, tone }); }
   status(text, icon) { return this.request("panel.status", { text, icon }); }

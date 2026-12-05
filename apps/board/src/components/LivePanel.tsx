@@ -260,8 +260,10 @@ const [another, setAnother] = createSignal(false);
 /** Open the panel on the setup, whatever is connected (the in-app chat's
  * "Use Claude Desktop or another AI app"; the desktop app's AI button always
  * opens the chat, so this is how its teachers reach the setup). */
-export function openConnectSetup() {
-  setAnother(true);
+export function openConnectSetup(opts?: { another?: boolean }) {
+  // Already connected: show that, not the setup steps again. "Set up another
+  // AI" (and the chat's "Use Claude Desktop instead") still opens the steps.
+  setAnother(opts?.another === true);
   setAiPanelOpen(true);
   const p = livePhase();
   if (p === "idle" || p === "unreachable") live.connect();
@@ -368,6 +370,7 @@ export default function LivePanel() {
                 <div class="ai-actions"><button class="btn" onClick={() => live.disconnect()}>Stop</button></div>
               </Match>
               <Match when={connected()}>
+                <p class="ai-p">Talk to {agent()} in its own app, as usual. Everything it does to this board shows up here and on the page.</p>
                 <Toggle
                   on={allowEdit()}
                   onChange={(v) => live.setAllowEdit(v)}

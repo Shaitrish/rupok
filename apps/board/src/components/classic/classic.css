@@ -482,6 +482,16 @@
 .islands-row { grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr); }
 .islands-row.stacked { grid-template-columns: auto 1fr auto; grid-template-areas: "c c c" "l . r"; row-gap: var(--s2); }
 .islands-row.top.stacked { grid-template-areas: "l . r" "c c c"; }
+/* A phone held upright: the side islands do not fit beside each other either,
+ * so each island takes its own line, centred. */
+.islands-row.narrow { grid-template-columns: minmax(0, 1fr); grid-template-areas: "c" "l" "r"; }
+.islands-row.top.narrow { grid-template-areas: "l" "r" "c"; }
+.islands-row.narrow .island-slot { justify-self: center; max-width: 100%; }
+/* Phones: finger-sized islands (44px, like the Modern bar on a phone), so
+ * more of them fit across. Mirrors viewport.ts PHONE_QUERY. */
+@media (max-width: 600px), (max-height: 500px) {
+  .islands[class] { --isl: 44px; --tb-icon: 24px; --r-tb: 12px; --isl-pad: 4px; }
+}
 /* Held: the island lifts and follows the finger. */
 .island.dragging { z-index: 2; box-shadow: var(--shadow-2), 0 18px 40px -10px rgba(0, 0, 40, 0.35); transition: none; cursor: move; }
 :root.isl-moving, :root.isl-moving * { cursor: move !important; }

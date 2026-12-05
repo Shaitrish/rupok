@@ -3,10 +3,11 @@
 //
 // Drawn from the board's vector export data (`Board.page_export_json`: ink as
 // filled outline polygons, exactly the board's capsule shapes), falling back
-// to the thumbnail data (`page_preview_json`). Smart Objects run in sandboxed
-// frames we cannot read, so they appear as labelled cards.
+// to the thumbnail data (`page_preview_json`). Smart Objects are pictured
+// from a hidden copy (objectSnapshot.ts); a labelled card when they cannot be.
 
 import type { Controller } from "./controller";
+import { cachedObjectSnapshot, type SnapObject } from "./objectSnapshot";
 import {
   type Branding, type PageBackground, DIM_ALPHA, bgPlacements, brandInk, brandLine, brandTextBox, hasBranding, logoRect,
 } from "./design";
@@ -326,6 +327,21 @@ export async function drawSnapshot(c: Controller, op: any, agent: string, enc: E
     } else if (it.kind === "object") {
       const [x, y, w, h] = it.rect as Rect4;
       const r = Math.min(w, h) * 0.04;
+      // The object itself, as it stands (students see the simulation, not a
+      // card); the labelled card only when it cannot be pictured in time.
+      if (typeof it.bundle === "string" && it.bundle) {
+        const pic = await cachedObjectSnapshot(c, it as SnapObject, `#${(bg >>> 8).toString(16).padStart(6, "0")}`);
+        stop();
+        if (pic) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.roundRect(x, y, w, h, r);
+          ctx.clip();
+          ctx.drawImage(pic, x, y, w, h);
+          ctx.restore();
+          continue;
+        }
+      }
       ctx.beginPath();
       ctx.roundRect(x, y, w, h, r);
       ctx.fillStyle = dark ? "rgba(255, 255, 255, 0.06)" : "rgba(17, 20, 24, 0.04)";
