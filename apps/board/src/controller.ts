@@ -683,6 +683,27 @@ export class Controller {
       this.menuPointers.add(id);
     };
     el.addEventListener("contextmenu", (e) => e.preventDefault());
+    // Tap a Smart Object to use it (its buttons and sliders take the next
+    // taps): with the Hand tool, or with Select once it is already selected,
+    // the way a second click opens a text box. Dragging still pans or moves it.
+    let tapObj: { id: string; x: number; y: number } | null = null;
+    el.addEventListener("pointerdown", (e) => {
+      tapObj = null;
+      const t = tool();
+      if (!e.isPrimary || (t !== "hand" && t !== "lasso")) return;
+      const hit = this.itemAt(e.clientX, e.clientY);
+      if (hit?.kind !== "object") return;
+      const sel = selectionIds();
+      if (t === "hand" || (sel.length === 1 && sel[0] === hit.id)) tapObj = { id: hit.id, x: e.clientX, y: e.clientY };
+    }, { capture: true });
+    el.addEventListener("pointerup", (e) => {
+      const t = tapObj;
+      tapObj = null;
+      if (!t || Math.hypot(e.clientX - t.x, e.clientY - t.y) > 8) return;
+      this.board.select_json("[]");
+      this.objects.activate(t.id);
+      showToast("Using the Smart Object: tap its buttons. Pick a pen to write again.", 3200);
+    });
     el.addEventListener("dblclick", (e) => {
       // Double-click a text item to edit it.
       const hit = this.itemAt(e.clientX, e.clientY);
