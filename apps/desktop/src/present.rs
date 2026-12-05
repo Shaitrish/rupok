@@ -228,7 +228,10 @@ mod tests {
         let w = Fake::maximized_on(2);
         let mut p = Presenter::new(Platform::Windows);
         assert!(p.enter(&w).unwrap());
-        assert!(w.covers_taskbar(), "a maximized full screen keeps the taskbar on top");
+        assert!(
+            w.covers_taskbar(),
+            "a maximized full screen keeps the taskbar on top"
+        );
         // Full screen on the monitor it was maximized on, not where the
         // restored window landed.
         assert_eq!(*w.fullscreen_on.borrow(), Some(2));
@@ -319,7 +322,10 @@ mod tests {
         *w.fullscreen.borrow_mut() = false; // ended by the OS, still un-maximized
         p.set(&w, true).unwrap();
         p.set(&w, false).unwrap();
-        assert!(*w.maximized.borrow(), "back to maximized, as the teacher had it");
+        assert!(
+            *w.maximized.borrow(),
+            "back to maximized, as the teacher had it"
+        );
     }
 
     #[test]

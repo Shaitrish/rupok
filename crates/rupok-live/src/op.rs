@@ -1202,9 +1202,8 @@ mod tests {
 
     #[test]
     fn show_pages_panel_is_a_board_control() {
-        let o: Op =
-            serde_json::from_str(r#"{"op":"show_pages_panel","open":true,"side":"right"}"#)
-                .unwrap();
+        let o: Op = serde_json::from_str(r#"{"op":"show_pages_panel","open":true,"side":"right"}"#)
+            .unwrap();
         assert_eq!(
             o,
             Op::ShowPagesPanel {

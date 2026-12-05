@@ -62,9 +62,16 @@ mod tests {
         assert!(is_bridge_call(&args(&["rupok-desktop", "mcp", "--live"])));
         assert!(is_bridge_call(&args(&["rupok-desktop.exe", "mcp"])));
         assert!(!is_bridge_call(&args(&["rupok-desktop"])));
-        assert!(!is_bridge_call(&args(&["rupok-desktop", "C:\\Lessons\\mcp.rpk"])));
+        assert!(!is_bridge_call(&args(&[
+            "rupok-desktop",
+            "C:\\Lessons\\mcp.rpk"
+        ])));
         assert!(!is_bridge_call(&args(&["rupok-desktop", "MCP"])));
-        assert!(!is_bridge_call(&args(&["rupok-desktop", "lesson.rpk", "mcp"])));
+        assert!(!is_bridge_call(&args(&[
+            "rupok-desktop",
+            "lesson.rpk",
+            "mcp"
+        ])));
     }
 
     #[test]
