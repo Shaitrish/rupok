@@ -89,7 +89,7 @@ fn target_monitor(app: &AppHandle) -> Option<Monitor> {
         .ok()
         .and_then(|p| app.monitor_from_point(p.x, p.y).ok().flatten())
         .or_else(|| {
-            app.get_webview_window(MAIN)
+            app.get_window(MAIN)
                 .and_then(|w| w.current_monitor().ok().flatten())
         })
         .or_else(|| app.primary_monitor().ok().flatten())
@@ -450,7 +450,8 @@ pub async fn overlay_deliver_page(app: AppHandle, request: Request<'_>) -> Resul
         .lock()
         .unwrap_or_else(|e| e.into_inner())
         .push_back(bytes.clone());
-    app.emit_to(MAIN, PAGE_EVENT, ()).map_err(err)
+    app.emit_to(tauri::EventTarget::webview(MAIN), PAGE_EVENT, ())
+        .map_err(err)
 }
 
 /// The oldest waiting snapshot (PNG or WebP bytes).

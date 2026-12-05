@@ -11,7 +11,7 @@
 
 import type { Controller } from "./controller";
 import { type DockGroup, ISLAND_PLACES, type Mode, type ToolbarItem, DEFAULT_MODES, DOCK_PRESETS, TOOLBAR_ITEMS, CORE_TOOLS, SHAPES_PIN, dockWarnings, sanitizeMode, type DockConfig } from "./modes";
-import { type Prefs, isView, mode, modeConfig, pages, prefs, setColor, setHlColor, setPrefs, setSizes, sizes, title, type Tool } from "./state";
+import { type Prefs, isView, mode, modeConfig, pages, prefs, setColor, setHlColor, setPrefs, setSizes, showToast, sizes, title, type Tool } from "./state";
 import { celebrate, type CelebrateKind, freshStamps } from "./stamps";
 import { agentSettings, setAgentSetting } from "./agentSettings";
 import { applyPreset, placeable, resetIslands, saveDock, savePreset, savedPresets } from "./components/DockEditor";
@@ -21,6 +21,9 @@ import { layout } from "./layout";
 import { isBrush, setBrushOf } from "./brushes";
 import { myStamps, resolveStamp } from "./stampLib";
 import { deleteStamp as deleteLibStamp, saveStamp } from "./customStamps";
+import { closePartnerPanel, openPartnerPanel } from "./partner";
+import { CLOUD_ID } from "./partner/protocol";
+import { teachingStyle, setTeachingStyle } from "./teachingStyle";
 
 function b64(bytes: Uint8Array): string {
   let s = "";
@@ -47,8 +50,35 @@ export const BOARD_OPS = new Set([
   "set_mode", "zoom_to", "fit_page", "start_replay", "stop_replay", "celebrate", "set_tool", "undo", "export_pdf",
   "library_list", "library_open", "library_create_lesson", "library_move", "library_rename", "library_trash",
   "get_settings", "set_setting", "get_dock_layout", "set_dock_layout", "list_dock_items", "save_dock_preset", "apply_dock_preset",
-  "swap_islands", "move_island",
+  "swap_islands", "move_island", "open_partner_panel", "close_partner_panel",
+  "cloud_upload_lesson", "cloud_share_lesson", "cloud_open_lesson", "cloud_read_lesson", "get_teaching_style", "set_teaching_style",
 ]);
+
+/** The largest cloud lesson `cloud_read_lesson` hands over (base64 grows it by a third; the live channel takes 64 MiB). */
+const MAX_READ_LESSON = 40 * 1024 * 1024;
+
+/** A cloud action for an agent, with what went wrong said for the agent to relay. */
+async function guest<T>(fn: () => Promise<T>): Promise<T> {
+  try {
+    return await fn();
+  } catch (e: any) {
+    switch (e?.code) {
+      case "declined":
+        throw new AgentOpError("The teacher said no in Rupok's dialog. Don't ask again unless they bring it up.");
+      case "cloud_signin_required":
+        throw new AgentOpError("The teacher is not signed in to Rupok Cloud on the board. Rupok showed them a sign-in prompt: ask them to sign in, then try again.");
+      case "rate_limited":
+        throw new AgentOpError("Rupok is already asking the teacher something. Wait for their answer, then try again.");
+      default:
+        throw new AgentOpError(String(e?.message ?? e));
+    }
+  }
+}
+
+function cloudId(v: unknown): string {
+  const id = typeof v === "string" ? v.trim() : "";
+  return CLOUD_ID.test(id) ? id : fail("cloud_id must be a Rupok Cloud lesson id (from cloud_upload_lesson, cloud_share_lesson or the class platform)");
+}
 
 const fail = (m: string): never => {
   throw new AgentOpError(m);
@@ -290,6 +320,84 @@ export async function runBoardOp(c: Controller, op: any, agent: string, lastAgen
       const undo = prefsUndo(c, ["modes", "hand"]);
       applyPreset(p!);
       return { result: { applied: p!.name, prepare: modeConfig("prepare").dock, teach: modeConfig("teach").dock }, undo, changed: true };
+    }
+
+    // ------------------------------------------- partner panels (partner/)
+    // Only opening and closing: turning a partner on, signing in, "Can add
+    // to the board" and the pen are the teacher's (docs/agent-capabilities.md).
+    case "open_partner_panel": {
+      if (isView()) fail("The board is in Student view; class panels are off there.");
+      if (op.side !== undefined && op.side !== "left" && op.side !== "right") fail("side must be left or right");
+      if (op.width !== undefined && (num(op.width) === undefined || op.width < 320 || op.width > 720)) fail("width must be between 320 and 720 pixels");
+      if (op.partner !== undefined && typeof op.partner !== "string") fail("partner must be a registry id such as course37");
+      try {
+        const o = openPartnerPanel(c, { partner: op.partner, side: op.side, width: num(op.width) });
+        return { result: { opened: o.partner, name: o.name, side: o.side, width: o.width }, changed: true };
+      } catch (e: any) {
+        throw new AgentOpError(String(e?.message ?? e));
+      }
+    }
+    case "close_partner_panel": {
+      try {
+        const { closed } = closePartnerPanel(c);
+        return { result: { closed }, changed: true };
+      } catch (e: any) {
+        throw new AgentOpError(String(e?.message ?? e));
+      }
+    }
+
+    // ------------------------------------- Rupok Cloud (cloud/share.ts)
+    // In the teacher's own signed-in cloud. A share link always has the
+    // teacher's yes in Rupok's own dialog first (partner/cloud.ts); signing
+    // in, turning links off and storage stay the teacher's.
+    case "cloud_upload_lesson": {
+      if (isView()) fail("The board is in Student view; ask the teacher to switch to Prepare or Teach.");
+      const { uploadForAgent } = await import("./partner/cloud");
+      const r = await guest(() => uploadForAgent(agent));
+      return {
+        result: { cloud_id: r.cloudId, title: r.title, uploaded: r.uploaded },
+        // Nothing to take back on the board: the cloud copy stays until the teacher trashes it.
+        undo: () => showToast("The lesson stays in your Rupok Cloud. To remove it, move it to the trash in the Library.", 5000),
+      };
+    }
+    case "cloud_share_lesson": {
+      if (isView()) fail("The board is in Student view; ask the teacher to switch to Prepare or Teach.");
+      const { shareOpenLesson } = await import("./partner/cloud");
+      const r = await guest(() => shareOpenLesson({ kind: "agent", name: agent }));
+      return { result: { cloud_id: r.cloudId, url: r.url, embed_url: r.embedUrl, role: "view and copy" } };
+    }
+    case "cloud_open_lesson": {
+      const id = cloudId(op.cloud_id);
+      if (isView()) fail("The board is in Student view; ask the teacher to switch to Prepare or Teach.");
+      const { openForGuest } = await import("./partner/cloud");
+      const r = await guest(() => openForGuest({ kind: "agent", name: agent }, id));
+      return { result: { cloud_id: r.cloudId, opened: r.opened, title: r.title, pages: pages().length }, changed: true };
+    }
+    case "cloud_read_lesson": {
+      const id = cloudId(op.cloud_id);
+      const { downloadCloudLesson } = await import("./cloud/share");
+      const bytes = await guest(() => downloadCloudLesson(id));
+      if (bytes.length > MAX_READ_LESSON) fail(`that lesson is ${Math.round(bytes.length / 1048576)} MB; open it with cloud_open_lesson and read it with path "live" instead`);
+      return { result: { cloud_id: id, bytes: bytes.length, rpk_base64: b64(bytes) } };
+    }
+    case "get_teaching_style": {
+      const md = teachingStyle();
+      return {
+        result: {
+          markdown: md,
+          empty: !md.trim(),
+          note: md.trim()
+            ? "follow these preferences when you make slides; when the teacher gives feedback on slides, update them with set_teaching_style (keep it short)"
+            : "no teaching style yet: after the teacher's first feedback on slides, write their preferences with set_teaching_style",
+        },
+      };
+    }
+    case "set_teaching_style": {
+      if (typeof op.markdown !== "string") fail("markdown must be text");
+      const before = teachingStyle();
+      const err = setTeachingStyle(op.markdown);
+      if (err) fail(err);
+      return { result: { saved: true, chars: op.markdown.length }, undo: () => void setTeachingStyle(before) };
     }
   }
   throw new AgentOpError(`the board does not know \`${op.op}\``);

@@ -20,8 +20,10 @@ You build lessons with the **Rupok MCP tools** (preferred) or the
 1. **Read the spec once.** Call `read_object_spec` before writing any object
    HTML. It returns `spec/smart-object.md`.
 2. **Plan the lesson** with the teacher's goal, subject and grade in mind:
-   one idea per page, 5–12 pages, a mix of text slides and objects. Say the
-   plan in a few lines before you build it.
+   one idea per page, 5–12 pages, a mix of text slides and objects. Call
+   `get_teaching_style` first and follow the teacher's preferences
+   (language, sizes, colours, how much per slide). Say the plan in a few
+   lines before you build it.
 3. **Create or inspect.** `create_lesson` for a new file, or
    `get_lesson_outline` before editing an existing one.
 4. **Write each object** as one complete HTML file (see the template below).
@@ -33,6 +35,10 @@ You build lessons with the **Rupok MCP tools** (preferred) or the
 7. **Add titles and notes** with `add_text` (size ≥ 32).
 8. **Report back**: file path, what is on each page, how many Next presses
    each object takes, and anything the teacher should check.
+9. **Learn from feedback.** When the teacher corrects your slides ("too
+   much text", "bigger fonts"), fix them, then merge the preference into
+   the teaching style as one short bullet with `set_teaching_style` (read
+   it first; write the whole Markdown back). No student data or secrets.
 
 ## MCP tools
 
@@ -107,7 +113,16 @@ rupok.mode                         // "edit" | "present" | "replay" | "student"
 rupok.log("info", "anything")      // shows up for the teacher/agent
 rupok.tex(el, "v_x = \\hl{14.1}\\,\\text{m/s}")  // typeset LaTeX into el; cheap to repeat
 rupok.math.render(el)              // typeset $…$ etc. under el (usually automatic)
+rupok.app.send(data)               // ephemeral JSON (≤ 16 KiB) to the class panel beside the board; never stored
+rupok.app.onMessage((data) => …)   // messages from that panel (≤ 64 KiB); returns unsubscribe
 ```
+
+**App channel.** `rupok.app` talks to an app the teacher attached to the
+board, such as a class platform's panel (Course37) running a live quiz. It is
+ephemeral: nothing is saved, replayed or exported, and with no panel nothing
+answers, so the object must still look right on its own. Use it only for
+objects made to work with a panel (the live quiz card below); everything else
+uses steps and `rupok.state`.
 
 Theme CSS variables: `--rupok-color-bg`, `--rupok-color-fg`, `--rupok-color-accent`,
 `--rupok-color-accent2`, `--rupok-color-muted`, `--rupok-color-success`,
@@ -220,9 +235,83 @@ Pass the same number as `steps` to `add_smart_object`. The validator warns
 ```
 
 Complete, tested examples live in `examples/objects/` (binary counter,
-computing timeline, networking quiz). They also show an optional
+computing timeline, networking quiz), and templates to copy in
+`skills/rupok-smart-objects/templates/` (the live quiz card). They also show an optional
 `window.rupok || {…}` fallback that lets a file preview when opened directly
 in a browser; it is not needed inside rupok.
+
+## Live quiz cards (`rupok.quiz/1`)
+
+A **live quiz card** is a Smart Object on a slide that holds a quiz the whole
+class answers on their phones. The class panel docked beside the board (for
+example Course37) reads the questions, runs the quiz, and drives the card,
+which shows the countdown, how many answered, the fastest answers, the
+results and the leaderboard. Protocol: `spec/partner-panel.md`, "Quiz cards".
+
+**Start from the template**
+`skills/rupok-smart-objects/templates/live-quiz-card.html` (Apache-2.0,
+validated, light and dark, big type for a smartboard and a stream). Copy it
+whole and change only the data island, unless the teacher asks for a
+different look. Then:
+
+1. Put the questions in the **data island** (the one
+   `<script type="application/json" id="rupok-data">` in the file):
+
+   ```json
+   { "kind": "rupok.quiz/1",
+     "title": "Networking basics",
+     "readySec": 5, "resultsSec": 8,
+     "questions": [
+       { "id": "q1",
+         "question": "Which device forwards packets between networks?",
+         "options": ["Hub", "Switch", "Router", "Repeater"],
+         "correctOptions": [2],
+         "explanation": "Routers work at layer 3.",
+         "timeLimitSec": 20, "points": 1000 } ] }
+   ```
+
+   - `question`, `options` (2–6) and `correctOptions` (0-based indexes; `[]`
+     makes a poll) are required; `id` keeps a question's identity when you
+     edit the card later. `explanation`, `timeLimitSec` (default 20) and
+     `points` are optional. `$…$` LaTeX works in questions, options and
+     explanations; Bangla works as is.
+   - Valid JSON only (double quotes, no trailing commas, no comments), at most
+     64 KiB. Keep option text short: four options of up to about 40
+     characters read best from the back of the room.
+   - Keep `"kind": "rupok.quiz/1"` and the `id="rupok-data"` attribute exactly.
+2. Set the `<title>`, and place it full slide:
+   `add_smart_object` with `width: 1920`, `height: 1080`, `x: 0`, `y: 0`,
+   and **`steps` = number of questions + 1** (the template calls
+   `rupok.steps.setCount(questions + 1)` itself).
+3. One quiz card per slide, on its own slide (no other objects or text under
+   it). Several quizzes in a lesson: several slides.
+
+**Rules the template already follows (keep them if you change it)**
+
+- **Never show the answers early.** The card never reads `correctOptions`
+  for display and never shows a question before the panel sends it; it marks
+  the right option only when a `reveal` arrives. The island is still in the
+  lesson file, so never put it in a lesson meant for students to download.
+- It draws **only the latest state** the panel sends
+  (`rupok.app.onMessage`), counts down locally from `endsAt`, and sends
+  `{ kind: "rupok.quiz/1", action }` with `rupok.app.send` for `hello` (on
+  load), `start`, `next`, `pause`, `resume`, `end` and `reset`.
+- **The presenter's clicker runs it.** Step 0 → 1 sends `start`; every later
+  forward step sends `next` (the panel decides: next question, or the results
+  after the last one); going back sends nothing. After the last step the next
+  press leaves the slide. The card resets its step to 0 when the panel says a
+  fresh quiz is ready, and moves it to the last step when the quiz finishes.
+- Start / Next / Pause (Resume) / End buttons appear only when they apply
+  (Reset only after the quiz); hidden in Student view and replays.
+- Without a panel it shows the title, the question count and "Open your class
+  panel to run this quiz". Only the teacher can turn a class platform on
+  (Settings → Partners); once it is on, the panel opens from the ☰ menu, or
+  live with `open_partner_panel` (see the `rupok-live-board` skill).
+- Reading a lesson later: `get_lesson_outline` returns each object's data
+  island as `data` (for a quiz card: the questions, options and answers)
+  for a workspace file or a Rupok Cloud lesson (`path: "cloud:<id>"`; not
+  yet for `path: "live"`). Use it to make a follow-up exam from yesterday's
+  quiz. It holds the answers, so never paste it where students see it.
 
 ## Design rules (projectors and touch boards)
 

@@ -9,6 +9,7 @@ everything other software needs to interoperate with it.
 | `spec/`: the `.rpk` format and Smart Object specs | **Apache-2.0** | [`spec/LICENSE`](spec/LICENSE) |
 | `crates/rupok-format`: the reference reader, writer and validator | **Apache-2.0** | [`crates/rupok-format/LICENSE`](crates/rupok-format/LICENSE) |
 | `packages/object-sdk`: the in-object SDK (`@rupok/object-sdk`) | **Apache-2.0** | [`packages/object-sdk/LICENSE`](packages/object-sdk/LICENSE) |
+| `packages/partner-sdk`: the partner panel SDK (`@rupok/partner-sdk`) | **Apache-2.0** | [`packages/partner-sdk/LICENSE`](packages/partner-sdk/LICENSE) |
 | `skills/`: instructions and skills for AI agents | **Apache-2.0** | [`skills/LICENSE`](skills/LICENSE) |
 
 A file's own license header, or a `LICENSE` file in its directory, takes

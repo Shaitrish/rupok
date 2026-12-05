@@ -7,6 +7,9 @@
 // frames we cannot read, so they appear as labelled cards.
 
 import type { Controller } from "./controller";
+import {
+  type Branding, type PageBackground, DIM_ALPHA, bgPlacements, brandInk, brandLine, brandTextBox, hasBranding, logoRect,
+} from "./design";
 
 type Rect4 = [number, number, number, number];
 interface Area { x: number; y: number; w: number; h: number }
@@ -90,8 +93,108 @@ function outline(c: Controller, page: number, agent: string): any {
   return JSON.parse(c.board.live_apply(JSON.stringify({ op: "get_page", page }), agent));
 }
 
+/** How a picture is encoded, and when to give up (the partner panel's
+ * `page.render` cancels on pen down). */
+export interface Encode {
+  format?: "png" | "webp" | "jpeg";
+  /** 0..1 for webp and jpeg (default 0.85). */
+  quality?: number;
+  signal?: AbortSignal;
+}
+
+/** Thrown when `Encode.signal` aborts the drawing. */
+export class SnapshotAborted extends Error {
+  constructor() {
+    super("aborted");
+    this.name = "AbortError";
+  }
+}
+
+const MIME = { png: "image/png", webp: "image/webp", jpeg: "image/jpeg" } as const;
+
+function toBlob(canvas: HTMLCanvasElement, type: string, quality?: number): Promise<Blob | null> {
+  return new Promise((res) => canvas.toBlob(res, type, quality));
+}
+
+/** Encode in `format`; a browser that can't write WebP hands back a PNG
+ * instead (Safari): then JPEG, which every browser writes. */
+async function encode(canvas: HTMLCanvasElement, format: "png" | "webp" | "jpeg", quality: number): Promise<Blob> {
+  let blob = await toBlob(canvas, MIME[format], format === "png" ? undefined : quality);
+  if (blob && format !== "png" && blob.type !== MIME[format]) blob = await toBlob(canvas, MIME.jpeg, quality);
+  if (!blob) throw new Error("could not encode the snapshot");
+  return blob;
+}
+
+/** The page design under the items (design.ts): background image and dim wash. */
+async function drawBackground(c: Controller, ctx: CanvasRenderingContext2D, bg: PageBackground, f: { w: number; h: number }, pageBg: number) {
+  const img = await image(c, bg.image);
+  if (!img) return;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, f.w, f.h);
+  ctx.clip();
+  ctx.globalAlpha = Math.max(0, Math.min(1, bg.opacity));
+  for (const [x, y, w, h] of bgPlacements(bg.fit, f.w, f.h, img.width, img.height)) ctx.drawImage(img, x, y, w, h);
+  ctx.globalAlpha = 1;
+  if (bg.dim) {
+    ctx.globalAlpha = DIM_ALPHA;
+    ctx.fillStyle = rgba(pageBg);
+    ctx.fillRect(0, 0, f.w, f.h);
+  }
+  ctx.restore();
+}
+
+/** Branding: the logo and the text line, above the items and under the ink (as on the board). */
+async function drawBranding(c: Controller, ctx: CanvasRenderingContext2D, b: Branding, f: { w: number; h: number }, pageBg: number, page: number, pages: number) {
+  if (b.logo) {
+    const img = await image(c, b.logo);
+    if (img) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, b.logo_opacity));
+      const [x, y, w, h] = logoRect(b, f.w, f.h, img.height ? img.width / img.height : 1);
+      ctx.drawImage(img, x, y, w, h);
+      ctx.restore();
+    }
+  }
+  const line = brandLine(b, { page, pages });
+  if (!line) return;
+  const { rect, size } = brandTextBox(b, f.w, f.h);
+  ctx.save();
+  ctx.font = `600 ${size}px ${FONT}`;
+  ctx.textBaseline = "middle";
+  ctx.textAlign = b.text_align;
+  ctx.fillStyle = brandInk(pageBg);
+  const x = b.text_align === "left" ? rect[0] : b.text_align === "right" ? rect[0] + rect[2] : rect[0] + rect[2] / 2;
+  ctx.fillText(line, x, rect[1] + rect[3] / 2, rect[2]);
+  ctx.restore();
+}
+
 /** Render a snapshot for a `snapshot` op: `{png, width, height, page, region}`. */
 export async function renderSnapshot(c: Controller, op: any, agent: string) {
+  const { blob, width, height, page, area } = await drawSnapshot(c, op, agent, {});
+  const { b64 } = await import("./live");
+  return {
+    png: b64(new Uint8Array(await blob.arrayBuffer())),
+    width,
+    height,
+    page,
+    region: { x: Math.round(area.x), y: Math.round(area.y), w: Math.round(area.w), h: Math.round(area.h) },
+    note: "Smart Objects are drawn as labelled cards; ink, text and images are as on the board.",
+  };
+}
+
+/** A whole page as a picture, for the partner panel's `page.render`:
+ * `page` is 0-based; `width` in pixels (the height follows the slide). */
+export async function renderPageImage(c: Controller, page: number, width: number, enc: Encode): Promise<{ blob: Blob; width: number; height: number }> {
+  const r = await drawSnapshot(c, { page: page + 1, width }, "", enc);
+  return { blob: r.blob, width: r.width, height: r.height };
+}
+
+/** Draw a page (or a region of it) and encode it (`op`: the `snapshot` op's fields, pages 1-based). */
+export async function drawSnapshot(c: Controller, op: any, agent: string, enc: Encode) {
+  const stop = () => {
+    if (enc.signal?.aborted) throw new SnapshotAborted();
+  };
   const b = c.board;
   const pageCount = (JSON.parse(b.pages_json()) as unknown[]).length;
   const page = typeof op.page === "number" ? op.page : b.page_index() + 1;
@@ -158,11 +261,26 @@ export async function renderSnapshot(c: Controller, op: any, agent: string) {
   const slide: Area = data.frame ? { x: 0, y: 0, w: data.frame.w, h: data.frame.h } : area;
   ctx.fillStyle = rgba(bg);
   ctx.fillRect(slide.x, slide.y, slide.w, slide.h);
+  const frame = data.frame ? { w: data.frame.w, h: data.frame.h } : null;
+  if (frame && data.background?.image) {
+    await drawBackground(c, ctx, data.background as PageBackground, frame, bg);
+    stop();
+  }
   pattern(ctx, data.pattern ?? "plain", { x: Math.max(area.x, slide.x), y: Math.max(area.y, slide.y), w: Math.min(area.w, slide.w), h: Math.min(area.h, slide.h) }, dark, s);
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
 
-  for (const it of data.items ?? []) {
+  // Items, then branding, then ink: the board's (and the PDF's) order.
+  const all: any[] = data.items ?? [];
+  const passes: any[][] = [all.filter((it) => it.kind !== "stroke"), all.filter((it) => it.kind === "stroke")];
+  for (const [pass, list] of passes.entries()) {
+   if (pass === 1 && frame && hasBranding(data.branding)) {
+     const pageCount = (JSON.parse(b.pages_json()) as unknown[]).length;
+     await drawBranding(c, ctx, data.branding as Branding, frame, bg, page, pageCount);
+     stop();
+   }
+   for (const [n, it] of list.entries()) {
+    if (n % 200 === 199) stop();
     ctx.globalAlpha = 1;
     if (it.kind === "stroke") {
       if (vector && Array.isArray(it.outline)) {
@@ -202,6 +320,7 @@ export async function renderSnapshot(c: Controller, op: any, agent: string) {
     } else if (it.kind === "image") {
       const [x, y, w, h] = it.rect as Rect4;
       const img = await image(c, it.asset);
+      stop();
       if (img) ctx.drawImage(img, x, y, w, h);
       else { ctx.fillStyle = "rgba(128, 128, 128, 0.2)"; ctx.fillRect(x, y, w, h); }
     } else if (it.kind === "object") {
@@ -226,17 +345,12 @@ export async function renderSnapshot(c: Controller, op: any, agent: string) {
       ctx.fillText(`Smart Object (live HTML)${steps}`, x + w / 2, y + h / 2 + fs * 0.6, w * 0.9);
       ctx.textAlign = "start";
     }
+   }
   }
 
-  const blob: Blob | null = await new Promise((res) => canvas.toBlob(res, "image/png"));
-  if (!blob) throw new Error("could not encode the snapshot");
-  const { b64 } = await import("./live");
-  return {
-    png: b64(new Uint8Array(await blob.arrayBuffer())),
-    width: W,
-    height: H,
-    page,
-    region: { x: Math.round(area.x), y: Math.round(area.y), w: Math.round(area.w), h: Math.round(area.h) },
-    note: "Smart Objects are drawn as labelled cards; ink, text and images are as on the board.",
-  };
+  stop();
+  const format = enc.format ?? "png";
+  const blob = await encode(canvas, format, Math.max(0.1, Math.min(1, enc.quality ?? 0.85)));
+  stop();
+  return { blob, width: W, height: H, page, area };
 }

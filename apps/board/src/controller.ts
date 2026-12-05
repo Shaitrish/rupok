@@ -8,7 +8,7 @@ import {
   type DomItem, type PageInfo, type Tool,
   setCamera, setCanRedo, setCanUndo, setItems, setPageIndex, setPages, setReplay, setSelection, setStats,
   setTitle, setRevision, items, prefs, setPrefs, showToast, tool, setTool, setEditingText, revision, setSavedRevision, color, setColor,
-  editingText, selectionIds, setSelectionIds, setSelectionMeta, studentEntry, isView, setLessonOpened, mode, setModeSignal, modeConfig,
+  editingText, selectionIds, setSelectionIds, setSelectionMeta, studentEntry, embedEntry, isView, setLessonOpened, mode, setModeSignal, modeConfig,
   smartFamilies,
 } from "./state";
 import { type Mode, type ToolbarItem, hasTopBar, layoutPins } from "./modes";
@@ -244,6 +244,8 @@ export class Controller {
   setMode(m: Mode) {
     const prev = mode();
     if (m === prev) return;
+    // The embedded viewer (rupok.app/embed/) is read-only for good: never the editor in another site's frame.
+    if (embedEntry && m !== "view") return;
     if (m === "teach") this.modeBeforeTeach = prev;
     // Teach is truly full screen: no title bar, no browser chrome.
     void presentFullscreen(m === "teach");
@@ -896,6 +898,14 @@ export class Controller {
   chatSide: "left" | "right" = "right";
   /** Width taken by the Page design sheet while it is open (0 when closed). */
   sheetInset = 0;
+  /** Width taken by a docked partner panel (components/PartnerPanel.tsx), its
+   * side, and whether Teach keeps the slide beside it ("Keep beside slide"). */
+  partnerInset = 0;
+  partnerSide: "left" | "right" = "right";
+  partnerKeepBeside = true;
+  /** Told the chrome's top and bottom margins after each `updateInsets` (the
+   * partner panel fits between them, clear of bars and islands). */
+  insetsHook: ((top: number, bottom: number) => void) | null = null;
 
   /** Screen margins covered by chrome, so fit/placement use the visible area. */
   updateInsets(fit = false) {
@@ -933,8 +943,14 @@ export class Controller {
     if (this.chatInset > 0 && this.chatSide === "left") left += this.chatInset;
     // The Page design sheet (PageDesign.tsx) keeps the slide beside it in view.
     if (this.sheetInset > 0 && !phone) right = Math.max(right, this.sheetInset);
+    this.insetsHook?.(top, bottom);
     // Teach: chrome floats over the slide, which fills the screen.
     if (mode() === "teach") top = right = bottom = left = 0;
+    // A docked partner panel keeps the slide beside it (in Teach too, with "Keep beside slide").
+    if (this.partnerInset > 0 && (mode() !== "teach" || this.partnerKeepBeside)) {
+      if (this.partnerSide === "right") right = Math.max(right, inset + this.partnerInset);
+      else left = Math.max(left, inset + this.partnerInset);
+    }
     this.insets = [top, right, bottom, left];
     this.board.set_insets(top, right, bottom, left);
     if (fit) {

@@ -12,6 +12,7 @@ pub mod cloud_auth;
 pub mod files;
 pub mod geometry;
 pub mod library;
+pub mod partner;
 pub mod voice;
 
 #[cfg(feature = "capture")]
@@ -28,6 +29,8 @@ mod library_cmd;
 mod agent_cmd;
 #[cfg(feature = "app")]
 mod overlay;
+#[cfg(feature = "app")]
+mod partner_cmd;
 #[cfg(feature = "app")]
 mod perf_cmd;
 

@@ -246,8 +246,9 @@ export class CloudApi {
     return this.raw("POST", `/lessons/${enc(id)}/push`, update as BlobPart as BodyInit, { "Content-Type": "application/octet-stream" }).then((r) => r.json());
   }
   /** Updates a document at `vv` lacks: `RPU1` then (u32 BE length, blob)*. */
-  async pull(id: string, vv: VV): Promise<{ updates: Uint8Array[]; more: boolean }> {
-    const res = await this.raw("POST", `/lessons/${enc(id)}/pull`, JSON.stringify({ vv }), { "Content-Type": "application/json" });
+  async pull(id: string, vv: VV, headers: Record<string, string> = {}): Promise<{ updates: Uint8Array[]; more: boolean }> {
+    // `headers`: a viewer with a share link sends `Rupok-Share-Token` (cloud/embed.ts).
+    const res = await this.raw("POST", `/lessons/${enc(id)}/pull`, JSON.stringify({ vv }), { "Content-Type": "application/json", ...headers });
     const b = new Uint8Array(await res.arrayBuffer());
     const updates: Uint8Array[] = [];
     if (b.length >= 4 && String.fromCharCode(...b.subarray(0, 4)) === "RPU1") {

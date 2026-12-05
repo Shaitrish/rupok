@@ -1,0 +1,589 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live quiz</title>
+<!--
+  Rupok Smart Object template: a LIVE QUIZ CARD (schema rupok.quiz/1).
+  Apache-2.0 (skills/LICENSE): copy it, change the questions, place it.
+  Protocol: spec/partner-panel.md "Quiz cards"; channel: spec/smart-object.md
+  "App channel and data island".
+
+  The questions live in the data island below. The class panel docked beside
+  the board (for example Course37) reads them, runs the quiz with the
+  students' phones, and sends this card the quiz state, which it draws. The
+  card never shows which option is correct until the panel sends a reveal.
+
+  Size 1920 x 1080 (any 16:9 size works). Steps = questions + 1, so the
+  presenter's clicker runs the quiz:
+    step 0 -> 1        "start"  (open the quiz / first question)
+    each later step    "next"   (the panel moves the quiz on: next question,
+                                 or the results after the last one)
+    at the last step   the next press leaves the slide.
+  Going back a step sends nothing. The card puts its step back to 0 when the
+  panel says a fresh quiz is ready, and to the last step when it finishes.
+  The Start / Next / Pause / End buttons send the same actions.
+-->
+<script type="application/json" id="rupok-data">
+{
+  "kind": "rupok.quiz/1",
+  "title": "Networking basics",
+  "readySec": 5,
+  "resultsSec": 8,
+  "questions": [
+    {
+      "id": "q1",
+      "question": "Which device forwards packets between networks?",
+      "options": ["Hub", "Switch", "Router", "Repeater"],
+      "correctOptions": [2],
+      "explanation": "Routers work at layer 3: they read IP addresses and choose a path between networks.",
+      "timeLimitSec": 20,
+      "points": 1000
+    },
+    {
+      "id": "q2",
+      "question": "What is $1011_2$ in decimal?",
+      "options": ["9", "11", "13", "10"],
+      "correctOptions": [1],
+      "explanation": "$1011_2 = 8 + 0 + 2 + 1 = 11$",
+      "timeLimitSec": 20,
+      "points": 1000
+    },
+    {
+      "id": "q3",
+      "question": "কোনটি একটি ইনপুট ডিভাইস?",
+      "options": ["মনিটর", "কিবোর্ড", "প্রিন্টার", "স্পিকার"],
+      "correctOptions": [1],
+      "explanation": "কিবোর্ড দিয়ে আমরা কম্পিউটারে তথ্য পাঠাই, তাই এটি ইনপুট ডিভাইস।",
+      "timeLimitSec": 20,
+      "points": 1000
+    }
+  ]
+}
+</script>
+<style>
+  :root {
+    --bg: var(--rupok-color-bg, #ffffff);
+    --fg: var(--rupok-color-fg, #111418);
+    --surface: var(--rupok-color-surface, #f4f5f4);
+    --line: var(--rupok-color-line, rgba(17, 20, 24, 0.12));
+    --muted: var(--rupok-color-muted, #5f6670);
+    --accent: var(--rupok-color-accent, #0ca678);
+    --accent-text: var(--rupok-color-accent-text, #087f5b);
+    --on-accent: var(--rupok-color-on-accent, #04241b);
+    --accent-soft: var(--rupok-color-accent-soft, #e6fcf5);
+    --danger: var(--rupok-color-danger, #e03131);
+    --font: var(--rupok-font-body, "Inter Variable", Inter, "Hind Siliguri", system-ui, sans-serif);
+    --r-tile: 1.25rem;
+    --r-chip: 999px;
+    --stroke: .1875rem;
+  }
+  /* Designed at 1280 x 720: 1rem = 16px there, and everything scales with the
+     frame (24px on a full 1920 x 1080 slide). */
+  html { font-size: min(calc(100vw * 16 / 1280), calc(100vh * 16 / 720)); }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    background: var(--bg); color: var(--fg); font-family: var(--font);
+    -webkit-user-select: none; user-select: none;
+    font-feature-settings: "tnum" 1, "cv11" 1;
+  }
+  .card { height: 100%; display: flex; flex-direction: column; gap: 1.5rem; padding: 2.25rem 3rem 2rem; }
+
+  /* ---------------------------------------------------------- header */
+  .top { display: flex; align-items: flex-start; justify-content: space-between; gap: 2rem; }
+  .head { min-width: 0; display: flex; flex-direction: column; gap: .875rem; }
+  .chip {
+    align-self: flex-start; display: inline-flex; align-items: center; gap: .625rem;
+    height: 2.5rem; padding: 0 1.125rem 0 .875rem; border: var(--stroke) solid var(--fg); border-radius: var(--r-chip);
+    font: 800 1.125rem/1 var(--font); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap;
+  }
+  .dot { width: .875rem; height: .875rem; border-radius: 50%; border: var(--stroke) solid var(--muted); }
+  [data-status="ready"] .dot, [data-status="lobby"] .dot { border-color: var(--accent); }
+  [data-status="running"] .dot { border-color: var(--accent); background: var(--accent); }
+  [data-status="paused"] .dot { border-color: var(--fg); background: var(--fg); border-radius: .15rem; }
+  [data-status="finished"] .dot { border-color: var(--fg); background: var(--fg); }
+  [data-status="locked"] .dot, [data-status="error"] .dot { border-color: var(--danger); background: var(--danger); }
+  [data-status="syncing"] .dot { animation: blink 1.2s steps(2, jump-none) infinite; }
+  @keyframes blink { 50% { opacity: .25; } }
+  .chip .state { color: var(--muted); margin-left: -.25rem; }
+  h1 { margin: 0; font: 800 2.5rem/1.1 var(--font); letter-spacing: -.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* The countdown: a flat ring with the seconds inside. */
+  .clock { position: relative; flex: none; width: 6.5rem; height: 6.5rem; }
+  .clock svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .clock circle { fill: none; stroke-width: 9; }
+  .clock .track { stroke: var(--line); }
+  .clock .arc { stroke: var(--accent); stroke-linecap: round; transition: stroke-dashoffset .25s linear; }
+  .clock.low .arc { stroke: var(--danger); }
+  .clock.frozen .arc { stroke: var(--muted); }
+  .clock .secs { position: absolute; inset: 0; display: grid; place-items: center; font: 800 2.375rem/1 var(--font); letter-spacing: -.02em; }
+
+  /* ------------------------------------------------------------ views */
+  .view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .idle { justify-content: center; gap: 1rem; padding-bottom: 1rem; }
+  .big { margin: 0; font: 800 5.5rem/1 var(--font); letter-spacing: -.035em; }
+  .big .unit { font-size: .5em; letter-spacing: -.01em; margin-left: .25em; color: var(--muted); }
+  .lead { margin: 0; font: 600 2.25rem/1.25 var(--font); max-width: 44rem; }
+  .note { margin: .25rem 0 0; font: 500 1.375rem/1.35 var(--font); color: var(--muted); max-width: 44rem; }
+  .pill {
+    align-self: flex-start; display: inline-flex; align-items: center; gap: .75rem; margin-top: 1rem;
+    padding: .875rem 1.5rem; border-radius: var(--r-tile); background: var(--accent-soft); color: var(--accent-text);
+    font: 700 1.5rem/1.2 var(--font);
+  }
+  .pill svg { width: 1.75rem; height: 1.75rem; flex: none; }
+
+  .qmeta { margin: 0; font: 700 1.375rem/1 var(--font); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .qtext { margin: .875rem 0 1.5rem; font: 800 2.75rem/1.18 var(--font); letter-spacing: -.015em; overflow-wrap: anywhere; }
+  .qtext.long { font-size: 2.25rem; }
+  .qtext.longer { font-size: 1.875rem; }
+  .opts { flex: 1; min-height: 0; margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(0, 1fr); gap: 1rem; }
+  .opt {
+    position: relative; overflow: hidden; display: flex; align-items: center; gap: 1.25rem; min-height: 0;
+    padding: .75rem 1.5rem .75rem .875rem; border: var(--stroke) solid var(--fg); border-radius: var(--r-tile);
+    font: 650 2rem/1.2 var(--font); background: var(--bg);
+  }
+  .opt .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--line); transition: width .5s ease-out; }
+  .opt > :not(.fill) { position: relative; }
+  .letter {
+    flex: none; width: 3.5rem; height: 3.5rem; border-radius: .875rem; display: grid; place-items: center;
+    border: var(--stroke) solid var(--fg); font: 800 1.75rem/1 var(--font);
+  }
+  .label { min-width: 0; overflow-wrap: anywhere; }
+  .count { margin-left: auto; flex: none; font: 800 2rem/1 var(--font); }
+  .tick { flex: none; width: 2.25rem; height: 2.25rem; display: none; }
+  .revealed .opt { opacity: .5; }
+  .revealed .opt.right { opacity: 1; border-color: var(--accent); }
+  .revealed .opt.right .fill { background: var(--accent-soft); }
+  .revealed .opt.right .letter { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .revealed .opt.right .tick { display: block; color: var(--accent-text); }
+  .revealed .opt.right .count { color: var(--accent-text); }
+  .poll.revealed .opt { opacity: 1; }
+  .explain {
+    margin: 1rem 0 0; padding: .875rem 1.25rem; border-radius: var(--r-tile); border: var(--stroke) solid var(--accent);
+    font: 600 1.5rem/1.3 var(--font); overflow-wrap: anywhere;
+  }
+  .explain b { color: var(--accent-text); margin-right: .5rem; }
+
+  .ranks { flex: 1; min-height: 0; margin: 1rem 0 0; padding: 0; list-style: none; display: grid; grid-auto-rows: minmax(0, 4.75rem); gap: .875rem; align-content: start; }
+  .rank { display: flex; align-items: center; gap: 1.25rem; padding: 0 1.75rem 0 .875rem; border: var(--stroke) solid var(--line); border-radius: var(--r-tile); font: 700 2rem/1 var(--font); }
+  .rank .no { flex: none; width: 3.25rem; height: 3.25rem; border-radius: 50%; display: grid; place-items: center; border: var(--stroke) solid var(--fg); font: 800 1.5rem/1 var(--font); }
+  .rank .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rank .score { margin-left: auto; font-weight: 800; }
+  .rank.first { border-color: var(--accent); background: var(--accent-soft); }
+  .rank.first .no { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .rank.first .score { color: var(--accent-text); }
+  h2.board-title { margin: 0; font: 800 3.5rem/1 var(--font); letter-spacing: -.03em; }
+
+  /* ----------------------------------------------------------- footer */
+  .bar { flex: none; display: flex; align-items: center; gap: 1.5rem; min-height: 4rem; }
+  .stats { flex: none; display: flex; align-items: baseline; gap: .625rem; white-space: nowrap; }
+  .stats .num { font: 800 2.75rem/1 var(--font); letter-spacing: -.02em; }
+  .stats .lbl { font: 600 1.375rem/1 var(--font); color: var(--muted); }
+  .feed { flex: 1; min-width: 0; margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: .625rem; height: 2.75rem; overflow: hidden; }
+  .feed li {
+    flex: none; display: inline-flex; align-items: center; gap: .5rem; height: 2.75rem; padding: 0 1rem 0 .375rem;
+    border-radius: var(--r-chip); background: var(--surface); font: 600 1.25rem/1 var(--font); white-space: nowrap;
+  }
+  .feed li .pos { width: 2rem; height: 2rem; border-radius: 50%; display: grid; place-items: center; background: var(--fg); color: var(--bg); font: 800 1rem/1 var(--font); }
+  .feed li:first-child .pos { background: var(--accent); color: var(--on-accent); }
+  .feed li .ms { color: var(--muted); }
+  .controls { flex: none; display: flex; gap: .75rem; }
+  .controls button {
+    display: inline-flex; align-items: center; gap: .5rem; min-width: 44px; min-height: max(3.5rem, 44px); padding: 0 1.375rem;
+    border: var(--stroke) solid var(--fg); border-radius: var(--r-chip); background: var(--bg); color: var(--fg);
+    font: 700 1.375rem/1 var(--font); cursor: pointer; touch-action: manipulation;
+  }
+  .controls button svg { width: 1.5rem; height: 1.5rem; flex: none; }
+  .controls button.main { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .controls button.small { min-height: max(2.75rem, 44px); padding: 0 1rem; font-size: 1.125rem; border-color: var(--line); }
+  .controls button:disabled { opacity: .35; cursor: default; }
+  .controls button:not(:disabled):active { transform: scale(.97); }
+  .controls button:focus-visible { outline: var(--stroke) solid var(--accent); outline-offset: .1875rem; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<main class="card" id="card" data-status="none">
+  <header class="top">
+    <div class="head">
+      <span class="chip"><span class="dot"></span><span id="chip-text">Live quiz</span><span class="state" id="chip-state"></span></span>
+      <h1 id="title">Live quiz</h1>
+    </div>
+    <div class="clock" id="clock" hidden aria-hidden="true">
+      <svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="44"/><circle class="arc" id="arc" cx="50" cy="50" r="44"/></svg>
+      <span class="secs" id="secs"></span>
+    </div>
+  </header>
+
+  <section class="view idle" id="v-idle" aria-live="polite">
+    <p class="big" id="idle-big"></p>
+    <p class="lead" id="idle-lead"></p>
+    <p class="note" id="idle-note"></p>
+    <p class="pill" id="idle-pill" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16"/></svg>
+      <span id="idle-pill-text"></span>
+    </p>
+  </section>
+
+  <section class="view" id="v-question" hidden>
+    <p class="qmeta" id="qmeta"></p>
+    <h2 class="qtext" id="qtext"></h2>
+    <ol class="opts" id="opts"></ol>
+    <p class="explain" id="explain" hidden></p>
+  </section>
+
+  <section class="view" id="v-board" hidden>
+    <h2 class="board-title">Leaderboard</h2>
+    <ol class="ranks" id="ranks"></ol>
+  </section>
+
+  <footer class="bar">
+    <div class="stats" id="stats" hidden><span class="num" id="stat-num"></span><span class="lbl" id="stat-lbl"></span></div>
+    <ul class="feed" id="feed" aria-label="Fastest answers"></ul>
+    <div class="controls" id="controls" hidden>
+      <button type="button" class="main" id="b-start"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l10.5-6.5z"/></svg>Start</button>
+      <button type="button" id="b-next"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg>Next</button>
+      <button type="button" id="b-pause"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg><span>Pause</span></button>
+      <button type="button" id="b-end"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>End</button>
+      <button type="button" class="small" id="b-reset" hidden>Reset</button>
+    </div>
+  </footer>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var KIND = "rupok.quiz/1";
+
+  // The host injects the SDK as window.rupok. This stand-in only lets the file
+  // preview when opened directly in a browser.
+  var rupok = window.rupok || {
+    mode: "present",
+    ready: Promise.resolve({ standalone: true }),
+    steps: { current: 0, setCount: function () {}, goto: function () {}, onChange: function () { return function () {}; } },
+    onModeChange: function () { return function () {}; }
+  };
+  var app = rupok.app || { send: function () {}, onMessage: function () { return function () {}; } };
+
+  // ------------------------------------------------------------ the quiz
+  var quiz = { title: "Live quiz", questions: [] };
+  try {
+    var island = JSON.parse(document.getElementById("rupok-data").textContent);
+    if (island && island.kind === KIND && Array.isArray(island.questions)) quiz = island;
+  } catch (e) { /* keep the empty quiz */ }
+  var total = quiz.questions.length;
+  var STEPS = total + 1;
+  rupok.steps.setCount(STEPS);
+
+  var $ = function (id) { return document.getElementById(id); };
+  var card = $("card");
+  $("title").textContent = quiz.title || "Live quiz";
+
+  // ------------------------------------------------- state from the panel
+  var state = null;          // the latest QuizCardState; the card draws only this
+  var lastAction = 0;        // when this card last sent an action (ms)
+  var ownStep = null;        // a step this card asked for itself (not the clicker)
+  var ownStepAt = 0;
+  var alignTimer = null;
+  var phaseKey = "";
+  var phaseMs = 0;           // full length of the current timed phase, for the ring
+  var drawnKey = "";
+
+  function act(action) {
+    lastAction = Date.now();
+    app.send({ kind: KIND, action: action });
+  }
+
+  app.onMessage(function (data) {
+    if (!data || typeof data !== "object" || data.kind !== KIND || typeof data.status !== "string") return;
+    state = data;
+    render();
+    align();
+  });
+
+  // The presenter's clicker: a forward step is an action. Never on "init".
+  rupok.steps.onChange(function (cur, info) {
+    if (!info) return;
+    if (info.source === "init") {
+      app.send({ kind: KIND, action: "hello" }); // the panel answers with the state
+      return;
+    }
+    if (info.source !== "host") return;
+    if (ownStep !== null && cur === ownStep && Date.now() - ownStepAt < 3000) { ownStep = null; return; }
+    ownStep = null;
+    if (cur > info.previous) act(info.previous === 0 ? "start" : "next");
+  });
+
+  // Keep the stored step in line with the quiz at two moments only (each
+  // change is one lesson edit): a fresh quiz starts at step 0, a finished one
+  // sits at the last step, so the next press leaves the slide.
+  function align() {
+    if (!state || rupok.mode === "replay" || rupok.mode === "student") return;
+    var want = state.status === "ready" || state.status === "lobby" ? 0 : state.status === "finished" ? STEPS : null;
+    if (want === null || want === rupok.steps.current) return;
+    var wait = 2500 - (Date.now() - lastAction); // the panel may still be catching up with a press
+    if (wait > 0) {
+      clearTimeout(alignTimer);
+      alignTimer = setTimeout(align, wait);
+      return;
+    }
+    ownStep = want;
+    ownStepAt = Date.now();
+    rupok.steps.goto(want);
+  }
+
+  $("b-start").onclick = function () { act("start"); };
+  $("b-next").onclick = function () { act("next"); };
+  $("b-pause").onclick = function () { act(state && state.status === "paused" ? "resume" : "pause"); };
+  $("b-end").onclick = function () { act("end"); };
+  $("b-reset").onclick = function () { act("reset"); };
+
+  // --------------------------------------------------------------- drawing
+  function show(id) {
+    ["v-idle", "v-question", "v-board"].forEach(function (v) { $(v).hidden = v !== id; });
+  }
+  function text(id, s) {
+    var el = $(id);
+    if (el.textContent !== (s || "")) el.textContent = s || "";
+  }
+  function num(v) { return typeof v === "number" && isFinite(v) ? v : null; }
+  function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
+  function partner() { return (state && typeof state.partner === "string" && state.partner) || ""; }
+  var LETTERS = "ABCDEF";
+  var CHECK = '<svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5l5 5L19.5 7"/></svg>';
+
+  // "About 2 min. " from the island's timings (the panel may run it differently).
+  function minutes() {
+    var sec = 0;
+    quiz.questions.forEach(function (q) {
+      sec += (num(q.timeLimitSec) || 20) + (num(quiz.readySec) || 5) + (num(quiz.resultsSec) || 8);
+    });
+    return sec ? "About " + Math.max(1, Math.round(sec / 60)) + " min. " : "";
+  }
+
+  function questionLabel(s) {
+    var i = num(s.index), n = num(s.total) || total;
+    return i === null ? "" : "Question " + (i + 1) + (n ? " of " + n : "");
+  }
+
+  // `big` is a string, or [number, unit] for a big count with a small word.
+  function idle(big, lead, note, pill) {
+    show("v-idle");
+    var el = $("idle-big"), key = JSON.stringify(big);
+    if (el.dataset.key !== key) {
+      el.dataset.key = key;
+      el.textContent = Array.isArray(big) ? String(big[0]) : big || "";
+      if (Array.isArray(big)) {
+        var u = document.createElement("span");
+        u.className = "unit";
+        u.textContent = big[1];
+        el.appendChild(u);
+      }
+    }
+    text("idle-lead", lead);
+    text("idle-note", note);
+    $("idle-pill").hidden = !pill;
+    if (pill) text("idle-pill-text", pill);
+  }
+
+  function drawOptions(s) {
+    var q = s.question, rev = s.reveal && typeof s.reveal === "object" ? s.reveal : null;
+    var key = JSON.stringify([s.index, q, rev]);
+    if (key === drawnKey) return;
+    drawnKey = key;
+    var qt = $("qtext");
+    var words = String(q.text || "");
+    qt.textContent = words;
+    qt.className = "qtext" + (words.length > 160 ? " longer" : words.length > 90 ? " long" : "");
+    var list = $("opts");
+    list.textContent = "";
+    var opts = Array.isArray(q.options) ? q.options.slice(0, 6) : [];
+    var counts = rev && Array.isArray(rev.counts) ? rev.counts : [];
+    var right = rev && Array.isArray(rev.correct) ? rev.correct : [];
+    var most = Math.max(1, Math.max.apply(null, counts.map(Number).filter(isFinite).concat(0)));
+    list.className = "opts" + (rev ? " revealed" : "") + (rev && right.length === 0 ? " poll" : "");
+    list.style.gridTemplateColumns = opts.length > 4 ? "1fr 1fr 1fr" : "1fr 1fr";
+    opts.forEach(function (o, i) {
+      var li = document.createElement("li");
+      li.className = "opt" + (right.indexOf(i) >= 0 ? " right" : "");
+      li.innerHTML = '<span class="fill"></span><span class="letter"></span><span class="label"></span>' + CHECK + '<span class="count"></span>';
+      li.querySelector(".letter").textContent = LETTERS[i];
+      li.querySelector(".label").textContent = String(o);
+      if (rev) {
+        var c = num(counts[i]);
+        li.querySelector(".count").textContent = c === null ? "" : String(c);
+        li.querySelector(".fill").style.width = c === null ? "0" : Math.round((c / most) * 100) + "%";
+      }
+      list.appendChild(li);
+    });
+    var ex = $("explain");
+    ex.hidden = !(rev && rev.explanation);
+    if (rev && rev.explanation) {
+      ex.innerHTML = "<b>Why</b>";
+      ex.appendChild(document.createTextNode(String(rev.explanation)));
+    }
+    if (rupok.math && rupok.math.render) rupok.math.render($("v-question"));
+  }
+
+  function drawBoard(list) {
+    var key = JSON.stringify(list);
+    if (key === drawnKey) return;
+    drawnKey = key;
+    var ol = $("ranks");
+    ol.textContent = "";
+    list.slice(0, 5).forEach(function (row, i) {
+      var li = document.createElement("li");
+      li.className = "rank" + (i === 0 ? " first" : "");
+      li.innerHTML = '<span class="no"></span><span class="name"></span><span class="score"></span>';
+      li.querySelector(".no").textContent = String(num(row.rank) || i + 1);
+      li.querySelector(".name").textContent = String(row.name || "");
+      li.querySelector(".score").textContent = (num(row.score) || 0).toLocaleString("en-US");
+      ol.appendChild(li);
+    });
+  }
+
+  function drawFeed(s, on) {
+    var ul = $("feed");
+    var feed = on && Array.isArray(s.feed) ? s.feed.slice(0, 4) : [];
+    var key = JSON.stringify(feed);
+    if (ul.dataset.key === key) return;
+    ul.dataset.key = key;
+    ul.textContent = "";
+    feed.forEach(function (f, i) {
+      var li = document.createElement("li");
+      li.innerHTML = '<span class="pos"></span><span class="who"></span><span class="ms"></span>';
+      li.querySelector(".pos").textContent = String(i + 1);
+      li.querySelector(".who").textContent = String(f.name || "");
+      var ms = num(f.ms);
+      li.querySelector(".ms").textContent = ms === null ? "" : (ms / 1000).toFixed(1) + " s";
+      ul.appendChild(li);
+    });
+  }
+
+  function stats(n, label) {
+    $("stats").hidden = n === null;
+    if (n !== null) { text("stat-num", String(n)); text("stat-lbl", label); }
+  }
+
+  function controls(s) {
+    var showIt = !!s && rupok.mode !== "student" && rupok.mode !== "replay";
+    $("controls").hidden = !showIt;
+    if (!showIt) return;
+    // Only the buttons that apply now are shown (and enabled).
+    var st = s.status;
+    var on = {
+      "b-start": st === "ready" || st === "lobby",
+      "b-next": st === "running" || st === "paused",
+      "b-pause": st === "running" || st === "paused",
+      "b-end": st === "lobby" || st === "running" || st === "paused",
+      "b-reset": st === "finished"
+    };
+    Object.keys(on).forEach(function (id) { $(id).hidden = !on[id]; $(id).disabled = !on[id]; });
+    $("b-pause").querySelector("span").textContent = st === "paused" ? "Resume" : "Pause";
+    $("b-next").className = st === "running" ? "main" : "";
+    $("b-pause").className = st === "paused" ? "main" : "";
+  }
+
+  function render() {
+    var s = state;
+    var st = s ? s.status : "none";
+    card.dataset.status = st;
+    var who = partner();
+    text("chip-text", "Live quiz" + (who ? " · " + who : ""));
+    var label = { syncing: "Syncing", ready: "Ready", lobby: "Joining", paused: "Paused", finished: "Finished", locked: "Locked", error: "Problem", offline: "Offline" }[st];
+    text("chip-state", label ? "· " + label : "");
+    var count = plural(total, "question", "questions");
+    var about = minutes();
+    var players = s ? num(s.players) : null;
+    var onFeed = false;
+
+    if (!s) {
+      idle(count, "Open your class panel to run this quiz.", about + "Questions stay hidden until the quiz starts.", "");
+      stats(null);
+    } else if (st === "offline") {
+      idle(count, (who || "The class panel") + " is offline.", "Check the panel beside the board.", "");
+      stats(null);
+    } else if (st === "syncing") {
+      idle(count, "Getting the quiz ready" + (who ? " in " + who : "") + "…", "", "");
+      stats(null);
+    } else if (st === "ready") {
+      idle(count, "Ready when you are.", about + "Press Start, or Next on your clicker.", "");
+      stats(players, "joined");
+    } else if (st === "lobby") {
+      idle(players === null ? "Join now" : [players, "joined"], "Join the quiz" + (who ? " in " + who : "") + " now.", "Questions stay hidden until you start.", "");
+      stats(null);
+    } else if (st === "finished") {
+      if (Array.isArray(s.leaderboard) && s.leaderboard.length) { show("v-board"); drawBoard(s.leaderboard); }
+      else idle("Quiz finished", "", "", "");
+      stats(players, "played");
+    } else if (st === "locked") {
+      idle("Quiz locked", s.message || "This quiz has already run" + (who ? " in " + who : "") + ".", "", "");
+      stats(null);
+    } else if (st === "error") {
+      idle("Quiz problem", s.message || "Something went wrong. Check the class panel.", "", "");
+      stats(null);
+    } else if ((st === "running" || st === "paused") && s.question && s.phase !== "ready") {
+      show("v-question");
+      text("qmeta", questionLabel(s) + (st === "paused" ? " · Paused" : s.reveal ? " · Answer" : ""));
+      drawOptions(s);
+      var answered = num(s.answered);
+      stats(answered, players === null ? "answered" : "/ " + players + " answered");
+      onFeed = true;
+    } else if (st === "running" || st === "paused") {
+      idle(questionLabel(s) || "Get ready", st === "paused" ? "Paused." : "Get ready…", "", "");
+      stats(players, "joined");
+    } else {
+      idle(count, "", "", "");
+      stats(null);
+    }
+    if ($("v-question").hidden && $("v-board").hidden) drawnKey = ""; // redraw when a view comes back
+    drawFeed(s, onFeed);
+    controls(s);
+    tick();
+  }
+
+  // ------------------------------------------------------------ countdown
+  var ARC = 2 * Math.PI * 44;
+  $("arc").style.strokeDasharray = ARC.toFixed(2);
+  var timer = null;
+
+  function phaseLength(s) {
+    var q = quiz.questions[num(s.index) || 0] || {};
+    var sec = s.phase === "question" ? num(q.timeLimitSec) || 20 : s.phase === "results" ? num(quiz.resultsSec) || 8 : num(quiz.readySec) || 5;
+    return sec * 1000;
+  }
+
+  function tick() {
+    var s = state;
+    var ends = s ? num(s.endsAt) : null;
+    var live = !!s && (s.status === "running" || s.status === "paused") && ends !== null;
+    $("clock").hidden = !live;
+    if (!live) { stopTimer(); return; }
+    var key = [s.index, s.phase, ends].join("|");
+    var left = Math.max(0, ends - Date.now());
+    if (key !== phaseKey) { phaseKey = key; phaseMs = Math.max(phaseLength(s), left); }
+    if (s.status === "paused") { $("clock").classList.add("frozen"); stopTimer(); }
+    else $("clock").classList.remove("frozen");
+    var secs = Math.ceil(left / 1000);
+    text("secs", String(secs));
+    $("clock").classList.toggle("low", secs <= 5 && s.phase === "question" && s.status !== "paused");
+    $("arc").style.strokeDashoffset = (ARC * (1 - left / (phaseMs || 1))).toFixed(2);
+    if (s.status === "running" && left > 0 && !document.hidden) startTimer();
+    else stopTimer();
+  }
+  function startTimer() { if (!timer) timer = setInterval(tick, 250); }
+  function stopTimer() { if (timer) { clearInterval(timer); timer = null; } }
+  document.addEventListener("visibilitychange", tick);
+  if (rupok.onModeChange) rupok.onModeChange(function () { controls(state); });
+
+  render();
+})();
+</script>
+</body>
+</html>

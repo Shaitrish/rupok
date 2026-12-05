@@ -418,7 +418,29 @@ export function flush(): Promise<void> {
 
 function onAutosave(bytes: Uint8Array, rev: number) {
   if (studentEntry || suspended) return;
+  // A live class pushes a cloud lesson in batches (partner/classSync.ts):
+  // the autosave's own push (every ~1 s pause) waits for it.
+  if (cloudHold?.() && current()?.sync) return;
   void queue(() => saveBytes(bytes, rev));
+}
+
+/** While set and true, autosaves don't push a cloud lesson (a live class does, batched). */
+let cloudHold: (() => boolean) | null = null;
+export function setCloudHold(fn: (() => boolean) | null) {
+  cloudHold = fn;
+}
+
+/**
+ * Push the open cloud lesson now, if it changed (a live class: one batched
+ * update after a pen rest or a page change). The lighter autosave
+ * serialisation, in the save queue like every other save.
+ */
+export function pushCloudNow(): Promise<void> {
+  if (!ctl || studentEntry || suspended || !current()?.sync) return saving;
+  const rev = ctl.board.revision();
+  if (rev === libRev) return saving;
+  const bytes = ctl.board.save_autosave();
+  return queue(() => saveBytes(bytes, rev));
 }
 
 async function saveBytes(bytes: Uint8Array, rev: number, force = false): Promise<void> {

@@ -514,6 +514,9 @@ edit a lesson file with the same code. Board tools need a paired board.
 | Library | `library_list(folder?, query?)`, `library_open(id)`, `library_create_lesson(title, folder?, template?, open?)`, `library_move(id, folder?)`, `library_rename(id, name)`, `library_trash(id)` | – | ✅ |
 | Settings | `get_settings`, `set_setting(key, value)`: an allowlist (theme, accent, density, pen style and defaults, gestures, PDF defaults, voice language, ink sharpness and the wet-ink layer…). Never AI keys, the cloud account, payments, storage or permissions. | – | ✅ |
 | Smart Dock | `list_dock_items`, `get_dock_layout(mode?)`, `set_dock_layout(mode?, layout)`, `save_dock_preset(name, modes?)`, `apply_dock_preset(name)`, `swap_islands(swapped?)`, `move_island(island?, place?, edge?, collapsed?, reset?)` (see [The Smart Dock](#the-smart-dock)) | – | ✅ |
+| Class panel (partner platforms) | `open_partner_panel(partner?, side?, width?)`, `close_partner_panel` (see [Class platforms](#class-platforms-partner-panels)) | – | ✅ |
+| Rupok Cloud | `cloud_upload_lesson` → `cloud_id`, `cloud_share_lesson` → `url`, `embed_url` (the teacher confirms the first time), `cloud_open_lesson(cloud_id)`, `get_lesson_outline(path: "cloud:<id>")` | – | ✅ |
+| Teaching style | `get_teaching_style(store?)`, `set_teaching_style(markdown, store?)` (see [Teaching style](#teaching-style)) | ✅ | ✅ |
 
 Examples, one per area:
 
@@ -528,6 +531,9 @@ export_pdf(pages: "2-5", layout: "handout-2", save_as: "handouts/forces.pdf")
 library_create_lesson(title: "Week 3: Forces", template: "slides", open: true)
 set_setting(key: "appearance.theme", value: "dark")
 set_setting(key: "appearance.layout", value: "classic")      # three big islands, no top bar
+open_partner_panel(side: "right", width: 420)                # the Course37 class panel, if the teacher turned it on
+cloud_share_lesson()                                         # a view-only link for students; Rupok asks the teacher first
+get_lesson_outline(path: "cloud:AbCdEfGhIjKlMnOpQrStUv")     # yesterday's lesson, quiz answers included
 set_dock_layout(mode: "teach", layout: {groups: [{items: ["pen", "highlighter", "eraser"]}], split: {position: "right", groups: [{items: ["undo"]}, {items: ["pager"]}]}, size: "l"})
 ```
 
@@ -775,6 +781,69 @@ Agents use `start_voice_text` / `stop_voice_text` (live only) when the teacher
 asks ("take my dictation", "let me speak the notes"). The microphone is the
 teacher's: the board shows it is listening, and the ops need *Allow AI to
 edit live*.
+
+## Class platforms (partner panels)
+
+A **partner panel** is a trusted learning platform's own page for the live
+class (chat, attendance, raised hands, live quizzes, read-aloud), docked
+beside the board ([spec/partner-panel.md](../spec/partner-panel.md)). Rupok
+loads only platforms in its built-in registry; today that is **Course37**
+(`course37`). More are added by pull request.
+
+- `open_partner_panel(partner?, side?, width?)` opens it (Control access:
+  needs *Allow AI to edit live*, refused in Student view). `partner` defaults
+  to the one the teacher turned on; `side` is `left` or `right`; `width`
+  320–720 px. The board refuses when the teacher hasn't turned the partner
+  on, and says so.
+- `close_partner_panel()` closes it. The platform's class keeps running.
+- **Teacher only:** turning a partner on (and agreeing to what it may do),
+  signing in to it, **Can add to the board** (notes and student ink), and
+  giving a student the pen. These are permissions and accounts
+  ([agent-capabilities.md](agent-capabilities.md)); no tool does them.
+- **Quiz cards.** A live quiz on a slide is a Smart Object of kind
+  `rupok.quiz/1` with its questions in a data island. Make one with the
+  usual Smart Object tools (`add_smart_object`, `update_smart_object`) and the
+  `rupok-smart-objects` skill ("Live quiz cards"); the partner panel finds the
+  cards with `lesson.objects` and runs the quiz, and the presenter's Next key
+  drives the card. Everything the panel adds to the board is one undo step,
+  attributed `"Course37: <name>"`.
+- **Sharing the lesson with the class.** `cloud_upload_lesson()` puts the
+  lesson open on the board in the teacher's Rupok Cloud and returns its
+  `cloud_id`; `cloud_share_lesson()` returns a view-only link (`url`, and
+  `embed_url` for the platform's student page). Students can view it,
+  download a PDF and make their own copy, never edit. The first time for
+  each lesson Rupok asks the teacher in its own dialog; a "no" comes back
+  as `declined` (don't ask again unless they bring it up), and a teacher
+  not signed in to Rupok Cloud gets a sign-in prompt while the tool fails
+  with `cloud_signin_required`. Save the `cloud_id` on the platform (for
+  Course37, `course37_update_live_class` with `rupokLesson`). While the
+  panel's class is connected, Rupok keeps a shared lesson's cloud copy up
+  to date in small batches when the pen rests, so the students' embedded
+  view follows the teacher.
+- **Opening and reading cloud lessons.** `cloud_open_lesson(cloud_id)` opens
+  one on the board (Rupok asks the teacher when the open lesson has unsaved
+  changes). `get_lesson_outline(path: "cloud:<id>")` reads one without
+  opening it, with each Smart Object's `data` island (a quiz card's
+  questions and answers): use it to review yesterday's class.
+- **Teacher only:** signing in to Rupok Cloud, editor links, turning a link
+  off, "Don't ask again" for a partner's share requests, and loading the
+  panel in the background (Settings → Partners).
+
+## Teaching style
+
+The teacher's standing preferences for slides (language, fonts and sizes,
+colours, how much per slide, examples, quiz style), as short Markdown, so
+every agent makes slides their way.
+
+- Call `get_teaching_style()` **before** you make slides or Smart Objects,
+  and follow it.
+- When the teacher gives feedback on your slides ("bigger text", "Bangla
+  first", "one idea per slide"), read it, merge the feedback in as a short
+  bullet and write it all back with `set_teaching_style(markdown)` (at most
+  32 KiB). Never put student data or secrets in it.
+- With a paired board it is kept on the board (the AI chip's **Undo** puts
+  the old one back); without one, in `teaching-style.md` in the workspace.
+  `store: "board" | "file"` picks one explicitly.
 
 ## Pairing and security
 

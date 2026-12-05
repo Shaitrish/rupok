@@ -5,13 +5,13 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use tauri::ipc::{InvokeBody, Request};
-use tauri::{AppHandle, Emitter, Manager, Runtime, State, WindowEvent};
+use tauri::{AppHandle, Emitter, EventTarget, Manager, Runtime, State, WindowEvent};
 use tauri_plugin_fs::FsExt;
 use tauri_plugin_window_state::StateFlags;
 
 use crate::{
-    agent_cmd, cloud_cmd, files, library_cmd, native_ink_cmd, overlay, pen_input, perf_cmd,
-    voice_cmd,
+    agent_cmd, cloud_cmd, files, library_cmd, native_ink_cmd, overlay, partner_cmd, pen_input,
+    perf_cmd, voice_cmd,
 };
 
 /// Label of the board window (`tauri.conf.json`).
@@ -61,7 +61,7 @@ pub fn run() {
                         | StateFlags::MAXIMIZED
                         | StateFlags::FULLSCREEN,
                 )
-                .with_denylist(&[overlay::INK, overlay::TOOLBAR])
+                .with_denylist(&[overlay::INK, overlay::TOOLBAR, partner_cmd::PARTNER])
                 .build(),
         )
         .plugin(tauri_plugin_dialog::init())
@@ -77,6 +77,7 @@ pub fn run() {
         .manage(cloud_cmd::CloudAuthState::default())
         .manage(voice_cmd::VoiceState::default())
         .manage(agent_cmd::AgentState::default())
+        .manage(partner_cmd::PartnerState::default())
         // The board may use the microphone (voice input), without a prompt
         // from the web engine; the OS still asks where it does (macOS).
         .on_permission_request(voice_cmd::on_permission)
@@ -121,6 +122,12 @@ pub fn run() {
             native_ink_cmd::native_ink_points,
             native_ink_cmd::native_ink_end,
             native_ink_cmd::native_ink_stop,
+            partner_cmd::partner_open,
+            partner_cmd::partner_close,
+            partner_cmd::partner_set_bounds,
+            partner_cmd::partner_set_visible,
+            partner_cmd::partner_deliver,
+            partner_cmd::partner_send,
         ])
         .setup(|app| {
             let args: Vec<String> = std::env::args().skip(1).collect();
@@ -142,6 +149,24 @@ pub fn run() {
             // The overlay windows are only hidden, never closed; quit with the board.
             if window.label() == MAIN && matches!(event, WindowEvent::Destroyed) {
                 window.app_handle().exit(0);
+            }
+            // A partner panel in its own window (Linux) follows the board window.
+            if window.label() == MAIN
+                && matches!(
+                    event,
+                    WindowEvent::Moved(_)
+                        | WindowEvent::Resized(_)
+                        | WindowEvent::ScaleFactorChanged { .. }
+                )
+            {
+                partner_cmd::follow_main(window.app_handle());
+            }
+            // Its window closed from outside (Alt+F4): close the panel properly.
+            if window.label() == partner_cmd::PARTNER
+                && let WindowEvent::CloseRequested { api, .. } = event
+            {
+                api.prevent_close();
+                partner_cmd::close_panel(window.app_handle());
             }
         })
         .build(tauri::generate_context!())
@@ -231,7 +256,9 @@ fn macos_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<tauri::menu::Menu
 }
 
 fn focus_main<R: Runtime>(app: &AppHandle<R>) {
-    if let Some(w) = app.get_webview_window(MAIN) {
+    // The window, not the webview window: with the partner panel's child
+    // webview in it, the board window is no longer a "webview window".
+    if let Some(w) = app.get_window(MAIN) {
         let _ = w.unminimize();
         let _ = w.show();
         let _ = w.set_focus();
@@ -257,7 +284,7 @@ fn queue_files<R: Runtime>(app: &AppHandle<R>, paths: Vec<PathBuf>) {
         .lock()
         .unwrap_or_else(|e| e.into_inner())
         .extend(paths);
-    let _ = app.emit_to(MAIN, OPEN_FILES_EVENT, ());
+    let _ = app.emit_to(EventTarget::webview(MAIN), OPEN_FILES_EVENT, ());
 }
 
 /// The files waiting to be opened, oldest first; empties the queue.

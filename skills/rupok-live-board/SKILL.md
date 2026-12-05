@@ -1,6 +1,6 @@
 ---
 name: rupok-live-board
-description: Work on the Rupok board a teacher has open, live, during a class: read the current page and the teacher's handwriting, add quizzes, practice problems, Smart Object simulations and clean diagrams, convert ink to text, translate a slide, step through objects and point at things, rearrange pages and items, restyle ink, make and place custom stamps (including Smart stamps with logic), switch modes, export PDFs, manage the Library, change settings and customise the Smart Dock. Use whenever the teacher talks about "the board", "this page", "what I just wrote", "this slide", gives a Rupok pairing code, or asks for something to appear in Rupok while teaching.
+description: Work on the Rupok board a teacher has open, live, during a class: read the current page and the teacher's handwriting, add quizzes, practice problems, Smart Object simulations and clean diagrams, convert ink to text, translate a slide, step through objects and point at things, rearrange pages and items, restyle ink, make and place custom stamps (including Smart stamps with logic), switch modes, export PDFs, manage the Library, upload, share and open Rupok Cloud lessons, follow and update the teacher's teaching style, change settings and customise the Smart Dock. Use whenever the teacher talks about "the board", "this page", "what I just wrote", "this slide", gives a Rupok pairing code, or asks for something to appear in Rupok while teaching.
 ---
 
 # Live on the Rupok board
@@ -229,9 +229,77 @@ the teacher (full list: `docs/agent-capabilities.md`; document tools take
 - **Settings**: `get_settings`, then `set_setting(key, value)`. Only the
   listed keys; AI keys, accounts, payments, storage and permissions are the
   teacher's alone, so don't try.
+- **Class panel**: `open_partner_panel(partner?, side?, width?)` /
+  `close_partner_panel` show or hide a class platform's panel beside the
+  board (today only Course37, `course37`), once the teacher has turned it on
+  in Settings → Partners. Turning a partner on, signing in to it, **Can add
+  to the board** and giving a student the pen are the teacher's alone: if
+  the board says the partner is off, tell the teacher where to switch it on.
+- **Rupok Cloud**: `cloud_upload_lesson()` → `cloud_id` (the open lesson in
+  the teacher's cloud), `cloud_share_lesson()` → a view-only `url` and
+  `embed_url` for students (view, PDF, make a copy; never edit),
+  `cloud_open_lesson(cloud_id)`, and `get_lesson_outline(path:
+  "cloud:<id>")` to read a cloud lesson (quiz cards' data included) without
+  opening it. Sharing: the first time for each lesson Rupok asks the
+  teacher in its own dialog. `declined` means they said no: don't ask
+  again unless they bring it up. `cloud_signin_required` means Rupok showed
+  them a sign-in prompt: ask them to sign in, then call again.
 
 Settings, dock and mode changes ask the teacher's permission like edits;
 the AI chip's Undo puts a settings change back. Say what you changed in one line.
+
+## Teaching style
+
+The teacher's slide preferences live in Rupok as short Markdown.
+
+- **Before you make slides or Smart Objects**, call `get_teaching_style()`
+  and follow it (language, font sizes, colours, how much per slide, quiz
+  style). Empty: use the classroom rules above.
+- **When the teacher gives feedback on your slides** ("too much text",
+  "Bangla first", "use our green"), fix the slides, then read the style,
+  merge the feedback in as one short bullet (replace a bullet it
+  contradicts) and write the whole thing back with
+  `set_teaching_style(markdown)`. Keep it under a page; never put student
+  names, marks or secrets in it.
+
+## Live quiz cards with a class platform
+
+When the teacher runs class with a platform's panel (Course37), a quiz on a
+slide is a **quiz card**: a Smart Object whose questions sit in a data island
+`<script type="application/json" id="rupok-data">{"kind": "rupok.quiz/1", …}</script>`.
+Build it with `add_smart_object` / `update_smart_object` (`path: "live"`)
+following the `rupok-smart-objects` skill ("Live quiz cards"; start from its
+`templates/live-quiz-card.html`). Never show the correct answer on the card
+before the panel reveals it. The panel finds the cards, runs the quiz for
+the students and drives the card; the presenter's Next key steps it (start,
+next question, end). Ask `open_partner_panel` if the panel is closed.
+
+## Course37 end to end
+
+One chat with both connectors (Rupok and Course37; Course37's tools are
+named `course37_*`):
+
+1. "Schedule ICT Ch-3 live class at 8 PM for 1 hour and make its slides":
+   `course37_create_live_class` → `get_teaching_style` →
+   `library_create_lesson(title, template: "slides", open: true)` and the
+   slides (`path: "live"`) → `cloud_upload_lesson` → `cloud_share_lesson`
+   (the teacher confirms in Rupok) → `course37_update_live_class` with
+   `rupokLesson: {lessonId: <cloud_id>, url: <url>, title}`.
+2. "Page 2: visualize a for loop; after page 5 a 10-question live MCQ": a
+   Smart Object on page 2, and a `rupok.quiz/1` quiz card on a new page
+   after page 5 (above, and the `rupok-smart-objects` skill).
+3. "Disable comments and the board for students":
+   `course37_update_live_class_settings`.
+4. At 8 PM Rupok shows the class's **Up next** chip on the board; the
+   teacher taps it, the lesson opens and the class connects. The quiz runs
+   from the card, comments arrive in the panel. Nothing for you to do
+   unless asked.
+5. Next day, "Make an MCQ exam from yesterday's class":
+   `course37_list_live_classes` (its `rupokLesson.lessonId`) →
+   `get_lesson_outline(path: "cloud:<lessonId>")` (slides and the quiz
+   cards' questions) + `course37_get_live_exam_results` →
+   `course37_create_exam` with new questions weighted to what students
+   missed.
 
 ## Stamps
 
@@ -332,6 +400,9 @@ set_dock_layout(mode: "teach", layout: {style: "islands", size: "l", groups: [
 | `set_mode`, `zoom_to`, `fit_page`, `start_replay`, `stop_replay`, `set_tool`, `undo_last_change` | Presenting (live). |
 | `export_pdf`, `library_list`, `library_open`, `library_create_lesson`, `library_move`, `library_rename`, `library_trash` | Files and the Library (live). |
 | `get_settings`, `set_setting`, `list_dock_items`, `get_dock_layout`, `set_dock_layout`, `save_dock_preset`, `apply_dock_preset` | Settings and the Smart Dock (live). |
+| `open_partner_panel(partner?, side?, width?)`, `close_partner_panel` | The class platform's panel beside the board (live; only a partner the teacher turned on). |
+| `cloud_upload_lesson`, `cloud_share_lesson`, `cloud_open_lesson(cloud_id)`, `get_lesson_outline(path: "cloud:<id>")` | Rupok Cloud (live; sharing asks the teacher the first time). |
+| `get_teaching_style(store?)`, `set_teaching_style(markdown, store?)` | The teacher's slide preferences: read before making slides, update on feedback. |
 
 Setup for each agent, and the one-line setting that pre-approves Rupok's
 tools (Claude Code `permissions.allow: ["mcp__rupok__*"]`, Codex

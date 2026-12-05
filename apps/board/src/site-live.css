@@ -1,0 +1,110 @@
+/* Home page: the Live class section (#live). Same flat FigJam pieces as the
+ * hero collage: hard 1.5px edges, offset shadows, mint/sun/coral/sky fills.
+ * Everything uses the tokens in site.css, so light and dark both work. */
+
+.band.sky { background: var(--sky-50); }
+:root { --sky-50: #e7f5ff; --on-sky: #04223a; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --sky-50: #0e1d29; } }
+:root[data-theme="dark"] { --sky-50: #0e1d29; }
+
+.live-scene { position: relative; margin-top: 56px; display: grid; grid-template-columns: 1fr 300px; gap: 22px; align-items: stretch; }
+
+/* the board: a slide with a quiz card on it */
+.lv-board { position: relative; border-radius: 26px; background: var(--surface); box-shadow: 0 0 0 1.5px var(--edge), 8px 8px 0 var(--edge-shadow); padding: 26px 28px 24px; min-height: 420px; }
+.lv-slide-h { display: flex; align-items: center; gap: 10px; font: 800 26px/1.1 var(--font); letter-spacing: -0.03em; }
+.lv-slide-h .chip { font-size: 12px; }
+.lv-page { margin-left: auto; white-space: nowrap; font: 700 13px/1 var(--font); color: var(--ink-3); }
+
+.lv-quiz { margin-top: 20px; max-width: 560px; border-radius: 20px; padding: 18px 20px 16px; background: var(--surface); box-shadow: 0 0 0 1.5px var(--edge); }
+.lv-q-top { display: flex; align-items: center; gap: 10px; font: 700 13px/1 var(--font); color: var(--ink-3); }
+.lv-q-top .lv-timer { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; background: var(--sun); color: var(--on-sun); }
+.lv-q { margin: 12px 0 14px; font: 700 19px/1.35 var(--font); color: var(--ink); }
+.lv-opts { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.lv-opts li { position: relative; display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 14px; border-radius: 12px; background: var(--surface-2); overflow: hidden; font: 600 15px/1 var(--font); color: var(--ink); }
+.lv-opts li > * { position: relative; }
+.lv-opts li::before { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--w); background: var(--surface-3); transform-origin: left; animation: lv-grow 1.4s 300ms cubic-bezier(.2, .7, .2, 1) both; }
+.lv-opts li.ok::before { background: var(--mint); }
+.lv-opts li.ok > span:nth-child(2) { color: var(--on-mint); }
+.lv-opts .k { width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; font: 800 13px/1 var(--font); background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1.5px var(--edge); }
+.lv-opts .n { margin-left: auto; font-weight: 800; }
+.lv-first { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font: 600 13px/1 var(--font); color: var(--ink-3); }
+.lv-first span { display: inline-flex; align-items: center; gap: 6px; padding: 7px 11px 7px 7px; border-radius: 999px; background: var(--surface-2); color: var(--ink); font-weight: 700; }
+.lv-first i { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font: 800 11px/1 var(--font); font-style: normal; background: var(--sun); color: var(--on-sun); }
+.lv-first span:nth-child(3) i { background: var(--surface-3); color: var(--ink); }
+.lv-first span:nth-child(4) i { background: var(--coral); color: var(--on-coral); }
+.lv-first em { font-style: normal; font-weight: 600; color: var(--ink-3); }
+
+/* the student's ink on the board, with their name cursor */
+.lv-ink { position: absolute; right: 44px; bottom: 64px; width: 190px; height: 110px; overflow: visible; }
+.lv-ink path { fill: none; stroke: var(--sky); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 600; stroke-dashoffset: 600; animation: draw 2.4s 900ms cubic-bezier(.6, 0, .2, 1) forwards; }
+.lv-board .cursor { left: auto; right: 22px; bottom: 18px; top: auto; animation: none; }
+.c3 svg path { fill: var(--sky); stroke: var(--ink); stroke-width: 1.5; }
+.c3 span { background: var(--sky); color: var(--on-sky); }
+
+/* the partner panel docked beside the board */
+.lv-panel { border-radius: 26px; background: var(--surface); box-shadow: 0 0 0 1.5px var(--edge), 8px 8px 0 var(--edge-shadow); padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.lv-p-head { display: flex; align-items: center; gap: 8px; font: 800 16px/1 var(--font); }
+.lv-p-head b { margin-left: auto; font: 700 12px/1 var(--font); padding: 6px 10px; border-radius: 999px; background: var(--coral); color: var(--on-coral); }
+.lv-tabs { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--surface-2); }
+.lv-tabs span { flex: 1; text-align: center; padding: 7px 0; border-radius: 999px; font: 700 12px/1 var(--font); color: var(--ink-3); }
+.lv-tabs span.on { background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1.5px var(--edge); }
+.lv-msgs { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.lv-msgs li { display: grid; grid-template-columns: 28px 1fr; gap: 8px; align-items: start; font-size: 14px; line-height: 1.4; color: var(--ink-2); }
+.lv-msgs .av { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font: 800 12px/1 var(--font); background: var(--mint-50); color: var(--mint-text); }
+.lv-msgs b { display: block; font: 700 13px/1.3 var(--font); color: var(--ink); }
+.lv-msgs li.hand .av { background: var(--sun); color: var(--on-sun); }
+.lv-acts { display: flex; gap: 6px; margin-top: 6px; }
+.lv-acts span { font: 700 11px/1 var(--font); padding: 6px 9px; border-radius: 999px; background: var(--surface-2); color: var(--ink); }
+.lv-acts span.go { background: var(--ink); color: var(--on-ink); }
+.lv-pen { margin-top: auto; display: flex; align-items: center; gap: 8px; padding: 10px 10px 10px 12px; border-radius: 16px; background: var(--sky); color: var(--on-sky); font: 700 14px/1.2 var(--font); white-space: nowrap; }
+.lv-pen svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.lv-pen em { margin-left: auto; font: 800 12px/1 var(--font); font-style: normal; padding: 7px 10px; border-radius: 999px; background: var(--on-sky); color: var(--sky); }
+
+/* the student's phone, overlapping the board's lower-left corner */
+.lv-phone { position: absolute; right: 70px; top: -58px; width: 158px; padding: 9px; border-radius: 30px; background: var(--piece-dark); box-shadow: 0 0 0 1.5px var(--edge), 0 22px 40px -22px var(--drop-shadow); transform: rotate(6deg); animation: rise 700ms 200ms cubic-bezier(.2, .7, .2, 1) both, float 7s 1.5s ease-in-out infinite; }
+.lv-screen { border-radius: 22px; background: #ffffff; overflow: hidden; }
+.lv-ph-top { display: flex; align-items: center; gap: 6px; padding: 10px 10px 6px; font: 700 10px/1 var(--font); color: #3d434b; }
+.lv-ph-top b { margin-left: auto; white-space: nowrap; padding: 4px 7px; border-radius: 999px; background: #4dabf7; color: #04223a; }
+.lv-ph-slide { margin: 0 8px; aspect-ratio: 16 / 10; border-radius: 10px; background: #f1f3f5; position: relative; }
+.lv-ph-slide svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.lv-ph-slide path { fill: none; stroke: #4dabf7; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.lv-ph-bar { display: flex; gap: 6px; padding: 10px 8px 12px; }
+.lv-ph-bar span { flex: 1; height: 26px; border-radius: 9px; background: #f1f3f5; display: grid; place-items: center; font: 700 10px/1 var(--font); color: #111418; }
+.lv-ph-bar span.on { background: #111418; color: #ffffff; }
+
+/* six short features under the scene */
+.lv-grid { list-style: none; margin: 96px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.lv-grid li { padding: 24px 24px 22px; border-radius: 22px; background: var(--surface); box-shadow: 0 0 0 1.5px var(--line); }
+.lv-grid .ic { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: var(--c); color: var(--on-color); margin-bottom: 14px; }
+.lv-grid .ic svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.lv-grid b { display: block; font: 800 20px/1.25 var(--font); letter-spacing: -0.02em; }
+.lv-grid span { display: block; margin-top: 6px; font-size: 16px; line-height: 1.5; color: var(--ink-2); }
+.lv-note { margin: 28px 0 0; font-size: 15px; color: var(--ink-3); max-width: 760px; }
+.lv-note a { color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+
+@keyframes lv-grow { from { transform: scaleX(0); } }
+
+@media (max-width: 960px) {
+  .live-scene { grid-template-columns: 1fr; }
+  .lv-phone { right: 16px; top: -40px; width: 132px; }
+  .lv-grid { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 600px) {
+  .lv-board { padding: 18px 16px 150px; min-height: 0; }
+  .lv-slide-h { font-size: 20px; }
+  .lv-phone { display: none; }
+  .lv-ink { right: 18px; bottom: 44px; width: 150px; }
+  .lv-grid { grid-template-columns: 1fr; margin-top: 56px; }
+}
+:lang(bn) :is(.lv-grid b, .lv-slide-h) { letter-spacing: 0; font-weight: 700; }
+:lang(bn) .lv-grid span { line-height: 1.7; }
+
+/* The Bangla home page builds this section from cards (site/pages/bn.mjs):
+ * six light cards, like the English grid, instead of the Students band's
+ * three coloured ones on dark. */
+.band.sky .cards li { background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1.5px var(--line); }
+.band.sky .cards li:nth-child(3n + 1) { box-shadow: inset 0 6px 0 var(--mint), 0 0 0 1.5px var(--line); }
+.band.sky .cards li:nth-child(3n + 2) { box-shadow: inset 0 6px 0 var(--sky), 0 0 0 1.5px var(--line); }
+.band.sky .cards li:nth-child(3n) { box-shadow: inset 0 6px 0 var(--sun), 0 0 0 1.5px var(--line); }
+.band.sky .cards span { color: var(--ink-2); }
+.band.sky .body > .cards + p { margin-top: 28px; font-size: 15px; color: var(--ink-3); }

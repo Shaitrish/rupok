@@ -60,7 +60,8 @@ pub struct CreateLessonParams {
 pub struct LessonPathParams {
     /// Lesson file path relative to the workspace (as returned by list_lessons),
     /// e.g. `science/water-cycle.rpk`. `get_lesson_outline` also takes `"live"`
-    /// for the lesson open on the paired board.
+    /// for the lesson open on the paired board, and `"cloud:<id>"` for a
+    /// lesson in the teacher's Rupok Cloud (read through the paired board).
     pub path: String,
 }
 

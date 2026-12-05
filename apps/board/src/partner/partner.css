@@ -1,0 +1,214 @@
+/* The partner panel's frame (components/PartnerPanel.tsx), per DESIGN.md
+ * "Classic panels": radius 20, --shadow-2, a 60px title row with a 44px close
+ * button. The partner's page fills the body (it draws its own content). Flat:
+ * no gradients, no glow. */
+
+.partner-panel {
+  position: absolute; z-index: 13; right: var(--inset);
+  display: flex; flex-direction: column; min-width: 320px; max-width: calc(100vw - 2 * var(--inset));
+  border-radius: 20px; background: var(--surface-solid); box-shadow: var(--shadow-2); overflow: hidden;
+  animation: partner-in 160ms var(--ease);
+}
+.partner-panel.left { right: auto; left: var(--inset); }
+/* Hidden but still connected: out of sight, the page keeps running. */
+.partner-panel.hidden { visibility: hidden; pointer-events: none; animation: none; }
+@keyframes partner-in { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .partner-panel { animation: none; } }
+
+.partner-resize { position: absolute; left: 0; top: 0; bottom: 0; width: 8px; cursor: ew-resize; z-index: 2; touch-action: none; }
+.partner-resize:hover, .partner-resize:active { box-shadow: inset 2px 0 0 var(--accent-9); }
+.partner-panel.left .partner-resize { left: auto; right: 0; }
+.partner-panel.left .partner-resize:hover, .partner-panel.left .partner-resize:active { box-shadow: inset -2px 0 0 var(--accent-9); }
+
+.partner-head {
+  height: 60px; flex: none; display: flex; align-items: center; gap: 8px;
+  padding: 0 8px 0 20px; border-bottom: 1px solid var(--hairline);
+}
+.partner-titles { flex: 1; min-width: 0; }
+.partner-name { font: 700 16px/20px var(--font); letter-spacing: -0.01em; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.partner-state { font: 500 12px/16px var(--font); color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.partner-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--gray-8); }
+.partner-dot.live { background: var(--accent-9); }
+.partner-dot.bad { background: var(--danger); }
+.partner-btn {
+  width: 44px; height: 44px; flex: none; display: grid; place-items: center; border: 0; border-radius: 12px;
+  background: transparent; color: var(--text); cursor: pointer;
+}
+.partner-btn:hover { background: var(--hover); }
+.partner-btn:active { background: var(--pressed); }
+.partner-btn:focus-visible, .partner-peek:focus-visible, .partner-chip-btn:focus-visible { outline: 3px solid var(--accent-11); outline-offset: 2px; }
+
+.partner-badge {
+  min-width: 24px; height: 24px; padding: 0 7px; border-radius: 12px; display: inline-grid; place-items: center;
+  font: 700 13px/1 var(--font); font-variant-numeric: tabular-nums;
+  background: var(--accent-9); color: var(--accent-contrast);
+}
+.partner-badge.alert { background: var(--danger); color: #fff; }
+
+.partner-body { position: relative; flex: 1; min-height: 0; background: var(--surface-solid); }
+.partner-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: var(--surface-solid); color-scheme: normal; }
+.partner-placeholder {
+  position: absolute; inset: 0; display: grid; place-items: center; padding: 20px; text-align: center;
+  font: 500 14px/20px var(--font); color: var(--text-2);
+}
+
+/* The pill that brings a hidden panel back. */
+.partner-peek {
+  position: absolute; z-index: 13; right: var(--inset); top: 50%; transform: translateY(-50%);
+  height: 48px; padding: 0 16px; border: 0; border-radius: 24px; display: flex; align-items: center; gap: 10px;
+  background: var(--surface-solid); box-shadow: var(--shadow-1); color: var(--text); cursor: pointer;
+  font: 650 14px/1 var(--font);
+}
+.partner-peek.left { right: auto; left: var(--inset); }
+
+/* Status and pen chips: quiet, on the board edge away from the panel. */
+.partner-chips {
+  position: absolute; z-index: 12; top: calc(var(--inset) + 8px); right: calc(var(--inset) + 8px);
+  display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: none;
+}
+.partner-chips.left { right: auto; left: calc(var(--inset) + 8px); align-items: flex-start; }
+.partner-chip {
+  pointer-events: auto; display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border-radius: 20px;
+  background: var(--surface-solid); box-shadow: var(--shadow-1); color: var(--text); font: 600 14px/1 var(--font);
+  max-width: 420px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.partner-chip-icon { width: 10px; height: 10px; border-radius: 50%; background: var(--accent-9); flex: none; }
+.partner-chip-icon[data-icon="quiz"] { border-radius: 3px; }
+.partner-chip-icon[data-icon="speaking"] { animation: partner-pulse 1.2s ease-in-out infinite; }
+@keyframes partner-pulse { 50% { transform: scale(0.6); } }
+@media (prefers-reduced-motion: reduce) { .partner-chip-icon { animation: none !important; } }
+.partner-chip.pen { padding-right: 6px; }
+.partner-chip-btn {
+  height: 30px; padding: 0 12px; border: 0; border-radius: 15px; cursor: pointer;
+  background: var(--accent-9); color: var(--accent-contrast); font: 650 13px/1 var(--font);
+}
+
+/* A student's ink while they write. */
+.partner-ink-layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 8; overflow: hidden; opacity: 0.85; }
+
+/* ☰ menu row badge (components/classic/ClassicPanels.tsx). */
+.cl-row .partner-badge { margin-left: auto; }
+
+@media (min-width: 2560px) {
+  .partner-name { font-size: 20px; line-height: 24px; }
+  .partner-state { font-size: 14px; line-height: 18px; }
+  .partner-chip { height: 48px; font-size: 17px; }
+}
+
+/* The dock's class panel button: its badge. */
+.dock-partner { position: relative; }
+.partner-badge.dock-badge { position: absolute; top: 2px; right: 2px; min-width: 18px; height: 18px; padding: 0 5px; font-size: 11px; }
+
+/* Settings → General → Partners (settings/defs/partners.tsx). */
+.pt-list { display: flex; flex-direction: column; gap: 12px; }
+.pt-card { border: 1px solid var(--hairline); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.pt-row { display: flex; align-items: center; gap: 16px; }
+.pt-row.sub { padding-top: 4px; }
+.pt-titles { flex: 1; min-width: 0; }
+.pt-name { font: 700 16px/22px var(--font); color: var(--text); }
+.pt-label { font: 600 14px/20px var(--font); color: var(--text); }
+.pt-blurb { font: 450 13px/19px var(--font); color: var(--text-2); }
+.pt-origin { font: 500 12px/18px var(--font); color: var(--text-3); }
+.pt-consent { border-radius: 12px; background: var(--accent-3); padding: 14px 16px; }
+.pt-consent ul { margin: 6px 0 8px; padding-left: 20px; font: 450 13px/20px var(--font); color: var(--text); }
+.pt-lead { margin: 0; font: 650 14px/20px var(--font); color: var(--text); }
+.pt-note { margin: 0; font: 450 12px/18px var(--font); color: var(--text-2); }
+.pt-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.pt-seg { display: inline-flex; gap: 4px; padding: 3px; border-radius: 12px; background: var(--gray-a3); }
+.pt-seg button { height: 40px; min-width: 72px; border: 0; border-radius: 10px; background: transparent; color: var(--text-2); font: 600 13px/1 var(--font); cursor: pointer; }
+.pt-seg button.on { background: var(--surface-solid); color: var(--text); box-shadow: var(--shadow-1); }
+
+/* Up next (`panel.upNext`): the next class, one tap to open its lesson and
+ * start. A chip like the others, a little taller; flat, the mint button. */
+.partner-upnext { pointer-events: auto; display: flex; flex-direction: column; align-items: inherit; gap: 6px; }
+.partner-chip.upnext { height: 52px; padding: 0 6px 0 0; gap: 0; max-width: min(720px, 60vw); }
+.upnext-main {
+  display: inline-flex; align-items: center; gap: 10px; height: 100%; min-width: 0; padding: 0 6px 0 16px;
+  border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; border-radius: 26px 0 0 26px;
+}
+.upnext-main:hover { background: var(--hover); }
+.upnext-tag { font: 700 12px/1 var(--font); letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent-11); flex: none; }
+.upnext-title { font: 650 15px/1.2 var(--font); color: var(--text); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.upnext-sub, .upnext-when { font: 500 14px/1.2 var(--font); color: var(--text-2); white-space: nowrap; flex: none; }
+.upnext-when { font-variant-numeric: tabular-nums; }
+.upnext-sub::before, .upnext-when::before { content: "·"; margin-right: 10px; color: var(--text-3); }
+.upnext-go { height: 36px; padding: 0 14px; display: inline-grid; place-items: center; flex: none; }
+.upnext-icon {
+  height: 40px; min-width: 40px; padding: 0 8px; border: 0; border-radius: 20px; display: inline-grid; place-items: center;
+  background: transparent; color: var(--text-2); font: 650 13px/1 var(--font); cursor: pointer; flex: none;
+}
+.upnext-icon:hover { background: var(--hover); color: var(--text); }
+.upnext-main:focus-visible, .upnext-icon:focus-visible, .upnext-list button:focus-visible { outline: 3px solid var(--accent-11); outline-offset: 2px; }
+.upnext-list {
+  list-style: none; margin: 0; padding: 6px; border-radius: 16px; background: var(--surface-solid); box-shadow: var(--shadow-1);
+  display: flex; flex-direction: column; gap: 2px; max-width: min(560px, 60vw);
+}
+.upnext-list button {
+  width: 100%; min-height: 48px; padding: 0 12px; border: 0; border-radius: 12px; display: flex; align-items: center; gap: 10px;
+  background: transparent; color: var(--text); text-align: left; cursor: pointer; font: inherit;
+}
+.upnext-list button:hover { background: var(--hover); }
+
+@media (min-width: 2560px) {
+  .partner-chip.upnext { height: 64px; }
+  .upnext-tag { font-size: 15px; }
+  .upnext-title { font-size: 19px; }
+  .upnext-sub, .upnext-when { font-size: 17px; }
+  .upnext-go { height: 44px; font-size: 16px; padding: 0 18px; }
+  .upnext-icon { height: 48px; min-width: 48px; }
+}
+
+/* The name spinner (`board.pickAnimation`, components/PickSpinner.tsx):
+ * centred on the board, readable from the back of the room and on a phone
+ * watching the stream. Flat: a solid card and a mint landing slot. */
+.pick-layer {
+  position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; pointer-events: none;
+  --pick-size: clamp(36px, 4.2vw, 128px);
+  --pick-row: calc(var(--pick-size) * 1.5);
+}
+.pick-card {
+  width: clamp(360px, 42vw, 1400px); padding: calc(var(--pick-size) * 0.45) calc(var(--pick-size) * 0.5) calc(var(--pick-size) * 0.55);
+  border-radius: calc(var(--pick-size) * 0.5); background: var(--surface-solid); box-shadow: var(--shadow-2); color: var(--text);
+  animation: pick-in 180ms var(--ease) both;
+}
+.pick-card.leaving { animation: pick-out 240ms var(--ease) both; }
+@keyframes pick-in { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes pick-out { to { opacity: 0; transform: scale(0.98); } }
+.pick-head {
+  font: 650 calc(var(--pick-size) * 0.34)/1.2 var(--font); letter-spacing: 0.02em; color: var(--text-2);
+  text-align: center; margin-bottom: calc(var(--pick-size) * 0.3);
+}
+.pick-card.landed .pick-head { color: var(--accent-11); }
+/* Three rows tall; the middle row is the slot. */
+.pick-window { position: relative; height: calc(var(--pick-row) * 3); overflow: hidden; }
+.pick-slot {
+  position: absolute; left: 0; right: 0; top: var(--pick-row); height: var(--pick-row);
+  border-radius: calc(var(--pick-size) * 0.32); border: 3px solid var(--accent-9); background: transparent;
+  transition: background-color 160ms var(--ease);
+}
+.pick-card.landed .pick-slot { background: var(--accent-9); }
+.pick-strip { position: absolute; left: 0; right: 0; top: var(--pick-row); will-change: transform; }
+.pick-row {
+  height: var(--pick-row); display: grid; place-items: center; padding: 0 calc(var(--pick-size) * 0.4);
+  font: 750 var(--pick-size)/1 var(--font); letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  color: var(--text);
+}
+/* Rows above and below the slot read quieter (static overlays, not per-frame work). */
+.pick-window::before, .pick-window::after {
+  content: ""; position: absolute; left: 0; right: 0; height: var(--pick-row); z-index: 1; pointer-events: none;
+  background: var(--surface-solid); opacity: 0.62;
+}
+.pick-window::before { top: 0; }
+.pick-window::after { bottom: 0; }
+.pick-card.landed .pick-row:last-child { color: var(--accent-contrast); animation: pick-land 320ms var(--ease) both; }
+@keyframes pick-land { 40% { transform: scale(1.06); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .pick-card, .pick-card.leaving, .pick-card.landed .pick-row:last-child { animation: none; }
+}
+
+/* Rupok's own share / open / sign-in questions (partner/consent.tsx). */
+.consent-body { display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; }
+.consent-list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font: 450 14px/21px var(--font); color: var(--text); }
+.consent-text { margin: 0; font: 450 14px/21px var(--font); color: var(--text); }
+.consent-check { display: flex; align-items: center; gap: 10px; min-height: 44px; font: 600 14px/20px var(--font); color: var(--text); cursor: pointer; }
+.consent-check input { width: 20px; height: 20px; accent-color: var(--accent-9); }

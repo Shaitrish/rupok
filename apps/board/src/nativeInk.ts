@@ -24,6 +24,7 @@ import { isDesktop } from "./platform";
 import { camera, color, pageIndex, pages, prefs, setPrefs, showToast, tool, width } from "./state";
 import { brushOf } from "./brushes";
 import { blockTrail } from "./wetInk";
+import { clipOutPanel } from "./partner/rect";
 
 export type NativeInkState = "unsupported" | "off" | "ready" | "drawing" | "failed";
 
@@ -131,6 +132,8 @@ export function nativeInkDown(e: PointerEvent, rect: DOMRect): boolean {
       Math.min(clip[2], rect.left + (f.w - cx) * z), Math.min(clip[3], rect.top + (f.h - cy) * z),
     ];
   }
+  // Never over the partner panel's webview (partner/rect.ts).
+  clip = clipOutPanel(clip);
   const c = color();
   active = e.pointerId;
   const seq = ++strokeSeq;

@@ -50,6 +50,7 @@ import { shareLesson } from "./Header";
 import { aiConnected, aiStatusText, toggleAi } from "./AiStatus";
 import { liveEditing } from "../live";
 import "./classic/classic.css";
+import { openPartner, panelHidden, partnerBadge, partnerMenuLabel, togglePartnerPanel } from "../partner";
 
 const META = new Map(TOOLBAR_ITEMS.map((t) => [t.id, t]));
 const POP_LABEL: Partial<Record<string, string>> = {
@@ -80,17 +81,17 @@ type Group = string;
 type Kind =
   | "tool" | "colors" | "shapes" | "smartink" | "undo" | "redo" | "pager" | "replay" | "exit" | "context" | "more"
   | "celebrate" | "pages" | "solve" | "settings"
-  | "menu" | "mode" | "toolbox" | "share" | "zoom" | "addpage" | "recognize" | "ai";
+  | "menu" | "mode" | "toolbox" | "share" | "zoom" | "addpage" | "recognize" | "ai" | "partner";
 interface Entry { key: string; kind: Kind; group: Group; id?: ToolbarItem; size?: DockSize }
 const GROUP: Partial<Record<ToolbarItem, Group>> = {
   pen: "ink", highlighter: "ink", eraser: "ink", smartink: "create", text: "create", voice: "create", stamp: "create",
   lasso: "point", laser: "point", hand: "point", interact: "point", undo: "history", redo: "history", pager: "nav", replay: "nav", exit: "exit",
   celebrate: "create", pages: "nav", solve: "create", settings: "end",
-  menu: "end", mode: "end", toolbox: "create", share: "end", zoom: "point", addpage: "nav", recognize: "create", ai: "end",
+  menu: "end", mode: "end", toolbox: "create", share: "end", zoom: "point", addpage: "nav", recognize: "create", ai: "end", partner: "end",
 };
 const ACTION_KINDS: ToolbarItem[] = [
   "smartink", "undo", "redo", "pager", "replay", "exit", "celebrate", "pages", "solve", "settings",
-  "menu", "mode", "toolbox", "share", "zoom", "addpage", "recognize", "ai",
+  "menu", "mode", "toolbox", "share", "zoom", "addpage", "recognize", "ai", "partner",
 ];
 /** Islands (the Classic layout): icon per size (the cells are in classic.css). */
 const ISLAND_ICON = { s: 24, m: 28, l: 32 } as const;
@@ -846,6 +847,7 @@ export default function Dock(props: { onSettings?: (section?: string) => void })
     else if (t === "share") void shareLesson();
     else if (t === "addpage") addPageLike(false);
     else if (t === "ai") toggleAi();
+    else if (t === "partner") void togglePartnerPanel(controller);
     else if (t === "pager") togglePagesDrawer();
     else if (t === "menu" || t === "mode" || t === "toolbox" || t === "zoom" || t === "recognize") {
       if (anchor) setPop({ kind: t, anchor });
@@ -954,6 +956,21 @@ export default function Dock(props: { onSettings?: (section?: string) => void })
         >
           <Icon name="ai" size={iconSize()} active={aiConnected()} />
           <Show when={aiConnected()}><span class="dock-ai-dot" aria-hidden="true" /></Show>
+        </button>
+      </Match>
+      <Match when={p.e.kind === "partner"}>
+        <button
+          class="tool dock-partner"
+          classList={{ on: !!openPartner() && !panelHidden() }}
+          title={`${partnerMenuLabel()}: your class platform's panel beside the board`}
+          aria-label={partnerMenuLabel()}
+          aria-pressed={!!openPartner() && !panelHidden()}
+          onClick={() => void togglePartnerPanel(controller)}
+        >
+          <Icon name="sidebar" size={iconSize()} active={!!openPartner()} />
+          <Show when={partnerBadge().count > 0}>
+            <span class="partner-badge dock-badge" classList={{ alert: partnerBadge().tone === "alert" }} aria-label={`${partnerBadge().count} waiting`}>{partnerBadge().count}</span>
+          </Show>
         </button>
       </Match>
       <Match when={p.e.kind === "addpage"}>
