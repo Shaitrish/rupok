@@ -4885,7 +4885,7 @@ dependencies = [
 
 [[package]]
 name = "rupok-bench"
-version = "0.2.8"
+version = "0.2.9"
 dependencies = [
  "pollster",
  "rupok-core",
@@ -4898,7 +4898,7 @@ dependencies = [
 
 [[package]]
 name = "rupok-cli"
-version = "0.2.8"
+version = "0.2.9"
 dependencies = [
  "agent-client-protocol",
  "anyhow",
@@ -4928,7 +4928,7 @@ dependencies = [
 
 [[package]]
 name = "rupok-core"
-version = "0.2.8"
+version = "0.2.9"
 dependencies = [
  "loro",
  "rstar",
@@ -4940,7 +4940,7 @@ dependencies = [
 
 [[package]]
 name = "rupok-desktop"
-version = "0.2.8"
+version = "0.2.9"
 dependencies = [
  "gtk",
  "notify",
@@ -4973,7 +4973,7 @@ dependencies = [
 
 [[package]]
 name = "rupok-format"
-version = "0.2.8"
+version = "0.2.9"
 dependencies = [
  "blake3",
  "loro",
@@ -4987,14 +4987,14 @@ dependencies = [
 
 [[package]]
 name = "rupok-ink"
-version = "0.2.8"
+version = "0.2.9"
 dependencies = [
  "thiserror 2.0.21",
 ]
 
 [[package]]
 name = "rupok-live"
-version = "0.2.8"
+version = "0.2.9"
 dependencies = [
  "base64 0.23.1",
  "loro",
@@ -5008,7 +5008,7 @@ dependencies = [
 
 [[package]]
 name = "rupok-render"
-version = "0.2.8"
+version = "0.2.9"
 dependencies = [
  "bytemuck",
  "pollster",
@@ -5019,7 +5019,7 @@ dependencies = [
 
 [[package]]
 name = "rupok-wasm"
-version = "0.2.8"
+version = "0.2.9"
 dependencies = [
  "console_error_panic_hook",
  "js-sys",

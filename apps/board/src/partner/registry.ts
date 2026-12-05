@@ -31,7 +31,7 @@ export const PARTNERS: readonly PartnerEntry[] = [
   {
     id: "course37",
     name: "Course37",
-    origin: "https://admin.course37.com",
+    origin: "https://course37.com",
     path: "/rupok-panel",
     // Course37 signs in on its own origin.
     signIn: [],

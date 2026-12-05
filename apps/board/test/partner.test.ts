@@ -245,11 +245,11 @@ test("data islands: one JSON object in script#rupok-data, ≤ 64 KiB, attributes
 
 test("web transport accepts only the partner's exact origin and its own window", () => {
   const frame = {}, other = {};
-  assert.ok(fromPanel({ origin: "https://admin.course37.com", source: frame }, "https://admin.course37.com", [frame]));
-  assert.equal(fromPanel({ origin: "https://admin.course37.com", source: other }, "https://admin.course37.com", [frame]), false);
-  assert.equal(fromPanel({ origin: "https://evil.com", source: frame }, "https://admin.course37.com", [frame]), false);
+  assert.ok(fromPanel({ origin: "https://course37.com", source: frame }, "https://course37.com", [frame]));
+  assert.equal(fromPanel({ origin: "https://course37.com", source: other }, "https://course37.com", [frame]), false);
+  assert.equal(fromPanel({ origin: "https://evil.com", source: frame }, "https://course37.com", [frame]), false);
   assert.equal(fromPanel({ origin: "null", source: frame }, "", [frame]), false);
-  assert.equal(fromPanel({ origin: "https://admin.course37.com", source: null }, "https://admin.course37.com", [null]), false);
+  assert.equal(fromPanel({ origin: "https://course37.com", source: null }, "https://course37.com", [null]), false);
 });
 
 // ------------------------------------------------------------ registry
@@ -258,14 +258,14 @@ test("registry: Course37 only; the dev override only in dev builds and only on i
   assert.equal(PARTNERS.length, 1);
   const p = partnerById("course37")!;
   assert.equal(p.name, "Course37");
-  assert.equal(panelUrl(p, {}, {}), "https://admin.course37.com/rupok-panel");
-  assert.equal(panelUrl(p, { theme: "dark" }, {}), "https://admin.course37.com/rupok-panel?theme=dark");
+  assert.equal(panelUrl(p, {}, {}), "https://course37.com/rupok-panel");
+  assert.equal(panelUrl(p, { theme: "dark" }, {}), "https://course37.com/rupok-panel?theme=dark");
   const dev = { DEV: true, VITE_RUPOK_PARTNER_URL: "http://localhost:3132/rupok-panel" };
   assert.equal(panelUrl(p, {}, dev), "http://localhost:3132/rupok-panel");
-  assert.equal(panelUrl(p, {}, { ...dev, DEV: false }), "https://admin.course37.com/rupok-panel", "release ignores it");
-  assert.equal(panelUrl(p, {}, { DEV: true, VITE_RUPOK_PARTNER_URL: "https://evil.com/rupok-panel" }), "https://admin.course37.com/rupok-panel");
-  assert.ok(isPanelUrl(p, "https://admin.course37.com/rupok-panel/x", false));
-  assert.equal(isPanelUrl(p, "https://admin.course37.com/rupok-panelx", false), false);
+  assert.equal(panelUrl(p, {}, { ...dev, DEV: false }), "https://course37.com/rupok-panel", "release ignores it");
+  assert.equal(panelUrl(p, {}, { DEV: true, VITE_RUPOK_PARTNER_URL: "https://evil.com/rupok-panel" }), "https://course37.com/rupok-panel");
+  assert.ok(isPanelUrl(p, "https://course37.com/rupok-panel/x", false));
+  assert.equal(isPanelUrl(p, "https://course37.com/rupok-panelx", false), false);
   assert.equal(isPanelUrl(p, "http://localhost:3132/rupok-panel", false), false);
   assert.ok(isPanelUrl(p, "http://localhost:3132/rupok-panel", true));
   assert.equal(partnerById("other"), undefined);

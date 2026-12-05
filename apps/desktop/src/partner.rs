@@ -35,7 +35,7 @@ pub struct Partner {
 pub const PARTNERS: &[Partner] = &[Partner {
     id: "course37",
     name: "Course37",
-    origin: "https://admin.course37.com",
+    origin: "https://course37.com",
     path: "/rupok-panel",
     // Course37 signs in on its own origin.
     sign_in: &[],
@@ -347,7 +347,7 @@ const INIT_SCRIPT: &str = r#"(function () {
 mod tests {
     use super::*;
 
-    const PANEL: &str = "https://admin.course37.com/rupok-panel";
+    const PANEL: &str = "https://course37.com/rupok-panel";
 
     #[test]
     fn registry_has_course37_only() {
@@ -356,10 +356,10 @@ mod tests {
         assert_eq!(p.name, "Course37");
         assert_eq!(p.panel_url(), PANEL);
         assert!(partner("other").is_none());
-        assert_eq!(p.panel_origins(false), vec!["https://admin.course37.com"]);
+        assert_eq!(p.panel_origins(false), vec!["https://course37.com"]);
         assert_eq!(
             p.panel_origins(true),
-            vec!["https://admin.course37.com", "http://localhost:3132"]
+            vec!["https://course37.com", "http://localhost:3132"]
         );
     }
 
@@ -367,25 +367,25 @@ mod tests {
     fn panel_urls() {
         for ok in [
             PANEL,
-            "https://admin.course37.com/rupok-panel?lang=bn&theme=dark",
-            "https://admin.course37.com/rupok-panel#q",
-            "https://admin.course37.com/rupok-panel/",
-            "https://admin.course37.com/rupok-panel/class/42",
+            "https://course37.com/rupok-panel?lang=bn&theme=dark",
+            "https://course37.com/rupok-panel#q",
+            "https://course37.com/rupok-panel/",
+            "https://course37.com/rupok-panel/class/42",
             "https://ADMIN.course37.com:443/rupok-panel",
         ] {
             assert!(panel_url_ok_in("course37", ok, false), "{ok}");
         }
         for bad in [
-            "https://admin.course37.com/rupok-panelx",
-            "https://admin.course37.com/rupok",
-            "https://admin.course37.com/",
-            "https://admin.course37.com/x/../rupok-panelx",
-            "http://admin.course37.com/rupok-panel",
-            "https://admin.course37.com:8443/rupok-panel",
+            "https://course37.com/rupok-panelx",
+            "https://course37.com/rupok",
+            "https://course37.com/",
+            "https://course37.com/x/../rupok-panelx",
+            "http://course37.com/rupok-panel",
+            "https://course37.com:8443/rupok-panel",
             "https://evil.com/rupok-panel",
-            "https://admin.course37.com.evil.com/rupok-panel",
-            "https://admin.course37.com@evil.com/rupok-panel",
-            "https://user@admin.course37.com/rupok-panel",
+            "https://course37.com.evil.com/rupok-panel",
+            "https://course37.com@evil.com/rupok-panel",
+            "https://user@course37.com/rupok-panel",
             "tauri://localhost/rupok-panel",
             "not a url",
             "",
@@ -396,7 +396,7 @@ mod tests {
         // `..` is resolved before the check.
         assert!(panel_url_ok_in(
             "course37",
-            "https://admin.course37.com/x/../rupok-panel",
+            "https://course37.com/x/../rupok-panel",
             false
         ));
     }
@@ -432,7 +432,7 @@ mod tests {
         // The partner's own site, any path (sign-in included).
         assert_eq!(a(PANEL), Nav::Allow);
         assert_eq!(
-            a("https://admin.course37.com/login?next=/rupok-panel"),
+            a("https://course37.com/login?next=/rupok-panel"),
             Nav::Allow
         );
         assert_eq!(a("about:blank"), Nav::Allow);
@@ -440,8 +440,8 @@ mod tests {
         // Other sites go to the browser.
         assert_eq!(a("https://course37.com/pricing"), Nav::External);
         assert_eq!(a("https://www.youtube.com/watch?v=x"), Nav::External);
-        assert_eq!(a("http://admin.course37.com/rupok-panel"), Nav::External);
-        assert_eq!(a("https://admin.course37.com.evil.com/"), Nav::External);
+        assert_eq!(a("http://course37.com/rupok-panel"), Nav::External);
+        assert_eq!(a("https://course37.com.evil.com/"), Nav::External);
         // Never: the app itself, local servers and non-web schemes.
         for never in [
             "tauri://localhost/board/",
@@ -461,9 +461,9 @@ mod tests {
             "file:///etc/passwd",
             "data:text/html,<p>x</p>",
             "javascript:alert(1)",
-            "blob:https://admin.course37.com/1234",
+            "blob:https://course37.com/1234",
             "about:config",
-            "https://user:pw@admin.course37.com/",
+            "https://user:pw@course37.com/",
             "mailto:a@b.c",
             "garbage",
         ] {
@@ -517,7 +517,7 @@ mod tests {
         let s = init_script(&p.panel_origins(false), p.path);
         // Only on the panel's own origin(s) and path, only in the top frame.
         assert!(s.contains(
-            r#"var ORIGINS = ["https://admin.course37.com"], PATH = "/rupok-panel", MAX = 262144"#
+            r#"var ORIGINS = ["https://course37.com"], PATH = "/rupok-panel", MAX = 262144"#
         ));
         assert!(s.contains("if (window.top !== window) return;"));
         assert!(s.contains("ORIGINS.indexOf(location.origin) < 0) return;"));
@@ -534,6 +534,6 @@ mod tests {
         assert!(!s.contains("__ORIGINS__") && !s.contains("__PATH__") && !s.contains("__MAX__"));
         assert_eq!(js_string("a\"b\\c</"), r#""a\"b\\c\u003c/""#);
         let dev = init_script(&p.panel_origins(true), p.path);
-        assert!(dev.contains(r#"["https://admin.course37.com","http://localhost:3132"]"#));
+        assert!(dev.contains(r#"["https://course37.com","http://localhost:3132"]"#));
     }
 }

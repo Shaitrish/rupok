@@ -5,6 +5,14 @@ notes come after each list. Downloads are on
 [rupok.app/download](https://rupok.app/download/) and on
 [GitHub Releases](https://github.com/Shaitrish/rupok/releases).
 
+## v0.2.9 (5 December 2026)
+
+### For teachers
+
+- **The Course37 class panel opens:** it now loads from course37.com, where
+  Course37 serves it (v0.2.8 pointed at admin.course37.com, which is not
+  the class panel, so the panel said "refused to connect").
+
 ## v0.2.8 (5 December 2026)
 
 ### For teachers
