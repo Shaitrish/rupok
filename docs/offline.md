@@ -17,7 +17,7 @@ learn about new versions, and the first-run tour. Code:
 | Board app shell: `/board/` HTML, every JS/CSS chunk the board can load (its whole module graph, lazy chunks included), the wasm engine, woff2 fonts, icons, the manifest; also `/open/` and `/bn/open/` | Precached when the worker installs (about 17 MB before compression, most of it the wasm the board loads anyway); cache-first. Any `/board/…` navigation (`?view`, `?open=…`, `?overlay`) gets the cached board HTML. |
 | `/rupoklib/` (Smart Object libraries) | Cached as they are used (Smart Object frames are controlled by the worker). An installed app (display mode standalone or fullscreen) caches all of them in the background, about 12 MB. |
 | Other `/assets/` (website chunks) | Cache-first, trimmed to 160 entries. |
-| Website pages and other same-origin files | Stale-while-revalidate, trimmed to 60 entries. An unvisited page offline gets a short "You're offline" page that links the board. |
+| Website pages and other same-origin files | Network first, so a new build shows on the first visit; the saved copy when offline or when the network takes over 4 s. Trimmed to 60 entries. An unvisited page offline gets a short "You're offline" page that links the board. |
 | `/api/` and `/s/` (Rupok Cloud), `/version.json`, `/sw.js`, other origins (YouTube, embeds, GitHub), range requests, non-GET | Never touched: straight to the network. |
 
 The service worker is registered only by the board (`/board/`), 1.5 s after

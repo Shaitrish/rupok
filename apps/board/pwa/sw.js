@@ -10,7 +10,8 @@
 //                     and all of them (about 12 MB) only once the app is
 //                     installed (the page sends "CACHE_LIBRARY").
 //   /assets/ (other)  hashed, immutable: cache-first, trimmed.
-//   other pages       the website: stale-while-revalidate, trimmed.
+//   other pages       the website: network first (a new build shows on the
+//                     first visit), the saved copy offline; trimmed.
 //   never cached      /api/ and /s/ (Rupok Cloud), /version.json, other
 //                     origins (YouTube, embeds, GitHub), ranges, non-GET.
 
@@ -118,24 +119,27 @@ async function cacheFirst(req, name) {
   return res;
 }
 
-async function staleWhileRevalidate(event, req, name) {
+/** The website: the network's copy (saved for offline), the saved copy when
+ * the network fails or is slower than 4 s, else the offline page. */
+async function networkFirst(req, name) {
   const cache = await caches.open(name);
-  const hit = await cache.match(req, { ignoreVary: true });
-  const fresh = fetch(req)
-    .then(async (res) => {
-      if (storable(res)) {
-        await cache.put(req, res.clone());
-        void trim(name);
-      }
-      return res;
-    })
-    .catch(() => null);
-  if (hit) {
-    event.waitUntil(fresh);
-    return hit;
+  const net = fetch(req).then(async (res) => {
+    if (storable(res)) {
+      await cache.put(req, res.clone());
+      void trim(name);
+    }
+    return res;
+  });
+  const slow = new Promise((resolve) => setTimeout(resolve, 4000, null));
+  try {
+    const res = await Promise.race([net, slow]);
+    if (res) return res;
+  } catch {
+    // Offline: the saved copy below.
   }
-  const res = await fresh;
-  return res || offlinePage();
+  const hit = await cache.match(req, { ignoreVary: true });
+  if (hit) return hit;
+  return (await net.catch(() => null)) || offlinePage();
 }
 
 function offlinePage() {
@@ -170,7 +174,7 @@ self.addEventListener("fetch", (event) => {
       event.respondWith(fromShell(page).then((hit) => hit || fetch(req)));
       return;
     }
-    event.respondWith(staleWhileRevalidate(event, req, PAGES));
+    event.respondWith(networkFirst(req, PAGES));
     return;
   }
 
@@ -181,6 +185,6 @@ self.addEventListener("fetch", (event) => {
   } else if (url.pathname.startsWith("/assets/")) {
     event.respondWith(cacheFirst(req, ASSETS));
   } else {
-    event.respondWith(staleWhileRevalidate(event, req, PAGES));
+    event.respondWith(networkFirst(req, PAGES));
   }
 });
