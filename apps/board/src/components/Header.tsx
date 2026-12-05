@@ -31,6 +31,7 @@ import { current, flush } from "../library/session";
 import { openShareDialog } from "./ShareDialog";
 import { MenuButton, type MenuEntry } from "./HeaderMenu";
 import { AiStatus, aiConnected, aiStatusText, toggleAi } from "./AiStatus";
+import { openConnectSetup } from "./LivePanel";
 import { enabledPartners, openPartner, partnerBadge, partnerMenuLabel, togglePartnerPanel } from "../partner";
 import { pagesShown, togglePages } from "../viewport";
 import "./Header.css";
@@ -248,6 +249,7 @@ export function Header(props: { onObject: () => void; onSettings: () => void }) 
     if (!view()) {
       sep();
       if (!k.settings) out.push({ id: "settings", label: "Settings", icon: "settings", run: props.onSettings });
+      out.push({ id: "connect-ai", label: "Connect your AI app…", icon: "ai", run: openConnectSetup });
       out.push({ id: "tour", label: "Quick tour", icon: "play", run: startTour });
       out.push({ id: "shortcuts", label: "Keyboard shortcuts", icon: "keyboard", run: () => openSettings("keyboard") });
       out.push({ id: "about", label: "Help & about", icon: "info", run: () => openSettings("about") });

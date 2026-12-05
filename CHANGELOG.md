@@ -5,10 +5,15 @@ notes come after each list. Downloads are on
 [rupok.app/download](https://rupok.app/download/) and on
 [GitHub Releases](https://github.com/Shaitrish/rupok/releases).
 
-## Unreleased
+## v0.2.8 (5 December 2026)
 
 ### For teachers
 
+- **"Connect your AI" in the menu:** ☰ → Connect your AI (Classic) or ⋯ →
+  Connect your AI app (Modern) opens the guided setup with **Copy setup
+  prompt for your AI**, also in the desktop app.
+- **Rupok Cloud's free plan is open:** sign in with Google for 500 MB and
+  view-only student links. Paid plans come later.
 - **The new Rupok icons now appear on boards set up before v0.2.7.** In
   v0.2.7 only new boards got them; yours switch once when you update. The
   old styles are still in Settings → Appearance → Icon style.

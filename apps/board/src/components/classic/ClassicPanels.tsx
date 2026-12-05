@@ -50,6 +50,7 @@ const atTop = () => {
 };
 import { toggleAi, aiConnected } from "../AiStatus";
 import { partnerBadge, partnerMenuLabel, togglePartnerPanel } from "../../partner";
+import { openConnectSetup } from "../LivePanel";
 
 /** 15 ink colours, 3 × 5, chosen to read from the back of a classroom on
  * white, paper and dark boards. */
@@ -321,6 +322,9 @@ export function MainMenu(props: { onClose: () => void }) {
       id: "hide-toolbar", label: allFolded() ? "Show toolbar" : "Hide toolbar", icon: allFolded() ? "eye" : "down",
       run: go(() => foldIslandsNow(!allFolded())), hidden: view(),
     },
+    // Claude Desktop, Claude Code, Codex… outside Rupok: the guided setup
+    // with "Copy setup prompt for your AI" (LivePanel.tsx).
+    { id: "connect-ai", label: "Connect your AI", icon: "ai", run: go(openConnectSetup), hidden: view() },
     // The class panel (a partner platform, e.g. Course37), near Connect AI.
     {
       id: "partner", label: partnerMenuLabel(), icon: "sidebar", run: go(() => void togglePartnerPanel(controller)), hidden: view(),
