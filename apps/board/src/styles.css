@@ -130,9 +130,10 @@ svg.icon { display: block; flex: none; }
 .icon.rp { --icon-accent: var(--accent-9); }
 /* On a light surface the bright accent is too faint for a small shape (mint
  * #20c997 is 2.1:1 on white): a deeper shade of it, 3:1 or more. */
-:root:not([data-theme="dark"]) .icon.rp { --icon-accent: var(--accent-10); }
-:root:not([data-theme="dark"]):not([data-accent]) .icon.rp,
-:root:not([data-theme="dark"])[data-accent="mint"] .icon.rp { --icon-accent: #099268; }
+/* :where() keeps these as weak as the base rule, so the graphite, disabled,
+ * solid and danger rules below still win. */
+:where(:root:not([data-theme="dark"])) .icon.rp { --icon-accent: var(--accent-10); }
+:where(:root:not([data-theme="dark"]):not([data-accent]), :root:not([data-theme="dark"])[data-accent="mint"]) .icon.rp { --icon-accent: #099268; }
 :root[data-accent="graphite"] .icon.rp { --icon-accent: var(--gray-9); }
 .icon.rp .a { fill: var(--icon-accent); }
 .icon.rp .a[stroke], .icon.rp .as { stroke: var(--icon-accent); }
