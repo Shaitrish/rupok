@@ -112,6 +112,9 @@ pub enum Command {
         /// Do not open the live board channel: file tools only.
         #[arg(long)]
         no_live: bool,
+        /// Do not offer the in-app chat (Ask AI) on the live channel.
+        #[arg(long)]
+        no_chat: bool,
         /// Port of the live channel on 127.0.0.1 (default: the first free of
         /// 47373, 47374, 47375, 47376, which the board probes).
         #[arg(long)]
@@ -328,6 +331,7 @@ pub fn run(cli: Cli) -> anyhow::Result<ExitCode> {
             workspace,
             live: _,
             no_live,
+            no_chat,
             live_port,
             live_origins,
         } => {
@@ -350,6 +354,10 @@ pub fn run(cli: Cli) -> anyhow::Result<ExitCode> {
                 }
                 let mut cfg = crate::live::LiveConfig {
                     extra_origins: live_origins,
+                    // The board's Ask AI chat rides on the same channel, so a
+                    // teacher who set up Claude Desktop (or any MCP app) also
+                    // gets the chat inside Rupok, with no `rupok agent`.
+                    chat: !no_chat,
                     ..Default::default()
                 };
                 if let Some(p) = live_port {
@@ -358,7 +366,14 @@ pub fn run(cli: Cli) -> anyhow::Result<ExitCode> {
                 let hub = crate::live::LiveHub::new(cfg);
                 // stdout is the MCP channel: log to stderr only.
                 match hub.start().await {
-                    Ok(port) => eprintln!("rupok: live board channel on ws://127.0.0.1:{port}"),
+                    Ok(port) => {
+                        eprintln!("rupok: live board channel on ws://127.0.0.1:{port}");
+                        if !no_chat
+                            && let Err(e) = crate::chat::attach(hub.clone(), dir.clone()).await
+                        {
+                            eprintln!("rupok: in-app chat unavailable ({e})");
+                        }
+                    }
                     Err(e) => {
                         eprintln!("rupok: live board channel unavailable ({e}); file tools only")
                     }

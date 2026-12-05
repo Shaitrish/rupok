@@ -54,7 +54,12 @@ Ohm's law"* and watch the pages, simulations and practice questions appear.
 itself, finds the assistants installed on this computer and opens the chat.
 No terminal needed.
 
-**Browser.** Run the relay in a terminal, then click the AI button and type
+**Browser, with an AI app already connected.** `rupok mcp` (what Claude
+Desktop, Codex or Cursor starts for Rupok) offers the chat too: once your AI
+app is connected to the board, Ask AI opens the chat, with no terminal. Turn
+it off with `rupok mcp --no-chat`.
+
+**Browser, no AI app.** Run the relay in a terminal, then click the AI button and type
 the code it shows:
 
 ```sh

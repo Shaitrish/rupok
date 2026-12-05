@@ -112,6 +112,27 @@ pub async fn start(opts: AgentOptions) -> anyhow::Result<Started> {
     })
 }
 
+/// Offer the in-app chat on a live channel that is already running: the one
+/// `rupok mcp` opens for Claude Desktop or another MCP app. The board's Ask AI
+/// then chats with Claude Code, Codex, OpenCode or Gemini CLI through this
+/// process, with no `rupok agent`. The hub must have been made with
+/// `LiveConfig { chat: true, .. }`, so the board is told the chat is there.
+pub async fn attach(live: Arc<LiveHub>, workspace: PathBuf) -> anyhow::Result<McpHttp> {
+    let ws = crate::workspace::Workspace::new(&workspace)?;
+    let server = crate::mcp::McpServer::with_live(crate::tools::Tools::new(ws), live.clone());
+    let mcp = crate::mcp_http::serve(server, 0).await?;
+    spawn(
+        live,
+        ChatConfig {
+            cwd: workspace,
+            mcp: mcp.clone(),
+            default_agent: None,
+            custom: None,
+        },
+    );
+    Ok(mcp)
+}
+
 /// Commands for a running agent connection.
 enum Cmd {
     Prompt(Vec<Value>),
