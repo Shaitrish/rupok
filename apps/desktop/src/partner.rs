@@ -371,7 +371,7 @@ mod tests {
             "https://course37.com/rupok-panel#q",
             "https://course37.com/rupok-panel/",
             "https://course37.com/rupok-panel/class/42",
-            "https://ADMIN.course37.com:443/rupok-panel",
+            "https://COURSE37.com:443/rupok-panel",
         ] {
             assert!(panel_url_ok_in("course37", ok, false), "{ok}");
         }
@@ -438,7 +438,8 @@ mod tests {
         assert_eq!(a("about:blank"), Nav::Allow);
         assert_eq!(a("about:srcdoc"), Nav::Allow);
         // Other sites go to the browser.
-        assert_eq!(a("https://course37.com/pricing"), Nav::External);
+        assert_eq!(a("https://school.course37.com/"), Nav::External);
+        assert_eq!(a("https://admin.course37.com/rupok-panel"), Nav::External);
         assert_eq!(a("https://www.youtube.com/watch?v=x"), Nav::External);
         assert_eq!(a("http://course37.com/rupok-panel"), Nav::External);
         assert_eq!(a("https://course37.com.evil.com/"), Nav::External);
