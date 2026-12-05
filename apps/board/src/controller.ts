@@ -926,9 +926,12 @@ export class Controller {
     if (!dock || side === "none") bottom = safe.bottom + inset;
     else if (classic) {
       // The islands' real height on each edge (they grow on very large screens,
-      // a folded island is a small pill, and islands may sit on both edges).
-      const rowH = (edge: string) =>
-        Math.max(0, ...Array.from(document.querySelectorAll<HTMLElement>(`.islands-row.${edge} .island, .islands-row.${edge} .isl-pill`), (n) => n.offsetHeight));
+      // a folded island is a small pill, islands may sit on both edges, and on
+      // a narrow screen an edge's islands stack on two or three lines).
+      const rowH = (edge: string) => {
+        const rs = Array.from(document.querySelectorAll<HTMLElement>(`.islands-row.${edge} .island, .islands-row.${edge} .isl-pill`), (n) => n.getBoundingClientRect());
+        return rs.length ? Math.max(0, Math.max(...rs.map((r) => r.bottom)) - Math.min(...rs.map((r) => r.top))) : 0;
+      };
       const hb = document.querySelector(".islands") ? rowH("bottom") : tb, ht = rowH("top");
       if (hb) bottom += hb;
       else bottom = safe.bottom + inset;
