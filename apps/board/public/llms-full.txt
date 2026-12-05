@@ -2,14 +2,14 @@
 
 > Rupok (the name means a change of form) is a free, open-source smartboard and whiteboard app for teachers. Teachers write on slides with fast GPU ink, drop in live interactive "Smart Objects" that an AI made, and replay every class stroke by stroke. Students open the lesson file (`.rpk`) in a browser with no account. Made by Shaitrish in Bangladesh. Tagline: "Mind over matter".
 
-Last updated: 23 November 2026. Website: https://rupok.app/ · Source: https://github.com/Shaitrish/rupok
+Last updated: 5 December 2026. Website: https://rupok.app/ · Source: https://github.com/Shaitrish/rupok
 
 ## Key facts
 
 - **Price:** free. The whole app, every feature. An optional paid hosted service, Rupok Cloud (sync, share links, live classes), is coming soon, with a free plan.
 - **License:** AGPL-3.0-or-later for the app. The `.rpk` file format spec, the reference reader/writer (`rupok-format`), the Smart Object SDK and the agent skills are Apache-2.0.
 - **Runs on:** Chrome, Edge or Safari on Windows, macOS, Linux and ChromeOS, on any smartboard, interactive flat panel, projector, laptop or tablet. No install, no account. Open https://rupok.app/board/. Or use the desktop app for Windows, macOS and Linux.
-- **Status:** early alpha, actively developed. v0.2.0 released 23 November 2026.
+- **Status:** early alpha, actively developed. Latest release v0.2.6, 27 November 2026.
 - **Maker:** Shaitrish (https://shaitrish.com), Bangladesh.
 - **Logo:** a rounded square cut on the diagonal, with the mint half slid away: a form changing.
 
@@ -17,7 +17,7 @@ Last updated: 23 November 2026. Website: https://rupok.app/ · Source: https://g
 
 - GPU-accelerated ink (WebGPU or WebGL2): about 0.9 ms to draw a stroke, smooth with 100,000 strokes; pressure, palm rejection, highlighter (adjustable opacity), laser pointer, eraser, lasso.
 - Slides and infinite boards: import a PDF or images and write on every page; text; page thumbnails; selection with handles, group and merge; copy and paste between lessons.
-- **Smart Dock** toolbar (drag anywhere, shrink to a bubble), a clean header, and one searchable Settings window (search works in English and Bangla). Dark mode; phone and tablet layouts.
+- **Two layouts:** Classic (the default: big buttons in three islands along the bottom, a ☰ menu, a pages bar on the left or right, floating pen and shape panels, islands that move to the top or fold away) and Modern (the Smart Dock toolbar: drag anywhere, shrink to a bubble). Two-tone icons drawn to be read from the back of a classroom. One searchable Settings window (English and Bangla). Dark mode; phone and tablet layouts.
 - **Classroom gestures:** palm eraser, swipe to change slides, two-finger tap to undo, with calibration.
 - **Library:** lessons in folders (subject, course, chapter), stored in the browser or, in the desktop app, in a real folder; students "Save a copy" of a lesson they receive.
 - **PDF export:** slides, or handouts with 2 or 3 slides per page and lines for notes; print-friendly.
@@ -30,14 +30,15 @@ Last updated: 23 November 2026. Website: https://rupok.app/ · Source: https://g
 - **AI on the board:** chat with your own Claude, Codex or OpenCode inside Rupok (models, modes, @mentions, /commands, history, permissions); let an agent edit the open lesson live, see the page and point at things; "Solve this" writes a step-by-step solution in handwriting, previewed by the teacher first.
 - **Voice input:** dictate into text boxes, the chat and search, in English or Bangla.
 - **Smart Object presets:** a gallery of ready-made objects (physics, chemistry, maths, ICT, history, quiz) with LaTeX built in.
+- **Live class with a school system (partner panel):** a school's class page docks beside the board through an open bridge (spec `spec/partner-panel.md` and `@rupok/partner-sdk`, Apache-2.0). With [Course37](https://course37.com): quizzes stored on the slides (`rupok.quiz/1` quiz cards) started from the board, with results and the first three answers on the board; the pen passed to a student, who writes on their phone while the ink appears on the board; a random-pick name spinner; comments, raised hands and viewer count, read aloud or put on the board; students follow the slides beside the YouTube or Facebook Live video; an "Up next" chip for the next lesson; after class, a view-only class notes link (view, copy to their own Rupok, download PDF). The AI agent can open the panel, share the lesson and remember the teacher's slide style.
 - **Student viewer:** https://rupok.app/open/ opens a `.rpk` file in the browser, read-only, with replay and working Smart Objects. No account, nothing uploaded.
 - **Bangla:** Bangla text and fonts work in lessons (Hind Siliguri, Noto Sans Bengali).
-- **MCP server:** the `rupok` CLI includes an MCP server (stdio) with 12 tools for creating lessons and adding validated Smart Objects. Works with Claude Code, Codex CLI, OpenCode and any MCP client.
+- **MCP server:** the `rupok` CLI includes an MCP server (stdio) with 17 tools for creating lessons and adding validated Smart Objects, and a live mode (desktop app) with more than 50 tools that drive the open board. Works with Claude Code, Codex CLI, OpenCode and any MCP client.
 - **Open file format:** `.rpk` (RPK, Rich Presentation Kit) is a ZIP package (media type `application/vnd.rupok.lesson+zip`) holding a Loro CRDT document with full history, assets and Smart Object bundles, plus a readable outline (`README.md`, `content.md`, `content.json`) that AI models and scripts read without Loro. Format page: https://rupok.app/rpk/ · Agent skill: https://rupok.app/skills/read-rpk.md · Spec: https://github.com/Shaitrish/rupok/blob/main/spec/rupok-format.md
 
 ## Coming soon (not shipped yet)
 
-Rupok Cloud (sync, 500 MB free cloud storage per teacher, share links `rupok.app/s/<id>`, Pro and School plans, a remote Claude connector, Google Drive "Open with"), live classes and live broadcast to students, live quizzes, Bangla interface, Bangla handwriting recognition, replay with audio, subject tools (ruler, protractor, compass), an Android app, code-signed installers, a browser install that loads without internet (PWA).
+Rupok Cloud (sync, 500 MB free cloud storage per teacher, share links `rupok.app/s/<id>`, Pro and School plans, a remote Claude connector, Google Drive "Open with"), live classes without a school system (through Rupok Cloud), Bangla interface, Bangla handwriting recognition, replay with audio, subject tools (ruler, protractor, compass), an Android app, code-signed installers, a browser install that loads without internet (PWA).
 
 ## Use the MCP server (for AI agents)
 
@@ -96,15 +97,33 @@ rupok mcp --workspace ~/Lessons            # MCP over stdio; the agent can only 
 
 Canonical: https://rupok.app/ · Language: en · Updated: 2026-11-23
 
-Rupok is free, open-source smartboard and whiteboard software for teachers. Write on your slides, drop in live lessons your AI made, and replay every class, stroke by stroke. It runs in Chrome, Edge or Safari on any smartboard, interactive panel, laptop or tablet, with no account. Open it at [rupok.app/board](https://rupok.app/board/).
+Rupok is free, open-source smartboard and whiteboard software for teachers. Write on your slides, drop in live lessons your AI made, run live classes with quizzes and a pen you can pass to a student, and replay every class, stroke by stroke. It runs in Chrome, Edge or Safari on any smartboard, interactive panel, laptop or tablet, with no account. Open it at [rupok.app/board](https://rupok.app/board/).
 
 ## Draw: a pen that keeps up with you
 
 GPU ink draws a stroke in under a millisecond, even two hours and thousands of strokes into a class. Pressure, palm rejection, highlighter, shapes and a laser pointer, on an 86-inch panel or a laptop.
 
+## Classic layout: feels like the board you already know
+
+Big buttons in three islands along the bottom, a ☰ menu, a pages bar on the left or right, and floating pen and shape panels, with two-tone icons drawn to be read from the back of the room. Move the toolbar to the top to write at the bottom; in Teach it can shrink to one small controller. The Modern layout is one switch away in Settings.
+
 ## AI lessons: ask for a lesson, teach it a minute later
 
 Connect the AI you already use (Claude, Codex, OpenCode) and ask for a simulation, a 3D model or a quiz. It lands on your slide as a live Smart Object you can write on and step through with your clicker. See [the AI whiteboard](https://rupok.app/ai-whiteboard/).
+
+## Live class: run the whole class from the board
+
+Your school’s class panel docks beside the board, so the quiz, the comments and the students are where you teach.
+
+- **Quiz from the slide:** the questions live on your slides. Start one with a tap; the results and the first three to answer show on the board.
+- **Pass the pen:** give the pen to any student. They write on their phone, the ink lands on your board in their colour, and you take it back with one tap.
+- **Pick a student:** a name spinner on the board lands on someone at random.
+- **Comments, raised hands and viewer count** in the panel; read a comment aloud or put it on the board.
+- **Students follow along:** your slides and ink appear on their phones as you teach, view-only, beside the YouTube or Facebook Live video.
+- **Class notes, not PDFs:** after class, one link to the live lesson. Students view it, copy it to their own Rupok or download a PDF; you can update it any time.
+- **Your AI does the prep:** ask Claude to schedule the class, make the slides with a quiz, set the class options, and build tomorrow’s exam from today’s slides and results.
+
+Live classes work with [Course37](https://course37.com) today. Any school system can connect through the open [partner panel spec](https://github.com/Shaitrish/rupok/blob/main/spec/partner-panel.md) and SDK (Apache-2.0).
 
 ## Replay: every class, on replay
 
@@ -112,7 +131,7 @@ Every stroke is saved with its timing. Students who missed the class open the le
 
 ## Students: open the lesson, replay the class
 
-Got an [.rpk file (Rich Presentation Kit)](https://rupok.app/rpk/) from your teacher? Open it at [rupok.app/open](https://rupok.app/open/): no account, no download, with every live object still working.
+Got a class notes link or an [.rpk file (Rich Presentation Kit)](https://rupok.app/rpk/) from your teacher? Open it at [rupok.app/open](https://rupok.app/open/): no account, no download, with every live object still working.
 
 ## Pricing: the app is free, forever
 
@@ -147,6 +166,10 @@ No. Open [rupok.app/board](https://rupok.app/board/) in Chrome, Edge or Safari. 
 ### How does the AI part work?
 
 Ask the AI you already use for a simulation, 3D model or quiz as a single HTML file, and paste it onto the board. Or chat with your own Claude, Codex or OpenCode inside Rupok: it can build whole lessons, edit the open board live, and write step-by-step solutions in handwriting that you check first. [More about the AI whiteboard](https://rupok.app/ai-whiteboard/).
+
+### Can I run a live class with Rupok?
+
+Yes, with a school system that connects to Rupok; [Course37](https://course37.com) does today. Its class panel docks beside the board: start a quiz from a slide and see the results and the fastest answers, pass the pen to a student’s phone, pick a student at random, and read comments and raised hands. Students watch the YouTube or Facebook Live video with your slides beside it, and get a class notes link afterwards. Other systems can connect through the open [partner panel spec](https://github.com/Shaitrish/rupok/blob/main/spec/partner-panel.md).
 
 ### How do students open my lessons?
 
@@ -199,6 +222,19 @@ PDF স্লাইড এনে প্রতিটি পাতায় লি
 যে AI আপনি আগে থেকেই ব্যবহার করেন, Claude, ChatGPT, Codex বা OpenCode, তাকে বলুন একটি সিমুলেশন, থ্রিডি মডেল বা কুইজ বানাতে। সেটি স্লাইডে বসে যাবে লাইভ স্মার্ট অবজেক্ট হয়ে: ওপরে কলমে লিখুন, ক্লিকার দিয়ে ধাপে ধাপে এগোন। নিচের লেসনগুলো আসল, চালিয়ে দেখুন।
 
 [AI হোয়াইটবোর্ড কীভাবে কাজ করে (ইংরেজিতে)](https://rupok.app/ai-whiteboard/)
+
+## পুরো লাইভ ক্লাস চলবে বোর্ড থেকেই
+
+আপনার প্রতিষ্ঠানের ক্লাস প্যানেল বোর্ডের পাশেই থাকে। স্লাইড থেকেই কুইজ শুরু করুন, উত্তর আসতে দেখুন, কে সবার আগে দিল তাও। কোনো শিক্ষার্থীকে কলম দিন: সে মোবাইলে লিখবে, লেখা ফুটবে আপনার বোর্ডে। কমেন্ট, হাত তোলা আর কতজন দেখছে, সব প্যানেলে।
+
+- **স্লাইড থেকেই কুইজ**: প্রশ্নগুলো স্লাইডেই থাকে। এক ট্যাপে শুরু; ফলাফল আর সবচেয়ে দ্রুত তিনজনের নাম বোর্ডে দেখা যায়।
+- **কলম দিন শিক্ষার্থীকে**: যেকোনো শিক্ষার্থীকে কলম দিন। সে মোবাইলে লিখবে, তার রঙে লেখা আসবে বোর্ডে; এক ট্যাপে কলম ফিরিয়ে নিন।
+- **একজনকে বেছে নিন**: বোর্ডে নামের চাকা ঘুরে যেকোনো একজনের নামে থামে।
+- **শিক্ষার্থীরা সাথে সাথে দেখে**: YouTube বা Facebook Live ভিডিওর পাশে মোবাইলে আপনার স্লাইড আর লেখা, শুধু দেখার জন্য।
+- **PDF নয়, ক্লাস নোট**: ক্লাস শেষে একটি লিংক: শিক্ষার্থীরা লেসনটি দেখবে, নিজের Rupok-এ কপি করবে বা PDF নামাবে। আপনি পরে যখন খুশি বদলাতে পারেন।
+- **প্রস্তুতি করে দেবে AI**: Claude-কে বলুন আজ রাতের ক্লাস শিডিউল করতে, কুইজসহ স্লাইড বানাতে, আর আজকের ফলাফল দেখে কালকের পরীক্ষা বানাতে।
+
+লাইভ ক্লাস এখন [Course37](https://course37.com)-এর সাথে কাজ করে। অন্য যেকোনো স্কুল সিস্টেম খোলা [পার্টনার প্যানেল স্পেক](https://github.com/Shaitrish/rupok/blob/main/spec/partner-panel.md) (ইংরেজিতে) দিয়ে যুক্ত হতে পারে।
 
 ## প্রতিটি ক্লাস, আবার দেখার জন্য।
 
@@ -262,6 +298,10 @@ Rupok ওপেন সোর্স (AGPL-3.0), তাই কেউ ফ্রি 
 ### ইন্টারনেট ছাড়া কি চলে?
 
 ডেস্কটপ অ্যাপ পুরোপুরি ইন্টারনেট ছাড়াই চলে। ব্রাউজারেও চলে: প্রথমবার বোর্ড খোলার পর ইন্টারনেট ছাড়াই চালু হয়, আর লেখা, স্লাইড আর রিপ্লে আপনার ডিভাইসেই চলে।
+
+### Rupok দিয়ে কি লাইভ ক্লাস নেওয়া যায়?
+
+হ্যাঁ, যদি আপনার ক্লাস এমন কোনো স্কুল সিস্টেমে চলে যা Rupok-এর সাথে যুক্ত, যেমন [Course37](https://course37.com)। এর ক্লাস প্যানেল বোর্ডের পাশে থাকে: স্লাইড থেকে কুইজ শুরু করুন আর ফলাফল দেখুন, শিক্ষার্থীর মোবাইলে কলম দিন, নামের চাকায় একজনকে বেছে নিন, কমেন্ট আর হাত তোলা দেখুন। শিক্ষার্থীরা YouTube বা Facebook Live ভিডিওর পাশে আপনার স্লাইড দেখে, আর ক্লাস শেষে পায় ক্লাস নোটের লিংক।
 
 ### RPK ফাইল কী, আর শিক্ষার্থীরা কীভাবে খুলবে?
 
@@ -1114,18 +1154,19 @@ Most smartboard software is free only on its maker’s own hardware, or keeps th
 - GPU ink that draws a stroke in about a millisecond and stays smooth with 100,000 strokes.
 - Pressure, palm rejection, highlighter, laser pointer, eraser and lasso. Rub with your palm to erase; swipe to change slides; tap with two fingers to undo.
 - Smart shapes, offline: hand-drawn shapes, arrows, graphs, flowcharts, logic gates, number lines and tables snap clean. Handwritten maths turns into typeset LaTeX.
-- The Smart Dock: a big, touch-friendly toolbar you drag anywhere and shrink to a bubble; keyboard shortcuts on a laptop.
+- Two layouts. Classic: big buttons in three islands along the bottom, a ☰ menu and a pages bar on the left or right, with two-tone icons you can read from the back of the room. Modern: the Smart Dock you drag anywhere and shrink to a bubble. Keyboard shortcuts on a laptop.
 
 ### Present
 
 - Import a PDF and write on every page. (Using PowerPoint? Save it as PDF first.)
-- Teach mode keeps the slide fitted to the screen with minimal chrome.
+- Teach mode keeps the slide fitted to the screen with minimal chrome, down to one small controller in the corner.
 - Step through slides and live objects with a presentation clicker.
 
 ### Bring lessons to life
 
 - Smart Objects: live simulations, 3D models and quizzes on the slide. Your AI makes them ([see how](https://rupok.app/ai-whiteboard/)).
 - Write on top of a running simulation with the pen.
+- Live classes with your school system ([Course37](https://course37.com) today): start a quiz from the slide, pass the pen to a student’s phone, pick a student at random ([more](https://rupok.app/online-class-whiteboard/)).
 
 ### Keep the class
 
@@ -1318,9 +1359,11 @@ Students open it at [rupok.app/open](https://rupok.app/open/), press play and wa
 - **Prepare live objects in advance:** ask your AI for the simulation the night before, so class time is for teaching.
 - **Keep slides simple:** big text survives video compression on slow connections.
 
-## Coming soon: students follow your board live
+## Live classes with your school system
 
-With Rupok Cloud, students will follow your board live in their browser from a link, sharp at any zoom instead of a blurry video, and the class becomes a replay automatically. Until then, screen sharing plus a replay file works well.
+If your school or coaching centre runs its classes on [Course37](https://course37.com), its class panel docks beside the board. Start a quiz from a slide and see the results and the first three answers on the board, pass the pen to a student who writes on their phone, pick a student at random, and keep the comments and raised hands in view. Students watch your YouTube or Facebook Live video with your slides beside it, sharp at any zoom, and get a class notes link afterwards: view it, copy it, or download a PDF.
+
+Other school systems can connect through the open [partner panel spec](https://github.com/Shaitrish/rupok/blob/main/spec/partner-panel.md). Live classes without a school system, from a plain Rupok link, are coming with Rupok Cloud.
 
 ## Questions people ask
 
@@ -1338,7 +1381,11 @@ No, but it helps a lot. Rupok supports pen pressure from pen tablets and pen-ena
 
 ### How do students watch the class later?
 
-Send them the `.rpk` lesson file. They open it at rupok.app/open on a phone or computer and press play. No account is needed.
+Send them the `.rpk` lesson file. They open it at rupok.app/open on a phone or computer and press play. No account is needed. With a connected school system such as Course37, they get a class notes link instead.
+
+### Can students answer quizzes or write on my board during an online class?
+
+Yes, when your classes run on a school system that connects to Rupok, such as [Course37](https://course37.com). Quizzes start from your slides and the answers come from students’ phones; you can pass the pen to one student at a time and take it back with one tap.
 
 ### Is Rupok a digital whiteboard or an interactive whiteboard?
 
@@ -1362,11 +1409,11 @@ Drop in your PDF slides, add text and images, and ask your AI for the interactiv
 
 ### In class: Teach
 
-Teach mode keeps the slide fitted to the board and the chrome out of the way. Write with the pen, use the live objects with touch, press the clicker to move on.
+Teach mode keeps the slide fitted to the board and the chrome out of the way. Write with the pen, use the live objects with touch, press the clicker to move on. Teaching a live class through your school system? Start the quiz from the slide and pass the pen to a student’s phone.
 
 ### After class: Share
 
-Save the lesson as one `.rpk` file and post it in the class group. Students open it at [rupok.app/open](https://rupok.app/open/) in Student mode: read-only, with replay.
+Save the lesson as one `.rpk` file and post it in the class group. Students open it at [rupok.app/open](https://rupok.app/open/) in Student mode: read-only, with replay. With a connected school system, students get a class notes link instead.
 
 ### Next year: Reuse
 
@@ -1604,9 +1651,9 @@ SMART Notebook is the most established smartboard software, with a free basic ve
 | Bangla | ◐ Bangla text and fonts in lessons; Bangla voice typing and settings search. Bangla interface: coming soon | ✗ 38 interface languages on Windows, no Bangla[^3] |
 | Offline | ✓ The desktop app works without internet, including maths recognition (AI features need internet). In the browser, the board starts offline too after the first visit (it is an installable web app) | ✓ Installed desktop app; some features need internet[^3] |
 | Smartboards and panels | ✓ Any smartboard, interactive panel, projector or laptop with Chrome, Edge or Safari | ◐ Without Plus, touch on non-SMART displays is limited; Plus works with any brand[^2] |
-| Real-time collaboration | ◷ Live class and share links: coming soon with Rupok Cloud | ◐ Student-device activities through Lumio[^6] |
+| Real-time collaboration | ◐ Live classes through a connected school system ([Course37](https://course37.com) today): quizzes from the slide, the pen passed to a student’s phone, students following the slides. Real-time co-editing: coming soon with Rupok Cloud | ◐ Student-device activities through Lumio[^6] |
 | File format | Open `.rpk` (a ZIP package with a published spec) | `.notebook`; imports ActivInspire `.flipchart` files[^4] |
-| Status (Nov 2026) | Actively developed: early alpha, v0.2.0 released 23 Nov 2026 | Actively developed: Notebook 26 released May 2026[^4] |
+| Status (Nov 2026) | Actively developed: early alpha, v0.2.6 released 27 Nov 2026 | Actively developed: Notebook 26 released May 2026[^4] |
 
 ## Where SMART Notebook is stronger
 
@@ -1701,7 +1748,7 @@ OpenBoard is a mature, free desktop whiteboard maintained in Geneva. Rupok is a 
 | Offline | ✓ The desktop app works without internet, including maths recognition (AI features need internet). In the browser, the board starts offline too after the first visit (it is an installable web app) | ✓ Installed desktop app[^1] |
 | Smartboards and panels | ✓ Any smartboard, interactive panel, projector or laptop with Chrome, Edge or Safari | ✓ Any interactive whiteboard, graphics tablet or mouse[^1] |
 | File format | Open `.rpk` (a ZIP package with a published spec) | `.ubz`[^5] |
-| Status (Nov 2026) | Actively developed: early alpha, v0.2.0 released 23 Nov 2026 | Actively maintained: version 1.7.7 released 30 March 2026; 1.8 in development[^2] |
+| Status (Nov 2026) | Actively developed: early alpha, v0.2.6 released 27 Nov 2026 | Actively maintained: version 1.7.7 released 30 March 2026; 1.8 in development[^2] |
 
 ## Where OpenBoard is stronger
 
@@ -1789,7 +1836,7 @@ Google stopped Jamboard editing on 1 October 2024 and wound the app down on 31 D
 | Runs on | Chrome, Edge or Safari on Windows, macOS, Linux and ChromeOS. Desktop app for Windows, macOS (beta) and Linux; installers not code-signed yet | ✗ Nowhere: no editing since 1 Oct 2024, and the app wound down on 31 Dec 2024[^1] |
 | Smartboards and panels | ✓ Any smartboard, interactive panel, projector or laptop with Chrome, Edge or Safari | ✗ The 55-inch Jamboard device reached end of life on 1 Oct 2024[^2] |
 | File format | Open `.rpk` (a ZIP package with a published spec) | Old Jams were converted to PDFs in Google Drive[^3] |
-| Status (Nov 2026) | Actively developed: early alpha, v0.2.0 released 23 Nov 2026 | Discontinued. Google pointed users to FigJam, Lucidspark and Miro[^1] |
+| Status (Nov 2026) | Actively developed: early alpha, v0.2.6 released 27 Nov 2026 | Discontinued. Google pointed users to FigJam, Lucidspark and Miro[^1] |
 
 *Jamboard no longer exists, so most rows don’t apply. The rows above are what changed.*
 
@@ -1875,8 +1922,8 @@ In 2026 Microsoft retired the standalone Whiteboard apps, and personal Microsoft
 | Interactive content | ✓ AI-made simulations, 3D models and quizzes that run live on the slide, plus a gallery of ready-made presets (physics, chemistry, maths, ICT, history, quiz) | ◐ Templates, Forms polls, links and video[^5] |
 | PDF and slides | ✓ Import a PDF and write on every page; export slides, or handouts with 2 or 3 slides per page and lines for notes | ◐ Exports images; no PDF export documented[^4] |
 | Smartboards and panels | ✓ Any smartboard, interactive panel, projector or laptop with Chrome, Edge or Safari | ✓ Any device with a supported browser |
-| Real-time collaboration | ◷ Live class and share links: coming soon with Rupok Cloud | ✓ Real-time co-editing with cursors, and live in Teams meetings[^5] |
-| Status (Nov 2026) | Actively developed: early alpha, v0.2.0 released 23 Nov 2026 | Standalone apps retired 16 Oct 2026; continues on the web and in Teams for work/school accounts[^1] |
+| Real-time collaboration | ◐ Live classes through a connected school system ([Course37](https://course37.com) today): quizzes from the slide, the pen passed to a student’s phone, students following the slides. Real-time co-editing: coming soon with Rupok Cloud | ✓ Real-time co-editing with cursors, and live in Teams meetings[^5] |
+| Status (Nov 2026) | Actively developed: early alpha, v0.2.6 released 27 Nov 2026 | Standalone apps retired 16 Oct 2026; continues on the web and in Teams for work/school accounts[^1] |
 
 ## Where Microsoft Whiteboard is stronger
 
@@ -1962,7 +2009,7 @@ ActivInspire is Promethean’s long-running flipchart software, with a free Pers
 | Bangla | ◐ Bangla text and fonts in lessons; Bangla voice typing and settings search. Bangla interface: coming soon | ✗ About 33 interface languages, no Bangla[^1] |
 | Smartboards and panels | ✓ Any smartboard, interactive panel, projector or laptop with Chrome, Edge or Safari | ✓ Works with a wide range of interactive whiteboards and panels[^1] |
 | File format | Open `.rpk` (a ZIP package with a published spec) | `.flipchart`; imports SMART Notebook files[^1]; exports `.iwb`[^6] |
-| Status (Nov 2026) | Actively developed: early alpha, v0.2.0 released 23 Nov 2026 | Still offered. Latest build we could verify: 3.5.18 (Jan 2025)[^3]. Promethean’s newest software is ActivSuite (launched Jan 2025)[^4] |
+| Status (Nov 2026) | Actively developed: early alpha, v0.2.6 released 27 Nov 2026 | Still offered. Latest build we could verify: 3.5.18 (Jan 2025)[^3]. Promethean’s newest software is ActivSuite (launched Jan 2025)[^4] |
 
 ## Where ActivInspire is stronger
 
@@ -2053,9 +2100,9 @@ Explain Everything, now part of Promethean, records polished video lessons on ta
 | PDF and slides | ✓ Import a PDF and write on every page; export slides, or handouts with 2 or 3 slides per page and lines for notes | ✓ Imports PDF; exports PDF, video, images and `.explain` files[^2] |
 | Bangla | ◐ Bangla text and fonts in lessons; Bangla voice typing and settings search. Bangla interface: coming soon | ✗ 15 interface languages, no Bangla[^2] |
 | Offline | ✓ The desktop app works without internet, including maths recognition (AI features need internet). In the browser, the board starts offline too after the first visit (it is an installable web app) | ◐ Tablet apps work offline with some features missing; the browser app is online-only[^4] |
-| Real-time collaboration | ◷ Live class and share links: coming soon with Rupok Cloud | ✓ Real-time collaboration; one-to-one sessions of 15 minutes on the free plan[^1] |
+| Real-time collaboration | ◐ Live classes through a connected school system ([Course37](https://course37.com) today): quizzes from the slide, the pen passed to a student’s phone, students following the slides. Real-time co-editing: coming soon with Rupok Cloud | ✓ Real-time collaboration; one-to-one sessions of 15 minutes on the free plan[^1] |
 | File format | Open `.rpk` (a ZIP package with a published spec) | `.explain`[^2] |
-| Status (Nov 2026) | Actively developed: early alpha, v0.2.0 released 23 Nov 2026 | Actively developed; owned by Promethean since November 2022[^3] |
+| Status (Nov 2026) | Actively developed: early alpha, v0.2.6 released 27 Nov 2026 | Actively developed; owned by Promethean since November 2022[^3] |
 
 ## Where Explain Everything is stronger
 
@@ -2141,8 +2188,8 @@ Many teachers write on OneNote at the front of the class. OneNote is a superb no
 | PDF and slides | ✓ Import a PDF and write on every page; export slides, or handouts with 2 or 3 slides per page and lines for notes | ✓ Insert PDF printouts and ink on them; export to PDF[^8] |
 | Bangla | ◐ Bangla text and fonts in lessons; Bangla voice typing and settings search. Bangla interface: coming soon | ◐ Bangla (Bangladesh) gets proofing tools only; Bangla (India) is partly localized[^6] |
 | Offline | ✓ The desktop app works without internet, including maths recognition (AI features need internet). In the browser, the board starts offline too after the first visit (it is an installable web app) | ✓ Native apps work offline and sync later[^9] |
-| Real-time collaboration | ◷ Live class and share links: coming soon with Rupok Cloud | ✓ Co-editing; Class Notebook gives each student a private section[^3] |
-| Status (Nov 2026) | Actively developed: early alpha, v0.2.0 released 23 Nov 2026 | Actively developed. OneNote for Windows 10 reached end of support on 14 Oct 2025[^4] |
+| Real-time collaboration | ◐ Live classes through a connected school system ([Course37](https://course37.com) today): quizzes from the slide, the pen passed to a student’s phone, students following the slides. Real-time co-editing: coming soon with Rupok Cloud | ✓ Co-editing; Class Notebook gives each student a private section[^3] |
+| Status (Nov 2026) | Actively developed: early alpha, v0.2.6 released 27 Nov 2026 | Actively developed. OneNote for Windows 10 reached end of support on 14 Oct 2025[^4] |
 
 ## Where OneNote is stronger
 

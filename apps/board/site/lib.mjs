@@ -259,6 +259,8 @@ export const APP = {
     "Lesson library with folders",
     "Read-only student viewer for .rpk lesson files, no account needed",
     "MCP server for Claude, Codex and OpenCode",
+    "Live classes with a school system: quizzes from the slide, pass the pen to a student's phone, students follow the slides",
+    "Classic layout with big toolbar islands and classroom-size icons",
     "Bangla text in lessons",
   ],
   author: { "@id": `${SITE}/#org` },
@@ -381,7 +383,7 @@ function crumbsHtml(page) {
 }
 
 function sectionHtml(s) {
-  const cls = ["sec", s.band === "mint" ? "band mint" : s.band === "sun" ? "band sun" : s.band === "dark" ? "dark-band" : ""].filter(Boolean).join(" ");
+  const cls = ["sec", s.band === "mint" ? "band mint" : s.band === "sun" ? "band sun" : s.band === "sky" ? "band sky" : s.band === "dark" ? "dark-band" : ""].filter(Boolean).join(" ");
   const tagCls = s.band === "dark" ? "tag light" : "tag";
   const headInner = `${s.tag ? `<span class="${tagCls}">${esc(s.tag)}</span>` : ""}<h2>${inline(s.h2)}</h2>${s.lede ? `<p class="sec-lede">${inline(s.lede)}</p>` : ""}`;
   const body = (s.blocks ?? []).map(blockHtml).join("\n");

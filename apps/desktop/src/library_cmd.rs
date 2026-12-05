@@ -161,7 +161,11 @@ fn watch<R: Runtime>(app: &AppHandle<R>, root: &Path) -> Option<notify::Recommen
                 collect(ev, &mut paths);
             }
             if !paths.is_empty() {
-                let _ = app.emit_to(MAIN, CHANGED_EVENT, paths.into_iter().collect::<Vec<_>>());
+                let _ = app.emit_to(
+                    tauri::EventTarget::webview(MAIN),
+                    CHANGED_EVENT,
+                    paths.into_iter().collect::<Vec<_>>(),
+                );
             }
         }
     });

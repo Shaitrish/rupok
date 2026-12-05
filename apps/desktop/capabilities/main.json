@@ -1,8 +1,8 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main",
-  "description": "The board window: open and save lessons, the lesson library (Documents/Rupok), export PDFs, open the overlay, receive overlay snapshots, open the donate page in the browser, full screen for Teach and the F key.",
-  "windows": ["main"],
+  "description": "The board's webview: open and save lessons, the lesson library (Documents/Rupok), export PDFs, open the overlay, receive overlay snapshots, open the donate page in the browser, place and talk to the partner panel, full screen for Teach and the F key. Bound to the webview, not the window, so the partner panel's child webview in the same window gets none of it.",
+  "webviews": ["main"],
   "permissions": [
     "core:default",
     "core:window:allow-set-fullscreen",
@@ -45,6 +45,11 @@
     "allow-native-ink-begin",
     "allow-native-ink-points",
     "allow-native-ink-end",
-    "allow-native-ink-stop"
+    "allow-native-ink-stop",
+    "allow-partner-open",
+    "allow-partner-close",
+    "allow-partner-set-bounds",
+    "allow-partner-set-visible",
+    "allow-partner-deliver"
   ]
 }

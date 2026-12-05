@@ -2,7 +2,8 @@
 //! (docs/agent-capabilities.md): pages, items (select, move, align,
 //! restyle, scale, group, reorder, delete, draw, edit text), stamps and
 //! custom stamps, modes and the view, replay, PDF export, the Library,
-//! settings and the Smart Dock.
+//! settings, the Smart Dock, the class panel, Rupok Cloud (upload, share
+//! with the teacher's confirmation, open) and the teacher's teaching style.
 //!
 //! Document tools take an optional `path`: omitted or `"live"` runs on the
 //! paired board (one attributed undo step there), a `.rpk` path runs the
@@ -620,6 +621,53 @@ pub struct MoveIslandParams {
     pub reset: Option<bool>,
 }
 
+#[derive(Clone, Debug, Default, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct OpenPartnerParams {
+    /// The partner's id in Rupok's registry (`course37`). Default: the
+    /// partner the teacher turned on.
+    #[serde(default)]
+    pub partner: Option<String>,
+    /// `left` or `right` of the board. Default: where the teacher had it
+    /// (right the first time).
+    #[serde(default)]
+    pub side: Option<String>,
+    /// Panel width in CSS pixels, 320–720. Default: the teacher's last width.
+    #[serde(default)]
+    #[schemars(range(min = 320.0, max = 720.0))]
+    pub width: Option<f64>,
+}
+
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CloudIdParams {
+    /// A Rupok Cloud lesson id: from cloud_upload_lesson or
+    /// cloud_share_lesson, or the `rupokLesson` a class platform saved.
+    pub cloud_id: String,
+}
+
+#[derive(Clone, Debug, Default, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct TeachingStyleParams {
+    /// `board` (kept by the paired Rupok board) or `file`
+    /// (`teaching-style.md` in this workspace). Default: the board when one
+    /// is paired, else the file.
+    #[serde(default)]
+    pub store: Option<String>,
+}
+
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SetTeachingStyleParams {
+    /// The whole teaching style, as short Markdown bullets (at most 32 KiB):
+    /// how the teacher likes slides (language, fonts and sizes, colours,
+    /// how much per slide, examples, quizzes…). Replaces what was there.
+    pub markdown: String,
+    /// `board` or `file`; see get_teaching_style.
+    #[serde(default)]
+    pub store: Option<String>,
+}
+
 // ------------------------------------------------------------------- tools
 
 fn live_or(path: &Option<String>) -> Option<String> {
@@ -650,6 +698,7 @@ fn forbidden_setting(key: &str) -> bool {
         "chatpermissions",
         "chatallownoprompt",
         "connect",
+        "partner",
     ]
     .iter()
     .any(|w| k.contains(w))
@@ -672,6 +721,81 @@ fn pdf_name(title: &str) -> String {
         s = "lesson".into();
     }
     format!("{s}.pdf")
+}
+
+/// The teaching style file in the workspace (`get_teaching_style` without
+/// a board).
+pub const TEACHING_STYLE_FILE: &str = "teaching-style.md";
+/// Largest teaching style kept (the board keeps the same limit).
+pub const MAX_TEACHING_STYLE: usize = 32 * 1024;
+
+/// Where the teaching style lives for this call.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum StyleStore {
+    Board,
+    File,
+}
+
+fn style_store(store: Option<&str>, paired: bool) -> Result<StyleStore, String> {
+    match store.map(|s| s.trim().to_ascii_lowercase()).as_deref() {
+        None | Some("") => Ok(if paired {
+            StyleStore::Board
+        } else {
+            StyleStore::File
+        }),
+        Some("board" | "live") => Ok(StyleStore::Board),
+        Some("file") => Ok(StyleStore::File),
+        Some(_) => Err("store must be board or file".into()),
+    }
+}
+
+/// Check a new teaching style before it is kept anywhere.
+fn check_teaching_style(md: &str) -> Result<(), String> {
+    if md.len() > MAX_TEACHING_STYLE {
+        return Err(format!(
+            "the teaching style is {} KiB; keep it under 32 KiB (short bullets work best)",
+            md.len().div_ceil(1024)
+        ));
+    }
+    if md.contains('\0') {
+        return Err("the teaching style must be plain Markdown text".into());
+    }
+    Ok(())
+}
+
+fn read_style_file(root: &std::path::Path) -> Result<Value, crate::ops::OpError> {
+    let path = root.join(TEACHING_STYLE_FILE);
+    let markdown = match std::fs::read_to_string(&path) {
+        Ok(s) => s,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
+        Err(err) => {
+            return Err(crate::ops::OpError::Io {
+                path: path.display().to_string(),
+                err,
+            });
+        }
+    };
+    let empty = markdown.trim().is_empty();
+    let note = if empty {
+        "no teaching style yet: ask the teacher how they like slides, or learn it from their \
+feedback, then save it with set_teaching_style"
+    } else {
+        "follow these preferences when you make slides; when the teacher gives feedback on slides, \
+update them with set_teaching_style (keep it short)"
+    };
+    Ok(json!({
+        "markdown": markdown,
+        "empty": empty,
+        "store": "file",
+        "file": TEACHING_STYLE_FILE,
+        "note": note,
+    }))
+}
+
+fn write_style_file(root: &std::path::Path, md: &str) -> Result<Value, crate::ops::OpError> {
+    let path = root.join(TEACHING_STYLE_FILE);
+    crate::ops::write_atomic(&path, md.as_bytes())?;
+    Ok(json!({ "saved": true, "store": "file", "file": TEACHING_STYLE_FILE, "bytes": md.len() }))
 }
 
 impl McpServer {
@@ -1650,6 +1774,191 @@ every island is. The teacher is asked like for an edit and can undo it from the 
         })
         .await
     }
+
+    // ------------------------------------------- partner panels (live)
+    #[tool(
+        description = "Open the class panel of a trusted class platform beside the board (spec/partner-panel.md): \
+the platform's own page for the live class (chat, attendance, raised hands, live quizzes on quiz cards). Only \
+partners in Rupok's built-in registry can open, currently Course37 (`course37`), and only one the TEACHER has \
+already turned on in Settings → Partners. An agent cannot turn a partner on, sign in to it, allow it to add to \
+the board, or give a student the pen: those stay the teacher's. side: left or right; width: 320-720 px. \
+Refused in Student view. Returns the partner, side and width.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
+    async fn open_partner_panel(
+        &self,
+        Parameters(p): Parameters<OpenPartnerParams>,
+    ) -> CallToolResult {
+        match partner_panel_op(p) {
+            Ok(op) => self.live_call(op).await,
+            Err(e) => CallToolResult::structured_error(json!({ "error": e })),
+        }
+    }
+
+    #[tool(
+        description = "Close the partner class panel beside the board (see open_partner_panel). The class \
+platform keeps running its class; the teacher or the agent can open the panel again.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
+    async fn close_partner_panel(&self) -> CallToolResult {
+        self.live_call(Op::ClosePartnerPanel).await
+    }
+
+    // ------------------------------------------------ Rupok Cloud (live)
+    #[tool(
+        description = "Put the lesson open on the board in the teacher's Rupok Cloud (an upload the first time; \
+from then on the board keeps it in sync) and return its `cloud_id`, e.g. to save on a class platform. Needs the \
+teacher signed in to Rupok Cloud on the board: if not, Rupok shows them a sign-in prompt and this fails with \
+`cloud_signin_required`; ask them to sign in, then call again. Nothing is shared by this.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
+    async fn cloud_upload_lesson(&self) -> CallToolResult {
+        self.live_call(Op::CloudUploadLesson).await
+    }
+
+    #[tool(
+        description = "A view-only link to the lesson open on the board, for students: they can view it, \
+download a PDF and make their own copy, never edit. Uploads it first if needed and reuses an existing link. \
+The FIRST time for each lesson, Rupok asks the teacher in its own dialog (sharing puts the lesson in front of \
+other people, so only the teacher can agree); if they say no this fails with `declined`: don't ask again unless \
+they bring it up. Returns `url` (open in a browser), `embed_url` (for a class platform's student page) and \
+`cloud_id`. Turning a link off stays the teacher's, in Share.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
+    async fn cloud_share_lesson(&self) -> CallToolResult {
+        self.live_call(Op::CloudShareLesson).await
+    }
+
+    #[tool(
+        description = "Open a lesson from the teacher's Rupok Cloud on the board by its id (e.g. the \
+`rupokLesson` a class platform saved for today's class). The open lesson is saved first; with unsaved changes \
+Rupok asks the teacher. The class sees the new lesson, so do it when asked. To read a cloud lesson without \
+opening it, use get_lesson_outline with `path: \"cloud:<id>\"`.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
+    async fn cloud_open_lesson(&self, Parameters(p): Parameters<CloudIdParams>) -> CallToolResult {
+        match crate::mcp::cloud_id(&format!("cloud:{}", p.cloud_id)) {
+            Some(id) => {
+                self.live_call(Op::CloudOpenLesson {
+                    cloud_id: id.to_string(),
+                })
+                .await
+            }
+            None => CallToolResult::structured_error(json!({
+                "error": "cloud_id must be a Rupok Cloud lesson id (8-64 letters, digits, - or _)"
+            })),
+        }
+    }
+
+    // ---------------------------------------------------- teaching style
+    #[tool(
+        description = "The teacher's teaching style: their standing preferences for slides, as Markdown \
+(language, fonts and sizes, colours, how much per slide, examples, quiz style…). Read it BEFORE you make \
+slides or Smart Objects for them and follow it. Kept by the paired board, or without a board in \
+`teaching-style.md` in this workspace (`store` picks).",
+        annotations(read_only_hint = true, open_world_hint = false)
+    )]
+    async fn get_teaching_style(
+        &self,
+        Parameters(p): Parameters<TeachingStyleParams>,
+    ) -> CallToolResult {
+        match style_store(p.store.as_deref(), self.live.is_paired()) {
+            Ok(StyleStore::Board) => self.live_call(Op::GetTeachingStyle).await,
+            Ok(StyleStore::File) => self.run(|t| read_style_file(t.workspace().root())).await,
+            Err(e) => CallToolResult::structured_error(json!({ "error": e })),
+        }
+    }
+
+    #[tool(
+        description = "Replace the teacher's teaching style (see get_teaching_style) with new Markdown, at \
+most 32 KiB. Update it when the teacher gives feedback on your slides (\"bigger text\", \"Bangla first\", \
+\"one idea per slide\"): read it, merge the feedback in as a short bullet, write it all back. Keep it short; \
+never put student data or secrets in it. On the board the AI chip's Undo puts the old one back.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
+    async fn set_teaching_style(
+        &self,
+        Parameters(p): Parameters<SetTeachingStyleParams>,
+    ) -> CallToolResult {
+        if let Err(e) = check_teaching_style(&p.markdown) {
+            return CallToolResult::structured_error(json!({ "error": e }));
+        }
+        match style_store(p.store.as_deref(), self.live.is_paired()) {
+            Ok(StyleStore::Board) => {
+                self.live_call(Op::SetTeachingStyle {
+                    markdown: p.markdown,
+                })
+                .await
+            }
+            Ok(StyleStore::File) => {
+                let md = p.markdown;
+                self.run(move |t| write_style_file(t.workspace().root(), &md))
+                    .await
+            }
+            Err(e) => CallToolResult::structured_error(json!({ "error": e })),
+        }
+    }
+}
+
+/// Check `open_partner_panel` arguments before they reach the board (which
+/// checks them again, and that the teacher turned the partner on).
+fn partner_panel_op(p: OpenPartnerParams) -> Result<Op, String> {
+    if let Some(side) = p.side.as_deref()
+        && side != "left"
+        && side != "right"
+    {
+        return Err("side must be left or right".into());
+    }
+    if let Some(w) = p.width
+        && !(w.is_finite() && (320.0..=720.0).contains(&w))
+    {
+        return Err("width must be between 320 and 720 pixels".into());
+    }
+    let partner = p.partner.map(|s| s.trim().to_ascii_lowercase());
+    if let Some(id) = partner.as_deref()
+        && (id.is_empty()
+            || id.len() > 40
+            || !id
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_'))
+    {
+        return Err("partner must be a registry id such as `course37`".into());
+    }
+    Ok(Op::OpenPartnerPanel {
+        partner,
+        side: p.side,
+        width: p.width,
+    })
 }
 
 #[cfg(test)]
@@ -1669,6 +1978,78 @@ mod tests {
         assert_eq!(pdf_name("Ohm's law / Class 9"), "Ohm-s law - Class 9.pdf");
         assert_eq!(pdf_name("///"), "---.pdf");
         assert_eq!(pdf_name(""), "lesson.pdf");
+        assert!(forbidden_setting("partners.course37"));
+        assert!(forbidden_setting("general.partners"));
+    }
+
+    #[test]
+    fn partner_panel_arguments_are_checked() {
+        let p = |v: Value| partner_panel_op(serde_json::from_value(v).unwrap());
+        assert_eq!(
+            p(json!({})).unwrap(),
+            Op::OpenPartnerPanel {
+                partner: None,
+                side: None,
+                width: None
+            }
+        );
+        assert_eq!(
+            p(json!({"partner": " Course37 ", "side": "left", "width": 480})).unwrap(),
+            Op::OpenPartnerPanel {
+                partner: Some("course37".into()),
+                side: Some("left".into()),
+                width: Some(480.0)
+            }
+        );
+        assert!(p(json!({"side": "top"})).is_err());
+        assert!(p(json!({"width": 2000})).is_err());
+        assert!(p(json!({"width": 100})).is_err());
+        assert!(p(json!({"partner": "https://evil.example"})).is_err());
+        assert!(p(json!({"partner": ""})).is_err());
+        // No way to pass a URL or turn a partner on through the tool.
+        assert!(serde_json::from_value::<OpenPartnerParams>(json!({"url": "https://x"})).is_err());
+        assert!(serde_json::from_value::<OpenPartnerParams>(json!({"enable": true})).is_err());
+    }
+
+    #[test]
+    fn teaching_style_store_and_limits() {
+        assert_eq!(style_store(None, true), Ok(StyleStore::Board));
+        assert_eq!(style_store(None, false), Ok(StyleStore::File));
+        assert_eq!(style_store(Some(" File "), true), Ok(StyleStore::File));
+        assert_eq!(style_store(Some("board"), false), Ok(StyleStore::Board));
+        assert!(style_store(Some("cloud"), true).is_err());
+        assert!(check_teaching_style("- Bangla first\n- 40px text").is_ok());
+        assert!(check_teaching_style(&"x".repeat(MAX_TEACHING_STYLE + 1)).is_err());
+        assert!(check_teaching_style("a\0b").is_err());
+
+        let dir = std::env::temp_dir().join(format!("rupok-style-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let v = read_style_file(&dir).unwrap();
+        assert_eq!(v["empty"], true);
+        assert_eq!(v["markdown"], "");
+        write_style_file(&dir, "- one idea per slide\n").unwrap();
+        let v = read_style_file(&dir).unwrap();
+        assert_eq!(v["empty"], false);
+        assert_eq!(v["markdown"], "- one idea per slide\n");
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn cloud_params_are_checked() {
+        assert!(serde_json::from_value::<CloudIdParams>(json!({"cloud_id": "abc"})).is_ok());
+        assert!(serde_json::from_value::<CloudIdParams>(json!({"id": "abc"})).is_err());
+        assert_eq!(
+            crate::mcp::cloud_id("cloud:AbCdEfGhIjKlMnOpQrStUv"),
+            Some("AbCdEfGhIjKlMnOpQrStUv")
+        );
+        assert_eq!(crate::mcp::cloud_id(" cloud: abcdefgh "), Some("abcdefgh"));
+        assert_eq!(crate::mcp::cloud_id("cloud:short"), None);
+        assert_eq!(crate::mcp::cloud_id("cloud:../../etc/passwd"), None);
+        assert_eq!(crate::mcp::cloud_id("lessons/a.rpk"), None);
+        assert!(
+            serde_json::from_value::<SetTeachingStyleParams>(json!({"markdown": "x", "x": 1}))
+                .is_err()
+        );
     }
 
     #[test]

@@ -21,7 +21,9 @@ export type ToolbarItem =
    * recognise ink (Smart shapes, To text, Solve this). */
   | "menu" | "mode" | "toolbox" | "share" | "zoom" | "addpage" | "recognize"
   /** Ask AI: Connect AI, or the chat with the teacher's agent (one tap). */
-  | "ai";
+  | "ai"
+  /** The class panel: a partner platform's panel (partner/, e.g. Course37). */
+  | "partner";
 
 /** Chrome elements a mode can show or hide. */
 export type ChromeKey =
@@ -146,6 +148,7 @@ export const TOOLBAR_ITEMS: { id: ToolbarItem; icon: AnyIconName; label: string;
   { id: "addpage", icon: "addPage", label: "New page", kind: "action" },
   { id: "recognize", icon: "recognize", label: "Recognise ink", key: "M", kind: "action" },
   { id: "ai", icon: "ai", label: "Ask AI", kind: "action" },
+  { id: "partner", icon: "sidebar", label: "Class panel", kind: "action" },
 ];
 /** "shapes" is a dock pin, not a toolbar entry: the Shapes button. */
 export const SHAPES_PIN = { id: "shapes" as const, icon: "shapes" as AnyIconName, label: "Shapes and tables" };

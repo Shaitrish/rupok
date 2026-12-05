@@ -878,6 +878,52 @@ pub enum Op {
         #[serde(default)]
         reset: Option<bool>,
     },
+    /// Open the class panel of a partner platform (spec/partner-panel.md)
+    /// beside the board: only a partner in Rupok's built-in registry that the
+    /// teacher has turned on in Settings → Partners. `partner` is its id
+    /// (`course37`; default: the one turned on), `side` is `left` or `right`,
+    /// `width` 320–720 CSS pixels. Turning a partner on, signing in to it,
+    /// letting it add to the board and giving a student the pen stay the
+    /// teacher's.
+    OpenPartnerPanel {
+        #[serde(default)]
+        partner: Option<String>,
+        #[serde(default)]
+        side: Option<String>,
+        #[serde(default)]
+        width: Option<f64>,
+    },
+    /// Close the partner class panel.
+    ClosePartnerPanel,
+
+    // ------------------------------------------- Rupok Cloud (live only)
+    /// Put the lesson open on the board in the teacher's Rupok Cloud (an
+    /// upload when it is still local; from then on it is edited there).
+    /// Needs the teacher signed in to Rupok Cloud on the board. Returns
+    /// `cloud_id`.
+    CloudUploadLesson,
+    /// A view-only link ("can view and copy": students view, download a PDF
+    /// and make their own copy) to the lesson open on the board, uploading
+    /// it first if needed. The board asks the teacher in its own dialog the
+    /// first time for each lesson. Returns `url`, `embed_url`, `cloud_id`.
+    CloudShareLesson,
+    /// Open a lesson from the teacher's Rupok Cloud by its id (the open
+    /// lesson is saved first; with unsaved changes the board asks).
+    CloudOpenLesson {
+        cloud_id: String,
+    },
+    /// Read a lesson file from the teacher's Rupok Cloud (own or shared with
+    /// them) without opening it: `rpk_base64`. Used by `get_lesson_outline`
+    /// with `path: "cloud:<id>"`.
+    CloudReadLesson {
+        cloud_id: String,
+    },
+    /// The teacher's slide preferences (Markdown) kept on the board.
+    GetTeachingStyle,
+    /// Replace the teacher's slide preferences (Markdown, at most 32 KiB).
+    SetTeachingStyle {
+        markdown: String,
+    },
 
     // ------------------------------------------------- voice (live only)
     /// Start "Voice text" on the board: the teacher's speech appears as text
@@ -995,6 +1041,14 @@ impl Op {
             Op::SwapIslands { .. } => "swap_islands",
             Op::MoveIsland { .. } => "move_island",
             Op::ShowPagesPanel { .. } => "show_pages_panel",
+            Op::OpenPartnerPanel { .. } => "open_partner_panel",
+            Op::ClosePartnerPanel => "close_partner_panel",
+            Op::CloudUploadLesson => "cloud_upload_lesson",
+            Op::CloudShareLesson => "cloud_share_lesson",
+            Op::CloudOpenLesson { .. } => "cloud_open_lesson",
+            Op::CloudReadLesson { .. } => "cloud_read_lesson",
+            Op::GetTeachingStyle => "get_teaching_style",
+            Op::SetTeachingStyle { .. } => "set_teaching_style",
             Op::ShowProgress(_) => "show_progress",
         }
     }
@@ -1010,7 +1064,9 @@ impl Op {
             | Op::LibraryList { .. }
             | Op::GetSettings
             | Op::GetDockLayout { .. }
-            | Op::ListDockItems => Access::Read,
+            | Op::ListDockItems
+            | Op::CloudReadLesson { .. }
+            | Op::GetTeachingStyle => Access::Read,
             Op::GoToPage { .. }
             | Op::PointAt { .. }
             | Op::SelectItems { .. }
@@ -1024,6 +1080,12 @@ impl Op {
             | Op::ExportPdf { .. }
             | Op::LibraryOpen { .. }
             | Op::ShowPagesPanel { .. }
+            | Op::OpenPartnerPanel { .. }
+            | Op::ClosePartnerPanel
+            // Sharing asks the teacher in the board's own dialog; opening is
+            // like `library_open`.
+            | Op::CloudShareLesson
+            | Op::CloudOpenLesson { .. }
             | Op::ShowProgress(_) => Access::Control,
             Op::SetBoardTheme {
                 page_color,
@@ -1072,6 +1134,14 @@ impl Op {
                 | Op::SwapIslands { .. }
                 | Op::MoveIsland { .. }
                 | Op::ShowPagesPanel { .. }
+                | Op::OpenPartnerPanel { .. }
+                | Op::ClosePartnerPanel
+                | Op::CloudUploadLesson
+                | Op::CloudShareLesson
+                | Op::CloudOpenLesson { .. }
+                | Op::CloudReadLesson { .. }
+                | Op::GetTeachingStyle
+                | Op::SetTeachingStyle { .. }
                 | Op::StartVoiceText { .. }
                 | Op::StopVoiceText { .. }
                 | Op::ShowProgress(_)
@@ -1149,6 +1219,14 @@ impl Op {
             Op::SwapIslands { .. } => "swapped the islands",
             Op::MoveIsland { .. } => "moved an island",
             Op::ShowPagesPanel { .. } => "showed or hid the pages",
+            Op::OpenPartnerPanel { .. } => "opened the class panel",
+            Op::ClosePartnerPanel => "closed the class panel",
+            Op::CloudUploadLesson => "put the lesson in Rupok Cloud",
+            Op::CloudShareLesson => "asked to share the lesson",
+            Op::CloudOpenLesson { .. } => "opened a cloud lesson",
+            Op::CloudReadLesson { .. } => "read a cloud lesson",
+            Op::GetTeachingStyle => "read the teaching style",
+            Op::SetTeachingStyle { .. } => "updated the teaching style",
             Op::ShowProgress(_) => "showed its progress",
         }
     }
@@ -1224,5 +1302,101 @@ mod tests {
                 side: None,
             }
         );
+    }
+
+    #[test]
+    fn partner_panel_ops_are_board_controls() {
+        let o: Op = serde_json::from_str(
+            r#"{"op":"open_partner_panel","partner":"course37","side":"right","width":420}"#,
+        )
+        .unwrap();
+        assert_eq!(
+            o,
+            Op::OpenPartnerPanel {
+                partner: Some("course37".into()),
+                side: Some("right".into()),
+                width: Some(420.0)
+            }
+        );
+        assert_eq!(
+            (o.name(), o.access()),
+            ("open_partner_panel", Access::Control)
+        );
+        assert!(o.board_only());
+        let o: Op = serde_json::from_str(r#"{"op":"open_partner_panel"}"#).unwrap();
+        assert_eq!(
+            o,
+            Op::OpenPartnerPanel {
+                partner: None,
+                side: None,
+                width: None
+            }
+        );
+        let c: Op = serde_json::from_str(r#"{"op":"close_partner_panel"}"#).unwrap();
+        assert_eq!(
+            (c.name(), c.access(), c.board_only()),
+            ("close_partner_panel", Access::Control, true)
+        );
+        assert_eq!(
+            serde_json::to_value(Op::ClosePartnerPanel).unwrap(),
+            serde_json::json!({"op": "close_partner_panel"})
+        );
+        // Turning a partner on, its sign-in, board writes and the pen are the
+        // teacher's: there is no op for them.
+        for op in ["enable_partner", "grant_pen", "partner_sign_in"] {
+            assert!(serde_json::from_str::<Op>(&format!(r#"{{"op":"{op}"}}"#)).is_err());
+        }
+    }
+
+    #[test]
+    fn cloud_and_teaching_style_ops_run_on_the_board() {
+        let cases = [
+            (
+                r#"{"op":"cloud_upload_lesson"}"#,
+                "cloud_upload_lesson",
+                Access::Write,
+            ),
+            (
+                r#"{"op":"cloud_share_lesson"}"#,
+                "cloud_share_lesson",
+                Access::Control,
+            ),
+            (
+                r#"{"op":"cloud_open_lesson","cloud_id":"AbCdEfGh12"}"#,
+                "cloud_open_lesson",
+                Access::Control,
+            ),
+            (
+                r#"{"op":"cloud_read_lesson","cloud_id":"AbCdEfGh12"}"#,
+                "cloud_read_lesson",
+                Access::Read,
+            ),
+            (
+                r#"{"op":"get_teaching_style"}"#,
+                "get_teaching_style",
+                Access::Read,
+            ),
+            (
+                r##"{"op":"set_teaching_style","markdown":"# Slides\n- big text"}"##,
+                "set_teaching_style",
+                Access::Write,
+            ),
+        ];
+        for (json, name, access) in cases {
+            let o: Op = serde_json::from_str(json).unwrap();
+            assert_eq!((o.name(), o.access()), (name, access), "{json}");
+            assert!(o.board_only(), "{name}");
+        }
+        assert_eq!(
+            serde_json::to_value(Op::CloudShareLesson).unwrap(),
+            serde_json::json!({"op": "cloud_share_lesson"})
+        );
+        // The board asks the teacher; there is no "skip the question" field,
+        // and no op that turns sharing consent off.
+        assert!(
+            serde_json::from_str::<Op>(r#"{"op":"cloud_open_lesson"}"#).is_err(),
+            "cloud_id is required"
+        );
+        assert!(serde_json::from_str::<Op>(r#"{"op":"set_share_no_ask"}"#).is_err());
     }
 }

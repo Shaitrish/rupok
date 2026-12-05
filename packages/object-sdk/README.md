@@ -7,7 +7,7 @@ with the host app.
 
 - One dependency-free file (`sdk.js`, ES2019, about 5 KB gzipped).
 - Steps (slide builds), saved state, theme tokens as CSS variables, quiz
-  answers, logging.
+  answers, logging, and an ephemeral app channel to a class panel.
 - **Standalone mode**: open an object in a normal browser and step through it
   with the arrow keys.
 - No method ever throws, even before the host has answered.
@@ -50,6 +50,8 @@ Use this package to:
 | `rupok.theme.get(token, fallback)` | e.g. `get("color.accent", "#0ca678")` |
 | `rupok.theme.all()` / `.onChange(cb)` | Whole theme; change notifications. |
 | `rupok.quiz.submit({ questionId, answer, correct?, score? })` | Record an answer with the host. |
+| `rupok.app.send(data)` | Ephemeral JSON (≤ 16 KiB) to an app attached to the board, such as a class platform's panel. Never stored; queued until `ready`. |
+| `rupok.app.onMessage(cb)` | `cb(data)` for each message the attached app sends (≤ 64 KiB). Returns an unsubscribe function. |
 | `rupok.resize(w, h)` | Ask for a new size (usually honoured only in edit mode). |
 | `rupok.log(level, ...args)` | Console plus host log. |
 | `rupok.tex(el, latex, { display })` | Typeset LaTeX into `el` with KaTeX. `\hl{…}` highlights a term. Re-rendering the same formula is free. |
@@ -95,6 +97,18 @@ rupok.ready.then(() => {
   };
 });
 ```
+
+**Talk to the class panel** (a live quiz card, for example). The object never
+learns which app is listening; the host routes the messages by frame:
+
+```js
+rupok.app.onMessage((state) => render(state));   // latest state wins
+rupok.app.send({ kind: "rupok.quiz/1", action: "hello" });
+```
+
+Data the panel should read without running the object goes in a data island,
+`<script type="application/json" id="rupok-data">{ "kind": "…", … }</script>`
+(see the spec's "App channel and data island").
 
 ## Standalone mode
 

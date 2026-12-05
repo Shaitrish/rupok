@@ -42,3 +42,16 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
   X-Frame-Options: SAMEORIGIN
+
+# The embeddable student viewer (spec/partner-panel.md, "Student viewer
+# embed"): the ONLY page other sites may frame, and only these. It serves the
+# read-only viewer, never the editor. Keep this list in step with
+# src/cloud/embedOrigins.ts (test/embed.test.ts checks it); tenant custom
+# domains are added to both by pull request.
+/embed
+  ! X-Frame-Options
+
+/embed/*
+  ! X-Frame-Options
+  Content-Security-Policy: frame-ancestors 'self' https://course37.com https://*.course37.com http://localhost:* https://localhost:* http://127.0.0.1:* https://127.0.0.1:*
+  Cache-Control: no-cache

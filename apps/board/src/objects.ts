@@ -5,7 +5,7 @@
 import sdkSource from "../../../packages/object-sdk/sdk.js?raw";
 import type { Controller } from "./controller";
 import { objectFontStyle } from "./objectFonts";
-import { type DomItem, pageIndex, pages, setActiveObject, showToast, setTool } from "./state";
+import { type DomItem, isView, pageIndex, pages, setActiveObject, showToast, setTool } from "./state";
 
 /** Theme for objects. Objects sit on the slide, so they follow the *page*
  * colour: a white page gets a light object, a chalkboard or blackboard page a
@@ -76,6 +76,33 @@ interface Frame {
   iframe: HTMLIFrameElement;
   item: DomItem;
   ready: boolean;
+  /** `app` messages from this object: the current one-second window. */
+  appWindow?: { start: number; count: number; held?: unknown; timer?: number };
+}
+
+/** Largest `app` message an object may send / the host may send it
+ * (spec/smart-object.md, "App channel and data island"). */
+const MAX_APP_IN = 16 * 1024;
+const MAX_APP_OUT = 64 * 1024;
+/** `app` messages from one object delivered per second; the latest waits. */
+const APP_PER_SEC = 10;
+
+const jsonBytes = (v: unknown): number => {
+  try {
+    const s = JSON.stringify(v);
+    return typeof s === "string" ? new TextEncoder().encode(s).length : Infinity;
+  } catch {
+    return Infinity;
+  }
+};
+
+/** Who hears the Smart Object `app` channel: the partner panel's bridge
+ * (partner/bridge.ts). Nothing else; with no listener `app` is dropped. */
+export interface AppListener {
+  /** An object called `rupok.app.send(data)`. `itemId` comes from the frame. */
+  message(itemId: string, data: unknown): void;
+  /** An object on screen loaded (its `hello`). */
+  ready(itemId: string): void;
 }
 
 export interface QuizAnswer {
@@ -97,6 +124,9 @@ export class ObjectHost {
   stepsOf(it: DomItem): number {
     return this.runtimeSteps.get(it.id) ?? it.steps ?? 0;
   }
+
+  /** The partner panel's bridge, while one is connected. */
+  appListener: AppListener | null = null;
 
   constructor(private c: Controller) {
     window.addEventListener("message", (e) => this.onMessage(e));
@@ -148,6 +178,8 @@ export class ObjectHost {
   }
 
   unregister(id: string) {
+    const f = this.frames.get(id);
+    if (f?.appWindow?.timer) clearTimeout(f.appWindow.timer);
     this.frames.delete(id);
   }
 
@@ -196,8 +228,14 @@ export class ObjectHost {
         this.post(f, {
           type: "init", id, step: f.item.step ?? 0, steps: f.item.steps ?? 0, state, theme: theme(), mode: "present",
         });
+        try { this.appListener?.ready(id); } catch (err) { console.warn("[rupok] object.ready", err); }
         break;
       }
+      case "app":
+        // Ephemeral: never stored, never in init. Student view routes nothing.
+        if (!this.appListener || isView() || jsonBytes(msg.data) > MAX_APP_IN) break;
+        this.appIn(id, f, msg.data);
+        break;
       case "state":
         try {
           const s = JSON.stringify(msg.state);
@@ -232,6 +270,44 @@ export class ObjectHost {
         console.log(`[object ${f.item.title}]`, msg.level, msg.message);
         break;
     }
+  }
+
+  /** Deliver an object's `app` message: at most 10 a second per object; over
+   * that, the latest waits for the next second (earlier ones are dropped). */
+  private appIn(id: string, f: Frame, data: unknown) {
+    const now = performance.now();
+    const w = (f.appWindow ??= { start: now, count: 0 });
+    if (now - w.start >= 1000) { w.start = now; w.count = 0; }
+    if (w.count < APP_PER_SEC) {
+      w.count++;
+      this.appListener?.message(id, data);
+      return;
+    }
+    w.held = data;
+    if (w.timer) return;
+    w.timer = window.setTimeout(() => {
+      w.timer = undefined;
+      const held = w.held;
+      w.held = undefined;
+      if (held === undefined || !this.frames.has(id)) return;
+      w.start = performance.now();
+      w.count = 1;
+      this.appListener?.message(id, held);
+    }, Math.max(0, w.start + 1000 - now));
+  }
+
+  /** Host → object `app` (the partner's `object.post`). False when the
+   * object isn't on screen or hasn't loaded. Never stored. */
+  postApp(id: string, data: unknown): boolean {
+    const f = this.frames.get(id);
+    if (!f || !f.ready || isView() || jsonBytes(data) > MAX_APP_OUT) return false;
+    this.post(f, { type: "app", data });
+    return true;
+  }
+
+  /** Item ids of the objects on screen that have loaded. */
+  readyIds(): string[] {
+    return [...this.frames].filter(([, f]) => f.ready).map(([id]) => id);
   }
 
   /** Push the current theme to every live object (after an accent change). */

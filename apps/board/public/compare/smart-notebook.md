@@ -23,9 +23,9 @@ SMART Notebook is the most established smartboard software, with a free basic ve
 | Bangla | ◐ Bangla text and fonts in lessons; Bangla voice typing and settings search. Bangla interface: coming soon | ✗ 38 interface languages on Windows, no Bangla[^3] |
 | Offline | ✓ The desktop app works without internet, including maths recognition (AI features need internet). In the browser, the board starts offline too after the first visit (it is an installable web app) | ✓ Installed desktop app; some features need internet[^3] |
 | Smartboards and panels | ✓ Any smartboard, interactive panel, projector or laptop with Chrome, Edge or Safari | ◐ Without Plus, touch on non-SMART displays is limited; Plus works with any brand[^2] |
-| Real-time collaboration | ◷ Live class and share links: coming soon with Rupok Cloud | ◐ Student-device activities through Lumio[^6] |
+| Real-time collaboration | ◐ Live classes through a connected school system ([Course37](https://course37.com) today): quizzes from the slide, the pen passed to a student’s phone, students following the slides. Real-time co-editing: coming soon with Rupok Cloud | ◐ Student-device activities through Lumio[^6] |
 | File format | Open `.rpk` (a ZIP package with a published spec) | `.notebook`; imports ActivInspire `.flipchart` files[^4] |
-| Status (Nov 2026) | Actively developed: early alpha, v0.2.0 released 23 Nov 2026 | Actively developed: Notebook 26 released May 2026[^4] |
+| Status (Nov 2026) | Actively developed: early alpha, v0.2.6 released 27 Nov 2026 | Actively developed: Notebook 26 released May 2026[^4] |
 
 ## Where SMART Notebook is stronger
 

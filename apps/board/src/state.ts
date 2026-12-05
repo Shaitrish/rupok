@@ -87,7 +87,13 @@ export const [selectionMeta, setSelectionMeta] = createSignal<{
 }>({ count: 0, strokes: 0, boxes: 0, groups: 0, grouped: false });
 /** Opened as the student viewer (`/board/?view`): starts in the Student
  * mode and never touches the teacher's autosave. */
-export const studentEntry = typeof location !== "undefined" && new URLSearchParams(location.search).has("view");
+export const studentEntry = typeof location !== "undefined" && (new URLSearchParams(location.search).has("view") || /^\/embed(\/|$)/.test(location.pathname));
+/** The embeddable student viewer: `/embed/?share=<token>` (the only Rupok
+ * page other sites may frame; public/_headers), or the viewer with
+ * `&embed=1`. Read-only, minimal chrome, talks to its parent page
+ * (cloud/embed.ts, spec/partner-panel.md "Student viewer embed"). */
+export const embedEntry = typeof location !== "undefined" &&
+  (/^\/embed(\/|$)/.test(location.pathname) || (new URLSearchParams(location.search).has("view") && new URLSearchParams(location.search).get("embed") === "1"));
 /** The board mode: Prepare, Teach or Student view (see modes.ts). */
 export const [mode, setModeSignal] = createSignal<Mode>(studentEntry ? "view" : "prepare");
 /** Student view: read-only. */

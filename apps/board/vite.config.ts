@@ -44,7 +44,9 @@ export default defineConfig({
     // same origin, as in production (rupok.app/api, rupok.app/s). Override
     // with RUPOK_CLOUD_DEV=http://host:port.
     proxy: Object.fromEntries(
-      ["/api/", "/s/"].map((p) => [p, { target: process.env.RUPOK_CLOUD_DEV ?? "http://127.0.0.1:8787", changeOrigin: true }]),
+      // `ws`: the viewer's live socket (/api/v1/lessons/:id/live). Rupok Cloud's
+      // dev server needs ALLOWED_ORIGINS=http://127.0.0.1:3737 in .dev.vars for it.
+      ["/api/", "/s/"].map((p) => [p, { target: process.env.RUPOK_CLOUD_DEV ?? "http://127.0.0.1:8787", changeOrigin: true, ws: p === "/api/" }]),
     ),
   },
   preview: { cors: { origin: "*" } },
@@ -55,6 +57,8 @@ export default defineConfig({
       input: {
         site: fileURLToPath(new URL("./index.html", import.meta.url)),
         board: fileURLToPath(new URL("./board/index.html", import.meta.url)),
+        // The embeddable student viewer, framed by class platforms (public/_headers).
+        embed: fileURLToPath(new URL("./embed/index.html", import.meta.url)),
         ...Object.fromEntries(
           sitePages.map((p) => [p.replace(/\/?index\.html$/, "").replaceAll("/", "-"), fileURLToPath(new URL(`./${p}`, import.meta.url))]),
         ),

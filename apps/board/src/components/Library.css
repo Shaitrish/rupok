@@ -352,3 +352,15 @@
 .shared-gone-card h2 { margin: var(--s4) 0 var(--s1); font: 700 20px/28px var(--font); color: var(--text); }
 .shared-gone-card p { margin: 0 0 var(--s5); text-wrap: pretty; }
 .shared-gone-card .btn.solid { text-decoration: none; width: auto; padding: 0 var(--s4); }
+
+/* The embedded viewer (rupok.app/embed/, components/EmbedBar.tsx): one small
+ * bar at the bottom; the full viewer's title bar is not shown. */
+html[data-embed] .shared-bar { display: none; }
+.embed-bar {
+  position: fixed; z-index: 40; left: 50%; bottom: calc(var(--inset) + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+  display: flex; align-items: center; gap: var(--s1); padding: 6px; border-radius: 24px; max-width: calc(100vw - 2 * var(--inset));
+}
+.embed-page { min-width: 64px; text-align: center; font: 650 14px/1 var(--font); font-variant-numeric: tabular-nums; color: var(--text); }
+.embed-sep { width: 1px; height: 24px; background: var(--hairline); margin: 0 var(--s1); }
+.embed-bar .btn.solid .label { display: inline; }
+@media (max-width: 520px) { .embed-bar .btn:not(.icon) .label { display: none; } }

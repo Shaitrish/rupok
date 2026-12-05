@@ -8,13 +8,13 @@ import { Icon } from "./Icon";
 import { LIcon } from "./LibraryIcon";
 import { LibDialog } from "./LibraryDialogs";
 import { showToast } from "../state";
-import { cloud, cloudLibrary, cloudOffline, cloudUser, refreshUsage } from "../cloud/account";
+import { cloud, cloudLibrary, cloudOffline, cloudUser } from "../cloud/account";
 import { type Share, type ShareRole, explain } from "../cloud/api";
 import { softGate } from "../cloud/billing";
 import type { CloudLibrary } from "../cloud/library";
 import { qrSvg } from "../cloud/qr";
-import { adoptBoard, controllerRef, current, flush } from "../library/session";
-import { basename, isSpecial, stem } from "../library/paths";
+import { controllerRef, current, flush } from "../library/session";
+import { uploadOpenLesson } from "../cloud/share";
 
 interface Target {
   /** The cloud node id, once the lesson is in Rupok Cloud. */
@@ -71,15 +71,9 @@ function ShareDialog(props: { t: Target; onClose: () => void }) {
     if (!lib) return;
     setBusy(true);
     try {
-      const cur = current();
-      const rel = cur && !isSpecial(cur.path) ? cur.path : `${stem(basename(cur?.path ?? "")) || props.t.title}.rpk`;
-      const dir = rel.split("/").slice(0, -1).join("/");
-      const path = await lib.freeLessonPath(dir, stem(basename(rel)) || props.t.title);
-      await adoptBoard(path, { lib, id: cur?.id, author: cur?.author, copiedFrom: cur?.copiedFrom });
-      const node = await lib.node(path);
-      if (!node) throw new Error("The upload did not arrive");
-      setNodeId(node.id);
-      void refreshUsage();
+      // The same upload a class platform or the teacher's AI asks for (cloud/share.ts).
+      const { cloudId } = await uploadOpenLesson();
+      setNodeId(cloudId);
       showToast("The lesson is in Rupok Cloud now: edits sync, and links always show the latest version");
     } catch (e) {
       fail(e);

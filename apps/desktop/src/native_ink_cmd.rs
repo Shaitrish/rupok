@@ -4,14 +4,16 @@
 //! objects. Every error goes back to the board, which then switches the
 //! layer off and draws wet ink itself; on other systems they all say no.
 
-use tauri::{Runtime, WebviewWindow};
+use tauri::{Runtime, Window};
 
 #[cfg(not(windows))]
 const WINDOWS_ONLY: &str = "the native wet-ink layer is for Windows";
 
 /// Make the layer over the board window (hidden until a stroke starts).
+/// A `Window`, not a `WebviewWindow`: with the partner panel's child webview
+/// in it, the board window is no longer a "webview window".
 #[tauri::command]
-pub fn native_ink_start<R: Runtime>(window: WebviewWindow<R>) -> Result<(), String> {
+pub fn native_ink_start<R: Runtime>(window: Window<R>) -> Result<(), String> {
     #[cfg(windows)]
     {
         let hwnd = window.hwnd().map_err(|e| e.to_string())?;

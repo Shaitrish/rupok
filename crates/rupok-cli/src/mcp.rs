@@ -8,6 +8,7 @@
 
 use std::sync::Arc;
 
+use base64::Engine as _;
 use rmcp::handler::server::router::tool::ToolRouter;
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::model::{CallToolResult, ContentBlock, Implementation, ServerCapabilities, ServerConfig};
@@ -59,9 +60,13 @@ corner; read the current design first by calling the tool with only `path`.\n\
 `delete_pages`), items (`select_items`, `move_items`, `align_items`, `restyle_items`, `scale_items`, `group_items`, \
 `delete_items`, `draw_stroke`, `update_text`), stamps (`add_stamp`, `create_stamp` incl. Smart stamps with sandboxed \
 logic), modes and view (`set_mode`, `zoom_to`, `start_replay`, `celebrate`), `export_pdf`, the Library \
-(`library_*`), settings (`get_settings`/`set_setting`, an allowlist) and the Smart Dock (`set_dock_layout`). \
-Document tools take an optional `path` (omit for the board). Settings and mode changes ask the teacher's permission \
+(`library_*`), settings (`get_settings`/`set_setting`, an allowlist), the Smart Dock (`set_dock_layout`) and \
+the class panel the teacher turned on (`open_partner_panel`/`close_partner_panel`; quiz cards are Smart Objects, \
+see the smart-objects skill), Rupok Cloud (`cloud_upload_lesson`, `cloud_share_lesson` (the teacher confirms \
+sharing in Rupok the first time), `cloud_open_lesson`, and `get_lesson_outline` with `path: \"cloud:<id>\"`). Document tools take an optional `path` (omit for the board). Settings and mode changes ask the teacher's permission \
 like edits; AI keys, accounts, payments and permissions are never yours to change.\n\
+- Teaching style: call `get_teaching_style` before making slides or Smart Objects and follow it; when the \
+teacher gives feedback on your slides, merge it in with `set_teaching_style` (short Markdown bullets).\n\
 - To solve a problem written on the board, read it (`get_page_snapshot` with its item_ids), check every \
 step, then `write_handwriting` the solution as short lines; the board writes it in handwriting next to \
 the problem. If the result says `preview`, the teacher is checking it first: do not write it again. To write \
@@ -128,6 +133,56 @@ impl McpServer {
     }
 }
 
+/// `cloud:<id>` → the Rupok Cloud lesson id, if well formed.
+pub(crate) fn cloud_id(path: &str) -> Option<&str> {
+    let id = path.trim().strip_prefix("cloud:")?.trim();
+    let ok = (8..=64).contains(&id.len())
+        && id
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+    ok.then_some(id)
+}
+
+/// Largest cloud lesson `get_lesson_outline` reads through the board.
+const MAX_CLOUD_LESSON: usize = 40 * 1024 * 1024;
+
+impl McpServer {
+    /// `get_lesson_outline` with `path: "cloud:<id>"`: the board downloads
+    /// the lesson file from the teacher's Rupok Cloud (`cloud_read_lesson`),
+    /// the outline is made here.
+    async fn cloud_outline(&self, id: &str) -> CallToolResult {
+        let op = rupok_live::Op::CloudReadLesson {
+            cloud_id: id.to_string(),
+        };
+        let v = match self.live.call(op).await {
+            Ok(v) => v,
+            Err(e) => return CallToolResult::structured_error(e.to_json()),
+        };
+        let b64 = v.get("rpk_base64").and_then(|x| x.as_str()).unwrap_or("");
+        if b64.len() > MAX_CLOUD_LESSON / 3 * 4 + 4 {
+            return CallToolResult::structured_error(
+                serde_json::json!({ "error": "that lesson is too big to read here (over 40 MB)" }),
+            );
+        }
+        let bytes = match base64::engine::general_purpose::STANDARD.decode(b64.as_bytes()) {
+            Ok(b) if !b.is_empty() => b,
+            _ => {
+                return CallToolResult::structured_error(
+                    serde_json::json!({ "error": "the board did not return the lesson file" }),
+                );
+            }
+        };
+        let id = id.to_string();
+        self.run(move |_| {
+            let o = crate::ops::outline_bytes(&bytes)?;
+            let mut v = serde_json::to_value(o).map_err(|e| OpError::Invalid(e.to_string()))?;
+            v["cloud_id"] = serde_json::json!(id);
+            Ok(v)
+        })
+        .await
+    }
+}
+
 impl McpServer {
     async fn add_media_impl(&self, p: AddMediaParams) -> CallToolResult {
         if is_live(&p.path) {
@@ -187,7 +242,10 @@ Fails if the file already exists. Returns the page ids.",
     #[tool(
         description = "Read a lesson's structure: each page (1-based number, id, title, frame size, background) \
 and every item on it (id, kind = text|stroke|image|object, geometry in slide pixels, text snippet, Smart Object \
-title, bundle_id, declared steps and current step). Call this before editing an existing lesson.",
+title, bundle_id, declared steps and current step, and a Smart Object's `data` island such as a quiz card's \
+questions and answers). Call this before editing an existing lesson. `path: \"cloud:<id>\"` reads a lesson from the \
+teacher's Rupok Cloud through the paired board without opening it (the id from cloud_upload_lesson, or a class \
+platform's saved `rupokLesson`).",
         annotations(read_only_hint = true, open_world_hint = false)
     )]
     async fn get_lesson_outline(
@@ -196,6 +254,9 @@ title, bundle_id, declared steps and current step). Call this before editing an 
     ) -> CallToolResult {
         if is_live(&p.path) {
             return self.live_outline().await;
+        }
+        if let Some(id) = cloud_id(&p.path) {
+            return self.cloud_outline(id).await;
         }
         self.run(move |t| t.get_lesson_outline(p)).await
     }

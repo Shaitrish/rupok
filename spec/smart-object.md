@@ -25,6 +25,7 @@ RFC 2119 and RFC 8174 when they appear in all capitals.
 - [SDK API (`window.rupok`)](#sdk-api-windowrupok)
 - [Steps](#steps)
 - [State](#state)
+- [App channel and data island](#app-channel-and-data-island)
 - [Theme](#theme)
 - [Maths (LaTeX)](#maths-latex)
 - [Modes](#modes)
@@ -251,7 +252,9 @@ your own SDK.
   different `rupok`, or malformed fields.
 - Hosts SHOULD rate-limit each object (for example drop messages beyond 100 per
   second) and MUST drop any message larger than 300 KiB, except a `snapshot`
-  reply, which MUST be dropped above 16 MiB.
+  reply, which MUST be dropped above 16 MiB. An `app` message from an object
+  whose `data` is more than 16 KiB of JSON text MUST be dropped; hosts MUST NOT
+  send an `app` message whose `data` is more than 64 KiB of JSON text.
 
 ### Object → host
 
@@ -265,6 +268,7 @@ your own SDK.
 | `quiz` | `payload`: `{ questionId, answer, correct?, score? }` | Record an answer. |
 | `log` | `level`: `"info"` \| `"warn"` \| `"error"`, `message`: string | Diagnostic text for the teacher or agent. |
 | `key` | `key`: `"PageDown"` \| `"PageUp"` \| `"ArrowRight"` \| `"ArrowLeft"` \| `"ArrowDown"` \| `"ArrowUp"` \| `"Escape"` | A presenter key the object received while focused and did **not** handle (`defaultPrevented` stayed false). The SDK sends it so a clicker keeps working after the teacher touches an object. Objects that use these keys themselves MUST call `event.preventDefault()`. Keys typed into inputs are never forwarded. |
+| `app` | `data`: JSON value, ≤ 16 KiB as JSON text (UTF-8) | Ephemeral data for an app attached to the board, such as a partner panel. Never stored. See [App channel and data island](#app-channel-and-data-island). |
 | `snapshot` | `id`: the request's `id`; then `dataUrl`: string, or `error`: string | Reply to a host `snapshot` request: a `data:image/png;base64,…` picture of the object's viewport, or a short reason it could not be drawn. See [Snapshots](#snapshots). |
 
 `quiz.payload` fields: `questionId` string; `answer` any JSON value (the
@@ -279,6 +283,7 @@ option id, text or number the learner chose); `correct` optional boolean;
 | `step` | `step`: integer | The current step changed. |
 | `theme` | `theme`: object | The theme changed. Carries the full theme. |
 | `mode` | `mode`: string | The mode changed. |
+| `app` | `data`: JSON value, ≤ 64 KiB as JSON text | Ephemeral data from the app attached to the board. Never stored, never part of `init`. See [App channel and data island](#app-channel-and-data-island). |
 | `snapshot` | `id`: string (`[A-Za-z0-9._:-]{1,64}`) or number; `scale`: number, optional | Ask for a PNG picture of the object as it looks now. `scale` is device pixels per CSS pixel (default 2, clamped to `[0.25, 4]`). The object replies with `snapshot` and the same `id`. |
 
 `init` fields:
@@ -321,6 +326,11 @@ object (iframe)                         host
 - On `key`, the host performs its presenter action as if the key were pressed on the board: next/previous step or page, and `Escape` leaves "use objects" mode and returns focus to the board.
 - On `log`, the host shows the message to the teacher (for example in a
   developer panel) and MAY pass it to the agent that made the object.
+- On `app`, the host passes `data` to the app attached to the board, if any,
+  naming the object by the item id of the frame the message came from
+  (`event.source`), never by anything inside `data`. With no app attached it
+  drops the message. It never stores it. See
+  [App channel and data island](#app-channel-and-data-island).
 
 ### Snapshots
 
@@ -352,7 +362,8 @@ warm-up), and after another 1.5 s draws a placeholder card with the object's
 title. Hosts SHOULD take snapshots in a separate, hidden iframe of the same
 bundle, given the item's saved `step` and `state` in `init`, and MUST NOT
 store `state`, `goto`, `steps` or `resize` messages from such a frame
-(exporting must not change the lesson).
+(exporting must not change the lesson). Hosts MUST NOT send `app` messages to
+such a frame and MUST NOT forward `app` messages from it.
 
 ## SDK API (`window.rupok`)
 
@@ -379,6 +390,8 @@ dependency-free script that the host injects. Types are in
 | `theme.all()` | A copy of the whole theme. |
 | `theme.onChange(cb)` | Calls `cb(theme)` with the initial theme once known, then on every change. Returns an unsubscribe function. |
 | `quiz.submit(payload)` | Send a `quiz` message. `questionId` is required. |
+| `app.send(data)` | Send an `app` message with a copy of `data` (any JSON value). Over 16 KiB of JSON text, or not serialisable: dropped with a console warning. In standalone mode it is only logged to the console. |
+| `app.onMessage(cb)` | Calls `cb(data)` for each host `app` message. Returns an unsubscribe function. |
 | `resize(w, h)` | Send a `resize` message. |
 | `log(level, ...args)` | Log to the console and send a `log` message. Non-string args are JSON-encoded; the message is cut at 4,000 characters. |
 | `tex(el, latex, options)` | Typeset LaTeX into `el` with KaTeX, replacing its content; `options.display` for display style. Resolves to `true` once rendered. The same formula again is a no-op. See [Maths](#maths-latex). |
@@ -393,8 +406,9 @@ standalone mode `id` is `"standalone"`.
 
 1. On load the SDK applies the default theme as CSS variables, installs its
    message listener and, if it has a parent, posts `hello`.
-2. Calls to `steps.next/prev/goto/setCount`, `quiz.submit`, `resize` and
-   `log` made before `ready` are queued and run, in order, right after `init`.
+2. Calls to `steps.next/prev/goto/setCount`, `quiz.submit`, `app.send`,
+   `resize` and `log` made before `ready` are queued and run, in order, right
+   after `init`.
 3. `state.save()` before `ready` is ignored with a console warning, so a
    startup default cannot overwrite the teacher's saved state. Load first,
    then save.
@@ -476,6 +490,66 @@ toggled switch, a slider position.
 - `state.load()` returns `undefined` when nothing is saved.
 - Store what the learner did, not what can be derived. The step is already
   stored by the host; don't duplicate it.
+
+## App channel and data island
+
+> **Status: proposed, pending RFC.** Additive (the bridge stays `rupok: 1`);
+> approved by the founder for the reference implementation on 2026-12-05
+> (change R1). The normative wording below is a draft for the RFC.
+
+Some objects work together with an app the teacher attached to the board: a
+learning platform's **partner panel** ([spec/partner-panel.md](partner-panel.md))
+that runs a live quiz, counts raised hands or reads chat aloud. The **app
+channel** carries short-lived messages between such an object and that app,
+through the host; the **data island** lets the app read an object's data
+without running it.
+
+### App channel
+
+- The object sends `app` (`rupok.app.send(data)`); the host passes `data` on
+  to the attached app (for a partner panel, as an `object.message` event with
+  the object's item id and page). The app answers through the host, which
+  posts `app` to that object's frame (`rupok.app.onMessage(cb)`).
+- **Ephemeral.** `app` messages are never stored in the lesson, never part of
+  `init`, never recorded, replayed or exported, and never sent to or accepted
+  from [snapshot](#snapshots) frames. An object that needs something to
+  survive a reload asks the app again (for example with a `hello` of its own
+  schema) or saves it with `rupok.state.save()`.
+- **Identity.** The host names the object by the frame the message came from,
+  never by anything in `data`. Objects are untrusted: apps MUST validate
+  `data` and accept actions only from objects they expect.
+- **Limits.** Object → host: `data` ≤ 16 KiB of JSON text; host → object:
+  ≤ 64 KiB. Hosts SHOULD rate-limit both directions (the reference host
+  delivers at most 10 app messages per second to an object, latest wins).
+- With no app attached the host drops `app` messages; objects MUST work (for
+  example show "offline") without ever getting an answer.
+- Hosts MUST NOT route `app` messages while the board is in Student view,
+  and SHOULD NOT while it replays a recording.
+
+### Data island
+
+An object MAY carry machine-readable data for apps in at most one
+**data island** in its entry HTML:
+
+```html
+<script type="application/json" id="rupok-data">
+{ "kind": "rupok.quiz/1", "title": "Networking basics", "questions": [ … ] }
+</script>
+```
+
+- Its content MUST be a JSON object of at most 64 KiB (UTF-8) with a string
+  `kind` naming its schema (for example `rupok.quiz/1`, defined in
+  [spec/partner-panel.md](partner-panel.md#quiz-cards)). Unknown kinds are
+  ignored.
+- Hosts read it from the HTML as text, without running the object, and MAY
+  give it to a trusted attached app (a partner panel's `lesson.objects`). A
+  missing, malformed or oversize island is treated as absent.
+- It is part of the lesson: anyone with the lesson file can read it. It may
+  hold what the teacher needs but students must not see yet (a quiz's
+  answers), so hosts MUST NOT expose it in Student view, and the object MUST
+  NOT display such data before the app tells it to.
+- The object itself can read it with
+  `JSON.parse(document.getElementById("rupok-data").textContent)`.
 
 ## Theme
 

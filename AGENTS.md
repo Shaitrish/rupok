@@ -23,7 +23,8 @@ a Tauri 2 shell (planned). Status: Phase 0, pre-alpha. See
 | `bench/` | Performance harness and budgets | `cargo run -p rupok-bench --release [-- --check]` |
 | `apps/board` | SolidJS board UI (Vite) | `controller.ts`, `objects.ts` (Smart Object host), `media/` + `components/Media*.tsx` (YouTube, video, audio, web embeds), `pdf.ts`, `storage.ts`, `live.ts` + `agentControl.ts` + `snapshot.ts` + `components/LivePanel.tsx` (Connect AI; board-side agent ops), `connectAi.ts` (Connect AI setup steps and the "Copy setup prompt" text; the desktop app's built-in bridge is `apps/desktop/src/bridge.rs`), `customStamps.ts` + `stampLib.ts` + `components/StampEditor.tsx` (My stamps), `components/DockEditor.tsx` (Customize dock), `agentSettings.ts` (settings an agent may change), `perf.ts` (render scale and its governor, wet tile size, renderer choice), `speedTest.ts` + `components/SpeedTest.tsx` (board speed test), `nativeInk.ts` (native wet-ink layer, Windows app), `chat.ts` + `components/ChatPanel.tsx` + `markdown.ts` (AI chat), `voice/` (dictation; `board.ts` + `VoiceBoard.tsx`: Voice on the board), `aiAction/` (AI in action: working cards, class mode, live solve, students ask), `components/` |
 | `packages/object-sdk` | In-object SDK, `window.rupok` (Apache-2.0) | `sdk.js` (ES2019 IIFE), `index.d.ts`, `test/` |
-| `spec/` | Normative specs (Apache-2.0) | `rupok-format.md`, `smart-object.md` |
+| `spec/` | Normative specs (Apache-2.0) | `rupok-format.md`, `smart-object.md`, `partner-panel.md` (draft) |
+| `packages/partner-sdk` | Partner panel SDK, the panel side of the board bridge (Apache-2.0) | `partner-sdk.js`, `index.d.ts`, `test/` |
 | `examples/objects/` | Validated example Smart Objects | checked by `crates/rupok-format/tests/examples.rs` |
 | `skills/` | Agent skill pack (Apache-2.0) | `rupok-smart-objects/SKILL.md`, `rupok-live-board/SKILL.md`, `read-rpk/` (SKILL.md + `read_rpk.py`, tests: `python3 -m unittest discover -s skills/read-rpk/tests`), `AGENTS.md` |
 | `docs/roadmap/` | One plan per planned feature | |
@@ -102,7 +103,10 @@ The toolchain (1.100, edition 2024) is pinned in `rust-toolchain.toml`.
    into them (see COPYING.md).
 5. **Don't weaken the sandbox.** Never add `allow-same-origin` or other
    sandbox flags, relax the object CSP, or let objects reach the network
-   without `permissions.network`.
+   without `permissions.network`. (Partner panels, `apps/board/src/partner/`,
+   are not Smart Objects: they are registry-listed sites framed with
+   `allow-same-origin` so they keep their *own* origin's sign-in and storage;
+   being another site, they still can't reach the board's page or storage.)
 6. **Commits:** contributors sign the CLA (CLA.md) once; no sign-off needed. Commit only when the human
    asks.
 7. **Stay in scope.** Other contributors (human or agent) may be editing
