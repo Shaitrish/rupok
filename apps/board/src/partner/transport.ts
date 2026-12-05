@@ -123,8 +123,12 @@ const round = (b: Bounds): Bounds => ({
  * its OWN origin (its sign-in cookies and storage) — it is a different site
  * from the board, so it still can't touch the board's page or storage. A
  * partner panel is not a Smart Object: Smart Objects never get it (AGENTS.md
- * rule 5, SECURITY.md). No `allow-top-navigation`. */
-export const IFRAME_SANDBOX = "allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox";
+ * rule 5, SECURITY.md). No `allow-top-navigation`.
+ * `allow-storage-access-by-user-activation`: where the browser blocks
+ * third-party cookies, the panel may ask (on a tap, with the browser's own
+ * prompt) for its own sign-in cookie, so the teacher stays signed in to the
+ * partner inside the board. It grants nothing on the board's side. */
+export const IFRAME_SANDBOX = "allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-storage-access-by-user-activation";
 export const IFRAME_ALLOW = "autoplay";
 
 /** A rough size for a structured-cloned message: JSON text plus Blob bytes. */
