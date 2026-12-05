@@ -64,7 +64,7 @@ export const HOME = {
       blocks: [
         "Rupok is open source. Rupok Cloud adds storage, student links, history and hosted AI, starting with a free plan for every teacher. See [all plans and prices](/pricing/).",
         { ul: [
-          "**Free (৳0):** the full app and every feature, and your own AI. Coming soon: 500 MB cloud, 10 student links, 30 days of history.",
+          "**Free (৳0):** the full app and every feature, your own AI, and Rupok Cloud: 500 MB, 10 student links, 30 days of history.",
           "**Pro (coming soon, ৳299 or $7 a month):** 20 GB, unlimited student links, full history, 150 Rupok AI credits a month, priority support.",
           "**Coaching centre and School (coming soon):** Pro for 5 teachers from ৳1,199 a month; per-teacher school plans with invoices and classroom board licences.",
         ] },

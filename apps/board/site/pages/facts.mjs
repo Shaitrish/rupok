@@ -48,7 +48,7 @@ Last updated: 5 December 2026. Website: ${SITE}/ · Source: ${GITHUB}
 
 ## Key facts
 
-- **Price:** free. The whole app, every feature. An optional paid hosted service, Rupok Cloud (sync, share links, live classes), is coming soon, with a free plan.
+- **Price:** free. The whole app, every feature. Rupok Cloud, the hosted service, is open with a free plan for every teacher (Google sign-in, 500 MB, student share links); paid plans are coming soon.
 - **License:** AGPL-3.0-or-later for the app. The \`.rpk\` file format spec, the reference reader/writer (\`rupok-format\`), the Smart Object SDK and the agent skills are Apache-2.0.
 - **Runs on:** Chrome, Edge or Safari on Windows, macOS, Linux and ChromeOS, on any smartboard, interactive flat panel, projector, laptop or tablet. No install, no account. Open ${SITE}/board/. Or use the desktop app for Windows, macOS and Linux.
 - **Status:** early alpha, actively developed. Latest release v0.2.6, 27 November 2026.
@@ -80,7 +80,7 @@ Last updated: 5 December 2026. Website: ${SITE}/ · Source: ${GITHUB}
 
 ## Coming soon (not shipped yet)
 
-Rupok Cloud (sync, 500 MB free cloud storage per teacher, share links \`rupok.app/s/<id>\`, Pro and School plans, a remote Claude connector, Google Drive "Open with"), live classes without a school system (through Rupok Cloud), Bangla interface, Bangla handwriting recognition, replay with audio, subject tools (ruler, protractor, compass), an Android app, code-signed installers, a browser install that loads without internet (PWA).
+Rupok Cloud lesson sync between devices, Pro and School plans, a remote Claude connector, Google Drive "Open with"), live classes without a school system (through Rupok Cloud), Bangla interface, Bangla handwriting recognition, replay with audio, subject tools (ruler, protractor, compass), an Android app, code-signed installers, a browser install that loads without internet (PWA).
 
 ## Use the MCP server (for AI agents)
 

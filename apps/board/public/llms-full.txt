@@ -6,7 +6,7 @@ Last updated: 5 December 2026. Website: https://rupok.app/ · Source: https://gi
 
 ## Key facts
 
-- **Price:** free. The whole app, every feature. An optional paid hosted service, Rupok Cloud (sync, share links, live classes), is coming soon, with a free plan.
+- **Price:** free. The whole app, every feature. Rupok Cloud, the hosted service, is open with a free plan for every teacher (Google sign-in, 500 MB, student share links); paid plans are coming soon.
 - **License:** AGPL-3.0-or-later for the app. The `.rpk` file format spec, the reference reader/writer (`rupok-format`), the Smart Object SDK and the agent skills are Apache-2.0.
 - **Runs on:** Chrome, Edge or Safari on Windows, macOS, Linux and ChromeOS, on any smartboard, interactive flat panel, projector, laptop or tablet. No install, no account. Open https://rupok.app/board/. Or use the desktop app for Windows, macOS and Linux.
 - **Status:** early alpha, actively developed. Latest release v0.2.6, 27 November 2026.
@@ -38,7 +38,7 @@ Last updated: 5 December 2026. Website: https://rupok.app/ · Source: https://gi
 
 ## Coming soon (not shipped yet)
 
-Rupok Cloud (sync, 500 MB free cloud storage per teacher, share links `rupok.app/s/<id>`, Pro and School plans, a remote Claude connector, Google Drive "Open with"), live classes without a school system (through Rupok Cloud), Bangla interface, Bangla handwriting recognition, replay with audio, subject tools (ruler, protractor, compass), an Android app, code-signed installers, a browser install that loads without internet (PWA).
+Rupok Cloud lesson sync between devices, Pro and School plans, a remote Claude connector, Google Drive "Open with"), live classes without a school system (through Rupok Cloud), Bangla interface, Bangla handwriting recognition, replay with audio, subject tools (ruler, protractor, compass), an Android app, code-signed installers, a browser install that loads without internet (PWA).
 
 ## Use the MCP server (for AI agents)
 
@@ -137,7 +137,7 @@ Got a class notes link or an [.rpk file (Rich Presentation Kit)](https://rupok.a
 
 Rupok is open source. Rupok Cloud adds storage, student links, history and hosted AI, starting with a free plan for every teacher. See [all plans and prices](https://rupok.app/pricing/).
 
-- **Free (৳0):** the full app and every feature, and your own AI. Coming soon: 500 MB cloud, 10 student links, 30 days of history.
+- **Free (৳0):** the full app and every feature, your own AI, and Rupok Cloud: 500 MB, 10 student links, 30 days of history.
 - **Pro (coming soon, ৳299 or $7 a month):** 20 GB, unlimited student links, full history, 150 Rupok AI credits a month, priority support.
 - **Coaching centre and School (coming soon):** Pro for 5 teachers from ৳1,199 a month; per-teacher school plans with invoices and classroom board licences.
 
@@ -277,15 +277,15 @@ Zoom, Google Meet বা Teams-এ Rupok-এর উইন্ডো শেয়�
 
 Rupok ওপেন সোর্স (AGPL-3.0), তাই কেউ ফ্রি সংস্করণ বন্ধ করে দিতে পারবে না। Rupok Cloud যোগ করে স্টোরেজ, শিক্ষার্থী-লিংক, হিস্ট্রি আর AI, প্রত্যেক শিক্ষকের জন্য ফ্রি প্ল্যানসহ। [সব প্ল্যান আর দাম দেখুন](https://rupok.app/bn/pricing/)।
 
-- **ফ্রি (৳০):** পুরো অ্যাপ, সব ফিচার; নিজের AI, যত খুশি; ৫০০ MB ক্লাউড (শীঘ্রই); ১০টি শিক্ষার্থী-লিংক (শীঘ্রই)
-- **Pro (মাসে ৳২৯৯):** ফ্রি প্ল্যানের সবকিছু; ২০ GB ক্লাউড স্টোরেজ (শীঘ্রই); যত খুশি শিক্ষার্থী-লিংক (শীঘ্রই); মাসে ১৫০ Rupok AI ক্রেডিট (শীঘ্রই); লাইভ ক্লাস (শীঘ্রই)
+- **ফ্রি (৳০):** পুরো অ্যাপ, সব ফিচার; নিজের AI, যত খুশি; ৫০০ MB ক্লাউড; ১০টি শিক্ষার্থী-লিংক
+- **Pro (মাসে ৳২৯৯):** ফ্রি প্ল্যানের সবকিছু; ২০ GB ক্লাউড স্টোরেজ; যত খুশি শিক্ষার্থী-লিংক; মাসে ১৫০ Rupok AI ক্রেডিট (শীঘ্রই); লাইভ ক্লাস (শীঘ্রই)
 - **কোচিং ও স্কুল (মাসে ৳১,১৯৯ থেকে):** প্রত্যেক শিক্ষকের জন্য Pro; অ্যাডমিন আর শেয়ার্ড লাইব্রেরি (শীঘ্রই); ইনভয়েস আর ব্যাংক ট্রান্সফার; ক্লাসরুম বোর্ড লাইসেন্স
 
 ## শিক্ষকরা যা জানতে চান
 
 ### Rupok কি সত্যিই ফ্রি?
 
-হ্যাঁ। পুরো অ্যাপটি ফ্রি আর ওপেন সোর্স (AGPL-3.0); সফটওয়্যারের কোনো পেইড সংস্করণ নেই। শীঘ্রই আসছে Rupok Cloud (সিঙ্ক, শেয়ার লিংক, লাইভ ক্লাস), সেখানেও প্রত্যেক শিক্ষকের জন্য ৫০০ MB-এর ফ্রি প্ল্যান থাকবে। [দাম দেখুন](https://rupok.app/bn/pricing/)।
+হ্যাঁ। পুরো অ্যাপটি ফ্রি আর ওপেন সোর্স (AGPL-3.0); সফটওয়্যারের কোনো পেইড সংস্করণ নেই। Rupok Cloud-এ প্রত্যেক শিক্ষকের জন্য ৫০০ MB-এর ফ্রি প্ল্যান এখনই চালু, শিক্ষার্থীদের শেয়ার লিংকসহ; পেইড প্ল্যান শীঘ্রই আসছে। [দাম দেখুন](https://rupok.app/bn/pricing/)।
 
 ### কোন স্মার্টবোর্ডে Rupok চলে?
 
@@ -939,7 +939,7 @@ Every board feature is free and open source, forever: ink, PDF, replay, Smart Ob
 
 ## Plans
 
-**Free (৳0 / $0):** the whole app and your own AI, now; when Rupok Cloud opens, 500 MB cloud, 10 active student links, 30 days of version history.
+**Free (৳0 / $0):** the whole app and your own AI, now; 500 MB cloud, 10 active student links, 30 days of version history.
 
 **Pro:** ৳299/month, ৳1,599/6 months or ৳2,999/year in Bangladesh (bKash, Nagad, cards; VAT included); $7/month or $60/year elsewhere. 20 GB, unlimited links, full history, 150 AI credits a month (soon).
 
@@ -961,10 +961,10 @@ Rupok Cloud opens soon. Items marked “soon” are being built; nothing on this
 |---|---|---|---|---|
 | The whole app: board, ink, PDF, Teach mode, replay, Smart Objects, desktop apps | ✓  | ✓  | ✓  | ✓  |
 | Your own AI (Claude Code, Codex, OpenCode) | ✓ unlimited | ✓ unlimited | ✓ unlimited | ✓ unlimited |
-| Cloud storage | ◷ 500 MB | ◷ 20 GB | ◷ 30 GB per teacher | ◷ 50 GB per teacher |
-| Student links (no student account needed) | ◷ 10 active | ◷ unlimited | ◷ unlimited | ◷ unlimited |
-| Make a copy, share with colleagues, sync devices | ◷  | ◷  | ◷  | ◷  |
-| Version history | ◷ 30 days | ◷ full | ◷ full | ◷ full |
+| Cloud storage | ✓ 500 MB | ✓ 20 GB | ✓ 30 GB per teacher | ✓ 50 GB per teacher |
+| Student links (no student account needed) | ✓ 10 active | ✓ unlimited | ✓ unlimited | ✓ unlimited |
+| Make a copy, share with colleagues, sync devices | ✓  | ✓  | ✓  | ✓  |
+| Version history | ✓ 30 days | ✓ full | ✓ full | ✓ full |
 | Rupok AI credits (no AI subscription needed) | ◷ 25 to try | ◷ 150 a month | ◷ 150 per teacher a month | ◷ 150 per teacher a month |
 | Live classes | ◷ 300 min a month, 30 students | ◷ 3,000 min a month, 100 students | ◷ 6,000 min, 300 students | ◷ 6,000 min, 300 students |
 | Student view analytics, branding templates | ✗  | ◷  | ◷  | ◷  |
@@ -1042,7 +1042,7 @@ Canonical: https://rupok.app/bn/pricing/ · Language: bn · Updated: 2026-11-24
 
 ## প্ল্যান
 
-**ফ্রি (৳০):** পুরো অ্যাপ আর নিজের AI, এখনই; Rupok Cloud চালু হলে ৫০০ MB ক্লাউড, ১০টি সক্রিয় শিক্ষার্থী-লিংক, ৩০ দিনের ভার্সন হিস্ট্রি।
+**ফ্রি (৳০):** পুরো অ্যাপ আর নিজের AI, এখনই; ৫০০ MB ক্লাউড, ১০টি সক্রিয় শিক্ষার্থী-লিংক, ৩০ দিনের ভার্সন হিস্ট্রি।
 
 **Pro:** ৳২৯৯/মাস, ৳১,৫৯৯/৬ মাস, ৳২,৯৯৯/বছর (বিকাশ, নগদ, কার্ড; ভ্যাটসহ)। অন্য দেশে $৭/মাস বা $৬০/বছর। ২০ GB, যত খুশি লিংক, পুরো হিস্ট্রি, মাসে ১৫০ AI ক্রেডিট (শীঘ্রই)।
 
@@ -1064,10 +1064,10 @@ Rupok Cloud শীঘ্রই চালু হবে। “শীঘ্রই�
 |---|---|---|---|---|
 | পুরো অ্যাপ: বোর্ড, কালি, PDF, টিচ মোড, রিপ্লে, স্মার্ট অবজেক্ট, ডেস্কটপ অ্যাপ | ✓  | ✓  | ✓  | ✓  |
 | নিজের AI (Claude Code, Codex, OpenCode) | ✓ যত খুশি | ✓ যত খুশি | ✓ যত খুশি | ✓ যত খুশি |
-| ক্লাউড স্টোরেজ | ◷ ৫০০ MB | ◷ ২০ GB | ◷ প্রতি শিক্ষক ৩০ GB | ◷ প্রতি শিক্ষক ৫০ GB |
-| শিক্ষার্থী-লিংক (শিক্ষার্থীর অ্যাকাউন্ট লাগে না) | ◷ ১০টি সক্রিয় | ◷ যত খুশি | ◷ যত খুশি | ◷ যত খুশি |
-| কপি করা, সহকর্মীর সাথে শেয়ার, সব ডিভাইসে সিঙ্ক | ◷  | ◷  | ◷  | ◷  |
-| ভার্সন হিস্ট্রি | ◷ ৩০ দিন | ◷ পুরোটা | ◷ পুরোটা | ◷ পুরোটা |
+| ক্লাউড স্টোরেজ | ✓ ৫০০ MB | ✓ ২০ GB | ✓ প্রতি শিক্ষক ৩০ GB | ✓ প্রতি শিক্ষক ৫০ GB |
+| শিক্ষার্থী-লিংক (শিক্ষার্থীর অ্যাকাউন্ট লাগে না) | ✓ ১০টি সক্রিয় | ✓ যত খুশি | ✓ যত খুশি | ✓ যত খুশি |
+| কপি করা, সহকর্মীর সাথে শেয়ার, সব ডিভাইসে সিঙ্ক | ✓  | ✓  | ✓  | ✓  |
+| ভার্সন হিস্ট্রি | ✓ ৩০ দিন | ✓ পুরোটা | ✓ পুরোটা | ✓ পুরোটা |
 | Rupok AI ক্রেডিট (AI সাবস্ক্রিপশন লাগে না) | ◷ একবার ২৫ | ◷ মাসে ১৫০ | ◷ প্রতি শিক্ষক মাসে ১৫০ | ◷ প্রতি শিক্ষক মাসে ১৫০ |
 | লাইভ ক্লাস | ◷ মাসে ৩০০ মিনিট, ৩০ জন | ◷ মাসে ৩,০০০ মিনিট, ১০০ জন | ◷ মাসে ৬,০০০ মিনিট, ৩০০ জন | ◷ মাসে ৬,০০০ মিনিট, ৩০০ জন |
 | শিক্ষার্থীদের দেখার হিসাব, ব্র্যান্ডিং টেমপ্লেট | ✗  | ◷  | ◷  | ◷  |
