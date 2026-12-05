@@ -28,7 +28,7 @@
 import { renderTex } from "./katex";
 import { PDFDocument, PDFHexString, type PDFRef, StandardFonts, rgb } from "pdf-lib";
 import type { Controller } from "./controller";
-import { theme as objectTheme } from "./objects";
+import { snapshotObject } from "./objectSnapshot";
 import { type ExportMedia, mediaCaption } from "./media/pdf";
 import { BOARD_COLORS } from "./state";
 import { APP_NAME, FILE_EXT, SITE_URL } from "./brand";
@@ -94,28 +94,11 @@ const A4: [number, number] = [595.28, 841.89];
 /** Text is rasterised at this many pixels per world unit (≈ 430 dpi on a slide page). */
 const TEXT_SCALE = 3;
 const OBJECT_RADIUS = 8;
-const SNAPSHOT_SETTLE_MS = 1000;
-const SNAPSHOT_REPLY_MS = 1500;
-const SNAPSHOT_IDLE_MS = 3000;
-const SNAPSHOT_LOAD_MS = 8000;
-/** Snapshot size: 1.5× (≈ 220 dpi for an object filling half a slide page),
- * capped at 2.2 MP so the object can encode its PNG within the reply time. */
-const SNAPSHOT_SCALE = 1.5;
-const SNAPSHOT_MAX_PIXELS = 2_200_000;
-const SNAPSHOT_MAX_CHARS = 16 * 1024 * 1024;
 /** One object at a time: object frames share the board's main thread, so a
  * heavy object loading would starve another one's snapshot. */
 const SNAPSHOT_CONCURRENCY = 1;
 
 const yieldToUi = () => new Promise<void>((r) => setTimeout(r, 0));
-
-/** Resolve in the next idle period of the main thread (at most `max` ms). */
-const whenIdle = (max: number) =>
-  new Promise<void>((r) => {
-    const ric = (window as any).requestIdleCallback as ((cb: () => void, o: { timeout: number }) => number) | undefined;
-    if (ric) ric(() => r(), { timeout: max });
-    else setTimeout(r, 50);
-  });
 
 // ----------------------------------------------------------------- colour
 
@@ -1004,109 +987,6 @@ function placeholderCard(o: ObjectItem, bg: number, paper: boolean): HTMLCanvasE
   const host = SITE_URL.replace(/^https?:\/\//, "");
   g.fillText(`Interactive — open the .${FILE_EXT} file in ${host}`, cx, cy + d + titleSize * 1.5 + subSize * 1.9, maxW);
   return canvas;
-}
-
-/**
- * Picture a Smart Object for the PDF: load its bundle in a hidden sandboxed
- * iframe (same CSP and SDK as on the board), give it the saved step and
- * state, let it settle, then ask for a `snapshot`. Messages that would
- * change the lesson (state, goto, resize) are ignored. Resolves to null when
- * the object does not answer in time.
- */
-function snapshotObject(
-  c: Controller,
-  o: ObjectItem,
-  bg: string,
-  requestId: string,
-  signal?: AbortSignal,
-): Promise<HTMLImageElement | null> {
-  return new Promise((resolve) => {
-    const [, , w, h] = o.rect;
-    const iframe = document.createElement("iframe");
-    iframe.setAttribute("sandbox", "allow-scripts");
-    iframe.setAttribute("referrerpolicy", "no-referrer");
-    iframe.setAttribute("aria-hidden", "true");
-    iframe.title = o.title;
-    iframe.tabIndex = -1;
-    // Behind the opaque board: laid out and painted (so animation frames
-    // run), but never seen.
-    iframe.style.cssText =
-      `position:fixed;left:0;top:0;width:${Math.round(w)}px;height:${Math.round(h)}px;border:0;` +
-      `z-index:-1;pointer-events:none;background:${bg};color-scheme:normal`;
-    let done = false;
-    let timer = 0;
-    let loaded = false;
-    let ready = false;
-    let asked = false;
-    const post = (m: Record<string, unknown>) => iframe.contentWindow?.postMessage({ rupok: 1, ...m }, "*");
-    // Ask once the frame has loaded (scripts, modules) and is initialised,
-    // after a moment for first paint and intro animations, and once the main
-    // thread (shared with a srcdoc frame) is idle, so a heavy object has
-    // finished starting up and the reply time measures only the snapshot.
-    const schedule = () => {
-      if (!loaded || !ready || asked || done) return;
-      asked = true;
-      clearTimeout(timer);
-      timer = window.setTimeout(async () => {
-        await whenIdle(SNAPSHOT_IDLE_MS);
-        if (done) return;
-        const scale = Math.max(0.5, Math.min(SNAPSHOT_SCALE, Math.sqrt(SNAPSHOT_MAX_PIXELS / (w * h))));
-        post({ type: "snapshot", id: requestId, scale });
-        // About 1.5 s for the reply. A first snapshot in a fresh frame pays a
-        // one-off warm-up (its first SVG picture and PNG encode), so a slow
-        // but working object gets one more 1.5 s (a late reply to either
-        // request counts) before the placeholder.
-        timer = window.setTimeout(() => {
-          post({ type: "snapshot", id: requestId, scale });
-          timer = window.setTimeout(() => finish(null), SNAPSHOT_REPLY_MS);
-        }, SNAPSHOT_REPLY_MS);
-      }, SNAPSHOT_SETTLE_MS);
-    };
-    const finish = (img: HTMLImageElement | null) => {
-      if (done) return;
-      done = true;
-      clearTimeout(timer);
-      window.removeEventListener("message", onMessage);
-      signal?.removeEventListener("abort", onAbort);
-      iframe.remove();
-      resolve(img);
-    };
-    const onAbort = () => finish(null);
-    const onMessage = (e: MessageEvent) => {
-      if (e.source !== iframe.contentWindow) return;
-      const m = e.data;
-      if (!m || m.rupok !== 1 || typeof m.type !== "string") return;
-      if (m.type === "hello") {
-        let state: unknown = null;
-        try {
-          state = o.state ? JSON.parse(o.state) : null;
-        } catch { state = null; }
-        post({
-          type: "init", id: o.id, step: o.step, steps: Math.max(o.steps, o.step), state, theme: objectTheme(bg), mode: "present",
-        });
-        ready = true;
-        schedule();
-      } else if (m.type === "snapshot" && m.id === requestId) {
-        const url = m.dataUrl;
-        if (typeof url !== "string" || url.length > SNAPSHOT_MAX_CHARS || !/^data:image\/png;base64,/.test(url)) return finish(null);
-        clearTimeout(timer);
-        const img = new Image();
-        img.onload = () => finish(img);
-        img.onerror = () => finish(null);
-        img.src = url;
-      }
-    };
-    if (signal?.aborted) return resolve(null);
-    signal?.addEventListener("abort", onAbort);
-    window.addEventListener("message", onMessage);
-    iframe.addEventListener("load", () => {
-      loaded = true;
-      schedule();
-    });
-    timer = window.setTimeout(() => finish(null), SNAPSHOT_LOAD_MS);
-    iframe.srcdoc = c.objects.srcdoc(o.bundle);
-    document.body.appendChild(iframe);
-  });
 }
 
 // --------------------------------------------------------------- entry
