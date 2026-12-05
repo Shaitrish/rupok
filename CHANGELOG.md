@@ -5,6 +5,55 @@ notes come after each list. Downloads are on
 [rupok.app/download](https://rupok.app/download/) and on
 [GitHub Releases](https://github.com/Shaitrish/rupok/releases).
 
+## v0.2.7 (5 December 2026)
+
+From the second smartboard test.
+
+### For teachers
+
+- **Cleaner ink where lines cross:** writing over a line, retracing a
+  letter (n, m, h, a Bangla matra) or scribbling no longer leaves a thin
+  dark or light seam, while writing or after opening the lesson again.
+- **Rub out with your thumb or palm, like a board duster:** a thumb now
+  erases when you rub it back and forth, also right after writing with the
+  pen and in Teach mode. A soft duster shape shows under your hand. Find it
+  in the eraser menu: "Erase with palm or thumb"; calibration now measures
+  your finger, thumb and palm.
+- **Teach mode covers the Windows taskbar:** the bottom bar is no longer
+  hidden behind it, and leaving Teach gives your window back as it was.
+  New option in Settings → Teaching modes: **"Teach with only a small
+  controller"**, one small bar in the bottom-left corner.
+- **Slide thumbnails like Note3:** put the pages bar on the left or the
+  right (Settings → Appearance → Pages). A small arrow tab on the screen
+  edge shows and hides it, also in Teach mode. More room between
+  thumbnails, and a clear mint ring on the current page.
+- **Connect your AI in a few clicks:** the desktop app now includes the AI
+  bridge, so there is nothing else to install. The new "Connect your AI"
+  panel asks which AI you use and shows 2–3 steps, or press **"Copy setup
+  prompt for your AI"**, paste it into Claude (or Codex) and it does the
+  setup for you. Guide: [docs/connect-your-ai.md](docs/connect-your-ai.md).
+- **New Rupok icons:** bold, filled icons with a mint tip that shows the
+  working end of each tool, easy to see from the back of the room and on a
+  class stream. The old styles are still in Settings → Appearance → Icon
+  style. Bigger touch targets in the toolbars.
+
+### For developers
+
+- `rupok-render`: each ink fragment writes a coverage-stepped depth
+  (`ink.wgsl`), and `compact()` keeps overlapping strokes in z-order
+  (`draw_order`). Tests: `tests/ink_overlap.rs`.
+- Palm eraser (`gestures.ts`): `sizeClass()`, thumb scrub while fingers
+  draw, rescue after the pen pause, stale pen timeout, `migrateGestures()`
+  (`v: 2`), thumb step in `calibrate()`.
+- Desktop: `present.rs` + `window_fullscreen` (un-maximize, then full screen
+  on the window's monitor); the window state no longer restores FULLSCREEN.
+  `rupok-desktop mcp …` runs the MCP bridge (`bridge.rs`, `bridge_path`).
+- New settings `modes.teachMinimal` and `appearance.pagesSide`; new live op
+  and MCP tool `show_pages_panel`. `apps/board/src/connectAi.ts` builds the
+  per-client setup steps and the setup prompt.
+- Icons: `apps/board/icons/rupok/*.svg`, loaded by `Icon.tsx`; `iconStyle`
+  gains `"rupok"` (the default; existing boards switch once, `iconsRev: 2`).
+
 ## v0.2.6 (27 November 2026)
 
 ### For teachers

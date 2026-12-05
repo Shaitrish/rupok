@@ -10,7 +10,7 @@ Write on slides with a pen. Drop in live, interactive lessons your AI made. Repl
 
 <p align="center"><a href="https://rupok.app"><b>rupok.app</b></a> · works in Chrome, Edge and Safari, installable as an app · desktop app for Windows, macOS and Linux</p>
 
-> **Status: early alpha (v0.2).** The board works in the browser today at
+> **Status: early alpha (v0.2.7).** The board works in the browser today at
 > [rupok.app](https://rupok.app): pen and highlighter, slides and PDFs,
 > Smart Ink and maths, Smart Objects with presets, the Library, Teach mode,
 > replay, PDF export and `.rpk` lesson files, plus AI chat with your own
@@ -31,7 +31,12 @@ online and classroom teaching.
 
 - **Write naturally.** A GPU ink engine keeps the pen fast and smooth, on an
   86-inch panel, a laptop or a pen tablet. Palm rejection, pressure,
-  highlighter, shapes and an infinite board.
+  highlighter, shapes and an infinite board. Rub with your thumb or palm to
+  erase, like a board duster.
+- **Made for the smartboard.** Teach mode fills the whole screen (the
+  Windows taskbar too), with an option for just one small controller in the
+  corner. Slide thumbnails slide out from the left or right edge, like Note3.
+  Bold icons you can see from the back of the room.
 - **Live lessons from your AI.** Ask your own AI agent (Claude Code, Codex,
   OpenCode…) for "a binary counter for Grade 7" or "a quiz on networking".
   It builds a **Smart Object**: a live, interactive diagram, simulation,
@@ -68,15 +73,35 @@ online and classroom teaching.
 | ✅ | Desktop app for Windows, macOS (universal `.dmg`) and Linux ([download](https://rupok.app/download/)); draw over any app (overlay, beta) |
 | ✅ | Library, Smart Dock, Settings, gestures and palm eraser, PDF export with handouts (v0.2.0) |
 | ✅ | AI chat inside the app with your own Claude, Codex or OpenCode, and live AI editing of the open lesson (v0.2.0) |
+| ✅ | Thumb and palm duster, Teach mode over the Windows taskbar, Note3-style thumbnails on either side, Rupok icons, one-click "Connect your AI" (v0.2.7) |
 | ✅ | Smart Ink (shapes, graphs, flowcharts, logic gates), offline handwritten maths to LaTeX, "Solve this", voice input in English and Bangla (v0.2.0) |
 | 📋 | Rupok Cloud sync and student share links (coming soon) |
 | 📋 | Live broadcast to students, live quizzes, subject tools (ruler, protractor, compass), Bangla interface, Android app |
 
 The full list, with a plan for every item, is in **[ROADMAP.md](ROADMAP.md)**.
 
-### Try the AI workflow now
+### Connect your AI
 
-You need [Rust](https://rustup.rs) and an AI agent that supports MCP.
+Use Claude Desktop, Claude Code, Codex or another AI app with MCP? You don't
+need to install anything else: the Rupok desktop app (v0.2.7 or newer)
+includes the AI bridge.
+
+1. In Rupok, open **Connect AI** and pick your AI app.
+2. Press **Copy setup prompt for your AI** and paste it into your AI. It
+   checks the bridge, adds Rupok to its settings (showing you each change
+   first), and tells you when to restart it.
+3. Type the 6-digit code shown on your board when your AI asks for it.
+
+Using Rupok in the browser at [rupok.app](https://rupok.app)? Install the
+desktop app once for the bridge; Chrome and Edge ask you to allow the
+connection the first time. The step-by-step guide, with fixes for common
+problems, is **[docs/connect-your-ai.md](docs/connect-your-ai.md)**.
+
+Then ask your AI: *"Make me a 6-slide Rupok lesson on binary numbers for
+Grade 7, with an interactive counter."*
+
+**For developers** (needs [Rust](https://rustup.rs)): the same bridge as a
+standalone `rupok` command, for making lesson files without the app.
 
 ```sh
 git clone https://github.com/shaitrish/rupok && cd rupok
@@ -86,8 +111,7 @@ claude mcp add rupok -- rupok mcp --workspace ~/Lessons   # Claude Code
 
 For Codex, OpenCode and others, see [`skills/AGENTS.md`](skills/AGENTS.md).
 For Claude Code, copy [`skills/rupok-smart-objects`](skills/rupok-smart-objects/)
-into `~/.claude/skills/`. Then ask your agent: *"Make me a 6-slide Rupok
-lesson on binary numbers for Grade 7, with an interactive counter."*
+into `~/.claude/skills/`.
 
 Check any Smart Object by hand:
 
