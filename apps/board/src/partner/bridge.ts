@@ -16,7 +16,7 @@ import {
   BridgeError, DOMExceptionLike, DirtyPacer, type Grants, type InkStroke, RATE, RateLimiter, RenderQueue, Superseded,
   event, failure, grantsFor, readDataIsland, readEnvelope, refusal, result, validate,
 } from "./protocol";
-import { addNote, clearPreviews, commitInk, frameOf, penHolder, preview, setPenHolder } from "./ink";
+import { addNote, clearPreviews, commitInk, eraseInk, frameOf, penHolder, preview, setPenHolder } from "./ink";
 import type { Transport } from "./transport";
 import { current, pushCloudNow, setCloudHold } from "../library/session";
 import { embedUrlOf, openCloudId } from "../cloud/share";
@@ -122,6 +122,8 @@ export class PartnerBridge {
   /** A lesson.share or lesson.open is running (one at a time). */
   private cloudBusy = false;
   private picks = 0;
+  /** Strokes this panel's students added (ink.commit), the only ones ink.erase may remove. */
+  private inked = new Map<string, number>();
   private classSync: ClassSync;
   private onUpNextTap = (partner: string, id: string) => {
     if (partner === this.partner.id) this.emit("upNext.selected", { id });
@@ -391,8 +393,19 @@ export class PartnerBridge {
         if (!holder) throw new BridgeError("pen_not_granted", "No student has the pen");
         const page = (a.page as number | undefined) ?? pageIndex();
         const itemIds = await commitInk(this.c, this.partner.name, holder.author, a.strokes as InkStroke[], page);
+        for (const i of itemIds) this.inked.set(i, page);
         this.touch(page);
         return { itemIds };
+      }
+      case "ink.erase": {
+        // Only strokes this panel's students added in this session: a
+        // student's eraser never touches the teacher's ink or anything else.
+        if (!penHolder()) throw new BridgeError("pen_not_granted", "No student has the pen");
+        const items = (a.itemIds as string[]).filter((i) => this.inked.has(i)).map((id) => ({ id, page: this.inked.get(id)! }));
+        const erased = await eraseInk(this.c, this.partner.name, penHolder()!.author, items);
+        for (const i of erased) this.inked.delete(i);
+        for (const p of new Set(items.map((i) => i.page))) this.touch(p);
+        return { erased };
       }
       case "panel.badge":
         this.ui.setBadge(a.count, a.tone);

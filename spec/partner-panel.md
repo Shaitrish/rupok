@@ -136,6 +136,7 @@ type InkPoints = number[];
 | `pen.revoke` | — | `{}` | write |
 | `ink.preview` | `strokeId`, `points: InkPoints`, `color`, `size`, `done?: boolean`, `page?: number` | — (send without `id`) | write + pen |
 | `ink.commit` | `strokes: Array<{ points: InkPoints, color, size }>`, `page?: number` | `{ itemIds: string[] }` | write + pen |
+| `ink.erase` | `itemIds: string[]` (≤ 200; ids from `ink.commit`) | `{ erased: string[] }` | write + pen |
 | `panel.badge` | `count?: number` (0 clears), `tone?: "accent" \| "alert"` | `{}` | read |
 | `panel.notify` | `text: string` (≤ 140), `tone?: "info" \| "alert"` | `{}` | read |
 | `panel.status` | `text: string \| null` (≤ 80), `icon?: "speaking" \| "quiz" \| "live"` | `{}` | read |
@@ -158,6 +159,11 @@ Notes:
   Both take an optional 0-based `page` (the slide the student drew on;
   default: the current page). A commit lands on that page; a preview shows
   only while that page is on screen.
+- `ink.erase` (additive) removes strokes that this panel's students added with
+  `ink.commit` in this session, and nothing else: other ids are ignored, so a
+  student's eraser never touches the teacher's ink. Ids already gone (the
+  teacher erased or undid them) are skipped; `erased` lists what was removed.
+  One undo step per page.
 - `panel.badge` shows a count on Rupok's own panel button (raised hands, unread
   questions); `panel.notify` shows a small Rupok toast even when the panel is
   closed; `panel.status` shows (or with `null` clears) one quiet status chip on

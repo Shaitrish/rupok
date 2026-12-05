@@ -29,6 +29,8 @@ export const REQUESTS: Readonly<Record<string, Need>> = {
   "ink.preview": "pen",
   "ink.commit": "pen",
   "panel.badge": "read",
+  // Additive: a student's eraser removes strokes this panel's students drew.
+  "ink.erase": "pen",
   "panel.notify": "read",
   "panel.status": "read",
   // Additive within draft 0 (Course37 live classes, phase 2).
@@ -271,6 +273,12 @@ export function validate(type: string, m: Record<string, unknown>, pageCount: nu
       if (!Array.isArray(m.strokes) || !m.strokes.length) throw new BridgeError("bad_request", "strokes must be a non-empty array");
       if (m.strokes.length > MAX_INK_STROKES) throw new BridgeError("too_large", `at most ${MAX_INK_STROKES} strokes per commit`);
       return { strokes: m.strokes.map((s, i) => inkStroke(s, `stroke ${i + 1}`)), page: page(m, pageCount, false) };
+    }
+    case "ink.erase": {
+      if (!Array.isArray(m.itemIds) || !m.itemIds.length) throw new BridgeError("bad_request", "itemIds must be a non-empty array");
+      if (m.itemIds.length > MAX_INK_STROKES) throw new BridgeError("too_large", `at most ${MAX_INK_STROKES} items per erase`);
+      if (!m.itemIds.every((x) => typeof x === "string" && x.length > 0 && x.length <= 64)) throw new BridgeError("bad_request", "itemIds must be item ids from ink.commit");
+      return { itemIds: m.itemIds as string[] };
     }
     case "panel.badge": {
       const c = m.count ?? 0;
