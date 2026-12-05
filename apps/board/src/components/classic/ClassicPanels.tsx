@@ -362,7 +362,9 @@ export function MainMenu(props: { onClose: () => void }) {
               aria-expanded={r.sub ? open() === r.id : undefined}
               data-row={r.id}
               title={r.key ? `${r.label}  ·  ${r.key}` : r.label}
-              onPointerEnter={(e) => e.pointerType === "mouse" && r.sub && setOpen(r.id)}
+              // A moving mouse opens a row's tiles; not a pointer that was
+              // already there when the menu appeared over it (the ☰ button).
+              onPointerMove={(e) => e.pointerType === "mouse" && r.sub && open() !== r.id && setOpen(r.id)}
               onClick={() => (r.sub ? setOpen(r.id) : r.run?.())}
             >
               <Icon name={r.icon} size={28} active={!!r.sub && open() === r.id} />
