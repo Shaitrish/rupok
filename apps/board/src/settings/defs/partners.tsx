@@ -128,11 +128,20 @@ function Partners(props: SettingProps) {
       </div>
       <div class="pt-row sub">
         <div class="pt-titles">
-          <div class="pt-label">Keep beside the slide in Teach</div>
-          <div class="pt-blurb">The slide moves over so the panel never covers it. Off: the panel floats over the slide.</div>
+          <div class="pt-label">Open over a black backdrop</div>
+          <div class="pt-blurb">The panel slides in from its side and the board goes black behind it; tap the black or press Esc to tuck it away (it stays connected). Off: the panel sits beside the slide, so you can keep writing.</div>
         </div>
-        <Toggle on={partnerPrefs().keepBeside} label="Keep the panel beside the slide in Teach" onChange={(v) => setPartnerPrefs({ keepBeside: v })} />
+        <Toggle on={partnerPrefs().drawer} label="Open the class panel over a black backdrop" onChange={(v) => setPartnerPrefs({ drawer: v })} />
       </div>
+      <Show when={!partnerPrefs().drawer}>
+        <div class="pt-row sub">
+          <div class="pt-titles">
+            <div class="pt-label">Keep beside the slide in Teach</div>
+            <div class="pt-blurb">The slide moves over so the panel never covers it. Off: the panel floats over the slide.</div>
+          </div>
+          <Toggle on={partnerPrefs().keepBeside} label="Keep the panel beside the slide in Teach" onChange={(v) => setPartnerPrefs({ keepBeside: v })} />
+        </div>
+      </Show>
       <p class="pt-note">Only platforms reviewed into Rupok appear here; new ones are added to Rupok's code by pull request. Your AI assistant can open or close a panel you turned on, but it can't turn one on, sign in, let it add to the board or give a student the pen.</p>
     </div>
   );

@@ -51,6 +51,7 @@ pub fn run() {
         .plugin(tauri_plugin_single_instance::init(|app, argv, cwd| {
             let args = argv.get(1..).unwrap_or_default();
             queue_files(app, files::paths_from_args(args, Path::new(&cwd)));
+            let _ = overlay::leave_float(app);
             focus_main(app);
         }))
         .plugin(
@@ -93,6 +94,11 @@ pub fn run() {
             overlay::overlay_open_screen_settings,
             overlay::overlay_deliver_page,
             overlay::take_overlay_page,
+            overlay::float_enter,
+            overlay::float_exit,
+            overlay::float_state,
+            overlay::float_open,
+            overlay::float_peek_end,
             library_cmd::library_info,
             library_cmd::library_list,
             library_cmd::library_stat,
@@ -185,10 +191,18 @@ pub fn run() {
             // lesson in Finder, "Open With", a drop on the Dock icon, at
             // launch or while running.
             #[cfg(target_os = "macos")]
-            if let tauri::RunEvent::Opened { urls } = event {
-                let paths = urls.iter().filter_map(|u| u.to_file_path().ok());
-                queue_files(app, files::openable_paths(paths));
-                focus_main(app);
+            match event {
+                tauri::RunEvent::Opened { urls } => {
+                    let paths = urls.iter().filter_map(|u| u.to_file_path().ok());
+                    queue_files(app, files::openable_paths(paths));
+                    let _ = overlay::leave_float(app);
+                    focus_main(app);
+                }
+                // The Dock icon while floating: the board comes back.
+                tauri::RunEvent::Reopen { .. } => {
+                    let _ = overlay::leave_float(app);
+                }
+                _ => {}
             }
             #[cfg(not(target_os = "macos"))]
             let _ = (app, event);

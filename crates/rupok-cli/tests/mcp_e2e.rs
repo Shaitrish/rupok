@@ -272,6 +272,7 @@ fn mcp_server_over_stdio() {
         "show_pages_panel",
         "open_partner_panel",
         "close_partner_panel",
+        "set_float_mode",
         "cloud_upload_lesson",
         "cloud_share_lesson",
         "cloud_open_lesson",

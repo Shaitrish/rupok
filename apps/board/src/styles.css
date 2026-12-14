@@ -554,6 +554,18 @@ html[data-overlay="toolbar"] .ov-dock { position: fixed; left: 0; top: 0; paddin
 .ov-grip:active { cursor: grabbing; }
 .ov-grip svg { pointer-events: none; }
 .ov-exit:hover { color: var(--danger); }
+/* Float over other apps: the mini toolbar (overlay/OverlayToolbar.tsx, float/). */
+.ov-home { padding: 0 6px; }
+.ov-partner { position: relative; display: inline-flex; align-items: center; width: auto; gap: 8px; padding: 0 12px 0 10px; font: 650 14px/1 var(--font); color: var(--text); }
+.ov-partner-name { max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ov-badge {
+  min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; display: inline-grid; place-items: center;
+  font: 700 12px/1 var(--font); font-variant-numeric: tabular-nums; background: var(--accent-9); color: var(--accent-contrast);
+}
+.ov-badge.alert { background: var(--danger); color: #fff; }
+.ov-badge.dot { position: absolute; top: 4px; right: 4px; min-width: 12px; width: 12px; height: 12px; padding: 0; border: 2px solid var(--surface-solid); }
+/* The class panel's status chip is on (a quiz runs, read-aloud plays): a quiet mint dot. */
+.ov-live { position: absolute; top: 6px; left: 26px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent-9); }
 .overlay-board .toast { top: var(--inset); }
 .ov-error { color: var(--danger); height: auto; min-height: var(--ctl); padding-block: var(--s2); }
 /* macOS: Screen Recording permission help after "Save to lesson". */

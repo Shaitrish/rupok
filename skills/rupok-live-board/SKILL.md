@@ -234,6 +234,12 @@ the teacher (full list: `docs/agent-capabilities.md`; document tools take
   `set_setting(key: "modes.teachMinimal", value: true)`: Teach shows only a
   small controller in the bottom-left corner (pen, highlighter, eraser,
   laser, undo, pager, Exit). `false` brings the teacher's Teach layout back.
+- "Minimise Rupok" / "I'll teach from PowerPoint, keep Rupok handy" (desktop
+  app): `set_float_mode(on: true)`. Rupok hides; a small toolbar stays on
+  top of every app with the Rupok mark (back), the marker, the class panel
+  and Smart Objects. Ask before turning items off
+  (`set_setting(key: "modes.floatObjects", value: false)`). `on: false`
+  brings Rupok back; the teacher can also tap the Rupok mark.
 - **Class panel**: `open_partner_panel(partner?, side?, width?)` /
   `close_partner_panel` show or hide a class platform's panel beside the
   board (today only Course37, `course37`), once the teacher has turned it on
@@ -411,6 +417,7 @@ set_dock_layout(mode: "teach", layout: {style: "islands", size: "l", groups: [
 | `export_pdf`, `library_list`, `library_open`, `library_create_lesson`, `library_move`, `library_rename`, `library_trash` | Files and the Library (live). |
 | `get_settings`, `set_setting`, `list_dock_items`, `get_dock_layout`, `set_dock_layout`, `save_dock_preset`, `apply_dock_preset` | Settings and the Smart Dock (live). |
 | `open_partner_panel(partner?, side?, width?)`, `close_partner_panel` | The class platform's panel beside the board (live; only a partner the teacher turned on). |
+| `set_float_mode(on?)` | Desktop app: Rupok hides behind a mini toolbar on top of every app; items via `set_setting` `modes.floatMarker` / `modes.floatPartner` / `modes.floatObjects` (live). |
 | `cloud_upload_lesson`, `cloud_share_lesson`, `cloud_open_lesson(cloud_id)`, `get_lesson_outline(path: "cloud:<id>")` | Rupok Cloud (live; sharing asks the teacher the first time). |
 | `get_teaching_style(store?)`, `set_teaching_style(markdown, store?)` | The teacher's slide preferences: read before making slides, update on feedback. |
 

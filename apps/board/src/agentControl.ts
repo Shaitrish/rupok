@@ -25,6 +25,8 @@ import { pagesFormNow, pagesPanelOpen, panelSide, setPagesPanel } from "./pagesP
 import { openPagesPanel } from "./components/classic/edge";
 import { setPagesDrawer } from "./viewport";
 import { closePartnerPanel, openPartnerPanel } from "./partner";
+import { enterFloat, exitFloat, floatItems, floating } from "./float";
+import { pillItems } from "./float/items";
 import { CLOUD_ID } from "./partner/protocol";
 import { teachingStyle, setTeachingStyle } from "./teachingStyle";
 
@@ -53,7 +55,7 @@ export const BOARD_OPS = new Set([
   "set_mode", "zoom_to", "fit_page", "start_replay", "stop_replay", "celebrate", "set_tool", "undo", "export_pdf",
   "library_list", "library_open", "library_create_lesson", "library_move", "library_rename", "library_trash",
   "get_settings", "set_setting", "get_dock_layout", "set_dock_layout", "list_dock_items", "save_dock_preset", "apply_dock_preset",
-  "swap_islands", "move_island", "show_pages_panel", "open_partner_panel", "close_partner_panel",
+  "swap_islands", "move_island", "show_pages_panel", "open_partner_panel", "close_partner_panel", "set_float_mode",
   "cloud_upload_lesson", "cloud_share_lesson", "cloud_open_lesson", "cloud_read_lesson", "get_teaching_style", "set_teaching_style",
 ]);
 
@@ -360,6 +362,20 @@ export async function runBoardOp(c: Controller, op: any, agent: string, lastAgen
       } catch (e: any) {
         throw new AgentOpError(String(e?.message ?? e));
       }
+    }
+    case "set_float_mode": {
+      // Float over other apps (desktop): Rupok hides behind its mini toolbar.
+      // The items are settings (`modes.float*`, set_setting).
+      const on = typeof op.on === "boolean" ? op.on : !floating();
+      try {
+        await (on ? enterFloat() : exitFloat());
+      } catch (e: any) {
+        fail(String(e?.message ?? e));
+      }
+      return {
+        result: { floating: on, items: pillItems(floatItems()) },
+        undo: () => void (on ? exitFloat() : enterFloat()).catch(() => {}),
+      };
     }
     case "close_partner_panel": {
       try {

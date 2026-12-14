@@ -170,6 +170,38 @@ or `brand/rupok-mark.svg` for rounded corners on the taskbar).
 - In a browser, `/board/?overlay` is a plain page with the toolbar inline (handy
   for development; Save to lesson needs the desktop app).
 
+## Float over other apps (the mini toolbar)
+
+The board's **Float** button (next to Overlay), **Ctrl+Shift+M** on the board,
+Settings → Teaching modes, or the agent's `set_float_mode` call `float_enter`:
+
+- The board window **hides**; the overlay comes up **click-through**, and its
+  toolbar window becomes the mini toolbar: the Rupok mark (`float_exit`), the
+  marker (turns click-through off and on; **Ctrl+Shift+D** and **Esc** do it
+  too while floating, instead of hiding the overlay), and the items the
+  teacher chose: the class panel and Smart Objects (`float_open`).
+- The class panel **peeks**: the board window comes back on top
+  (`set_always_on_top`) showing only the panel over a black backdrop; when the
+  board hides or closes the panel it calls `float_peek_end` and hides again.
+  Smart Objects leave float mode and open the board's dialog.
+- The board's webview (and the panel's child webview in its window) keeps
+  running while hidden: the board sends the panel's count and status to the
+  toolbar (`rupok://float-state`) and its notices to the ink window
+  (`rupok://float-toast`).
+- A second launch (or a file opened), and on macOS a click on the Dock icon,
+  leave float mode. Both overlay windows are `visible_on_all_workspaces`.
+
+Where it works: **Windows** keeps the toolbar over normal and borderless
+full-screen apps (a PowerPoint or browser full screen) on the current virtual
+desktop; it can't be above exclusive full-screen games, the lock screen or UAC
+prompts, and Windows has no "every virtual desktop" for apps. **macOS** puts
+it on every Space and over full-screen apps (status window level). **Linux
+X11** keeps it above and sticky on every workspace when the window manager
+honours it; full-screen windows from some window managers still cover it.
+**Wayland** runs Rupok under XWayland (see `prefer_x11_on_wayland`); under
+pure Wayland (`RUPOK_WAYLAND=1`) apps can't stay on top or place windows, and
+there is no global shortcut.
+
 ## macOS
 
 One **universal** app for Apple silicon (M1 and later) and Intel Macs,

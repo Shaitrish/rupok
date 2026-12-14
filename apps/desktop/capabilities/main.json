@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main",
-  "description": "The board's webview: open and save lessons, the lesson library (Documents/Rupok), export PDFs, open the overlay, receive overlay snapshots, open the donate page in the browser, place and talk to the partner panel, full screen for Teach and the F key. Bound to the webview, not the window, so the partner panel's child webview in the same window gets none of it.",
+  "description": "The board's webview: open and save lessons, the lesson library (Documents/Rupok), export PDFs, open the overlay, float over other apps (and come back), receive overlay snapshots, open the donate page in the browser, place and talk to the partner panel, full screen for Teach and the F key. Bound to the webview, not the window, so the partner panel's child webview in the same window gets none of it.",
   "webviews": ["main"],
   "permissions": [
     "core:default",
@@ -16,6 +16,10 @@
     "allow-overlay-show",
     "allow-overlay-toggle",
     "allow-overlay-hide",
+    "allow-float-enter",
+    "allow-float-exit",
+    "allow-float-state",
+    "allow-float-peek-end",
     "allow-library-info",
     "allow-library-list",
     "allow-library-stat",

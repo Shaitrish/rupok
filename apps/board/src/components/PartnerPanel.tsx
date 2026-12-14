@@ -1,7 +1,11 @@
 // The partner panel (spec/partner-panel.md): a trusted learning platform's
-// page docked beside the board, framed by Rupok (DESIGN.md, "Classic
-// panels": a 60px title row with the partner's name and status, a 44px close
-// button, radius 20, --shadow-2). The partner's page fills the body:
+// page beside the board, framed by Rupok (DESIGN.md, "Classic panels": a
+// 60px title row with the partner's name and status, a 44px close button,
+// radius 20, --shadow-2). By default it slides in from its side over a black
+// backdrop (tap the backdrop or Esc to tuck it away, still connected);
+// Settings → Partners can dock it beside the slide instead. It always opens
+// over the backdrop when Rupok floats over other apps (float/). The
+// partner's page fills the body:
 //
 // - desktop: its own webview over the body (apps/desktop/src/partner_cmd.rs),
 //   placed from the body's box with a ResizeObserver and hidden while a
@@ -32,6 +36,7 @@ import { inkWidth, previewPath, upNextWhen } from "../partner/protocol";
 import { ConsentHost } from "../partner/consent";
 import PickSpinner from "./PickSpinner";
 import { setPanelRect } from "../partner/rect";
+import { floatPeek } from "../float";
 import "../partner/partner.css";
 
 /** The chrome's top and bottom margins (controller.updateInsets). */
@@ -41,6 +46,10 @@ controller.insetsHook = (top, bottom) => {
   if (cur[0] !== top || cur[1] !== bottom) setEdges([top, bottom]);
 };
 
+/** The drawer's slide-in (partner.css `partner-slide`), plus a frame. The
+ * desktop webview can't slide, so it shows once the frame is in place. */
+const SLIDE_MS = 240;
+
 /** A full-screen dialog is open: the desktop webview must not cover it. */
 function useModalOpen(): () => boolean {
   const [open, setOpen] = createSignal(false);
@@ -48,7 +57,7 @@ function useModalOpen(): () => boolean {
   let raf = 0;
   const check = () => {
     raf = 0;
-    setOpen(!!document.querySelector('[aria-modal="true"], .scrim'));
+    setOpen(!!document.querySelector('[aria-modal="true"]:not(.partner-panel), .scrim'));
   };
   const obs = new MutationObserver(() => {
     if (!raf) raf = requestAnimationFrame(check);
@@ -73,6 +82,27 @@ function Panel(props: { partner: PartnerEntry }) {
   const width = () => partnerPrefs().width;
   const shown = () => !panelHidden() && !isView();
   const docked = () => shown() && !poppedOut();
+  /** Over the black backdrop, covering the board (else docked beside the slide). */
+  const drawer = () => partnerPrefs().drawer || floatPeek();
+  // The frame has slid into place (see SLIDE_MS).
+  const [settled, setSettled] = createSignal(false);
+  createEffect(on(docked, (d) => {
+    setSettled(false);
+    if (!d) return;
+    const t = window.setTimeout(() => setSettled(true), SLIDE_MS);
+    onCleanup(() => clearTimeout(t));
+  }));
+  // Esc tucks the drawer away (before Teach's Esc, which would leave Teach).
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key !== "Escape" || !docked() || !drawer()) return;
+    // A dialog above the drawer (a share question) takes its own Esc.
+    if (document.querySelector('[aria-modal="true"]:not(.partner-panel), .scrim')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    setPanelHidden(true);
+  };
+  window.addEventListener("keydown", onKey, true);
+  onCleanup(() => window.removeEventListener("keydown", onKey, true));
   const scheme = () => (document.documentElement.dataset.theme === "dark" || (document.documentElement.dataset.theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light");
   const url = panelUrl(p, { theme: scheme(), lang: document.documentElement.lang || "en" });
   const origin = originOf(url);
@@ -91,9 +121,10 @@ function Panel(props: { partner: PartnerEntry }) {
   });
   const receive = (m: unknown) => void bridge.receive(m);
 
-  // The slide moves aside for the panel (and back when it hides or closes).
-  createEffect(on([docked, width, side, () => partnerPrefs().keepBeside], ([d, w, s, keep]) => {
-    controller.partnerInset = d ? (w as number) + 12 : 0;
+  // Docked, the slide moves aside for the panel (and back when it hides or
+  // closes). The drawer covers the board instead.
+  createEffect(on([docked, width, side, () => partnerPrefs().keepBeside, drawer], ([d, w, s, keep, over]) => {
+    controller.partnerInset = d && !over ? (w as number) + 12 : 0;
     controller.partnerSide = s as "left" | "right";
     controller.partnerKeepBeside = keep as boolean;
     controller.updateInsets(true);
@@ -126,7 +157,7 @@ function Panel(props: { partner: PartnerEntry }) {
   if (isDesktop) {
     let t: DesktopTransport | null = null;
     let gone = false;
-    const visible = () => docked() && !modal();
+    const visible = () => docked() && !modal() && settled();
     onMount(() => {
       void DesktopTransport.open(p.id, url, bounds(), visible(), receive, (state, at) => {
         if (state === "loading") setPartnerConn(partnerConn() === "connected" ? "connected" : "loading");
@@ -207,7 +238,7 @@ function Panel(props: { partner: PartnerEntry }) {
     Object.assign(webActions, { popOut });
   }
   if (isDesktop) createEffect(on(() => docked() && !modal(), (v) => bridge.visibility(v), { defer: true }));
-  createEffect(on([docked, width, side, edges], () => queueMicrotask(trackRect)));
+  createEffect(on([docked, width, side, edges, drawer, settled], () => queueMicrotask(trackRect)));
 
   // Resize from the inner edge.
   const startResize = (e: PointerEvent) => {
@@ -238,12 +269,17 @@ function Panel(props: { partner: PartnerEntry }) {
   };
 
   return (
+    <>
+    <Show when={docked() && drawer()}>
+      <div class="partner-backdrop" onClick={() => setPanelHidden(true)} aria-hidden="true" />
+    </Show>
     <aside
       ref={aside}
       class="partner-panel"
-      classList={{ left: side() === "left", hidden: !docked() }}
-      style={{ width: `${width()}px`, top: `${edges()[0]}px`, bottom: `${edges()[1]}px` }}
-      role="complementary"
+      classList={{ left: side() === "left", hidden: !docked(), drawer: drawer() }}
+      style={{ width: `${width()}px`, top: `${drawer() ? 0 : edges()[0]}px`, bottom: `${drawer() ? 0 : edges()[1]}px` }}
+      role={drawer() ? "dialog" : "complementary"}
+      aria-modal={drawer() && docked() ? "true" : undefined}
       aria-label={`${p.name} panel`}
       aria-hidden={!docked()}
     >
@@ -289,6 +325,7 @@ function Panel(props: { partner: PartnerEntry }) {
         </Show>
       </div>
     </aside>
+    </>
   );
 }
 
