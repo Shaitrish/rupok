@@ -12,7 +12,7 @@
 
 import { createRoot, createSignal, createEffect, on } from "solid-js";
 import type { Controller } from "../controller";
-import { live, liveHasChat } from "../live";
+import { chatOnline, chatSend } from "../apiChat";
 import { notePrompt } from "../chat";
 import { isView } from "../state";
 import { activeCard, celebrateAt, defaultRect, landCard } from "./progress";
@@ -59,7 +59,7 @@ export function studentPrompt(q: string, page: number): string {
 export function studentAsk(q: string): "sent" | "noagent" | "limit" | "empty" {
   const text = q.trim();
   if (!text) return "empty";
-  if (!liveHasChat()) return "noagent";
+  if (!chatOnline()) return "noagent";
   if (asksLeft().left <= 0) return "limit";
   const next = [...asks().filter((t) => Date.now() - t < WINDOW_MS), Date.now()];
   setAsks(next);
@@ -67,7 +67,7 @@ export function studentAsk(q: string): "sent" | "noagent" | "limit" | "empty" {
   pendingSince = Date.now();
   const page = (c?.board.page_index() ?? 0) + 1;
   const prompt = studentPrompt(text, page);
-  live.sendChat({ t: "prompt", text: prompt, context: [] });
+  chatSend({ t: "prompt", text: prompt, context: [] });
   notePrompt(text, "student");
   return "sent";
 }

@@ -17,7 +17,7 @@ import { batch, createMemo, createSignal } from "solid-js";
 import { openAiPanel, sendPrompt, setComposerDraft } from "../chat";
 import { pageAttachment, selectionAttachment } from "../chatContext";
 import { controller } from "../controller";
-import { liveHasChat } from "../live";
+import { chatOnline } from "../apiChat";
 import { jsonStore } from "../settings/bind";
 import { color, hex, isView, mode, pageIndex, pages, showToast, tool } from "../state";
 import { inkForBoard } from "../dock";
@@ -410,7 +410,7 @@ function writeHandwriting(text: string, x: number, y: number, w: number, size: n
 /** Ask AI: the words go to the in-app chat with the page (or the selection)
  * attached. Teach keeps the chat closed; a small bubble confirms. */
 async function sendToAi(text: string): Promise<FinishResult> {
-  if (!liveHasChat()) {
+  if (!chatOnline()) {
     // Not connected yet: open the AI panel with the words in the composer.
     setComposerDraft({ text, n: Date.now() });
     openAiPanel();

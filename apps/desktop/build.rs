@@ -44,6 +44,7 @@ fn main() {
             "cloud_auth_wait",
             "agent_start",
             "bridge_path",
+            "add_to_claude_desktop",
             "voice_status",
             "voice_model_download",
             "voice_model_cancel",

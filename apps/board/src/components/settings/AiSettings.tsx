@@ -6,15 +6,13 @@ import { Match, Show, Switch, createResource, createSignal } from "solid-js";
 import { claudeKey, keyVersion, pickProvider, setClaudeKey } from "../../handwriting";
 import { live, liveAgent, livePhase, liveWaiting } from "../../live";
 import { isView, showToast } from "../../state";
+import { openAiPanel } from "../../chat";
+import { setChoosingAi } from "../../apiChat";
 import type { SettingProps } from "../../settings/registry";
 import { Icon } from "../Icon";
 
-const SETUP_CMD = "claude mcp add rupok -- rupok mcp --live";
-const DOCS = "https://github.com/shaitrish/rupok/blob/main/docs/ai-agents.md";
 
 export function ConnectAiSection(props: SettingProps) {
-  const [copied, setCopied] = createSignal(false);
-  const copy = () => navigator.clipboard?.writeText(SETUP_CMD).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1400); }, () => {});
   const phase = livePhase;
   return (
     <div class="st-connect">
@@ -30,7 +28,7 @@ export function ConnectAiSection(props: SettingProps) {
                 Tell your AI the code {liveWaiting()[0]?.code ?? ""} (the pairing card at the top of the board has it too).
               </Match>
               <Match when={phase() === "reconnecting"}>Reconnecting…</Match>
-              <Match when={phase() === "unreachable"}>No AI assistant found. Run the setup command below once, then connect.</Match>
+              <Match when={phase() === "unreachable"}>No AI assistant found yet. Choose your AI below.</Match>
             </Switch>
           </div>
         </div>
@@ -50,10 +48,8 @@ export function ConnectAiSection(props: SettingProps) {
         </Switch>
       </div>
       <div class="st-connect-setup">
-        <span class="st-help">One-time setup in a terminal:</span>
-        <code class="st-code">{SETUP_CMD}</code>
-        <button type="button" class="st-btn ghost small" onClick={copy}>{copied() ? "Copied" : "Copy"}</button>
-        <a class="st-link" href={DOCS} target="_blank" rel="noreferrer">Setup guide</a>
+        <span class="st-help">Chat in Rupok with an API key, or connect Claude Desktop, Claude Code or Codex.</span>
+        <button type="button" class="st-btn ghost small" onClick={() => { openAiPanel(); setChoosingAi(true); }}>Choose your AI</button>
       </div>
     </div>
   );

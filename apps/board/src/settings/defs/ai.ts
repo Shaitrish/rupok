@@ -27,7 +27,7 @@ registerSettings([
   },
   {
     id: "ai.claudeKey", category: "ai", group: "Handwriting to text", order: 110, type: "custom", label: "Claude API key",
-    description: "Optional. Reads English, বাংলা and maths with Claude on your own Anthropic account. Kept only on this device, never in lessons or exported settings.",
+    description: "Optional. Reads English, বাংলা and maths with Claude on your own Anthropic account, and runs the AI chat when you pick API key there. Kept only on this device, never in lessons or exported settings.",
     keywords: ["api key", "anthropic", "sk-ant", "Bangla", "Bengali", "বাংলা", "math", "handwriting provider"],
     component: ClaudeKeyField,
   },

@@ -294,3 +294,32 @@ button.chat-link { background: none; border: 0; cursor: pointer; margin-top: var
 .chat-sugg-desc { font: 450 12px/16px var(--font); color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chat-sugg-src { font: 650 10px/1 var(--font); color: var(--text-3); text-transform: uppercase; letter-spacing: 0.04em; }
 .chat-sugg-item.on .chat-sugg-src { color: var(--accent-11); }
+
+/* Provider first (ChatPanel.tsx ProviderPicker): which AI, then its setup. */
+.chat-ways { align-self: stretch; display: flex; flex-direction: column; gap: var(--s3); }
+.chat-way-list { display: flex; flex-direction: column; gap: var(--s2); }
+.chat-way {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 10px 12px;
+  border-radius: 12px; border: 1.5px solid var(--hairline); background: var(--surface-solid); color: var(--text); cursor: pointer;
+}
+.chat-way:hover { border-color: var(--gray-6); }
+.chat-way.on { border-color: var(--accent-9); box-shadow: 0 0 0 3px var(--accent-4); }
+.chat-way-title { display: flex; align-items: center; gap: var(--s2); font: 650 14px/20px var(--font); }
+.chat-way-desc { font: 450 12px/18px var(--font); color: var(--text-2); }
+.chat-form { align-self: stretch; display: flex; flex-direction: column; gap: var(--s3); }
+.chat-form > .btn { align-self: flex-start; }
+.chat-seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 3px; border-radius: 12px; background: var(--gray-a3); }
+.chat-seg button { min-height: 34px; padding: 4px 6px; border: 0; border-radius: 9px; background: transparent; color: var(--text-2); font: 600 12px/16px var(--font); cursor: pointer; }
+.chat-seg button.on { background: var(--surface-solid); color: var(--text); box-shadow: 0 0 0 1px var(--hairline); }
+.chat-field { display: flex; flex-direction: column; gap: 6px; font: 600 12px/16px var(--font); color: var(--text-2); }
+.chat-input {
+  height: 40px; padding: 0 12px; border-radius: 10px; border: 1.5px solid var(--gray-6); background: var(--surface-solid);
+  color: var(--text); font: 450 14px/1 var(--font); outline: none; min-width: 0;
+}
+.chat-input:focus { border-color: var(--accent-9); box-shadow: 0 0 0 3px var(--accent-4); }
+.chat-saved { display: flex; align-items: center; gap: var(--s2); min-height: 40px; }
+.chat-link.inline { padding: 0; font: inherit; }
+a.btn { text-decoration: none; }
+/* Which AI does what (AiRoutes). */
+.chat-routes { display: flex; flex-wrap: wrap; gap: 2px var(--s3); padding: 6px var(--s4); border-bottom: 1px solid var(--hairline); font: 450 12px/18px var(--font); color: var(--text-2); }
+.chat-routes b { font-weight: 650; color: var(--text); margin-right: 2px; }

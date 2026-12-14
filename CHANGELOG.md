@@ -5,6 +5,28 @@ notes come after each list. Downloads are on
 [rupok.app/download](https://rupok.app/download/) and on
 [GitHub Releases](https://github.com/Shaitrish/rupok/releases).
 
+## Unreleased
+
+### For teachers
+
+- **Pick your AI first:** the AI chat asks which AI you want (an API key,
+  Claude Desktop or another AI app, or Claude Code / Codex / Gemini CLI) and
+  shows only that one's setup. No terminal commands for teachers.
+- **Chat with an API key, nothing to install:** paste a Claude, OpenAI or
+  other OpenAI-style key and chat inside Rupok in any browser. A Claude key
+  added for handwriting to text works here too.
+- **See which AI does what:** a line under the chat's title says what runs
+  the chat, which app makes live edits, and what reads handwriting.
+- **Add Rupok to Claude Desktop in one click** (desktop app): it writes the
+  setting for you and keeps a backup.
+
+### For developers
+
+- `apiChat.ts` (frames, permissions, routing via `chatSend`/`chatOnline`),
+  `apiTools.ts` (tool list, quiz card port, system prompt), `apiClaude.ts`,
+  `apiOpenAI.ts`; `live.runOp` runs one guarded agent op for any caller.
+- Desktop: command `add_to_claude_desktop` (bridge.rs, tested `with_rupok`).
+
 ## v0.2.9 (5 December 2026)
 
 ### For teachers

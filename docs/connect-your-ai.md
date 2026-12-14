@@ -12,6 +12,30 @@ Your AI runs on your computer with your own account. Rupok never sees your
 account, your password or your chats. Only the lesson that is open goes
 between the board and your AI.
 
+## First, pick your AI
+
+Click **AI** at the top right. The chat asks **Which AI do you want to use?**
+and then shows only that one's setup:
+
+| Choice | What you need | Where you chat |
+|---|---|---|
+| **API key** | A key from Anthropic (Claude), OpenAI or another service. Nothing to install; works in any browser. You pay per use on that account. | Inside Rupok |
+| **Claude Desktop or another AI app** | The app, and the Rupok desktop app (it carries the AI bridge). Uses your subscription. | In that app |
+| **Claude Code, Codex or Gemini CLI** | The Rupok desktop app. Uses your subscription. | Inside Rupok |
+
+**API key:** pick the service, paste the key, pick a model, click **Start
+chatting**. The key stays on this device and goes only to that service. A
+Claude key you added for handwriting to text (Settings → AI) is used here too.
+"Other (OpenAI-style)" takes any server that speaks the OpenAI chat API
+(OpenRouter, Groq, Ollama or LM Studio on your computer): give its address
+and the model name.
+
+The line under the chat's title always says **which AI does what**: the chat,
+live edits from an AI app, and handwriting to text. **Change AI…** in the
+assistant menu brings the choice back.
+
+The rest of this guide is the AI app way.
+
 ## What you need
 
 | Word | What it means |
@@ -22,9 +46,11 @@ between the board and your AI.
 
 ## The quickest way: let your AI do it
 
-1. In Rupok, click the **AI** button at the top right. In the desktop app,
-   this opens the chat; there, click **Use Claude Desktop or another AI app
-   instead**.
+1. In Rupok, click the **AI** button at the top right, pick **Claude
+   Desktop or another AI app**, then **Show the setup**. In the desktop app
+   with Claude Desktop, **Add Rupok to Claude Desktop** does it in one click
+   (it keeps a backup of Claude's settings file); then quit Claude completely
+   and open it again, and skip to the code.
 2. Pick **which AI you use** and **where Rupok is running** (Rupok guesses
    this for you).
 3. Click **Copy setup prompt for your AI** and paste it into your AI (Claude
