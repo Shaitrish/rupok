@@ -74,10 +74,14 @@ fn claude_config() -> Option<PathBuf> {
     let env = |k: &str| std::env::var_os(k).map(PathBuf::from);
     let dir = if cfg!(windows) {
         let store = env("LOCALAPPDATA").and_then(|l| {
-            std::fs::read_dir(l.join("Packages")).ok()?.flatten().find_map(|e| {
-                let d = e.path().join("LocalCache/Roaming/Claude");
-                (e.file_name().to_string_lossy().starts_with("Claude_") && d.is_dir()).then_some(d)
-            })
+            std::fs::read_dir(l.join("Packages"))
+                .ok()?
+                .flatten()
+                .find_map(|e| {
+                    let d = e.path().join("LocalCache/Roaming/Claude");
+                    (e.file_name().to_string_lossy().starts_with("Claude_") && d.is_dir())
+                        .then_some(d)
+                })
         });
         store.or_else(|| env("APPDATA").map(|a| a.join("Claude")))?
     } else if cfg!(target_os = "macos") {
@@ -99,7 +103,8 @@ pub fn add_to_claude_desktop(args: Vec<String>) -> Result<String, String> {
         return Err("the bridge arguments must start with mcp".into());
     }
     let exe = bridge_path()?;
-    let path = claude_config().ok_or("Claude Desktop is not installed on this computer (or it has never been opened)")?;
+    let path = claude_config()
+        .ok_or("Claude Desktop is not installed on this computer (or it has never been opened)")?;
     let old = std::fs::read_to_string(&path).unwrap_or_default();
     let new = with_rupok(&old, &exe, &args)?;
     if !old.is_empty() {
@@ -126,7 +131,12 @@ mod tests {
     #[test]
     fn claude_config_keeps_other_servers() {
         let args = vec!["mcp".to_string(), "--live".to_string()];
-        let out = with_rupok(r#"{"mcpServers":{"other":{"command":"x"}},"theme":"dark"}"#, "/a/rupok-desktop", &args).unwrap();
+        let out = with_rupok(
+            r#"{"mcpServers":{"other":{"command":"x"}},"theme":"dark"}"#,
+            "/a/rupok-desktop",
+            &args,
+        )
+        .unwrap();
         let v: serde_json::Value = serde_json::from_str(&out).unwrap();
         assert_eq!(v["mcpServers"]["other"]["command"], "x");
         assert_eq!(v["theme"], "dark");
