@@ -3,7 +3,7 @@
 // latest GitHub release page; src/download.ts swaps in direct file links,
 // versions and sizes from the GitHub API and marks the visitor's platform.
 
-import { DL_ICONS, RELEASES_URL } from "../icons.mjs";
+import { DL_ICONS, LATEST_VERSION, RELEASES_URL } from "../icons.mjs";
 import { SITE } from "../lib.mjs";
 
 const card = (os, title, body) =>
@@ -37,7 +37,7 @@ const ld = (lang, path) => [
     applicationCategory: "EducationalApplication",
     operatingSystem: "Windows 10, Windows 11, macOS 11 or later (Apple silicon and Intel), Linux (Debian, Ubuntu and AppImage); any OS with Chrome, Edge or Safari",
     downloadUrl: RELEASES_URL,
-    softwareVersion: "0.2.9",
+    softwareVersion: LATEST_VERSION,
     releaseNotes: RELEASES_URL,
     fileSize: "Varies by platform",
     offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },

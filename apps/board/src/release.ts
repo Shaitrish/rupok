@@ -2,7 +2,7 @@
 // Shared by the website's download buttons (download.ts) and the desktop
 // app's update notice (updates/updates.ts). No side effects on import.
 
-import { ASSET_SUFFIX, RELEASES_API, RELEASES_URL } from "../site/icons.mjs";
+import { ASSET_FILE, ASSET_SUFFIX, LATEST_VERSION, RELEASES_API, RELEASES_URL } from "../site/icons.mjs";
 
 export type AssetKind = keyof typeof ASSET_SUFFIX;
 export type Platform = "windows" | "mac" | "linux" | "mobile";
@@ -37,6 +37,19 @@ export function parseRelease(j: any): Release {
     if (a) assets[kind] = { url: a.browser_download_url, size: a.size };
   }
   return { version: String(j?.tag_name ?? "").replace(/^v/, ""), notes: j?.html_url ?? RELEASES_URL, assets };
+}
+
+/**
+ * The release this site was built for, with direct installer links and no
+ * sizes. The GitHub API allows 60 calls an hour per address, soon used up
+ * behind a school's or ISP's shared address; then the buttons still download.
+ */
+export function bakedRelease(): Release {
+  const v = LATEST_VERSION;
+  const base = RELEASES_URL.replace(/latest$/, `download/v${v}/`);
+  const assets: Release["assets"] = {};
+  for (const [kind, file] of Object.entries(ASSET_FILE) as [AssetKind, (v: string) => string][]) assets[kind] = { url: base + file(v), size: 0 };
+  return { version: v, notes: RELEASES_URL.replace(/latest$/, `tag/v${v}`), assets };
 }
 
 let pending: Promise<Release | null> | null = null;
