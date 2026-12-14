@@ -30,7 +30,7 @@ function GestureDemo(props: { kind: DemoKind }) {
   return (
     // The swipe is drawn afresh when its settings change, so its parts stay in step.
     <Show when={k === "swipe" ? `${cfg().swipeFingers}${cfg().swipeDoes}` : "-"} keyed>
-      {() => (
+      {(_key) => (
         <div class="gd" data-kind={k} aria-hidden="true">
           <svg viewBox="0 0 96 60">
             <Show when={k === "write" || k === "duster"}>

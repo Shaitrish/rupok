@@ -1377,9 +1377,7 @@ impl<S: InkSink> Engine<S> {
         match self.touch_mode {
             TouchMode::Draw => true,
             TouchMode::Navigate => false,
-            TouchMode::Auto => {
-                self.pen_down.is_none() && now_ms - self.pen_up_ms >= PEN_HOLD_MS
-            }
+            TouchMode::Auto => self.pen_down.is_none() && now_ms - self.pen_up_ms >= PEN_HOLD_MS,
         }
     }
 
