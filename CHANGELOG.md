@@ -19,8 +19,32 @@ notes come after each list. Downloads are on
   the chat, which app makes live edits, and what reads handwriting.
 - **Add Rupok to Claude Desktop in one click** (desktop app): it writes the
   setting for you and keeps a backup.
+- **Float over other apps** (desktop app): press **Float** next to Overlay
+  (or Ctrl+Shift+M) and Rupok hides behind a small toolbar that stays on top
+  of every app, even a full-screen slideshow. Tap the **marker** to draw over
+  the screen and tap it again to use the app below (your ink stays); tap the
+  **Rupok mark** to come back. Choose what the toolbar shows in Settings →
+  Teaching modes: the marker, the class panel, Smart Objects.
+- **Course37 while Rupok is hidden:** the class panel keeps running when Rupok
+  floats. The toolbar shows its count (raised hands, questions) and its
+  notices appear over the screen; one tap opens the panel.
+- **The class panel opens over a black backdrop:** it slides in from the side
+  and the board goes black behind it. Tap the black or press Esc to tuck it
+  away (it stays connected). Prefer it beside the slide so you can keep
+  writing? Settings → Partners → Open over a black backdrop: off.
+- Your AI can float Rupok over other apps, bring it back, and choose the
+  toolbar's items (it asks you first, like any mode change).
 
 ### For developers
+
+- Float mode: `apps/desktop/src/overlay.rs` ("Float mode": commands
+  `float_enter`, `float_exit`, `float_state`, `float_open`, `float_peek_end`;
+  the overlay's ink and toolbar windows now also join every workspace),
+  `apps/board/src/float/` (items, events, board side), the overlay toolbar's
+  float layout; live op and MCP tool `set_float_mode`; settings
+  `modes.float`, `modes.floatMarker`, `modes.floatPartner`,
+  `modes.floatObjects`; test `apps/board/test/float.test.ts`.
+- Partner panel: `drawer` pref (default on) and the `.partner-backdrop`.
 
 - `apiChat.ts` (frames, permissions, routing via `chatSend`/`chatOnline`),
   `apiTools.ts` (tool list, quiz card port, system prompt), `apiClaude.ts`,

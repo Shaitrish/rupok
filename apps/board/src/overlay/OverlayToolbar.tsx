@@ -5,15 +5,21 @@
 // and exit. In the desktop app it lives in its own small always-on-top
 // window that is never click-through (the OS moves the window: `windowed`);
 // in a browser it floats over the page and drags anywhere.
+//
+// While Rupok floats over other apps (`float`, float/) it is the mini
+// toolbar: the Rupok mark (back to the board), the marker, and the items the
+// teacher chose (the class panel with its count, Smart Objects). The pen
+// tools show only while the marker draws.
 
 import { For, Show, createEffect, createSignal, on, onCleanup, onMount } from "solid-js";
-import { Icon } from "../components/Icon";
+import { Icon, Mark } from "../components/Icon";
 import { DockPopover, DockShell, longPress } from "../components/DockShell";
 import type { IconName } from "../icons.generated";
 import { type DockEdge, type DockFrame, type DockPlace, isVertical } from "../dock";
 import { APP_SLUG } from "../brand";
 import { HL_COLORS, hex, prefs } from "../state";
 import type { OverlayCommand, OverlayTool } from "./ink";
+import type { FloatItem, FloatToolbarState } from "../float/items";
 
 /** Ink colours that read over any screen content (values from PEN_COLORS). */
 const COLORS: { rgba: number; label: string }[] = [
@@ -41,6 +47,10 @@ export interface OverlayToolbarProps {
   draggable?: boolean;
   /** Bumped when the ink window (re)starts, so the current tool is re-sent. */
   resync?: number;
+  /** Rupok is floating over other apps: the mini toolbar layout. */
+  float?: FloatToolbarState | null;
+  /** A mini-toolbar button: back to the board, or an item that opens there. */
+  onFloat?: (what: "back" | Exclude<FloatItem, "marker">) => void;
 }
 
 // Where the browser overlay's dock sits, and whether it is minimised.
@@ -109,6 +119,10 @@ export default function OverlayToolbar(props: OverlayToolbarProps) {
     if (props.clickThrough) props.onClickThrough(false);
   };
   const label = (c: number) => COLORS.find((x) => x.rgba === c)?.label ?? hex(c);
+  const floatOn = () => !!props.float;
+  const has = (id: FloatItem) => !!props.float?.items.includes(id);
+  /** The pen tools show unless the mini toolbar is idle (clicks going to the app below). */
+  const penTools = () => !floatOn() || !props.clickThrough;
 
   const ToolBtn = (p: { id: Exclude<OverlayTool, "pen">; icon: IconName; label: string }) => (
     <button
@@ -150,82 +164,138 @@ export default function OverlayToolbar(props: OverlayToolbarProps) {
         gripClass="ov-grip"
         label="Overlay tools"
         iconSize={iconSize()}
-        bubbleLabel={`Open the overlay tools (${tool() === "pen" ? label(color()) : TOOLS.find((t) => t.id === tool())?.label})`}
+        bubbleLabel={floatOn() ? "Open the Rupok mini toolbar" : `Open the overlay tools (${tool() === "pen" ? label(color()) : TOOLS.find((t) => t.id === tool())?.label})`}
         bubble={
-          <>
+          <Show when={!floatOn()} fallback={
+            <>
+              <Mark size={28} />
+              <Show when={(props.float?.badge ?? 0) > 0}>
+                <span class="ov-badge dot" classList={{ alert: props.float?.tone === "alert" }} />
+              </Show>
+            </>
+          }>
             <Icon name={ICON[tool()]} size={24} active />
             <Show when={tool() === "pen" || tool() === "highlighter"}>
               <span class="dock-dot" style={{ background: hex(tool() === "pen" ? color() : HL_COLORS[0]) }} />
             </Show>
-          </>
+          </Show>
         }
         onDragStart={() => setPalette(null)}
         ref={(d) => (el = d)}
       >
-        <For each={slots()}>
-          {(c) => {
-            let btn!: HTMLButtonElement;
-            const lp = longPress(() => setPalette(btn));
-            return (
-              <button
-                ref={btn}
-                class="tool"
-                classList={{ on: tool() === "pen" && color() === c }}
-                title={`${label(c)}  ·  hold for all colours`}
-                aria-label={label(c)}
-                aria-pressed={tool() === "pen" && color() === c}
-                onPointerDown={lp.onPointerDown}
-                onClick={() => !lp.consumed() && pick("pen", c)}
-              >
-                <span class="swatch-dot" style={{ background: hex(c) }} />
-              </button>
-            );
-          }}
-        </For>
-        <button
-          ref={moreBtn}
-          class="tool"
-          classList={{ on: !!palette() }}
-          title="All colours"
-          aria-label="All colours"
-          aria-haspopup="dialog"
-          aria-expanded={!!palette()}
-          onClick={() => setPalette(palette() ? null : moreBtn)}
-        >
-          <Icon name="palette" size={iconSize()} />
-        </button>
-        {sep()}
-        <For each={TOOLS}>{(t) => <ToolBtn {...t} />}</For>
-        {sep()}
-        <button class="tool" title="Undo  ·  Ctrl+Z" aria-label="Undo" onClick={() => props.send({ type: "undo" })}>
-          <Icon name="undo" size={iconSize()} />
-        </button>
-        <button class="tool" title="Clear the ink" aria-label="Clear the ink" onClick={() => props.send({ type: "clear" })}>
-          <Icon name="trash" size={iconSize()} />
-        </button>
-        {sep()}
-        <button
-          class="tool"
-          classList={{ on: props.clickThrough }}
-          title={props.clickThrough ? "Clicks go to the apps below. Click to draw again" : "Click through: use the apps below, keep the ink"}
-          aria-label="Click through to the apps below"
-          aria-pressed={props.clickThrough}
-          onClick={() => props.onClickThrough(!props.clickThrough)}
-        >
-          <Icon name="interact" size={iconSize()} active={props.clickThrough} />
-        </button>
-        <button
-          class="tool"
-          title="Save to lesson: the screen and your ink as a new page"
-          aria-label="Save to lesson"
-          disabled={props.saving}
-          onClick={() => props.send({ type: "save" })}
-        >
-          <Icon name="save" size={iconSize()} />
-        </button>
-        <button class="tool ov-exit" title="Exit the overlay  ·  Esc" aria-label="Exit the overlay" onClick={() => props.onExit()}>
-          <Icon name="close" size={iconSize()} />
-        </button>
+        <Show when={floatOn()}>
+          <button class="tool ov-home" title="Back to Rupok (the board comes back)" aria-label="Back to Rupok" onClick={() => props.onFloat?.("back")}>
+            <Mark size={iconSize() + 4} />
+          </button>
+          <Show when={has("marker")}>
+            <button
+              class="tool"
+              classList={{ on: !props.clickThrough }}
+              title={props.clickThrough ? "Marker: draw over the screen  ·  Ctrl+Shift+D" : "Stop drawing: use the app below (your ink stays)"}
+              aria-label="Marker"
+              aria-pressed={!props.clickThrough}
+              onClick={() => (props.clickThrough ? pick("pen") : props.onClickThrough(true))}
+            >
+              <Icon name="pen" size={iconSize()} active={!props.clickThrough} />
+            </button>
+          </Show>
+        </Show>
+        <Show when={penTools()}>
+          <Show when={floatOn()}>{sep()}</Show>
+          <For each={slots()}>
+            {(c) => {
+              let btn!: HTMLButtonElement;
+              const lp = longPress(() => setPalette(btn));
+              return (
+                <button
+                  ref={btn}
+                  class="tool"
+                  classList={{ on: tool() === "pen" && color() === c }}
+                  title={`${label(c)}  ·  hold for all colours`}
+                  aria-label={label(c)}
+                  aria-pressed={tool() === "pen" && color() === c}
+                  onPointerDown={lp.onPointerDown}
+                  onClick={() => !lp.consumed() && pick("pen", c)}
+                >
+                  <span class="swatch-dot" style={{ background: hex(c) }} />
+                </button>
+              );
+            }}
+          </For>
+          <button
+            ref={moreBtn}
+            class="tool"
+            classList={{ on: !!palette() }}
+            title="All colours"
+            aria-label="All colours"
+            aria-haspopup="dialog"
+            aria-expanded={!!palette()}
+            onClick={() => setPalette(palette() ? null : moreBtn)}
+          >
+            <Icon name="palette" size={iconSize()} />
+          </button>
+          {sep()}
+          <For each={TOOLS}>{(t) => <ToolBtn {...t} />}</For>
+          {sep()}
+          <button class="tool" title="Undo  ·  Ctrl+Z" aria-label="Undo" onClick={() => props.send({ type: "undo" })}>
+            <Icon name="undo" size={iconSize()} />
+          </button>
+          <button class="tool" title="Clear the ink" aria-label="Clear the ink" onClick={() => props.send({ type: "clear" })}>
+            <Icon name="trash" size={iconSize()} />
+          </button>
+          <Show when={!floatOn()}>
+            {sep()}
+            <button
+              class="tool"
+              classList={{ on: props.clickThrough }}
+              title={props.clickThrough ? "Clicks go to the apps below. Click to draw again" : "Click through: use the apps below, keep the ink"}
+              aria-label="Click through to the apps below"
+              aria-pressed={props.clickThrough}
+              onClick={() => props.onClickThrough(!props.clickThrough)}
+            >
+              <Icon name="interact" size={iconSize()} active={props.clickThrough} />
+            </button>
+          </Show>
+          <button
+            class="tool"
+            title="Save to lesson: the screen and your ink as a new page"
+            aria-label="Save to lesson"
+            disabled={props.saving}
+            onClick={() => props.send({ type: "save" })}
+          >
+            <Icon name="save" size={iconSize()} />
+          </button>
+          <Show when={!floatOn()}>
+            <button class="tool ov-exit" title="Exit the overlay  ·  Esc" aria-label="Exit the overlay" onClick={() => props.onExit()}>
+              <Icon name="close" size={iconSize()} />
+            </button>
+          </Show>
+        </Show>
+        <Show when={floatOn() && (has("partner") || has("objects"))}>
+          {sep()}
+          <Show when={has("partner")}>
+            <button
+              class="tool ov-partner"
+              title={`${props.float!.partner}: comments, raised hands, live exams${props.float!.status ? `  ·  ${props.float!.status}` : ""}`}
+              aria-label={`${props.float!.partner}${props.float!.badge > 0 ? `, ${props.float!.badge} waiting` : ""}`}
+              onClick={() => props.onFloat?.("partner")}
+            >
+              <Icon name="sidebar" size={iconSize()} />
+              <span class="ov-partner-name">{props.float!.partner}</span>
+              <Show when={props.float!.badge > 0}>
+                <span class="ov-badge" classList={{ alert: props.float!.tone === "alert" }}>{props.float!.badge > 99 ? "99+" : props.float!.badge}</span>
+              </Show>
+              <Show when={props.float!.status}>
+                <span class="ov-live" aria-hidden="true" />
+              </Show>
+            </button>
+          </Show>
+          <Show when={has("objects")}>
+            <button class="tool" title="Smart Objects and simulations (Rupok comes back to add one)" aria-label="Smart Objects and simulations" onClick={() => props.onFloat?.("objects")}>
+              <Icon name="object" size={iconSize()} />
+            </button>
+          </Show>
+        </Show>
       </DockShell>
       <Show when={!windowed() && palette()}>
         <Palette />

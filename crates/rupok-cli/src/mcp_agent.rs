@@ -621,6 +621,14 @@ pub struct MoveIslandParams {
     pub reset: Option<bool>,
 }
 
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct FloatModeParams {
+    /// true: float over other apps; false: bring the board back. Omitted: toggle.
+    #[serde(default)]
+    pub on: Option<bool>,
+}
+
 #[derive(Clone, Debug, Default, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct OpenPartnerParams {
@@ -1812,6 +1820,27 @@ platform keeps running its class; the teacher or the agent can open the panel ag
     )]
     async fn close_partner_panel(&self) -> CallToolResult {
         self.live_call(Op::ClosePartnerPanel).await
+    }
+
+    // ------------------------------------------- float over other apps (live)
+    #[tool(
+        description = "Float over other apps (the Rupok desktop app): Rupok hides and a small toolbar stays on \
+top of every app, even full-screen ones, so the teacher can teach from other software (\"minimise Rupok\", \
+\"I want to draw over PowerPoint\", \"keep Course37 handy while I use the browser\"). The toolbar has the \
+Rupok mark (back to the board) plus the items the teacher chose: the marker (ink over the screen, clicks \
+pass through when it is off), the class panel with its count (live comments, raised hands, live exams; it \
+opens over a black backdrop) and Smart Objects. Choose the items with set_setting `modes.floatMarker`, \
+`modes.floatPartner`, `modes.floatObjects`. on: true or false (omitted: toggle). Refused in Student view and \
+in a browser. A mode change: the teacher is asked, and can undo it. Returns floating and the items shown.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
+    )]
+    async fn set_float_mode(&self, Parameters(p): Parameters<FloatModeParams>) -> CallToolResult {
+        self.live_call(Op::SetFloatMode { on: p.on }).await
     }
 
     // ------------------------------------------------ Rupok Cloud (live)

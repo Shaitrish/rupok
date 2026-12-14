@@ -18,6 +18,8 @@ export const AGENT_SETTINGS: readonly string[] = [
   "pen.smartShapes", "pen.scratchOut", "pen.stampQuickMenu", "pen.stampSounds",
   // Teaching modes: Teach with only the small controller; shapes after drawing
   "modes.teachMinimal", "modes.shapeAfterTeach", "modes.shapeAfterPrepare",
+  // What the mini toolbar shows while Rupok floats over other apps (desktop)
+  "modes.floatMarker", "modes.floatPartner", "modes.floatObjects",
   // Touch and gestures
   "touch.fingers", "touch.palmEraser", "touch.palmSize", "touch.eraserScale", "touch.handCluster", "touch.thumbScrub",
   "touch.swipe", "touch.swipeFingers", "touch.flick", "touch.swipeSensitivity", "touch.tapUndo", "touch.tapRedo",

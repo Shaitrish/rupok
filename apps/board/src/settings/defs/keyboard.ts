@@ -28,6 +28,8 @@ const groups: [group: string, base: number, items: K[]][] = [
     ["fullscreen", "Full screen", ["F"]],
     ["teach", "Teach (present)", ["F5"], ["present", "slideshow"]],
     ["modes", "Prepare, Teach, Student view", ["Alt 1", "Alt 2", "Alt 3"], ["mode"]],
+    ["float", "Float over other apps (desktop app)", ["Ctrl ⇧ M"], ["mini toolbar", "minimise", "ভাসমান"]],
+    ["overlay", "Draw over any app; while floating, the marker on / off (desktop app)", ["Ctrl ⇧ D"], ["overlay", "marker", "মার্কার"]],
   ]],
   ["Editing", 300, [
     ["undo", "Undo", ["Ctrl Z"], ["আনডু"]],

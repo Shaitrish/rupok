@@ -94,7 +94,7 @@ function access(op: any): "read" | "control" | "write" {
       return "read";
     case "go_to_page": case "point_at": case "select_items": case "set_mode": case "zoom_to": case "fit_page":
     case "start_replay": case "stop_replay": case "celebrate": case "set_tool": case "export_pdf": case "library_open":
-    case "show_progress": case "show_pages_panel": case "open_partner_panel": case "close_partner_panel":
+    case "show_progress": case "show_pages_panel": case "open_partner_panel": case "close_partner_panel": case "set_float_mode":
     case "cloud_share_lesson": case "cloud_open_lesson": // sharing asks the teacher in Rupok's own dialog
       return "control";
     case "set_board_theme": return op.page_color || op.pattern ? "write" : "control";
@@ -128,6 +128,7 @@ const LABELS: Record<string, string> = {
   show_pages_panel: "showed or hid the pages",
   show_progress: "is working on something",
   open_partner_panel: "opened the class panel", close_partner_panel: "closed the class panel",
+  set_float_mode: "floated Rupok over other apps or brought it back",
   cloud_upload_lesson: "put the lesson in Rupok Cloud", cloud_share_lesson: "asked to share the lesson",
   cloud_open_lesson: "opened a cloud lesson", cloud_read_lesson: "is reading a cloud lesson",
   get_teaching_style: "is reading your teaching style", set_teaching_style: "updated your teaching style",

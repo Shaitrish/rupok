@@ -10,6 +10,9 @@ import {
   TOOLBAR_WINDOW,
 } from "./ink";
 import type { OverlayRole } from "./role";
+import {
+  DEFAULT_TOOLBAR_STATE, FLOAT_EVENT, FLOAT_HELLO_EVENT, FLOAT_STATE_EVENT, FLOAT_TOAST_EVENT, type FloatToolbarState,
+} from "../float/items";
 
 /** Theme, accent and density on <html>, as in the board (App.tsx). */
 function useTheme() {
@@ -89,6 +92,8 @@ function InkLayer() {
     if (isDesktop) {
       void desktopListen<OverlayCommand>(CMD_EVENT, run);
       void desktopListen<boolean>(CLICK_THROUGH_EVENT, setThrough);
+      // Floating: the board's notices (the class panel's) show over the screen.
+      void desktopListen<string>(FLOAT_TOAST_EVENT, (t) => typeof t === "string" && showToast(t.slice(0, 200), 4000));
     }
     try {
       await ink.init(root, canvas);
@@ -155,10 +160,21 @@ function ToolbarWindow() {
   const [through, setThrough] = createSignal(false);
   const [saving, setSaving] = createSignal(false);
   const [resync, setResync] = createSignal(0);
+  const [floating, setFloating] = createSignal(false);
+  const [floatState, setFloatState] = createSignal<FloatToolbarState>(DEFAULT_TOOLBAR_STATE);
   const send = (cmd: OverlayCommand) => void desktopEmitTo(INK_WINDOW, CMD_EVENT, cmd);
+  const fail = (e: unknown) => showToast(String((e as Error)?.message ?? e), 4000);
+  const float = (what: "back" | "partner" | "objects") =>
+    void (what === "back" ? desktopInvoke("float_exit") : desktopInvoke("float_open", { what })).catch(fail);
+  const onFloat = (on: boolean) => {
+    setFloating(on);
+    // The board answers with what the mini toolbar shows.
+    if (on) void desktopEmitTo("main", FLOAT_HELLO_EVENT).catch(() => {});
+  };
 
   onKey((e) => {
-    if (e.key === "Escape") exit();
+    if (floating() && (e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "m") float("back");
+    else if (e.key === "Escape") exit();
     else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") send({ type: e.shiftKey ? "redo" : "undo" });
     else return;
     e.preventDefault();
@@ -170,6 +186,13 @@ function ToolbarWindow() {
       if (s.saving !== undefined) setSaving(s.saving);
       if (s.ready) setResync((n) => n + 1);
     });
+    void desktopListen<boolean>(FLOAT_EVENT, (on) => onFloat(on === true));
+    void desktopListen<FloatToolbarState>(FLOAT_STATE_EVENT, (st) => st && Array.isArray(st.items) && setFloatState(st));
+    // This window may have loaded after Rupok started floating: catch up.
+    void desktopInvoke<{ on: boolean; through: boolean }>("float_state").then((s) => {
+      setThrough(s?.through === true);
+      onFloat(s?.on === true);
+    }, () => {});
     const fit = () => {
       const r = dock.getBoundingClientRect();
       void desktopInvoke("overlay_toolbar_fit", { width: r.width, height: r.height });
@@ -187,6 +210,8 @@ function ToolbarWindow() {
         saving={saving()}
         onExit={exit}
         resync={resync()}
+        float={floating() ? floatState() : null}
+        onFloat={float}
       />
     </div>
   );

@@ -50,6 +50,7 @@ const atTop = () => {
 };
 import { toggleAi, aiConnected } from "../AiStatus";
 import { partnerBadge, partnerMenuLabel, togglePartnerPanel } from "../../partner";
+import { toggleFloat } from "../../float";
 import { openConnectSetup } from "../LivePanel";
 
 /** 15 ink colours, 3 × 5, chosen to read from the back of a classroom on
@@ -343,6 +344,7 @@ export function MainMenu(props: { onClose: () => void }) {
       id: "mode", label: "Mode", icon: "monitor", sub: [
         ...MODES.map((m) => ({ id: `mode-${m.id}`, label: m.label, icon: m.icon, key: m.key, on: mode() === m.id, run: go(() => controller.setMode(m.id)) })),
         { id: "overlay", label: "Draw over apps", icon: "overlay", run: go(() => void platform.openOverlay?.()), hidden: !platform.isDesktop },
+        { id: "float", label: "Float over apps", icon: "pin", key: "Ctrl ⇧ M", run: go(() => void toggleFloat()), hidden: !platform.isDesktop || view() },
         { id: "fullscreen", label: "Fullscreen", icon: "fullscreen", key: "F", run: go(() => controller.toggleFullscreen()) },
         { id: "theme", label: dark() ? "Light theme" : "Dark theme", icon: dark() ? "sun" : "moon", run: () => setPrefs({ theme: dark() ? "light" : "dark" }) },
         { id: "modern", label: "Modern layout", icon: "sidebar", run: go(() => setLayout("modern")), hidden: view() },
@@ -426,6 +428,11 @@ export function ModeMenu(props: { onClose: () => void }) {
         <button class="cl-row" onClick={() => { props.onClose(); void platform.openOverlay?.(); }}>
           <Icon name="overlay" size={28} />
           <span class="grow">Draw over apps<small>Ink over any program on the screen</small></span>
+        </button>
+        <button class="cl-row" onClick={() => { props.onClose(); void toggleFloat(); }}>
+          <Icon name="pin" size={28} />
+          <span class="grow">Float over apps<small>Rupok hides; a small toolbar stays on top of every app</small></span>
+          <kbd>Ctrl ⇧ M</kbd>
         </button>
       </Show>
     </Panel>

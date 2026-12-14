@@ -13,7 +13,24 @@
 /* Hidden but still connected: out of sight, the page keeps running. */
 .partner-panel.hidden { visibility: hidden; pointer-events: none; animation: none; }
 @keyframes partner-in { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .partner-panel { animation: none; } }
+
+/* Over a black backdrop (the default, and always when Rupok floats over other
+ * apps): full height, flush to its side, sliding in; above the dock and the
+ * chrome, under dialogs (50). Solid black, as the founder asked: the board
+ * and whatever is behind it are fully covered while the panel is up. Tap the
+ * backdrop or press Esc to tuck the panel away; it stays connected. */
+:root { --partner-backdrop: #000; }
+.partner-backdrop { position: fixed; inset: 0; z-index: 28; background: var(--partner-backdrop); animation: fade 160ms var(--ease); }
+.partner-panel.drawer { z-index: 29; right: 0; max-width: 100vw; border-radius: 20px 0 0 20px; box-shadow: none; }
+.partner-panel.drawer.left { right: auto; left: 0; border-radius: 0 20px 20px 0; }
+/* Not on .hidden: showing again must restart the slide. */
+.partner-panel.drawer:not(.hidden) { animation: partner-slide 220ms var(--ease); }
+.partner-panel.drawer.left:not(.hidden) { animation-name: partner-slide-left; }
+@keyframes partner-slide { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes partner-slide-left { from { transform: translateX(-100%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .partner-panel, .partner-panel.drawer:not(.hidden), .partner-backdrop { animation: none; }
+}
 
 .partner-resize { position: absolute; left: 0; top: 0; bottom: 0; width: 8px; cursor: ew-resize; z-index: 2; touch-action: none; }
 .partner-resize:hover, .partner-resize:active { box-shadow: inset 2px 0 0 var(--accent-9); }
