@@ -18,7 +18,16 @@ export const EMBED_ORIGINS: readonly string[] = ["https://course37.com"];
 /** Any subdomain of these, over https (`https://*.course37.com`). */
 export const EMBED_DOMAINS: readonly string[] = ["course37.com"];
 /** Tenant custom domains, exact `https://host` origins. Keep in step with public/_headers. */
-export const EXTRA_EMBED_ORIGINS: readonly string[] = [];
+export const EXTRA_EMBED_ORIGINS: readonly string[] = [
+  "https://aloron.xyz",
+  "https://www.aloron.xyz",
+  "https://megaprep.org",
+  "https://www.megaprep.org",
+  "https://mpbian.com",
+  "https://www.mpbian.com",
+  "https://spchemistry.bd",
+  "https://www.spchemistry.bd",
+];
 /** Partners' local development, any port. */
 export const DEV_EMBED_HOSTS: readonly string[] = ["localhost", "127.0.0.1"];
 

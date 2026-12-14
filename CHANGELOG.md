@@ -12,16 +12,6 @@ notes come after each list. Downloads are on
 - **Next adds a page:** on the last page, the Next arrow (with a small mint
   +) adds a new page in the same look, so the separate + button is gone.
   Hold either arrow for: new page before, after or at the end, or all pages.
-- **Pick your AI first:** the AI chat asks which AI you want (an API key,
-  Claude Desktop or another AI app, or Claude Code / Codex / Gemini CLI) and
-  shows only that one's setup. No terminal commands for teachers.
-- **Chat with an API key, nothing to install:** paste a Claude, OpenAI or
-  other OpenAI-style key and chat inside Rupok in any browser. A Claude key
-  added for handwriting to text works here too.
-- **See which AI does what:** a line under the chat's title says what runs
-  the chat, which app makes live edits, and what reads handwriting.
-- **Add Rupok to Claude Desktop in one click** (desktop app): it writes the
-  setting for you and keeps a backup.
 - **Dark pages for new lessons:** New lesson now asks for a page colour
   (White, Paper, Chalkboard, Dark grey, Blackboard or Black) and a pattern
   (Blank, 16:9 slides, Lined, Grid), and shows them together. New lessons
@@ -73,7 +63,6 @@ notes come after each list. Downloads are on
   Previous slide, Fit the slide, Pen / eraser, New page or Bring the dock.
   A two- or three-finger swipe can undo and redo instead of changing slides.
   Your AI can set these for you too.
-
 - **Float over other apps** (desktop app): press **Float** next to Overlay
   (or Ctrl+Shift+M) and Rupok hides behind a small toolbar that stays on top
   of every app, even a full-screen slideshow. Tap the **marker** to draw over
@@ -105,11 +94,6 @@ notes come after each list. Downloads are on
   a page colour change, in `sync`, not per stroke. `BOARD_COLORS` gains Dark
   grey `#2b2d31` and Black `#000000`; templates no longer carry a colour
   (`startLook`, `DEFAULT_PAGE`).
-
-- `apiChat.ts` (frames, permissions, routing via `chatSend`/`chatOnline`),
-  `apiTools.ts` (tool list, quiz card port, system prompt), `apiClaude.ts`,
-  `apiOpenAI.ts`; `live.runOp` runs one guarded agent op for any caller.
-- Desktop: command `add_to_claude_desktop` (bridge.rs, tested `with_rupok`).
 - Touch: `TouchMode::Auto` lets a finger write unless a pen is down or
   lifted under `PEN_HOLD_MS` ago (engine.rs, mirrored in `wetInk.ts`).
   `gestures.ts` classifies contacts: one "now" size (`palmSize × dusterNow`)
@@ -133,6 +117,34 @@ notes come after each list. Downloads are on
   `fit` / `summonDock`; the recogniser keeps editing actions out of the
   student view. Settings `touch.tap2Action`, `touch.tap3Action`,
   `touch.swipeAction` are agent-settable.
+
+## v0.2.10 (15 December 2026)
+
+### For teachers
+
+- **Pick your AI first:** the AI chat asks which AI you want (an API key,
+  Claude Desktop or another AI app, or Claude Code / Codex / Gemini CLI) and
+  shows only that one's setup. No terminal commands for teachers.
+- **Chat with an API key, nothing to install:** paste a Claude, OpenAI or
+  other OpenAI-style key and chat inside Rupok in any browser. A Claude key
+  added for handwriting to text works here too.
+- **See which AI does what:** a line under the chat's title says what runs
+  the chat, which app makes live edits, and what reads handwriting.
+- **Add Rupok to Claude Desktop in one click** (desktop app): it writes the
+  setting for you and keeps a backup.
+- **Download starts straight away** on rupok.app: the buttons no longer fall
+  back to the GitHub page when GitHub limits how often a school's address
+  may ask for the latest version.
+
+### For developers
+
+- `apiChat.ts` (frames, permissions, routing via `chatSend`/`chatOnline`),
+  `apiTools.ts` (tool list, quiz card port, system prompt), `apiClaude.ts`,
+  `apiOpenAI.ts`; `live.runOp` runs one guarded agent op for any caller.
+- Desktop: command `add_to_claude_desktop` (bridge.rs, tested `with_rupok`).
+- Site: `LATEST_VERSION` in `site/icons.mjs` (bump it with every release) gives
+  `bakedRelease()` direct installer links; `/download/#start` starts this
+  device's installer.
 
 ## v0.2.9 (5 December 2026)
 
