@@ -5,11 +5,13 @@
 // builds arrives on the board through the live channel (live.ts).
 // Frames: docs/ai-agents.md § "`chat`". Attachments, @-mentions and
 // /commands: chatContext.ts. Providers (Rupok AI later): chatProviders.ts.
+// With the teacher's own API key the frames go to apiChat.ts instead (chatSend).
 
 import { createSignal } from "solid-js";
 import { createStore, produce, unwrap } from "solid-js/store";
 import type { Controller } from "./controller";
-import { live, liveHasChat, livePhase, type OpDone } from "./live";
+import { live, livePhase, type OpDone } from "./live";
+import { apiHandle, apiOn, chatOnline, chatSend } from "./apiChat";
 import { renderSnapshot } from "./snapshot";
 import { isView } from "./state";
 import { jsonStore } from "./settings/bind";
@@ -141,9 +143,15 @@ export function openAiPanel() {
   if (isView()) return;
   setChatOpen(true);
   setChatTucked(false);
-  // Not connected yet: look for `rupok agent` / the desktop relay.
+  // The teacher chose the API-key chat: nothing to connect.
+  if (apiOn()) {
+    if (chatStatus().state === "idle") apiHandle({ t: "start" });
+    return;
+  }
+  // Desktop: start the built-in relay. A browser shows the provider picker
+  // (ChatPanel.tsx) instead of probing for `rupok agent`.
   const p = livePhase();
-  if (p === "idle" || p === "unreachable") startRelay();
+  if ((window as any).__TAURI_INTERNALS__ && (p === "idle" || p === "unreachable")) startRelay();
 }
 
 export function closeAiPanel() {
@@ -273,7 +281,7 @@ function onFrame(f: any) {
       // Start the assistant right away, so its models, modes and commands
       // are in the panel before the first message.
       if (!f.current && chatStatus().state === "idle" && chatAgent() && (f.agents ?? []).some((a: AgentChoice) => a.id === chatAgent() && a.available)) {
-        live.sendChat({ t: "start", agent: chatAgent() });
+        chatSend({ t: "start", agent: chatAgent() });
       }
       break;
     case "status": {
@@ -411,12 +419,12 @@ async function onPermission(f: any) {
   // Class mode: routine board edits go straight through (destructive ones still ask).
   const classLabel = allow ? chatHooks.autoApprove?.(tc) ?? null : null;
   if (allow && classLabel) {
-    live.sendChat({ t: "permission_reply", id: f.id, option: allow.optionId });
+    chatSend({ t: "permission_reply", id: f.id, option: allow.optionId });
     push({ kind: "permission", id: nid(), reqId: f.id, title: tc.title ?? "Board edit", options: [], answered: classLabel });
     return;
   }
   if (autoApprove() && allow && isBoardTool(tc)) {
-    live.sendChat({ t: "permission_reply", id: f.id, option: allow.optionId });
+    chatSend({ t: "permission_reply", id: f.id, option: allow.optionId });
     push({ kind: "permission", id: nid(), reqId: f.id, title: tc.title ?? "Board edit", options: [], answered: "Approved automatically (auto-approve board edits is on)" });
     return;
   }
@@ -524,10 +532,10 @@ export function resumeChat(h: HistoryEntry) {
   const st = chatStatus();
   const canLoad = !!st.caps?.load && (st.agent ?? chatAgent()) === h.agent;
   if (canLoad) {
-    live.sendChat({ t: "load_session", session: h.session, agent: h.agent });
+    chatSend({ t: "load_session", session: h.session, agent: h.agent });
     return;
   }
-  live.sendChat({ t: "new" });
+  chatSend({ t: "new" });
   queueMicrotask(() => {
     setChat("items", JSON.parse(JSON.stringify(h.items)));
     note(`${h.label || "This assistant"} cannot continue an earlier chat. Your next message starts a new one.`);
@@ -535,7 +543,7 @@ export function resumeChat(h: HistoryEntry) {
 }
 
 export function resumeAgentSession(sessionId: string) {
-  live.sendChat({ t: "load_session", session: sessionId });
+  chatSend({ t: "load_session", session: sessionId });
 }
 
 export function forgetChat(session: string) {
@@ -546,7 +554,7 @@ export function forgetChat(session: string) {
 
 export function listAgentSessions() {
   setAgentSessions(null);
-  live.sendChat({ t: "list_sessions" });
+  chatSend({ t: "list_sessions" });
 }
 
 // ---------------------------------------------------------------- actions
@@ -559,23 +567,23 @@ export function initChat(controller: Controller) {
 
 /** Ask the relay for the agent list again (after installing one). */
 export function refreshAgents() {
-  live.sendChat({ t: "agents" });
+  chatSend({ t: "agents" });
 }
 
 export function pickAgent(id: string) {
   setChatAgent(id);
   setAgentCommands([]);
   setChatUsage(null);
-  live.sendChat({ t: "start", agent: id });
+  chatSend({ t: "start", agent: id });
 }
 
 export function retryAgent() {
-  live.sendChat({ t: "start", agent: chatAgent() ?? undefined });
+  chatSend({ t: "start", agent: chatAgent() ?? undefined });
 }
 
 export function newChat() {
   saveHistory();
-  live.sendChat({ t: "new" });
+  chatSend({ t: "new" });
   setChat("items", []);
   toolIds.clear();
   streaming = null;
@@ -591,7 +599,7 @@ export function clearView() {
 export function stopChat() {
   queue.length = 0;
   setChat("items", produce((l) => { for (const it of l) if (it.kind === "user" && it.queued) it.queued = false; }));
-  live.sendChat({ t: "cancel" });
+  chatSend({ t: "cancel" });
 }
 
 /** Refuse every waiting permission request and stop the turn. */
@@ -601,19 +609,19 @@ export function denyAllAndStop() {
 }
 
 export function setMode(id: string) {
-  live.sendChat({ t: "set_mode", mode: id });
+  chatSend({ t: "set_mode", mode: id });
 }
 
 export function setModel(id: string) {
-  live.sendChat({ t: "set_model", model: id });
+  chatSend({ t: "set_model", model: id });
 }
 
 export function setConfig(id: string, value: unknown) {
-  live.sendChat({ t: "set_config", id, value });
+  chatSend({ t: "set_config", id, value });
 }
 
 export function answerPermission(itemId: string, reqId: number, optionId: string | null, label: string) {
-  live.sendChat({ t: "permission_reply", id: reqId, option: optionId });
+  chatSend({ t: "permission_reply", id: reqId, option: optionId });
   patch(itemId, (it) => {
     it.answered = label;
     const kind = (it.options ?? []).find((o: any) => o.optionId === optionId)?.kind ?? "reject_once";
@@ -649,7 +657,7 @@ async function autoContext(images: boolean, skip: boolean): Promise<{ ctx: CtxEn
 }
 
 function sendNow(text: string, ctx: CtxEntry[]) {
-  live.sendChat({ t: "prompt", text, context: ctx, agent: chatAgent() ?? undefined });
+  chatSend({ t: "prompt", text, context: ctx, agent: chatAgent() ?? undefined });
   notePrompt(text, "chat");
 }
 
@@ -673,7 +681,7 @@ export function unqueue(itemId: string) {
 export async function sendPrompt(text: string, attachments: Attachment[] = []): Promise<void> {
   let t = text.trim();
   if (!t || !c) return;
-  if (!liveHasChat()) return;
+  if (!chatOnline()) return;
   let forcePage = false;
   const slash = /^\/([a-z][\w-]*)\s*([\s\S]*)$/i.exec(t);
   if (slash) {

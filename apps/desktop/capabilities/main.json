@@ -33,6 +33,7 @@
     "allow-cloud-auth-wait",
     "allow-agent-start",
     "allow-bridge-path",
+    "allow-add-to-claude-desktop",
     "allow-voice-status",
     "allow-voice-model-download",
     "allow-voice-model-cancel",

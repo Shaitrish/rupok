@@ -50,6 +50,22 @@ Ohm's law"* and watch the pages, simulations and practice questions appear.
                                              └── Rupok MCP tools (loopback HTTP) ◀── the agent calls them
 ```
 
+**First the provider.** With no AI set up, the panel asks *Which AI do you
+want to use?*: **API key** (below), **Claude Desktop or another AI app** (the
+MCP setup, [Setup](#setup)) or **Claude Code, Codex or Gemini CLI** (this
+relay). **Change AI…** in the assistant menu asks again. A line under the
+header says which AI runs the chat, which app makes live edits and what reads
+handwriting.
+
+**API key, no install.** The chat runs in the browser on the teacher's own
+key: Claude (Anthropic, streamed, adaptive thinking, the system prompt and
+tools cached), OpenAI, or any OpenAI-style server (`/chat/completions` with
+tools). `apiChat.ts` answers the same `chat` frames as the relay, so
+permissions, tool cards, history, Solve this and student asks work unchanged;
+its tools (`apiTools.ts`, the teacher-facing core of the MCP tools, same names
+and fields) run on the board through `live.runOp` with the same guardrails.
+The Claude key is the one Settings → AI keeps for handwriting to text.
+
 **Desktop app.** Click the AI button in the top bar. The app starts the relay
 itself, finds the assistants installed on this computer and opens the chat.
 No terminal needed.

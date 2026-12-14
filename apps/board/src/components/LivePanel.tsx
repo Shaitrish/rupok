@@ -14,7 +14,7 @@ import type { Waiting } from "../live";
 import { Icon } from "./Icon";
 import { aiPanelOpen, setAiPanelOpen } from "./AiStatus";
 import { openAiPanel } from "../chat";
-import { CLIENTS, GUIDE_URL, clientLabel, detectOs, fmtCode, pairMessage, setupPrompt, setupSteps } from "../connectAi";
+import { CLIENTS, GUIDE_URL, bridgeArgs, clientLabel, detectOs, fmtCode, pairMessage, setupPrompt, setupSteps } from "../connectAi";
 import type { AiClient, SetupContext, Where } from "../connectAi";
 import "../live.css";
 
@@ -107,6 +107,27 @@ function Choice<T extends string>(props: {
   );
 }
 
+/** One click: the desktop app writes Rupok into Claude Desktop's config
+ * itself (bridge.rs `add_to_claude_desktop`, which keeps a backup). */
+function AddToClaude() {
+  const [done, setDone] = createSignal<{ ok: boolean; msg: string } | null>(null);
+  const add = async () => {
+    try {
+      await tauri().invoke("add_to_claude_desktop", { args: bridgeArgs(location.origin) });
+      setDone({ ok: true, msg: "Added. Now quit Claude completely (on Windows: right-click its icon by the clock, then Quit; on a Mac: ⌘Q) and open it again." });
+    } catch (e) {
+      setDone({ ok: false, msg: `${String(e)}. Use the steps below instead.` });
+    }
+  };
+  return (
+    <>
+      <button class="btn solid ai-wide" onClick={add}><span class="label">Add Rupok to Claude Desktop</span></button>
+      <Show when={done()}>{(d) => <p class={d().ok ? "ai-hint" : "ai-note warn"} role="status">{d().msg}</p>}</Show>
+      <div class="ai-or" role="separator"><span>or</span></div>
+    </>
+  );
+}
+
 /** Which AI, where Rupok runs, then the setup prompt and the steps. */
 function Setup(props: { waiting: Waiting[] }) {
   const detected: Where = tauri() ? "desktop" : "browser";
@@ -142,6 +163,9 @@ function Setup(props: { waiting: Waiting[] }) {
         onChange={setWhere}
       />
 
+      <Show when={client() === "claude-desktop" && where() === "desktop" && !!tauri()?.invoke}>
+        <AddToClaude />
+      </Show>
       <CopyButton text={setupPrompt(ctx())} label="Copy setup prompt for your AI" class="ai-pill wide" />
       <p class="ai-hint ai-prompt-hint">
         <Show

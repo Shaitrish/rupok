@@ -124,4 +124,5 @@ tauri-build = { version = "2.7", optional = true , features = [] }
 
 [dev-dependencies]
 rupok-core.workspace = true
+serde_json.workspace = true
 tempfile = "3"

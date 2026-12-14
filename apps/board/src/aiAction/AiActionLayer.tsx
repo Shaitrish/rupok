@@ -5,7 +5,7 @@
 import { For, Show, createEffect, createSignal, on, onCleanup } from "solid-js";
 import { camera, isView, mode, pageIndex } from "../state";
 import { controller } from "../controller";
-import { liveHasChat } from "../live";
+import { chatOnline } from "../apiChat";
 import { renderMarkdown } from "../markdown";
 import { Icon } from "../components/Icon";
 import { cancelCard, removeCard, retryCard } from "./progress";
@@ -208,7 +208,7 @@ function StudentAsk() {
               <b>What should the AI show you?</b>
               <button type="button" class="aia-x" onClick={() => setAskOpen(false)} aria-label="Close"><Icon name="close" size={16} /></button>
             </div>
-            <Show when={liveHasChat()} fallback={
+            <Show when={chatOnline()} fallback={
               <p class="aia-ask-help">
                 No AI is connected to this board. Ask your teacher to connect Rupok's AI, or open Rupok on your own
                 computer with your own AI assistant and ask it there.

@@ -151,7 +151,7 @@ async function wrapForBoard(op: any): Promise<any> {
   return { ...op, text: wrapText(op.text, op.w - WRAP_SLACK, boardMeasure(size)) };
 }
 
-class OpError extends Error {
+export class OpError extends Error {
   constructor(message: string, public data?: any) { super(message); }
 }
 
@@ -521,6 +521,19 @@ class LiveClient {
   // ------------------------------------------------------------------ ops
 
   private async onOp(id: number, agent: string, op: any) {
+    try {
+      const result = await this.runOp(op, agent);
+      this.send({ ch: "tools", t: "result", id, ok: true, result });
+    } catch (e: any) {
+      this.send({ ch: "tools", t: "result", id, ok: false, error: String(e?.message ?? e), data: e instanceof OpError ? e.data : undefined });
+    }
+  }
+
+  /** Run one agent op on this board with every guardrail (Allow AI to edit,
+   * Student view, the class-mode gate, one attributed undo step) and return
+   * its result, or throw. The live channel and the in-browser API chat
+   * (apiChat.ts) both go through here. */
+  async runOp(op: any, agent: string): Promise<any> {
     const kind = access(op);
     setLiveAgent(agent);
     setLiveEditing({ agent, label: opLabel(op) });
@@ -589,15 +602,15 @@ class LiveClient {
         for (const fn of this.opListeners) { try { fn({ agent, op, result, page }); } catch { /* a listener failed */ } }
         this.sendState(false); // page or page count may have changed: report before answering
       }
-      this.send({ ch: "tools", t: "result", id, ok: true, result });
+      return result;
     } catch (e: any) {
       const msg = e instanceof OpError ? e.message : String(e?.message ?? e);
+      const data = e instanceof OpError ? e.data : undefined;
       if (kind !== "read") {
         this.log(agent, opLabel(op), false, msg);
-        const data = e instanceof OpError ? e.data : undefined;
         for (const fn of this.failListeners) { try { fn({ agent, op, error: msg, data }); } catch { /* a listener failed */ } }
       }
-      this.send({ ch: "tools", t: "result", id, ok: false, error: msg, data: e instanceof OpError ? e.data : undefined });
+      throw new OpError(msg, data);
     }
   }
 

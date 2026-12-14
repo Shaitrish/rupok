@@ -4,7 +4,7 @@
 // you draw. Keyboard-first: Enter sends, Shift+Enter new line, ↑ recalls,
 // @ mentions board context, / runs commands, Esc closes menus.
 
-import { For, Match, Show, Switch, createEffect, createMemo, createSignal, on, onCleanup, onMount, type JSX } from "solid-js";
+import { For, Match, Show, Switch, createEffect, createMemo, createResource, createSignal, on, onCleanup, onMount, type JSX } from "solid-js";
 import { controller } from "../controller";
 import { isView, mode, pageIndex } from "../state";
 import { livePairError, livePhase, liveHasChat, liveWaiting, live, liveAgent, liveActivity, liveEditing } from "../live";
@@ -14,8 +14,14 @@ import {
   currentModel, denyAllAndStop, editMessage, editsAutoApproved, forgetChat, formatUsage, goToPage, initChat,
   listAgentSessions, modeAutoApproves, models, modes, newChat, pendingPermissions, pickAgent, recallSent, refreshAgents,
   replaying, resumeAgentSession, resumeChat, retryAgent, retryLast, sendPrompt, setAttachPage, setAutoApprove, chatTucked, setChatTucked,
-  setChatOpen, setChatWidth, setMode, setModel, startRelay, stopChat, unqueue, type ChatItem,
+  setChatOpen, setChatWidth, setMode, setModel, startRelay, stopChat, unqueue, setChatAgent, type ChatItem,
 } from "../chat";
+import {
+  API_PROVIDERS, CLAUDE_MODELS, apiKey, apiLabel, apiOn, apiPrefs, chatOnline, choosingAi, defaultModel, setChoosingAi, setApiKey, startApiChat, stopApiChat,
+  type ApiProvider,
+} from "../apiChat";
+import { DOWNLOAD_PAGE } from "../connectAi";
+import { keyVersion, pickProvider } from "../handwriting";
 import {
   MAX_FILE_BYTES, RUPOK_COMMANDS, fileAttachment, mentionSuggestions,
   type Attachment, type SlashCommand, type Suggestion,
@@ -31,7 +37,6 @@ import { openSettings } from "../settings/open";
 import { classModeOn } from "../aiAction/state";
 import "../chat.css";
 
-const DOCS = "https://github.com/shaitrish/rupok/blob/main/docs/ai-agents.md#chat-in-rupok";
 const desktop = () => !!(window as any).__TAURI_INTERNALS__;
 
 function copyText(text: string, done?: (v: boolean) => void) {
@@ -84,12 +89,148 @@ function CodeEntry(props: { port: number }) {
   );
 }
 
-/** Claude Desktop, Codex… outside Rupok: the Connect AI setup (LivePanel.tsx). */
-function UseAnotherApp() {
+type Way = "api" | "app" | "cli";
+
+/** Provider first: which AI, then only that one's setup. */
+function ProviderPicker(props: { except?: Way }) {
+  const hasKey = () => !!(apiKey("anthropic") || apiKey("openai") || apiPrefs.read().baseUrl);
+  const [way, setWay] = createSignal<Way>(hasKey() || !desktop() ? "api" : "cli");
+  const ways = (): { id: Way; title: string; desc: string; tag?: string }[] => [
+    { id: "api" as Way, title: "API key", tag: "No install", desc: "Claude, OpenAI or another service. Works in any browser. You pay per use on your own account." },
+    { id: "app" as Way, title: "Claude Desktop or another AI app", desc: "Uses your subscription. You chat in that app; it builds on this board." },
+    {
+      id: "cli" as Way, title: "Claude Code, Codex or Gemini CLI",
+      desc: desktop() ? "Uses your subscription. Chat here; Rupok starts it for you." : "Uses your subscription. Chat here. Needs the Rupok desktop app.",
+    },
+  ].filter((w) => w.id !== props.except);
   return (
-    <button class="chat-link" onClick={() => { closeAiPanel(); openConnectSetup({ another: true }); }}>
-      Use Claude Desktop or another AI app instead
-    </button>
+    <div class="chat-ways">
+      <p class="chat-lead"><b>Which AI do you want to use?</b></p>
+      <div class="chat-way-list" role="radiogroup" aria-label="Which AI">
+        <For each={ways()}>
+          {(w) => (
+            <button class="chat-way" role="radio" aria-checked={way() === w.id} classList={{ on: way() === w.id }} onClick={() => setWay(w.id)}>
+              <span class="chat-way-title">{w.title}<Show when={w.tag}><span class="chat-tag ok">{w.tag}</span></Show></span>
+              <span class="chat-way-desc">{w.desc}</span>
+            </button>
+          )}
+        </For>
+      </div>
+      <Switch>
+        <Match when={way() === "api"}><ApiSetup /></Match>
+        <Match when={way() === "app"}>
+          <p class="chat-p">Set it up once: Rupok shows the steps for your app, or a prompt your AI can run to set itself up.</p>
+          <button class="btn solid" onClick={() => { closeAiPanel(); openConnectSetup({ another: true }); }}><span class="label">Show the setup</span></button>
+        </Match>
+        <Match when={way() === "cli"}><CliSetup /></Match>
+      </Switch>
+    </div>
+  );
+}
+
+/** API key: pick the service, paste the key, pick a model, start. */
+function ApiSetup() {
+  const [prov, setProv] = createSignal<ApiProvider>(apiPrefs.read().provider);
+  const [draft, setDraft] = createSignal("");
+  const [model, setModelDraft] = createSignal(apiPrefs.read().model || defaultModel(apiPrefs.read().provider));
+  const [base, setBase] = createSignal(apiPrefs.read().baseUrl);
+  const [err, setErr] = createSignal("");
+  const info = () => API_PROVIDERS.find((x) => x.id === prov())!;
+  const saved = () => apiKey(prov());
+  const pick = (p: ApiProvider) => { setProv(p); setModelDraft(p === apiPrefs.read().provider ? apiPrefs.read().model || defaultModel(p) : defaultModel(p)); setErr(""); };
+  const start = (e: Event) => {
+    e.preventDefault();
+    const k = draft().trim();
+    if (k && prov() === "anthropic" && !k.startsWith("sk-ant-")) return setErr("A Claude API key starts with sk-ant-.");
+    if (prov() === "custom" && !/^https?:\/\//.test(base().trim())) return setErr("Enter the server address, like http://localhost:11434/v1");
+    if (prov() !== "anthropic" && !model().trim()) return setErr("Enter the model name.");
+    if (prov() !== "custom" && !k && !saved()) return setErr("Paste your API key.");
+    if (k) { setApiKey(prov(), k); setDraft(""); }
+    apiPrefs.write({ provider: prov(), model: model().trim(), baseUrl: base().trim() });
+    setErr("");
+    setChatAgent(null);
+    setChoosingAi(false);
+    startApiChat();
+  };
+  return (
+    <form class="chat-form" onSubmit={start}>
+      <div class="chat-seg" role="radiogroup" aria-label="Service">
+        <For each={API_PROVIDERS}>
+          {(x) => <button type="button" role="radio" aria-checked={prov() === x.id} classList={{ on: prov() === x.id }} onClick={() => pick(x.id)}>{x.label}</button>}
+        </For>
+      </div>
+      <Show when={prov() === "custom"}>
+        <label class="chat-field"><span>Server address</span>
+          <input class="chat-input" value={base()} onInput={(e) => setBase(e.currentTarget.value)} placeholder="https://openrouter.ai/api/v1" spellcheck={false} />
+        </label>
+      </Show>
+      <label class="chat-field">
+        <span>API key{info().keyUrl ? " · " : ""}<Show when={info().keyUrl}><a class="chat-link inline" href={info().keyUrl} target="_blank" rel="noopener">Get a key</a></Show></span>
+        <Show
+          when={!saved() || draft()}
+          fallback={
+            <span class="chat-saved"><span class="chat-tag ok">Saved on this device</span>
+              <button type="button" class="chat-link" onClick={() => setApiKey(prov(), "")}>Remove</button></span>
+          }
+        >
+          <input class="chat-input" type="password" autocomplete="off" spellcheck={false} value={draft()} onInput={(e) => setDraft(e.currentTarget.value)} placeholder={info().keyHint} />
+        </Show>
+      </label>
+      <label class="chat-field"><span>Model</span>
+        <Show
+          when={prov() === "anthropic"}
+          fallback={<input class="chat-input" value={model()} onInput={(e) => setModelDraft(e.currentTarget.value)} placeholder={prov() === "openai" ? "Model name, as on your OpenAI account" : "Model name on that server"} spellcheck={false} />}
+        >
+          <select class="chat-input" value={model()} onChange={(e) => setModelDraft(e.currentTarget.value)}>
+            <For each={CLAUDE_MODELS}>{(m) => <option value={m.modelId}>{m.name}: {m.description}</option>}</For>
+          </select>
+        </Show>
+      </label>
+      <Show when={err()}><div class="chat-err" role="alert">{err()}</div></Show>
+      <button class="btn solid" type="submit"><span class="label">Start chatting</span></button>
+      <p class="chat-hint">Your key stays on this device and goes only to {info().label}. Every change on the board is one undo step.</p>
+    </form>
+  );
+}
+
+/** Claude Code, Codex, Gemini CLI: built into the desktop app; in a browser, the desktop app (or `rupok agent`). */
+function CliSetup() {
+  const go = () => { stopApiChat(); setChatAgent(null); setChoosingAi(false); startRelay(); };
+  return (
+    <Show
+      when={desktop()}
+      fallback={<>
+        <p class="chat-p">These run on your computer, so the chat needs the free Rupok desktop app. Open Rupok there and click Ask AI.</p>
+        <a class="btn solid" href={DOWNLOAD_PAGE} target="_blank" rel="noopener"><span class="label">Download Rupok</span></a>
+        <details class="chat-more">
+          <summary>I have the rupok command (developers)</summary>
+          <p class="chat-p">Run this in a terminal, then connect and type the code it shows:</p>
+          <Cmd text="rupok agent" />
+          <button class="btn" onClick={go}><span class="label">Connect</span></button>
+        </details>
+      </>}
+    >
+      <p class="chat-p">Rupok starts it for you. It uses your own login.</p>
+      <button class="btn solid" onClick={go}><span class="label">Start</span></button>
+    </Show>
+  );
+}
+
+/** Which AI does what, in one glance: the chat, live edits from an AI app, handwriting to text. */
+function AiRoutes() {
+  const [hw] = createResource(keyVersion, () => pickProvider());
+  const chatVia = () => {
+    if (apiOn()) return `${apiLabel()} · your API key`;
+    if (liveHasChat() && chatStatus().label) return `${chatStatus().label} · on this computer`;
+    return "not set up";
+  };
+  const app = () => (livePhase() === "connected" && !liveHasChat() ? liveAgent() : null);
+  return (
+    <div class="chat-routes" aria-label="Which AI does what">
+      <span><b>Chat</b> {chatVia()}</span>
+      <Show when={app()}><span><b>Live edits</b> {app()} · its own app</span></Show>
+      <span><b>Handwriting → text</b> {hw()?.label ?? "off"}</span>
+    </div>
   );
 }
 
@@ -124,16 +265,7 @@ function AppConnected() {
       </div>
       <details class="chat-more">
         <summary>Chat here inside Rupok instead</summary>
-        <Show
-          when={desktop()}
-          fallback={<>
-            <p class="chat-p">The chat inside Rupok runs Claude Code, Codex or Gemini CLI on this computer. In the browser it needs one command in a terminal (the Rupok desktop app has it built in):</p>
-            <Cmd text="rupok agent" />
-          </>}
-        >
-          <p class="chat-p">Rupok starts Claude Code, Codex or Gemini CLI on this computer for you.</p>
-        </Show>
-        <button class="btn solid" onClick={() => startRelay()}><span class="label">Start the chat</span></button>
+        <ProviderPicker except="app" />
       </details>
     </div>
   );
@@ -166,19 +298,7 @@ function Connect() {
             <button class="btn solid" onClick={() => { closeAiPanel(); setAiPanelOpen(true); }}><span class="label">Show the code</span></button>
           </div>
         </Match>
-        <Match when={true}>
-          <span class="chat-badge"><Icon name="smartink" size={22} /></span>
-          <p class="chat-lead"><b>Chat with your own AI</b> and watch it build on the board.</p>
-          <p class="chat-p">Claude Code, Codex, OpenCode or Gemini CLI runs on this computer with your own subscription. Rupok never sees your account.</p>
-          <Show when={desktop()} fallback={<><p class="chat-p">Start the relay in a terminal (it shows a code), then connect:</p><Cmd text="rupok agent" /></>}>
-            <p class="chat-p">Rupok starts your assistant for you.</p>
-          </Show>
-          <div class="chat-row">
-            <button class="btn solid" onClick={() => startRelay()}><Icon name="smartink" size={18} /><span class="label">Connect</span></button>
-            <a class="chat-link" href={DOCS} target="_blank" rel="noopener">Setup guide</a>
-          </div>
-          <UseAnotherApp />
-        </Match>
+        <Match when={true}><ProviderPicker /></Match>
       </Switch>
     </div>
   );
@@ -216,7 +336,7 @@ function AgentProblem() {
             )}
           </For>
           <button class="btn chat-wide" onClick={refreshAgents}><span class="label">Refresh</span></button>
-          <UseAnotherApp />
+          <button class="chat-link" onClick={() => setChoosingAi(true)}>Use another AI</button>
         </Match>
         <Match when={true}>
           <p class="chat-lead"><b>{st().label ?? "The assistant"} stopped</b></p>
@@ -269,8 +389,8 @@ function AgentPicker() {
     >
       {(close) => (
         <>
-          <div class="chat-menu-sep first">On this computer</div>
-          <For each={chatAgents()}>
+          <Show when={!apiOn()}><div class="chat-menu-sep first">On this computer</div></Show>
+          <For each={apiOn() ? [] : chatAgents()}>
             {(a) => (
               <MenuItem
                 label={a.label} selected={a.id === chatAgent()} disabled={!a.available}
@@ -284,7 +404,8 @@ function AgentPicker() {
             <For each={cloudProviders()}>{(p) => <MenuItem label={p.label} desc={p.note()} disabled={!p.available()} note={p.comingSoon ? "soon" : ""} />}</For>
           </Show>
           <div class="chat-menu-sep" />
-          <MenuItem label="Refresh list" onClick={() => { close(); refreshAgents(); }} />
+          <MenuItem label="Change AI…" desc="API key, AI app or on this computer" onClick={() => { close(); setChoosingAi(true); }} />
+          <Show when={!apiOn()}><MenuItem label="Refresh list" onClick={() => { close(); refreshAgents(); }} /></Show>
           <MenuItem label="Chat settings…" onClick={() => { close(); openSettings("ai.chatAgent"); }} />
         </>
       )}
@@ -807,7 +928,7 @@ export default function ChatPanel() {
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape" && chatOpen() && teach()) setHidden(true);
       // Ctrl+Shift+O: new chat (as in Claude's apps).
-      if (chatOpen() && liveHasChat() && (e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "o") { e.preventDefault(); newChat(); }
+      if (chatOpen() && chatOnline() && (e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "o") { e.preventDefault(); newChat(); }
     };
     window.addEventListener("pointerdown", down, true);
     window.addEventListener("keydown", key);
@@ -830,7 +951,7 @@ export default function ChatPanel() {
     el.addEventListener("pointerup", up);
   };
 
-  const chatReady = () => liveHasChat() && chatStatus().state !== "error" && chatStatus().state !== "offline";
+  const chatReady = () => chatOnline() && !choosingAi() && chatStatus().state !== "error" && chatStatus().state !== "offline";
   return (
     <Show when={chatOpen()}>
       <Show
@@ -868,11 +989,18 @@ export default function ChatPanel() {
               <AutoApproveChip />
             </div>
           </Show>
+          <Show when={!isView()}><AiRoutes /></Show>
           <Switch>
             <Match when={isView()}>
               <div class="chat-center"><p class="chat-lead">Chat is off in Student view.</p><p class="chat-p">Switch to Prepare or Teach to use your assistant.</p></div>
             </Match>
-            <Match when={!liveHasChat()}><Connect /></Match>
+            <Match when={choosingAi()}>
+              <div class="chat-center">
+                <ProviderPicker />
+                <Show when={chatOnline()}><button class="chat-link" onClick={() => setChoosingAi(false)}>Back to the chat</button></Show>
+              </div>
+            </Match>
+            <Match when={!chatOnline()}><Connect /></Match>
             <Match when={chatStatus().state === "error" || chatStatus().state === "offline"}><AgentProblem /></Match>
             <Match when={true}><Conversation /></Match>
           </Switch>

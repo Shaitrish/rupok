@@ -110,6 +110,7 @@ pub fn run() {
             cloud_cmd::cloud_auth_wait,
             agent_cmd::agent_start,
             crate::bridge::bridge_path,
+            crate::bridge::add_to_claude_desktop,
             voice_cmd::voice_status,
             voice_cmd::voice_model_download,
             voice_cmd::voice_model_cancel,

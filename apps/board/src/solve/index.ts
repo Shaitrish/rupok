@@ -19,7 +19,7 @@ import { createEffect, createRoot, on } from "solid-js";
 import { render } from "solid-js/web";
 import { controller } from "../controller";
 import { MathInk } from "../wasm/rupok.js";
-import { live, liveHasChat } from "../live";
+import { chatOnline, chatSend } from "../apiChat";
 import { chatBusy, chatOpen, notePrompt, openAiPanel, setChat } from "../chat";
 import { aiPrefs, classModeOn } from "../aiAction/state";
 import { startCard } from "../aiAction/progress";
@@ -115,11 +115,11 @@ const allowed = () => !isView() || solvePrefs.read().students;
 
 /** Wait until the chat relay is connected (the teacher may be pairing). */
 function waitForChat(ms: number): Promise<boolean> {
-  if (liveHasChat()) return Promise.resolve(true);
+  if (chatOnline()) return Promise.resolve(true);
   return new Promise((resolve) => {
     createRoot((dispose) => {
       const t = setTimeout(() => { dispose(); resolve(false); }, ms);
-      createEffect(on(liveHasChat, (ok) => { if (ok) { clearTimeout(t); dispose(); resolve(true); } }));
+      createEffect(on(chatOnline, (ok) => { if (ok) { clearTimeout(t); dispose(); resolve(true); } }));
     });
   });
 }
@@ -171,7 +171,7 @@ export async function solve(opts: { prompt?: string; source?: string } = {}): Pr
     }
     const label = readings[0] ? `Solve this: ${readings[0].latex}` : "Solve this";
     setChat("items", (l) => [...l, { kind: "user", id: `solve${++nextId}`, text: label, context: [`Selection (${ids.length})`] } as any]);
-    live.sendChat({ t: "prompt", text, context: ctx });
+    chatSend({ t: "prompt", text, context: ctx });
     notePrompt(text, "solve");
     // The class sees the AI thinking right where the solution will appear.
     const card = startCard({ source: "solve", kind: "handwriting", title: label, step: "Thinking…", rect: below, page });
@@ -249,10 +249,10 @@ export function askChange(id: number, note: string) {
   const t = note.trim();
   if (!t) return;
   discard(id);
-  if (!liveHasChat()) return showToast("The assistant is not connected.");
+  if (!chatOnline()) return showToast("The assistant is not connected.");
   if (chatBusy()) return showToast("The assistant is still busy. Try again when it has finished.");
   setChat("items", (l) => [...l, { kind: "user", id: `solve${++nextId}`, text: t, context: [] } as any]);
-  live.sendChat({
+  chatSend({
     t: "prompt",
     text: `I did not write that solution on the board. Please change it: ${t}\nThen call write_handwriting again with the new lines (same anchor).`,
     context: [],

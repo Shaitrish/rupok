@@ -81,6 +81,7 @@
   font: 700 14px/1 var(--font); letter-spacing: -0.005em; margin-top: var(--s1);
 }
 .ai-pill.wide { width: 100%; }
+.ai-wide { width: 100%; justify-content: center; }
 .ai-pill:hover { opacity: 0.88; }
 .ai-prompt-hint { margin: 6px 2px var(--s3); text-align: center; }
 .ai-or { display: flex; align-items: center; gap: var(--s2); margin: var(--s3) 0; font: 600 11px/16px var(--font); color: var(--text-3); letter-spacing: 0.04em; text-transform: uppercase; }
