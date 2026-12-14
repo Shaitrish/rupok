@@ -53,5 +53,5 @@
 
 /embed/*
   ! X-Frame-Options
-  Content-Security-Policy: frame-ancestors 'self' https://course37.com https://*.course37.com http://localhost:* https://localhost:* http://127.0.0.1:* https://127.0.0.1:*
+  Content-Security-Policy: frame-ancestors 'self' https://course37.com https://*.course37.com https://aloron.xyz https://www.aloron.xyz https://megaprep.org https://www.megaprep.org https://mpbian.com https://www.mpbian.com https://spchemistry.bd https://www.spchemistry.bd http://localhost:* https://localhost:* http://127.0.0.1:* https://127.0.0.1:*
   Cache-Control: no-cache
