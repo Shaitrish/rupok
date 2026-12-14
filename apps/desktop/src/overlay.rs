@@ -10,6 +10,11 @@
 //! macOS (beta): both windows also join every Space, float over full-screen
 //! apps and sit above the menu bar and the Dock (see [`macos`]); capture
 //! needs the Screen Recording permission ([`overlay_open_screen_settings`]).
+//!
+//! "Float over other apps" ([`enter_float`]) reuses these windows: the board
+//! window hides, the ink window stays up letting clicks through, and the
+//! toolbar becomes the teacher's mini toolbar (marker, class panel, Smart
+//! Objects, the Rupok mark to come back). See "Float mode" below.
 
 use std::collections::VecDeque;
 use std::path::PathBuf;
@@ -41,6 +46,12 @@ const TOGGLE: &str = "ctrl+shift+d";
 const CLICK_THROUGH_EVENT: &str = "rupok://overlay-click-through";
 /// Sent to the board window when a snapshot waits in [`take_overlay_page`].
 const PAGE_EVENT: &str = "rupok://overlay-page";
+/// Sent to the board and both overlay windows when float mode starts or ends (`bool`).
+const FLOAT_EVENT: &str = "rupok://float";
+/// Sent to the board: open this mini-toolbar item (`"partner"` or `"objects"`).
+const FLOAT_OPEN_EVENT: &str = "rupok://float-open";
+/// The mini-toolbar items that need the board window ([`float_open`]).
+const FLOAT_ITEMS: [&str; 2] = ["partner", "objects"];
 
 /// Toolbar size (logical px) until the toolbar page measures itself.
 const TOOLBAR_DEFAULT: (f64, f64) = (640.0, 80.0);
@@ -56,6 +67,10 @@ const MAX_PAGE_BYTES: usize = 128 << 20;
 #[derive(Default)]
 pub struct OverlayState {
     click_through: AtomicBool,
+    /// Float mode: the board window is hidden and the toolbar is the mini toolbar.
+    float: AtomicBool,
+    /// Float mode, and the board window is up on top for the class panel.
+    peek: AtomicBool,
     toolbar_size: Mutex<Option<(f64, f64)>>,
     /// Snapshots (PNG or WebP) waiting for the board, oldest first.
     pages: Mutex<VecDeque<Vec<u8>>>,
@@ -105,6 +120,8 @@ fn ensure_windows(app: &AppHandle) -> tauri::Result<(WebviewWindow, WebviewWindo
                 .decorations(false)
                 .shadow(false)
                 .always_on_top(true)
+                // Every virtual desktop (Linux X11, macOS; not Windows).
+                .visible_on_all_workspaces(true)
                 .skip_taskbar(true)
                 .resizable(false)
                 .maximizable(false)
@@ -127,6 +144,7 @@ fn ensure_windows(app: &AppHandle) -> tauri::Result<(WebviewWindow, WebviewWindo
                 .decorations(false)
                 .shadow(false)
                 .always_on_top(true)
+                .visible_on_all_workspaces(true)
                 .skip_taskbar(true)
                 .resizable(false)
                 .maximizable(false)
@@ -206,6 +224,11 @@ fn is_visible(app: &AppHandle) -> bool {
 
 /// Cover the monitor under the mouse, in draw mode, with the toolbar on top.
 pub fn show(app: &AppHandle) -> tauri::Result<()> {
+    show_with(app, false)
+}
+
+/// [`show`], drawing (`through` false) or letting clicks through.
+fn show_with(app: &AppHandle, through: bool) -> tauri::Result<()> {
     let (ink, toolbar) = ensure_windows(app)?;
     if let Some(m) = target_monitor(app) {
         place_ink(&ink, rect_of(&m))?;
@@ -213,8 +236,7 @@ pub fn show(app: &AppHandle) -> tauri::Result<()> {
     }
     ink.show()?;
     toolbar.show()?;
-    set_click_through(app, false)?;
-    ink.set_focus()
+    set_click_through(app, through)
 }
 
 pub fn hide(app: &AppHandle) -> tauri::Result<()> {
@@ -227,11 +249,134 @@ pub fn hide(app: &AppHandle) -> tauri::Result<()> {
 }
 
 pub fn toggle(app: &AppHandle) -> tauri::Result<()> {
+    // Floating, the overlay stays up: the shortcut is the marker.
+    let state = app.state::<OverlayState>();
+    if state.float.load(Ordering::Relaxed) {
+        let through = state.click_through.load(Ordering::Relaxed);
+        return set_click_through(app, !through);
+    }
     if is_visible(app) {
         hide(app)
     } else {
         show(app)
     }
+}
+
+// --------------------------------------------------------------- float mode
+// "Float over other apps": the board window hides; the ink window stays up
+// letting clicks through, and its toolbar is the mini toolbar, always on top
+// and on every desktop. The marker turns drawing on and off (the toolbar,
+// Ctrl+Shift+D, Esc); the Rupok mark, the board's own Float button, a second
+// launch and (macOS) the Dock icon bring the board back. The class panel
+// opens by showing the board window on top for a moment ("peek"): the board
+// shows the panel over a black backdrop and calls `float_peek_end` when it
+// closes. The board's webview, and the class panel in it, keep running while
+// hidden, so the panel stays connected and its counts reach the toolbar.
+
+fn emit_float(app: &AppHandle, on: bool) {
+    // The board's webview only: the class panel's webview shares its window.
+    let _ = app.emit_to(tauri::EventTarget::webview(MAIN), FLOAT_EVENT, on);
+    let _ = app.emit_to(INK, FLOAT_EVENT, on);
+    let _ = app.emit_to(TOOLBAR, FLOAT_EVENT, on);
+}
+
+/// Bring the board window back (on top of everything while it peeks).
+fn show_main(app: &AppHandle, on_top: bool) -> tauri::Result<()> {
+    if let Some(w) = app.get_window(MAIN) {
+        w.set_always_on_top(on_top)?;
+        w.unminimize()?;
+        w.show()?;
+        w.set_focus()?;
+    }
+    Ok(())
+}
+
+/// Hide the board window and show the mini toolbar, clicks passing through.
+pub fn enter_float(app: &AppHandle) -> tauri::Result<()> {
+    let state = app.state::<OverlayState>();
+    state.float.store(true, Ordering::Relaxed);
+    state.peek.store(false, Ordering::Relaxed);
+    show_with(app, true)?;
+    if let Some(w) = app.get_window(MAIN) {
+        w.hide()?;
+    }
+    emit_float(app, true);
+    Ok(())
+}
+
+/// Leave float mode: the overlay hides (its ink is kept) and the board comes
+/// back. Does nothing when not floating.
+pub fn leave_float(app: &AppHandle) -> tauri::Result<()> {
+    let state = app.state::<OverlayState>();
+    if !state.float.swap(false, Ordering::Relaxed) {
+        return Ok(());
+    }
+    state.peek.store(false, Ordering::Relaxed);
+    hide(app)?;
+    emit_float(app, false);
+    show_main(app, false)
+}
+
+#[tauri::command]
+pub async fn float_enter(app: AppHandle) -> Result<(), String> {
+    enter_float(&app).map_err(err)
+}
+
+#[tauri::command]
+pub async fn float_exit(app: AppHandle) -> Result<(), String> {
+    leave_float(&app).map_err(err)
+}
+
+/// For a page that starts after the events it missed (the toolbar window's
+/// first load, a reload): floating, and whether clicks pass through.
+#[derive(Clone, Copy, serde::Serialize)]
+pub struct FloatState {
+    on: bool,
+    through: bool,
+}
+
+#[tauri::command]
+pub async fn float_state(state: State<'_, OverlayState>) -> Result<FloatState, String> {
+    Ok(FloatState {
+        on: state.float.load(Ordering::Relaxed),
+        through: state.click_through.load(Ordering::Relaxed),
+    })
+}
+
+/// A mini-toolbar item that needs the board: the class panel peeks (the
+/// board window on top, the panel over a black backdrop); anything else
+/// leaves float mode. The board then opens it ([`FLOAT_OPEN_EVENT`]).
+#[tauri::command]
+pub async fn float_open(app: AppHandle, what: String) -> Result<(), String> {
+    if !FLOAT_ITEMS.contains(&what.as_str()) {
+        return Err(format!("unknown mini toolbar item {what:?}"));
+    }
+    let state = app.state::<OverlayState>();
+    if !state.float.load(Ordering::Relaxed) {
+        return Err("Rupok is not floating".into());
+    }
+    if what == "partner" {
+        state.peek.store(true, Ordering::Relaxed);
+        show_main(&app, true).map_err(err)?;
+    } else {
+        leave_float(&app).map_err(err)?;
+    }
+    app.emit_to(tauri::EventTarget::webview(MAIN), FLOAT_OPEN_EVENT, what)
+        .map_err(err)
+}
+
+/// The board closed the panel it showed for a peek: hide the board again.
+#[tauri::command]
+pub async fn float_peek_end(app: AppHandle) -> Result<(), String> {
+    let state = app.state::<OverlayState>();
+    if !state.peek.swap(false, Ordering::Relaxed) || !state.float.load(Ordering::Relaxed) {
+        return Ok(());
+    }
+    if let Some(w) = app.get_window(MAIN) {
+        w.set_always_on_top(false).map_err(err)?;
+        w.hide().map_err(err)?;
+    }
+    Ok(())
 }
 
 // ---------------------------------------------------------------- shortcuts
@@ -276,6 +421,11 @@ pub async fn overlay_toggle(app: AppHandle) -> Result<(), String> {
 
 #[tauri::command]
 pub async fn overlay_hide(app: AppHandle) -> Result<(), String> {
+    // Floating, the toolbar's exit and Esc only stop drawing: the mini
+    // toolbar stays up until the teacher goes back to the board.
+    if app.state::<OverlayState>().float.load(Ordering::Relaxed) {
+        return set_click_through(&app, true).map_err(err);
+    }
     hide(&app).map_err(err)
 }
 
@@ -407,6 +557,8 @@ const SCREEN_RECORDING_SETTINGS: &str =
 pub async fn overlay_open_screen_settings(app: AppHandle) -> Result<(), String> {
     #[cfg(target_os = "macos")]
     {
+        // Floating, the board comes back too: nothing of Rupok would show.
+        leave_float(&app).map_err(err)?;
         hide(&app).map_err(err)?;
         app.run_on_main_thread(|| {
             capture::request_permission();

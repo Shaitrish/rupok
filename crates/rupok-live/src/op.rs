@@ -895,6 +895,16 @@ pub enum Op {
     },
     /// Close the partner class panel.
     ClosePartnerPanel,
+    /// Float over other apps (the desktop app): the board hides behind a
+    /// small toolbar that stays on top of every app, with the marker (ink
+    /// over the screen), the class panel and Smart Objects; the teacher picks
+    /// which (settings `modes.floatMarker`, `modes.floatPartner`,
+    /// `modes.floatObjects`). `on` true or false (omitted: toggle). Refused
+    /// in Student view and outside the desktop app.
+    SetFloatMode {
+        #[serde(default)]
+        on: Option<bool>,
+    },
 
     // ------------------------------------------- Rupok Cloud (live only)
     /// Put the lesson open on the board in the teacher's Rupok Cloud (an
@@ -1043,6 +1053,7 @@ impl Op {
             Op::ShowPagesPanel { .. } => "show_pages_panel",
             Op::OpenPartnerPanel { .. } => "open_partner_panel",
             Op::ClosePartnerPanel => "close_partner_panel",
+            Op::SetFloatMode { .. } => "set_float_mode",
             Op::CloudUploadLesson => "cloud_upload_lesson",
             Op::CloudShareLesson => "cloud_share_lesson",
             Op::CloudOpenLesson { .. } => "cloud_open_lesson",
@@ -1082,6 +1093,7 @@ impl Op {
             | Op::ShowPagesPanel { .. }
             | Op::OpenPartnerPanel { .. }
             | Op::ClosePartnerPanel
+            | Op::SetFloatMode { .. }
             // Sharing asks the teacher in the board's own dialog; opening is
             // like `library_open`.
             | Op::CloudShareLesson
@@ -1136,6 +1148,7 @@ impl Op {
                 | Op::ShowPagesPanel { .. }
                 | Op::OpenPartnerPanel { .. }
                 | Op::ClosePartnerPanel
+                | Op::SetFloatMode { .. }
                 | Op::CloudUploadLesson
                 | Op::CloudShareLesson
                 | Op::CloudOpenLesson { .. }
@@ -1221,6 +1234,7 @@ impl Op {
             Op::ShowPagesPanel { .. } => "showed or hid the pages",
             Op::OpenPartnerPanel { .. } => "opened the class panel",
             Op::ClosePartnerPanel => "closed the class panel",
+            Op::SetFloatMode { .. } => "floated Rupok over other apps or brought it back",
             Op::CloudUploadLesson => "put the lesson in Rupok Cloud",
             Op::CloudShareLesson => "asked to share the lesson",
             Op::CloudOpenLesson { .. } => "opened a cloud lesson",
@@ -1343,6 +1357,14 @@ mod tests {
         );
         // Turning a partner on, its sign-in, board writes and the pen are the
         // teacher's: there is no op for them.
+        let f: Op = serde_json::from_str(r#"{"op":"set_float_mode","on":true}"#).unwrap();
+        assert_eq!(f, Op::SetFloatMode { on: Some(true) });
+        assert_eq!(
+            (f.name(), f.access(), f.board_only()),
+            ("set_float_mode", Access::Control, true)
+        );
+        let t: Op = serde_json::from_str(r#"{"op":"set_float_mode"}"#).unwrap();
+        assert_eq!(t, Op::SetFloatMode { on: None });
         for op in ["enable_partner", "grant_pen", "partner_sign_in"] {
             assert!(serde_json::from_str::<Op>(&format!(r#"{{"op":"{op}"}}"#)).is_err());
         }

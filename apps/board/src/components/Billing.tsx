@@ -31,8 +31,8 @@ import {
   upgradeRequest,
 } from "../cloud/billing";
 
-const PRO_POINTS = ["20 GB of cloud storage", "Unlimited student links", "Full version history", "150 Rupok AI credits a month", "Priority support"];
-const CENTRE_POINTS = ["Pro for 5 teachers", "30 GB per teacher", "An admin view and a shared library (soon)", "Live classes for 300 students (soon)"];
+const PRO_POINTS = ["5 GB of cloud storage", "Unlimited student links", "Full version history", "150 Rupok AI credits a month", "Priority support"];
+const CENTRE_POINTS = ["Pro for 5 teachers", "10 GB per teacher", "An admin view and a shared library (soon)", "Live classes for 300 students (soon)"];
 const SOURCE: Record<string, string> = { trial: "free trial", sslcommerz: "prepaid", paddle: "subscription", org: "through your school", invoice: "invoice", manual: "" };
 
 /** A labelled meter: used of limit. `limit` 0 hides the bar. */
@@ -206,7 +206,10 @@ function UpgradeDialog(props: { plan?: string; reason?: string; onClose: () => v
     if (!p?.per_month || (p.interval !== "year" && (p.months ?? 1) <= 1)) return "";
     return `${money(p.currency === "BDT" ? Math.round(Number(p.per_month)) : p.per_month, p.currency)} a month`;
   };
-  const centrePrice = createMemo<Price | undefined>(() => (plan("centre")?.prices ?? []).find((x) => x.months === (months() === 6 ? 12 : months())));
+  const centrePrice = createMemo<Price | undefined>(() => {
+    const p = plan("centre")?.prices ?? [];
+    return cur() === "BD" ? p.find((x) => x.months === (months() === 6 ? 12 : months())) : p.find((x) => x.interval === period());
+  });
 
   const switchRegion = (r: Region) => {
     setRegion(r);
@@ -323,9 +326,10 @@ function UpgradeDialog(props: { plan?: string; reason?: string; onClose: () => v
                 }}>Or try it free for 14 days</button>
               </Show>
             </article>
-            <Show when={cur() === "BD"}>
+            {/* Dollar buyers see the card once the cloud catalog has a USD centre price. */}
+            <Show when={cur() === "BD" || centrePrice()}>
               <article class="bl-card" classList={{ hl: props.plan === "centre" }}>
-                <h3>Coaching centre</h3>
+                <h3>Coaching centre &amp; online platform</h3>
                 <p class="bl-amt"><Show when={centrePrice()} fallback="…">{(p) => <>{money(p().amount, p().currency)}<small>{p().months === 1 ? " / month" : " / year"}</small></>}</Show></p>
                 <p class="bl-per">5 teachers{months() === 6 ? " · sold monthly or yearly" : ""}</p>
                 <ul><For each={CENTRE_POINTS}>{(x) => <li>{x}</li>}</For></ul>
@@ -335,11 +339,11 @@ function UpgradeDialog(props: { plan?: string; reason?: string; onClose: () => v
               </article>
             </Show>
             <article class="bl-card">
-              <h3>School</h3>
-              <p class="bl-amt">{cur() === "BD" ? "৳1,999" : "$36"}<small> / teacher / year</small></p>
-              <p class="bl-per">Invoice and bank transfer; classroom board licences too.</p>
-              <ul><li>Pro for every teacher</li><li>50 GB per teacher</li><li>Admin dashboard (soon)</li><li>A shared course library (soon)</li></ul>
-              <a class="btn" href="https://rupok.app/pricing/" target="_blank" rel="noopener">Talk to us</a>
+              <h3>Enterprise</h3>
+              <p class="bl-amt">Custom</p>
+              <p class="bl-per">Schools, universities and online ed-tech platforms.</p>
+              <ul><li>Every teacher on one invoice</li><li>White-label and self-hosting</li><li>Sign-in with your own accounts (SSO)</li><li>Classroom board licences</li><li>Dedicated support with an SLA</li></ul>
+              <a class="btn" href="mailto:rupok@shaitrish.com?subject=Rupok%20Enterprise">Contact sales</a>
             </article>
           </div>
           <Show when={cur() === "INTL"}>

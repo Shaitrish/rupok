@@ -44,7 +44,7 @@ US dollars, from a US bank account, Wise, or any app that pays US bank accounts.
 
 Suggested one-time amounts: $2, $5, $10, $25, $99.
 
-Want a thank-you? Email [jahangir@shaitrish.com](mailto:jahangir@shaitrish.com?subject=Rupok%20donation) with your name. We never list anyone without asking.
+Want a thank-you? Email [rupok@shaitrish.com](mailto:rupok@shaitrish.com?subject=Rupok%20donation) with your name. We never list anyone without asking.
 
 ## Other ways to help
 
@@ -72,7 +72,7 @@ A donation is a gift to the project. Rupok Cloud is an optional hosted service (
 
 ### Can I pay by card, PayPal or GitHub Sponsors?
 
-Not yet. Today you can donate by bKash or by US bank transfer (ACH, including from Wise). If neither works for you, email [jahangir@shaitrish.com](mailto:jahangir@shaitrish.com) and we'll find a way.
+Not yet. Today you can donate by bKash or by US bank transfer (ACH, including from Wise). If neither works for you, email [rupok@shaitrish.com](mailto:rupok@shaitrish.com) and we'll find a way.
 
 ### Can I donate every month?
 
@@ -92,4 +92,4 @@ They are read live from GitHub's public API: the total downloads of every deskto
 
 ### Can my school or company sponsor Rupok?
 
-Yes, and thank you. Email [jahangir@shaitrish.com](mailto:jahangir@shaitrish.com) and we'll talk about what helps most, such as test devices or a year of signing certificates.
+Yes, and thank you. Email [rupok@shaitrish.com](mailto:rupok@shaitrish.com) and we'll talk about what helps most, such as test devices or a year of signing certificates.

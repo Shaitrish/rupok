@@ -419,6 +419,20 @@ button.copy[hidden] { display: none; }
 .pr-credits p { margin: 6px 0 0; max-width: 560px; font-size: 15px; line-height: 1.5; color: var(--ink-2); }
 .pr-credits ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .pr-credits li { font: 700 14px/1 var(--font); padding: 10px 14px; border-radius: 999px; background: var(--bg); box-shadow: inset 0 0 0 1.5px var(--ink); color: var(--ink); }
+.pr-ent { margin-top: 28px; padding: 28px 26px; border-radius: 28px; background: var(--bg); box-shadow: 0 0 0 1.5px var(--edge), 8px 8px 0 var(--ink); display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.4fr) auto; gap: 20px 36px; align-items: center; }
+.pr-ent h3 { margin: 0; font: 800 24px/1.1 var(--font); letter-spacing: -0.03em; }
+.pr-ent .pbadge { display: inline-block; }
+.pr-ent .amt-sub { margin: 8px 0 0; font: 600 14px/1.4 var(--font); color: var(--mint-text); }
+.pr-ent .pdesc { margin: 10px 0 0; font-size: 15px; line-height: 1.5; color: var(--ink-2); }
+.pr-ent ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 20px; font-size: 15px; line-height: 1.45; color: var(--ink-2); }
+.pr-ent li { padding-left: 24px; position: relative; }
+.pr-ent li::before { content: "✓"; position: absolute; left: 0; font-weight: 800; color: var(--mint-text); }
+.pr-ent-cta { display: flex; flex-direction: column; align-items: stretch; }
+.pr-ent-cta .pill { justify-content: center; }
+.pr-ent-cta .pfine { margin: 10px 0 0; font-size: 13px; text-align: center; color: var(--ink-3); }
+@media (max-width: 900px) { .pr-ent { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { .pr-ent ul { grid-template-columns: 1fr; } }
+:lang(bn) :is(.pr-ent ul, .pr-ent .pdesc) { line-height: 1.7; }
 .tbl.hl-pro td:nth-child(3), .tbl.hl-pro thead th:nth-child(3) { background: color-mix(in srgb, var(--mint) 12%, var(--bg)); }
 :lang(bn) :is(.pcard ul, .pcard .pdesc, .pr-note, .pr-credits p) { line-height: 1.7; }
 :lang(bn) :is(.pcard em, .pr-credits em) { text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 600; }

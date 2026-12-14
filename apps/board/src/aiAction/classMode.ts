@@ -17,7 +17,7 @@ import { studentAskPending } from "./student";
 const DESTRUCTIVE = new Set([
   "delete_item", "delete_items", "delete_page", "remove_page", "clear_page", "clear_board",
   "replace_items_with_text", "replace_strokes_with_text",
-  "set_setting", "set_settings", "set_prefs", "set_mode", "set_app_mode", "set_dock",
+  "set_setting", "set_settings", "set_prefs", "set_mode", "set_app_mode", "set_dock", "set_float_mode",
   // Agent control (#27): pages, stamps, the Library, the dock.
   "delete_pages", "delete_stamp", "library_trash", "set_dock_layout", "apply_dock_preset", "save_dock_preset", "swap_islands", "move_island",
 ]);
@@ -100,6 +100,7 @@ export function describeOp(op: any): string {
     case "set_board_theme": return `switch the app to ${op.ui} mode`;
     case "show_pages_panel": return `move the pages panel to the ${op.side} edge`;
     case "set_mode": case "set_app_mode": return `switch to ${op.mode ?? "another"} mode`;
+    case "set_float_mode": return op.on === false ? "bring Rupok back from its mini toolbar" : "hide Rupok behind its mini toolbar (float over other apps)";
     default: return op?.op?.startsWith("set_") ? "change your settings" : `run ${op?.op ?? "an action"}`;
   }
 }

@@ -1,6 +1,6 @@
 // Classroom touch gestures on the board (the recogniser is gestures.ts):
 // connects it to the controller and draws its feedback — the duster under
-// the palm or thumb (sized to the contact, fading when the hand lifts), the
+// the fist or palm (sized to the contact, fading when the hand lifts), the
 // edge arrow of a swipe with a short slide transition, and a one-time hint
 // the first time each gesture fires.
 // Mounted inside `.board`, next to the input layer.
@@ -9,20 +9,29 @@ import { Show, createEffect, createSignal, onCleanup, onMount } from "solid-js";
 import { Portal } from "solid-js/web";
 import { controller } from "../controller";
 import { summonDock } from "../dock";
-import { type FingerRole, type GestureHost, type GestureId, GestureRecognizer, attachGestures, cancelPointer } from "../gestures";
+import {
+  type FingerRole, GESTURE_ACTIONS, type GestureAction, type GestureConfig, type GestureHost, type GestureId, GestureRecognizer,
+  attachGestures, cancelPointer,
+} from "../gestures";
 import { firstTime, gestures } from "../gesturePrefs";
 import type { IconName } from "../icons.generated";
-import { isView, items, mode, pageIndex, pages, prefs, showToast, tool } from "../state";
+import { type Tool, isView, items, mode, pageIndex, pages, prefs, showToast, tool } from "../state";
 import { Icon } from "./Icon";
 import "../gestures.css";
 
+/** What a tap is set to, in the hint's words. */
+const does = (a: GestureAction) => GESTURE_ACTIONS.find(([id]) => id === a)![1].toLowerCase();
+
 /** Hint text, icon, and the setting (settings/defs/touch.ts) that turns it off. */
-const HINTS: Record<GestureId, { icon: IconName; text: (fingers: number) => string; setting: string }> = {
-  palm: { icon: "eraser", text: () => "Duster — rub with your palm or thumb to erase", setting: "touch.palmEraser" },
-  swipe: { icon: "next", text: (n) => `${n}-finger swipe — next or previous slide`, setting: "touch.swipe" },
+const HINTS: Record<GestureId, { icon: IconName; text: (c: GestureConfig) => string; setting: string }> = {
+  palm: { icon: "eraser", text: () => "Duster — wipe with your fist or palm to erase", setting: "touch.palmEraser" },
+  swipe: {
+    icon: "next", setting: "touch.swipe",
+    text: (c) => `${c.swipeFingers}-finger swipe — ${c.swipeDoes === "undo" ? "undo (left) or redo (right)" : "next or previous slide"}`,
+  },
   flick: { icon: "next", text: () => "Flick — next or previous slide", setting: "touch.flick" },
-  tapUndo: { icon: "undo", text: () => "Two-finger tap — undo", setting: "touch.tapUndo" },
-  tapRedo: { icon: "redo", text: () => "Three-finger tap — redo", setting: "touch.tapRedo" },
+  tapUndo: { icon: "undo", text: (c) => `Two-finger tap — ${does(c.tap2)}`, setting: "touch.tapUndo" },
+  tapRedo: { icon: "redo", text: (c) => `Three-finger tap — ${does(c.tap3)}`, setting: "touch.tapRedo" },
   doubleTapFit: { icon: "fullscreen", text: () => "Two-finger double-tap — fit the slide", setting: "touch.doubleTapFit" },
   longPressDock: { icon: "hand", text: () => "Two-finger hold — the dock comes to you", setting: "touch.longPressDock" },
 };
@@ -47,7 +56,7 @@ export default function GestureLayer(props: { onSettings?: (section?: string) =>
 
   const showHint = (id: GestureId) => {
     if (!gestures().hints || !firstTime(id)) return;
-    setHint({ id, text: HINTS[id].text(gestures().swipeFingers) });
+    setHint({ id, text: HINTS[id].text(gestures()) });
     clearTimeout(hintTimer);
     hintTimer = window.setTimeout(() => setHint(null), 5200);
   };
@@ -80,16 +89,19 @@ export default function GestureLayer(props: { onSettings?: (section?: string) =>
       });
     };
 
+    /** The tool the "Pen / eraser" tap goes back to. */
+    let beforeEraser: Tool = "pen";
+
     const host: GestureHost = {
-      oneFinger(penSeen): FingerRole {
+      oneFinger(): FingerRole {
         if (isView()) return "pan";
         const t = tool();
         if (t === "hand" || t === "interact") return "pan";
         if (t === "lasso") return "select";
-        // The eraser tool: a finger rubs out, also once a pen has been seen.
+        // The eraser tool: a finger rubs out, also on a pen-only board.
         if (t === "text" || t === "eraser") return "draw";
-        const tm = prefs().touchMode;
-        return tm === "draw" ? "draw" : tm === "navigate" ? "pan" : penSeen ? "pan" : "draw";
+        // Auto: a finger writes (the engine holds it back while the pen is in use).
+        return prefs().touchMode === "navigate" ? "pan" : "draw";
       },
       mode: () => mode(),
       canEdit: () => !isView() && !controller.board.read_only() && controller.board.replay_state().length === 0,
@@ -98,14 +110,27 @@ export default function GestureLayer(props: { onSettings?: (section?: string) =>
       setCamera: (c) => controller.board.set_camera(c[0], c[1], c[2]),
       erase: (x0, y0, x1, y1, r) => controller.board.area_erase(x0, y0, x1, y1, r),
       eraseEnd: () => controller.board.area_erase_end(),
-      next: () => navigate(1),
-      prev: () => navigate(-1),
-      undo: () => controller.board.undo(),
-      redo: () => controller.board.redo(),
-      fit: () => controller.board.fit_page(),
-      summonDock: (x, y) => {
-        const r = root.getBoundingClientRect();
-        if (!summonDock(x + r.left, y + r.top)) showToast("The Smart Dock is not shown in this mode");
+      act: (a, x, y) => {
+        switch (a) {
+          case "undo": controller.board.undo(); break;
+          case "redo": controller.board.redo(); break;
+          case "next": navigate(1); break;
+          case "prev": navigate(-1); break;
+          case "fit": controller.board.fit_page(); break;
+          case "eraser":
+            if (tool() === "eraser") controller.setTool(beforeEraser);
+            else {
+              beforeEraser = tool();
+              controller.setTool("eraser");
+            }
+            break;
+          case "newPage": controller.board.add_page_like(false); break;
+          case "dock": {
+            const r = root.getBoundingClientRect();
+            if (!summonDock(x + r.left, y + r.top)) showToast("The Smart Dock is not shown in this mode");
+            break;
+          }
+        }
       },
       feedback: (f) => {
         switch (f.kind) {
@@ -176,7 +201,7 @@ export default function GestureLayer(props: { onSettings?: (section?: string) =>
               style={{ "--p": String(s().progress) }}
               aria-hidden="true"
             >
-              <Icon name={s().dir === 1 ? "next" : "prev"} size={28} />
+              <Icon name={gestures().swipeDoes === "undo" ? (s().dir === 1 ? "undo" : "redo") : s().dir === 1 ? "next" : "prev"} size={28} />
             </div>
           )}
         </Show>

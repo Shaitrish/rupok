@@ -5,6 +5,119 @@ notes come after each list. Downloads are on
 [rupok.app/download](https://rupok.app/download/) and on
 [GitHub Releases](https://github.com/Shaitrish/rupok/releases).
 
+## v0.2.11 (15 December 2026)
+
+### For teachers
+
+- **Next adds a page:** on the last page, the Next arrow (with a small mint
+  +) adds a new page in the same look, so the separate + button is gone.
+  Hold either arrow for: new page before, after or at the end, or all pages.
+- **Dark pages for new lessons:** New lesson now asks for a page colour
+  (White, Paper, Chalkboard, Dark grey, Blackboard or Black) and a pattern
+  (Blank, 16:9 slides, Lined, Grid), and shows them together. New lessons
+  start on a Blackboard page unless you saved your own page design. The
+  first board you see, and Settings → New empty lesson, start dark too.
+- **Start from a PDF:** New lesson has a "Start from a PDF" button (or drop
+  the PDF on it). Every page becomes a slide you can write on. PowerPoint
+  slides: save them as PDF first.
+- **Opening a PDF no longer flickers:** a calm dark card shows each page as
+  it comes in, with a progress bar, instead of the board flashing a blank
+  white page for every page. Pages also come in faster. PDF pages stay
+  white paper, so the pen writes dark on them.
+- **Page setup from New lesson:** one click opens Page design, where you can
+  save your own colour, pattern, background and logo for every new lesson.
+  New lesson then starts from it.
+- **The pen follows the page:** on a dark page the default pen writes white,
+  on a light page dark grey, so your first line always shows. Text and
+  shapes follow too. A colour you picked yourself never changes, and ink
+  already on the page stays as it is.
+- **A shorter ☰ menu (Classic):** "Toolbar at top", "Hide toolbar" and
+  "Print" are gone; print from Export → PDF or print. On a wide but short
+  big screen the menu no longer hides its last rows behind the toolbar.
+- **Settings from the Library:** the Library's sidebar button is now
+  Settings, all of it (where your lessons live is under General).
+- **Write with your finger on a smartboard:** a finger now writes like the
+  pen. While you write with the pen, touches still only move the board, so
+  your resting hand leaves no marks; put the pen down and a second later
+  your finger writes again. Pen only? Settings → Touch & gestures → Finger
+  touches → Pan & zoom.
+- **Grabbing the board no longer erases:** fingers that pinch, grab or drag
+  the board move and zoom it. They never turn into the eraser.
+- **Wipe with your fist or palm to erase:** press the front of your closed
+  hand, your bunched fingers or your palm on the board and wipe, like a
+  board duster. It erases as wide as your hand; lift it and you are back on
+  the pen. One wipe is one Undo. If your board gets it wrong, run Settings →
+  Touch & gestures → Calibrate my board.
+- **Eraser: Everything:** the eraser has a third choice next to Rub out and
+  Whole strokes. Everything also removes text, pictures and objects the
+  eraser goes over, not only ink. One rub is one Undo.
+- **Two-finger and three-finger taps and swipes work on a big board:** they
+  were tuned for a phone, so on a smartboard most of them turned into a zoom.
+  A tap can now be slower and less exact, a swipe slower, and the page no
+  longer shifts under a tap. Pinch to zoom is unchanged.
+- **See how each gesture works:** in Settings → Touch & gestures, a small
+  moving drawing next to each gesture shows the fingers and what they do. It
+  follows your choices: the number of swipe fingers, and what each tap is set to.
+- **Choose what your gestures do:** in Settings → Touch & gestures, pick what
+  a two-finger tap and a three-finger tap do: Undo, Redo, Next slide,
+  Previous slide, Fit the slide, Pen / eraser, New page or Bring the dock.
+  A two- or three-finger swipe can undo and redo instead of changing slides.
+  Your AI can set these for you too.
+- **Float over other apps** (desktop app): press **Float** next to Overlay
+  (or Ctrl+Shift+M) and Rupok hides behind a small toolbar that stays on top
+  of every app, even a full-screen slideshow. Tap the **marker** to draw over
+  the screen and tap it again to use the app below (your ink stays); tap the
+  **Rupok mark** to come back. Choose what the toolbar shows in Settings →
+  Teaching modes: the marker, the class panel, Smart Objects.
+- **Course37 while Rupok is hidden:** the class panel keeps running when Rupok
+  floats. The toolbar shows its count (raised hands, questions) and its
+  notices appear over the screen; one tap opens the panel.
+- **The class panel opens over a black backdrop:** it slides in from the side
+  and the board goes black behind it. Tap the black or press Esc to tuck it
+  away (it stays connected). Prefer it beside the slide so you can keep
+  writing? Settings → Partners → Open over a black backdrop: off.
+- Your AI can float Rupok over other apps, bring it back, and choose the
+  toolbar's items (it asks you first, like any mode change).
+
+### For developers
+
+- Float mode: `apps/desktop/src/overlay.rs` ("Float mode": commands
+  `float_enter`, `float_exit`, `float_state`, `float_open`, `float_peek_end`;
+  the overlay's ink and toolbar windows now also join every workspace),
+  `apps/board/src/float/` (items, events, board side), the overlay toolbar's
+  float layout; live op and MCP tool `set_float_mode`; settings
+  `modes.float`, `modes.floatMarker`, `modes.floatPartner`,
+  `modes.floatObjects`; test `apps/board/test/float.test.ts`.
+- Partner panel: `drawer` pref (default on) and the `.partner-backdrop`.
+- `inkColor.ts` (`inkFor`, `inkAfterPageChange`; test
+  `apps/board/test/ink-color.test.ts`): the controller flips the auto pen on
+  a page colour change, in `sync`, not per stroke. `BOARD_COLORS` gains Dark
+  grey `#2b2d31` and Black `#000000`; templates no longer carry a colour
+  (`startLook`, `DEFAULT_PAGE`).
+- Touch: `TouchMode::Auto` lets a finger write unless a pen is down or
+  lifted under `PEN_HOLD_MS` ago (engine.rs, mirrored in `wetInk.ts`).
+  `gestures.ts` classifies contacts: one "now" size (`palmSize × dusterNow`)
+  erases at once, a bunched group of 4+ (`dusterSpread`) erases as it moves,
+  a grab (`grabSlack`) never does; checks in `apps/board/test/gestures.test.ts`
+  ("classifier: …").
+- `EraserMode::Everything` (`"all"`, setting `pen.eraserMode`): the eraser
+  tool also removes box items its path goes inside; `area_erase` (the hand
+  duster) stays ink only.
+- Gesture limits sized for a smartboard (`thresholds`, `gestures.ts`): a tap
+  may last 500 ms, its fingers land within 250 ms and stay within 28 px of
+  where they landed (`Track.reach`, so jitter no longer adds up as `travel`
+  did); the page is put back after a tap; swipes from about 100 px at
+  0.5 px/ms (was 110 px at 0.6), inside 900 ms.
+- Gesture drawings: a setting can carry `demo` (a small component left of its
+  label, `settings/registry.ts`); `components/settings/GestureDemo.tsx` draws
+  the eight touch ones, moved by CSS only (`settings.css`, `.gd`).
+- Gesture actions: `GestureConfig` gains `tap2`, `tap3` (`GESTURE_ACTIONS`)
+  and `swipeDoes`; `tapUndo` / `tapRedo` stay the taps' on/off. `GestureHost`
+  has one `act(action, x, y)` in place of `next` / `prev` / `undo` / `redo` /
+  `fit` / `summonDock`; the recogniser keeps editing actions out of the
+  student view. Settings `touch.tap2Action`, `touch.tap3Action`,
+  `touch.swipeAction` are agent-settable.
+
 ## v0.2.10 (15 December 2026)
 
 ### For teachers

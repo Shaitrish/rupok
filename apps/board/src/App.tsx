@@ -25,6 +25,7 @@ import EmbedBar from "./components/EmbedBar";
 import { SharedLessonBar } from "./components/SharedLessonBar";
 import { ExportHost } from "./components/ExportDialog";
 import { startPartnerBackground } from "./partner";
+import { startFloat } from "./float";
 import AiActionLayer from "./aiAction/AiActionLayer";
 import { initAiAction } from "./aiAction";
 import VoiceLayer from "./voice/VoiceLayer";
@@ -157,6 +158,7 @@ export default function App() {
       void takePendingLesson().then((f) => f && controller.importFiles([f])); // a file picked on /open/
       startDonateCard(); // desktop: "Support Rupok" on first launch, once more ~2 weeks later (donate.ts)
       startPartnerBackground(); // a class platform the teacher turned on loads hidden, later, in idle time (partner/)
+      startFloat(controller); // desktop: float over other apps with a mini toolbar (float/)
     } catch (e: any) {
       console.error(e);
       setError(String(e?.message ?? e));

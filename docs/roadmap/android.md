@@ -59,8 +59,8 @@ teachers own an Android tablet with a stylus. This plan ships:
 - Input: Chromium on Android delivers `pointerType: "pen"` with pressure for
   S Pen and USI styluses, and `getCoalescedEvents()`/`getPredictedEvents()`;
   `Board::pointer_move(id, samples, predicted)` already takes coalesced and
-  predicted samples. `TouchMode::Auto` palm rejection (fingers navigate once a
-  pen is seen) applies unchanged.
+  predicted samples. `TouchMode::Auto` palm rejection (fingers navigate while
+  the pen is in use) applies unchanged.
 - Panels with active pens that report as touch: add a per-device setting
   "treat thin touches as pen" using `PointerEvent.width/height` (contact size),
   forwarded as a new optional argument (UI-side heuristic, engine unchanged).

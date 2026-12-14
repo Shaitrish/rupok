@@ -440,7 +440,9 @@ mod web {
         }
 
         /// Eraser tool and palm duster: "partial" rubs out only the ink
-        /// under the eraser (strokes split), "stroke" erases whole strokes.
+        /// under the eraser (strokes split), "stroke" erases whole strokes,
+        /// "all" also erases the text, pictures and objects the eraser tool
+        /// goes over (the palm duster stays ink only).
         pub fn set_eraser_mode(&mut self, mode: &str) {
             self.engine.set_eraser_mode(EraserMode::parse(mode));
         }

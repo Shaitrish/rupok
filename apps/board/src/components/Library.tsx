@@ -10,7 +10,8 @@ import { For, type JSX, Show, createEffect, createMemo, createResource, createSi
 import { Icon, Mark } from "./Icon";
 import { LIcon, ago, bytes } from "./LibraryIcon";
 import { ConfirmDialog, LibDialog, LockDialog, MoveDialog, NameDialog, NewCourseDialog, NewLessonDialog, RoleDialog } from "./LibraryDialogs";
-import { LibrarySettings } from "./LibrarySettings";
+import { openSettings } from "../settings/open";
+import { openPageDesign } from "./PageDesign";
 import { WORDMARK } from "../brand";
 import { prefs, setPrefs } from "../state";
 import type { LibIconName } from "../library/icons.generated";
@@ -25,11 +26,11 @@ import { explain } from "../cloud/api";
 import { type Section, libPrefs, moveOpened, setLibPrefs } from "../library/prefs";
 import { heldElsewhere } from "../library/lock";
 import {
-  bump, chooseRole, controllerRef, folder, grantFolder, leaveLostLesson, libraryOpen, lockPrompt, notice, openLesson, pendingFolder, resolveConflict,
+  bump, chooseRole, controllerRef, folder, grantFolder, leaveLostLesson, libraryOpen, lockPrompt, setLibraryOpen, notice, openLesson, pendingFolder, resolveConflict,
   roleChoice, section, setActiveLib, setFolder, setNotice, setSection, store, version,
 } from "../library/session";
 import {
-  copiesDir, exportFolder, exportLesson, importInto, makeCopy, newCourse, newFolder, newLesson, persistStorage, pickImportFiles,
+  copiesDir, exportFolder, exportLesson, importInto, makeCopy, newCourse, newFolder, newLesson, newLessonFromPdf, persistStorage, pickImportFiles,
   recentLessons, renameItem, storageEstimate,
 } from "../library/actions";
 import type { Entry, TrashEntry } from "../library/types";
@@ -60,8 +61,7 @@ type Dialog =
   | { kind: "newCourse" }
   | { kind: "rename"; entry: Entry }
   | { kind: "move"; paths: string[] }
-  | { kind: "confirm"; icon: LibIconName; title: string; body: JSX.Element; action: string; danger?: boolean; run: () => Promise<void> | void }
-  | { kind: "settings" };
+  | { kind: "confirm"; icon: LibIconName; title: string; body: JSX.Element; action: string; danger?: boolean; run: () => Promise<void> | void };
 
 interface MenuState {
   x: number;
@@ -730,7 +730,8 @@ function LibraryHome() {
             )}
           </Show>
           <CloudAccount compact />
-          <button class="btn" onClick={() => setDialog({ kind: "settings" })}><Icon name="settings" /><span class="label">Library settings</span></button>
+          {/* All of Settings, not a Library-only part: General holds where lessons live (owner, 2026-12-15). */}
+          <button class="btn" onClick={() => openSettings()}><Icon name="settings" /><span class="label">Settings</span></button>
         </div>
       </aside>
 
@@ -884,7 +885,16 @@ function LibraryHome() {
           const dirShown = () => split(dir()).slice(split(SECTIONS[section()].base).length).join("/");
           switch (d().kind) {
             case "newLesson":
-              return <NewLessonDialog dir={dirShown()} rootLabel={rootLabel} onClose={close} onCreate={(name, t) => { close(); void newLesson(dir(), name, t).catch(fail); }} />;
+              return (
+                <NewLessonDialog
+                  dir={dirShown()}
+                  rootLabel={rootLabel}
+                  onClose={close}
+                  onCreate={(name, t, bg) => { close(); void newLesson(dir(), name, t, bg).catch(fail); }}
+                  onPageSetup={() => { close(); setLibraryOpen(false); openPageDesign(); }}
+                  onPdf={(f, name) => { close(); void newLessonFromPdf(dir(), f, name).catch(fail); }}
+                />
+              );
             case "newFolder":
               return <NameDialog icon="folderAdd" title="New folder" label="Folder name" initial="New folder" action="Create folder" onClose={close} onSubmit={(n) => { close(); void newFolder(dir(), n).catch(fail); }} />;
             case "newCourse":
@@ -922,13 +932,6 @@ function LibraryHome() {
               const c = d() as Extract<Dialog, { kind: "confirm" }>;
               return <ConfirmDialog icon={c.icon} title={c.title} body={c.body} action={c.action} danger={c.danger} onClose={close} onConfirm={() => { close(); void c.run(); }} />;
             }
-            case "settings":
-              return (
-                <LibDialog icon="library" title="Library settings" sub="Where your lessons live, and who is using Rupok." width={640} onClose={close}>
-                  <LibrarySettings />
-                  <div class="actions" style={{ "margin-top": "8px" }}><div class="grow" /><button class="btn solid" onClick={close}>Done</button></div>
-                </LibDialog>
-              );
           }
         }}
       </Show>

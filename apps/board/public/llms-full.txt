@@ -6,7 +6,7 @@ Last updated: 5 December 2026. Website: https://rupok.app/ · Source: https://gi
 
 ## Key facts
 
-- **Price:** free. The whole app, every feature. Rupok Cloud, the hosted service, is open with a free plan for every teacher (Google sign-in, 500 MB, student share links); paid plans are coming soon.
+- **Price:** free. The whole app, every feature. Rupok Cloud, the hosted service, is open with a free plan for every teacher (Google sign-in, 100 MB, student share links); paid plans are coming soon.
 - **License:** AGPL-3.0-or-later for the app. The `.rpk` file format spec, the reference reader/writer (`rupok-format`), the Smart Object SDK and the agent skills are Apache-2.0.
 - **Runs on:** Chrome, Edge or Safari on Windows, macOS, Linux and ChromeOS, on any smartboard, interactive flat panel, projector, laptop or tablet. No install, no account. Open https://rupok.app/board/. Or use the desktop app for Windows, macOS and Linux.
 - **Status:** early alpha, actively developed. Latest release v0.2.6, 27 November 2026.
@@ -93,11 +93,11 @@ rupok mcp --workspace ~/Lessons            # MCP over stdio; the agent can only 
 
 # Rupok: teach with ink that comes alive
 
-> Rupok is free, open-source smartboard and whiteboard software for teachers. Write on your slides with fast GPU ink, drop in live lessons your AI made, and replay every class. Works on any board.
+> Rupok is smartboard and whiteboard software for teachers. Write on your slides with fast GPU ink, drop in live lessons your AI made, and replay every class. Works on any board. Create a free account to start.
 
 Canonical: https://rupok.app/ · Language: en · Updated: 2026-11-23
 
-Rupok is free, open-source smartboard and whiteboard software for teachers. Write on your slides, drop in live lessons your AI made, run live classes with quizzes and a pen you can pass to a student, and replay every class, stroke by stroke. It runs in Chrome, Edge or Safari on any smartboard, interactive panel, laptop or tablet, with no account. Open it at [rupok.app/board](https://rupok.app/board/).
+Rupok is smartboard and whiteboard software for teachers. Write on your slides, drop in live lessons your AI made, run live classes with quizzes and a pen you can pass to a student, and replay every class, stroke by stroke. It runs in Chrome, Edge or Safari on any smartboard, interactive panel, laptop or tablet. [Create a free account](https://rupok.app/api/v1/auth/google/start?return_to=%2Fboard%2F) or open it at [rupok.app/board](https://rupok.app/board/).
 
 ## Draw: a pen that keeps up with you
 
@@ -123,7 +123,7 @@ Your school’s class panel docks beside the board, so the quiz, the comments an
 - **Class notes, not PDFs:** after class, one link to the live lesson. Students view it, copy it to their own Rupok or download a PDF; you can update it any time.
 - **Your AI does the prep:** ask Claude to schedule the class, make the slides with a quiz, set the class options, and build tomorrow’s exam from today’s slides and results.
 
-Live classes work with [Course37](https://course37.com) today. Any school system can connect through the open [partner panel spec](https://github.com/Shaitrish/rupok/blob/main/spec/partner-panel.md) and SDK (Apache-2.0).
+Live classes work with [Course37](https://course37.com) today. Want your school system or ed-tech platform connected? Email [rupok@shaitrish.com](mailto:rupok@shaitrish.com).
 
 ## Replay: every class, on replay
 
@@ -133,13 +133,14 @@ Every stroke is saved with its timing. Students who missed the class open the le
 
 Got a class notes link or an [.rpk file (Rich Presentation Kit)](https://rupok.app/rpk/) from your teacher? Open it at [rupok.app/open](https://rupok.app/open/): no account, no download, with every live object still working.
 
-## Pricing: the app is free, forever
+## Pricing: start free, grow when you need to
 
-Rupok is open source. Rupok Cloud adds storage, student links, history and hosted AI, starting with a free plan for every teacher. See [all plans and prices](https://rupok.app/pricing/).
+A free account gets you the whole app and 100 MB of Rupok Cloud. Paid plans add storage, student links, history and hosted AI. See [all plans and prices](https://rupok.app/pricing/).
 
-- **Free (৳0):** the full app and every feature, your own AI, and Rupok Cloud: 500 MB, 10 student links, 30 days of history.
-- **Pro (coming soon, ৳299 or $7 a month):** 20 GB, unlimited student links, full history, 150 Rupok AI credits a month, priority support.
-- **Coaching centre and School (coming soon):** Pro for 5 teachers from ৳1,199 a month; per-teacher school plans with invoices and classroom board licences.
+- **Free (৳0):** the full app and every feature, your own AI, and Rupok Cloud: 100 MB, 10 student links, 30 days of history.
+- **Pro (coming soon, ৳299 or $7 a month):** 5 GB, unlimited student links, full history, 150 Rupok AI credits a month, priority support.
+- **Coaching centre & online platform (coming soon):** 5 teachers, 10 GB each, from ৳1,199 or $29 a month.
+- **Enterprise:** schools, universities and online ed-tech platforms: one invoice, white-label, self-hosting and SLA support. Email [rupok@shaitrish.com](mailto:rupok@shaitrish.com).
 
 ## More
 
@@ -153,7 +154,7 @@ Rupok is open source. Rupok Cloud adds storage, student links, history and hoste
 
 ### Is Rupok really free?
 
-Yes. The whole app is free and open source, with every feature, on every device. Rupok Cloud, a hosted add-on for sync, sharing and live classes, is coming with a free plan for every teacher. See [pricing](https://rupok.app/pricing/).
+Yes. The whole app is free, with every feature, on every device. A free account adds 100 MB of Rupok Cloud for sync and student links; paid plans add more. See [pricing](https://rupok.app/pricing/).
 
 ### Does it work with my smartboard or interactive panel?
 
@@ -169,7 +170,7 @@ Ask the AI you already use for a simulation, 3D model or quiz as a single HTML f
 
 ### Can I run a live class with Rupok?
 
-Yes, with a school system that connects to Rupok; [Course37](https://course37.com) does today. Its class panel docks beside the board: start a quiz from a slide and see the results and the fastest answers, pass the pen to a student’s phone, pick a student at random, and read comments and raised hands. Students watch the YouTube or Facebook Live video with your slides beside it, and get a class notes link afterwards. Other systems can connect through the open [partner panel spec](https://github.com/Shaitrish/rupok/blob/main/spec/partner-panel.md).
+Yes, with a school system that connects to Rupok; [Course37](https://course37.com) does today. Its class panel docks beside the board: start a quiz from a slide and see the results and the fastest answers, pass the pen to a student’s phone, pick a student at random, and read comments and raised hands. Students watch the YouTube or Facebook Live video with your slides beside it, and get a class notes link afterwards. To connect your own school system or platform, email [rupok@shaitrish.com](mailto:rupok@shaitrish.com).
 
 ### How do students open my lessons?
 
@@ -178,10 +179,6 @@ Save the lesson as a `.rpk` file and send it on WhatsApp, Gmail or Google Drive.
 ### What is an RPK file?
 
 An RPK (Rich Presentation Kit) file, `.rpk`, is a Rupok lesson: its slides, the teacher’s ink with timing, live Smart Objects and a readable outline that AI can read, in one open ZIP package. Open one free at [rupok.app/open](https://rupok.app/open/); see [the RPK file format](https://rupok.app/rpk/).
-
-### Is Rupok open source?
-
-Yes. The app is AGPL-3.0, and the `.rpk` file format, the Smart Object SDK and the AI skills are Apache-2.0. The code is on [GitHub](https://github.com/Shaitrish/rupok).
 
 ### Does Rupok support Bangla?
 
@@ -195,11 +192,11 @@ Rupok is free with every feature on any board, runs in the browser or as a deskt
 
 # শিক্ষকদের জন্য ফ্রি স্মার্ট বোর্ড সফটওয়্যার: ক্লাসের লেখা হয়ে উঠুক জীবন্ত
 
-> Rupok শিক্ষকদের জন্য ফ্রি, ওপেন সোর্স স্মার্ট বোর্ড সফটওয়্যার আর অনলাইন ক্লাসের হোয়াইটবোর্ড। যেকোনো স্মার্টবোর্ড বা প্রজেক্টরে স্লাইডে লিখুন, AI দিয়ে লাইভ লেসন বানান, পুরো ক্লাস RPK ফাইলে শিক্ষার্থীদের পাঠান।
+> Rupok শিক্ষকদের জন্য ফ্রি স্মার্ট বোর্ড সফটওয়্যার আর অনলাইন ক্লাসের হোয়াইটবোর্ড। যেকোনো স্মার্টবোর্ড বা প্রজেক্টরে স্লাইডে লিখুন, AI দিয়ে লাইভ লেসন বানান, পুরো ক্লাস RPK ফাইলে শিক্ষার্থীদের পাঠান।
 
 Canonical: https://rupok.app/bn/ · Language: bn · Updated: 2026-11-23
 
-মাল্টিমিডিয়া ক্লাসরুমের স্মার্ট বোর্ড হোক বা অনলাইন ক্লাস, Rupok দিয়ে স্লাইডে কলমে লিখুন, AI-এর বানানো লাইভ লেসন চালান, আর ক্লাস শেষে পুরো ক্লাসের রিপ্লে শিক্ষার্থীদের পাঠিয়ে দিন। পুরোটাই ফ্রি, অ্যাকাউন্টও লাগে না। খুলুন [rupok.app/board](https://rupok.app/board/)।
+মাল্টিমিডিয়া ক্লাসরুমের স্মার্ট বোর্ড হোক বা অনলাইন ক্লাস, Rupok দিয়ে স্লাইডে কলমে লিখুন, AI-এর বানানো লাইভ লেসন চালান, আর ক্লাস শেষে পুরো ক্লাসের রিপ্লে শিক্ষার্থীদের পাঠিয়ে দিন। পুরোটাই ফ্রি। [ফ্রি অ্যাকাউন্ট খুলুন](https://rupok.app/api/v1/auth/google/start?return_to=%2Fboard%2F) অথবা খুলুন [rupok.app/board](https://rupok.app/board/)।
 
 ## মাল্টিমিডিয়া ক্লাসরুমের জন্য বানানো
 
@@ -234,7 +231,7 @@ PDF স্লাইড এনে প্রতিটি পাতায় লি
 - **PDF নয়, ক্লাস নোট**: ক্লাস শেষে একটি লিংক: শিক্ষার্থীরা লেসনটি দেখবে, নিজের Rupok-এ কপি করবে বা PDF নামাবে। আপনি পরে যখন খুশি বদলাতে পারেন।
 - **প্রস্তুতি করে দেবে AI**: Claude-কে বলুন আজ রাতের ক্লাস শিডিউল করতে, কুইজসহ স্লাইড বানাতে, আর আজকের ফলাফল দেখে কালকের পরীক্ষা বানাতে।
 
-লাইভ ক্লাস এখন [Course37](https://course37.com)-এর সাথে কাজ করে। অন্য যেকোনো স্কুল সিস্টেম খোলা [পার্টনার প্যানেল স্পেক](https://github.com/Shaitrish/rupok/blob/main/spec/partner-panel.md) (ইংরেজিতে) দিয়ে যুক্ত হতে পারে।
+লাইভ ক্লাস এখন [Course37](https://course37.com)-এর সাথে কাজ করে। আপনার স্কুল সিস্টেম বা এডটেক প্ল্যাটফর্ম যুক্ত করতে চাইলে [rupok@shaitrish.com](mailto:rupok@shaitrish.com)-এ ইমেইল করুন।
 
 ## প্রতিটি ক্লাস, আবার দেখার জন্য।
 
@@ -273,19 +270,19 @@ Zoom, Google Meet বা Teams-এ Rupok-এর উইন্ডো শেয়�
 3. **কলম দিয়ে পড়ান।** পেন ট্যাবলেট থাকলে লেখা অনেক পরিষ্কার হয়।
 4. **রিপ্লে পাঠান।** লেসনটি .rpk হিসেবে সেভ করে ক্লাসের হোয়াটসঅ্যাপ গ্রুপে দিন।
 
-## অ্যাপটি ফ্রি। চিরকাল।
+## ফ্রি শুরু করুন। দরকার হলে বাড়ান।
 
-Rupok ওপেন সোর্স (AGPL-3.0), তাই কেউ ফ্রি সংস্করণ বন্ধ করে দিতে পারবে না। Rupok Cloud যোগ করে স্টোরেজ, শিক্ষার্থী-লিংক, হিস্ট্রি আর AI, প্রত্যেক শিক্ষকের জন্য ফ্রি প্ল্যানসহ। [সব প্ল্যান আর দাম দেখুন](https://rupok.app/bn/pricing/)।
+ফ্রি অ্যাকাউন্টে পাবেন পুরো অ্যাপ আর ১০০ MB Rupok Cloud। বেশি স্টোরেজ, যত খুশি শিক্ষার্থী-লিংক, পুরো হিস্ট্রি আর AI-এর জন্য আপগ্রেড করুন। [সব প্ল্যান আর দাম দেখুন](https://rupok.app/bn/pricing/)।
 
-- **ফ্রি (৳০):** পুরো অ্যাপ, সব ফিচার; নিজের AI, যত খুশি; ৫০০ MB ক্লাউড; ১০টি শিক্ষার্থী-লিংক
-- **Pro (মাসে ৳২৯৯):** ফ্রি প্ল্যানের সবকিছু; ২০ GB ক্লাউড স্টোরেজ; যত খুশি শিক্ষার্থী-লিংক; মাসে ১৫০ Rupok AI ক্রেডিট (শীঘ্রই); লাইভ ক্লাস (শীঘ্রই)
-- **কোচিং ও স্কুল (মাসে ৳১,১৯৯ থেকে):** প্রত্যেক শিক্ষকের জন্য Pro; অ্যাডমিন আর শেয়ার্ড লাইব্রেরি (শীঘ্রই); ইনভয়েস আর ব্যাংক ট্রান্সফার; ক্লাসরুম বোর্ড লাইসেন্স
+- **ফ্রি (৳০):** পুরো অ্যাপ, সব ফিচার; নিজের AI, যত খুশি; ১০০ MB ক্লাউড; ১০টি শিক্ষার্থী-লিংক
+- **Pro (মাসে ৳২৯৯):** ফ্রি প্ল্যানের সবকিছু; ৫ GB ক্লাউড স্টোরেজ; যত খুশি শিক্ষার্থী-লিংক; মাসে ১৫০ Rupok AI ক্রেডিট (শীঘ্রই); লাইভ ক্লাস (শীঘ্রই)
+- **কোচিং ও এন্টারপ্রাইজ (মাসে ৳১,১৯৯ থেকে):** প্রতি শিক্ষক ১০ GB; অ্যাডমিন আর শেয়ার্ড লাইব্রেরি (শীঘ্রই); স্কুল, বিশ্ববিদ্যালয় আর এডটেক প্ল্যাটফর্ম; ইনভয়েস আর ব্যাংক ট্রান্সফার
 
 ## শিক্ষকরা যা জানতে চান
 
 ### Rupok কি সত্যিই ফ্রি?
 
-হ্যাঁ। পুরো অ্যাপটি ফ্রি আর ওপেন সোর্স (AGPL-3.0); সফটওয়্যারের কোনো পেইড সংস্করণ নেই। Rupok Cloud-এ প্রত্যেক শিক্ষকের জন্য ৫০০ MB-এর ফ্রি প্ল্যান এখনই চালু, শিক্ষার্থীদের শেয়ার লিংকসহ; পেইড প্ল্যান শীঘ্রই আসছে। [দাম দেখুন](https://rupok.app/bn/pricing/)।
+হ্যাঁ। পুরো অ্যাপটি ফ্রি, সব ফিচারসহ। ফ্রি অ্যাকাউন্টে প্রত্যেক শিক্ষকের জন্য ১০০ MB Rupok Cloud এখনই চালু, শিক্ষার্থীদের শেয়ার লিংকসহ; পেইড প্ল্যান শীঘ্রই আসছে। [দাম দেখুন](https://rupok.app/bn/pricing/)।
 
 ### কোন স্মার্টবোর্ডে Rupok চলে?
 
@@ -931,21 +928,21 @@ Safari-তে [rupok.app/board](https://rupok.app/board/) খুলুন, **Sha
 
 # The app is free. The classroom cloud is cheap.
 
-> Rupok's whiteboard app is free and open source, forever. Rupok Cloud adds storage, student links, history and AI credits: free 500 MB plan, Pro from ৳299 or $7 a month, coaching centres and schools.
+> Rupok's whiteboard app is free, forever. Rupok Cloud adds storage, student links, history and AI credits: free 100 MB plan, Pro from ৳299 or $7 a month, coaching centres, online platforms and enterprise.
 
 Canonical: https://rupok.app/pricing/ · Language: en · Updated: 2026-11-24
 
-Every board feature is free and open source, forever: ink, PDF, replay, Smart Objects, desktop apps and your own AI. Rupok Cloud adds storage, student links, history and hosted AI. Pay in taka with bKash or Nagad, or in dollars by card.
+Every board feature is free, forever: ink, PDF, replay, Smart Objects, desktop apps and your own AI. Rupok Cloud adds storage, student links, history and hosted AI. Pay in taka with bKash or Nagad, or in dollars by card.
 
 ## Plans
 
-**Free (৳0 / $0):** the whole app and your own AI, now; 500 MB cloud, 10 active student links, 30 days of version history.
+**Free (৳0 / $0):** the whole app and your own AI, now; 100 MB cloud, 10 active student links, 30 days of version history.
 
-**Pro:** ৳299/month, ৳1,599/6 months or ৳2,999/year in Bangladesh (bKash, Nagad, cards; VAT included); $7/month or $60/year elsewhere. 20 GB, unlimited links, full history, 150 AI credits a month (soon).
+**Pro:** ৳299/month, ৳1,599/6 months or ৳2,999/year in Bangladesh (bKash, Nagad, cards; VAT included); $7/month or $60/year elsewhere. 5 GB, unlimited links, full history, 150 AI credits a month (soon).
 
-**Coaching centre (5 teachers, Bangladesh):** ৳1,199/month or ৳11,999/year.
+**Coaching centre & online platform (5 teachers):** ৳1,199/month or ৳11,999/year in Bangladesh; $29/month or $249/year elsewhere. 10 GB per teacher.
 
-**School:** ৳1,999 per teacher per year (10 or more, invoice) or $36 (5 or more). Classroom board licence ৳2,500 / $29 per board per year.
+**Enterprise:** custom pricing for online ed-tech platforms, schools and universities, school networks and governments: one invoice for every teacher, a commercial licence, white-label, self-hosting, SSO, classroom board licences, custom development and SLA support. Email [rupok@shaitrish.com](mailto:rupok@shaitrish.com).
 
 **AI credit top-ups:** 250 for ৳599 / $5, 1,000 for ৳2,199 / $18. They never expire.
 
@@ -957,11 +954,11 @@ Rupok Cloud opens soon. Items marked “soon” are being built; nothing on this
 
 *What each plan includes*
 
-|  | Free | Pro | Coaching centre | School |
+|  | Free | Pro | Coaching & online platform | Enterprise |
 |---|---|---|---|---|
 | The whole app: board, ink, PDF, Teach mode, replay, Smart Objects, desktop apps | ✓  | ✓  | ✓  | ✓  |
 | Your own AI (Claude Code, Codex, OpenCode) | ✓ unlimited | ✓ unlimited | ✓ unlimited | ✓ unlimited |
-| Cloud storage | ✓ 500 MB | ✓ 20 GB | ✓ 30 GB per teacher | ✓ 50 GB per teacher |
+| Cloud storage | ✓ 100 MB | ✓ 5 GB | ✓ 10 GB per teacher | ✓ custom |
 | Student links (no student account needed) | ✓ 10 active | ✓ unlimited | ✓ unlimited | ✓ unlimited |
 | Make a copy, share with colleagues, sync devices | ✓  | ✓  | ✓  | ✓  |
 | Version history | ✓ 30 days | ✓ full | ✓ full | ✓ full |
@@ -992,15 +989,15 @@ Rupok Cloud opens soon. Items marked “soon” are being built; nothing on this
 
 ### Is Rupok really free?
 
-Yes. The app is open source (AGPL-3.0) and every board feature is free forever, on every device. You only pay for Rupok Cloud extras: more storage, unlimited student links, full history, hosted AI and, soon, live classes.
+Yes. Every board feature is free forever, on every device. You only pay for Rupok Cloud extras: more storage, unlimited student links, full history, hosted AI and, soon, live classes.
 
 ### What stays free forever?
 
-The whole app, offline, with plain `.rpk` files; every board feature, including future ones; using your own Claude, Codex or OpenCode; the 500 MB cloud plan; student links students open with no account; exporting and deleting your data.
+The whole app, offline, with plain `.rpk` files; every board feature, including future ones; using your own Claude, Codex or OpenCode; the 100 MB cloud plan; student links students open with no account; exporting and deleting your data.
 
 ### What happens if I stop paying?
 
-Nothing is deleted. You keep every lesson, can open, download and share them, and can delete things to get back under the free limits. Only new uploads stop while you're over 500 MB.
+Nothing is deleted. You keep every lesson, can open, download and share them, and can delete things to get back under the free limits. Only new uploads stop while you're over 100 MB.
 
 ### How do I pay from Bangladesh?
 
@@ -1018,9 +1015,9 @@ Credits run Rupok's hosted AI (Solve this, Design with AI, the chat) for teacher
 
 We plan a 14-day, no-questions refund on your first purchase. The exact policy will be in our terms before payments open.
 
-### Can my school pay by invoice?
+### Do you have plans for schools, universities and ed-tech platforms?
 
-Yes. School plans and classroom board licences are invoiced once a year and paid by bank transfer, with a VAT receipt in Bangladesh. [Talk to us](https://shaitrish.com) for a quote or a free pilot.
+Yes: Enterprise. Every teacher on one yearly invoice paid by bank transfer (with a VAT receipt in Bangladesh), classroom board licences, and for platforms a commercial licence, white-label and self-hosting. Email [rupok@shaitrish.com](mailto:rupok@shaitrish.com) for a quote or a free pilot.
 
 ### Do students pay?
 
@@ -1034,21 +1031,21 @@ Yes: 14 days of Pro, no card needed, once per account, when paid plans open.
 
 # অ্যাপটি ফ্রি। ক্লাসরুমের ক্লাউড সস্তা।
 
-> Rupok হোয়াইটবোর্ড অ্যাপ চিরকাল ফ্রি আর ওপেন সোর্স। Rupok Cloud-এ স্টোরেজ, শিক্ষার্থী-লিংক, হিস্ট্রি আর AI ক্রেডিট: ৫০০ MB ফ্রি, Pro মাসে ৳২৯৯ থেকে, বিকাশ বা নগদে। কোচিং সেন্টার আর স্কুলের প্ল্যানও আছে।
+> Rupok হোয়াইটবোর্ড অ্যাপ চিরকাল ফ্রি। Rupok Cloud-এ স্টোরেজ, শিক্ষার্থী-লিংক, হিস্ট্রি আর AI ক্রেডিট: ১০০ MB ফ্রি, Pro মাসে ৳২৯৯ থেকে, বিকাশ বা নগদে। কোচিং সেন্টার, অনলাইন প্ল্যাটফর্ম আর এন্টারপ্রাইজ প্ল্যানও আছে।
 
 Canonical: https://rupok.app/bn/pricing/ · Language: bn · Updated: 2026-11-24
 
-বোর্ডের সব ফিচার ফ্রি আর ওপেন সোর্স, চিরকাল: কালি, PDF, রিপ্লে, স্মার্ট অবজেক্ট, ডেস্কটপ অ্যাপ আর নিজের AI। Rupok Cloud যোগ করে স্টোরেজ, শিক্ষার্থী-লিংক, হিস্ট্রি আর AI। টাকায় দিন বিকাশ বা নগদে, অথবা ডলারে কার্ডে।
+বোর্ডের সব ফিচার ফ্রি, চিরকাল: কালি, PDF, রিপ্লে, স্মার্ট অবজেক্ট, ডেস্কটপ অ্যাপ আর নিজের AI। Rupok Cloud যোগ করে স্টোরেজ, শিক্ষার্থী-লিংক, হিস্ট্রি আর AI। টাকায় দিন বিকাশ বা নগদে, অথবা ডলারে কার্ডে।
 
 ## প্ল্যান
 
-**ফ্রি (৳০):** পুরো অ্যাপ আর নিজের AI, এখনই; ৫০০ MB ক্লাউড, ১০টি সক্রিয় শিক্ষার্থী-লিংক, ৩০ দিনের ভার্সন হিস্ট্রি।
+**ফ্রি (৳০):** পুরো অ্যাপ আর নিজের AI, এখনই; ১০০ MB ক্লাউড, ১০টি সক্রিয় শিক্ষার্থী-লিংক, ৩০ দিনের ভার্সন হিস্ট্রি।
 
-**Pro:** ৳২৯৯/মাস, ৳১,৫৯৯/৬ মাস, ৳২,৯৯৯/বছর (বিকাশ, নগদ, কার্ড; ভ্যাটসহ)। অন্য দেশে $৭/মাস বা $৬০/বছর। ২০ GB, যত খুশি লিংক, পুরো হিস্ট্রি, মাসে ১৫০ AI ক্রেডিট (শীঘ্রই)।
+**Pro:** ৳২৯৯/মাস, ৳১,৫৯৯/৬ মাস, ৳২,৯৯৯/বছর (বিকাশ, নগদ, কার্ড; ভ্যাটসহ)। অন্য দেশে $৭/মাস বা $৬০/বছর। ৫ GB, যত খুশি লিংক, পুরো হিস্ট্রি, মাসে ১৫০ AI ক্রেডিট (শীঘ্রই)।
 
-**কোচিং সেন্টার (৫ জন শিক্ষক):** ৳১,১৯৯/মাস বা ৳১১,৯৯৯/বছর।
+**কোচিং সেন্টার ও অনলাইন প্ল্যাটফর্ম (৫ জন শিক্ষক):** ৳১,১৯৯/মাস বা ৳১১,৯৯৯/বছর; অন্য দেশে $২৯/মাস বা $২৪৯/বছর। প্রতি শিক্ষক ১০ GB।
 
-**স্কুল:** প্রতি শিক্ষক বছরে ৳১,৯৯৯ (অন্তত ১০ জন, ইনভয়েস), বা $৩৬ (অন্তত ৫ জন)। ক্লাসরুম বোর্ড লাইসেন্স প্রতি বোর্ড বছরে ৳২,৫০০ / $২৯।
+**এন্টারপ্রাইজ:** অনলাইন এডটেক প্ল্যাটফর্ম, স্কুল-কলেজ-বিশ্ববিদ্যালয়, স্কুল নেটওয়ার্ক আর সরকারি প্রতিষ্ঠানের জন্য আলোচনা সাপেক্ষে দাম: সব শিক্ষকের জন্য একটি ইনভয়েস, কমার্শিয়াল লাইসেন্স, হোয়াইট-লেবেল, সেলফ-হোস্টিং, SSO, ক্লাসরুম বোর্ড লাইসেন্স, কাস্টম ডেভেলপমেন্ট আর SLA সাপোর্ট। ইমেইল: [rupok@shaitrish.com](mailto:rupok@shaitrish.com)।
 
 **AI ক্রেডিট:** ২৫০টি ৳৫৯৯ / $৫, ১,০০০টি ৳২,১৯৯ / $১৮।
 
@@ -1060,11 +1057,11 @@ Rupok Cloud শীঘ্রই চালু হবে। “শীঘ্রই�
 
 *কোন প্ল্যানে কী আছে*
 
-|  | ফ্রি | Pro | কোচিং সেন্টার | স্কুল |
+|  | ফ্রি | Pro | কোচিং ও অনলাইন প্ল্যাটফর্ম | এন্টারপ্রাইজ |
 |---|---|---|---|---|
 | পুরো অ্যাপ: বোর্ড, কালি, PDF, টিচ মোড, রিপ্লে, স্মার্ট অবজেক্ট, ডেস্কটপ অ্যাপ | ✓  | ✓  | ✓  | ✓  |
 | নিজের AI (Claude Code, Codex, OpenCode) | ✓ যত খুশি | ✓ যত খুশি | ✓ যত খুশি | ✓ যত খুশি |
-| ক্লাউড স্টোরেজ | ✓ ৫০০ MB | ✓ ২০ GB | ✓ প্রতি শিক্ষক ৩০ GB | ✓ প্রতি শিক্ষক ৫০ GB |
+| ক্লাউড স্টোরেজ | ✓ ১০০ MB | ✓ ৫ GB | ✓ প্রতি শিক্ষক ১০ GB | ✓ আলোচনা সাপেক্ষে |
 | শিক্ষার্থী-লিংক (শিক্ষার্থীর অ্যাকাউন্ট লাগে না) | ✓ ১০টি সক্রিয় | ✓ যত খুশি | ✓ যত খুশি | ✓ যত খুশি |
 | কপি করা, সহকর্মীর সাথে শেয়ার, সব ডিভাইসে সিঙ্ক | ✓  | ✓  | ✓  | ✓  |
 | ভার্সন হিস্ট্রি | ✓ ৩০ দিন | ✓ পুরোটা | ✓ পুরোটা | ✓ পুরোটা |
@@ -1095,15 +1092,15 @@ Rupok Cloud শীঘ্রই চালু হবে। “শীঘ্রই�
 
 ### Rupok কি সত্যিই ফ্রি?
 
-হ্যাঁ। অ্যাপটি ওপেন সোর্স (AGPL-3.0), আর বোর্ডের সব ফিচার সব ডিভাইসে চিরকাল ফ্রি। টাকা লাগে শুধু Rupok Cloud-এর বাড়তি সুবিধার জন্য: বেশি স্টোরেজ, যত খুশি শিক্ষার্থী-লিংক, পুরো হিস্ট্রি, AI আর শীঘ্রই লাইভ ক্লাস।
+হ্যাঁ। বোর্ডের সব ফিচার সব ডিভাইসে চিরকাল ফ্রি। টাকা লাগে শুধু Rupok Cloud-এর বাড়তি সুবিধার জন্য: বেশি স্টোরেজ, যত খুশি শিক্ষার্থী-লিংক, পুরো হিস্ট্রি, AI আর শীঘ্রই লাইভ ক্লাস।
 
 ### কোনগুলো চিরকাল ফ্রি থাকবে?
 
-পুরো অ্যাপ, ইন্টারনেট ছাড়াও, সাধারণ `.rpk` ফাইলসহ; বোর্ডের সব ফিচার, ভবিষ্যতেরগুলোও; নিজের Claude, Codex বা OpenCode ব্যবহার; ৫০০ MB-এর ক্লাউড প্ল্যান; শিক্ষার্থীরা অ্যাকাউন্ট ছাড়াই যে লিংক খোলে; নিজের ডেটা এক্সপোর্ট আর মুছে ফেলা।
+পুরো অ্যাপ, ইন্টারনেট ছাড়াও, সাধারণ `.rpk` ফাইলসহ; বোর্ডের সব ফিচার, ভবিষ্যতেরগুলোও; নিজের Claude, Codex বা OpenCode ব্যবহার; ১০০ MB-এর ক্লাউড প্ল্যান; শিক্ষার্থীরা অ্যাকাউন্ট ছাড়াই যে লিংক খোলে; নিজের ডেটা এক্সপোর্ট আর মুছে ফেলা।
 
 ### টাকা দেওয়া বন্ধ করলে কী হবে?
 
-কিছুই মুছে যাবে না। সব লেসন থাকবে; খুলতে, ডাউনলোড আর শেয়ার করতে পারবেন, আর কিছু মুছে ফ্রি সীমার মধ্যে ফিরতে পারবেন। ৫০০ MB-এর বেশি থাকলে শুধু নতুন আপলোড বন্ধ থাকবে।
+কিছুই মুছে যাবে না। সব লেসন থাকবে; খুলতে, ডাউনলোড আর শেয়ার করতে পারবেন, আর কিছু মুছে ফ্রি সীমার মধ্যে ফিরতে পারবেন। ১০০ MB-এর বেশি থাকলে শুধু নতুন আপলোড বন্ধ থাকবে।
 
 ### বাংলাদেশ থেকে কীভাবে টাকা দেব?
 
@@ -1117,9 +1114,9 @@ Rupok Cloud শীঘ্রই চালু হবে। “শীঘ্রই�
 
 প্রথম কেনাকাটায় ১৪ দিনের মধ্যে কোনো প্রশ্ন ছাড়াই পুরো টাকা ফেরতের পরিকল্পনা আছে। পেমেন্ট চালুর আগে পুরো নীতিমালা আমাদের শর্তাবলিতে থাকবে।
 
-### স্কুল কি ইনভয়েসে টাকা দিতে পারবে?
+### স্কুল, বিশ্ববিদ্যালয় আর এডটেক প্ল্যাটফর্মের জন্য প্ল্যান আছে?
 
-হ্যাঁ। স্কুল প্ল্যান আর ক্লাসরুম বোর্ড লাইসেন্সের ইনভয়েস বছরে একবার হয়, টাকা দেওয়া যায় ব্যাংক ট্রান্সফারে, ভ্যাট রসিদসহ। কোটেশন বা ফ্রি পাইলটের জন্য [যোগাযোগ করুন](https://shaitrish.com)।
+হ্যাঁ: এন্টারপ্রাইজ। সব শিক্ষকের জন্য বছরে একটি ইনভয়েস, ব্যাংক ট্রান্সফারে, ভ্যাট রসিদসহ; ক্লাসরুম বোর্ড লাইসেন্স; আর প্ল্যাটফর্মের জন্য কমার্শিয়াল লাইসেন্স, হোয়াইট-লেবেল ও সেলফ-হোস্টিং। কোটেশন বা ফ্রি পাইলটের জন্য [rupok@shaitrish.com](mailto:rupok@shaitrish.com)-এ ইমেইল করুন।
 
 ### শিক্ষার্থীদের কি টাকা দিতে হয়?
 
@@ -2303,7 +2300,7 @@ US dollars, from a US bank account, Wise, or any app that pays US bank accounts.
 
 Suggested one-time amounts: $2, $5, $10, $25, $99.
 
-Want a thank-you? Email [jahangir@shaitrish.com](mailto:jahangir@shaitrish.com?subject=Rupok%20donation) with your name. We never list anyone without asking.
+Want a thank-you? Email [rupok@shaitrish.com](mailto:rupok@shaitrish.com?subject=Rupok%20donation) with your name. We never list anyone without asking.
 
 ## Other ways to help
 
@@ -2331,7 +2328,7 @@ A donation is a gift to the project. Rupok Cloud is an optional hosted service (
 
 ### Can I pay by card, PayPal or GitHub Sponsors?
 
-Not yet. Today you can donate by bKash or by US bank transfer (ACH, including from Wise). If neither works for you, email [jahangir@shaitrish.com](mailto:jahangir@shaitrish.com) and we'll find a way.
+Not yet. Today you can donate by bKash or by US bank transfer (ACH, including from Wise). If neither works for you, email [rupok@shaitrish.com](mailto:rupok@shaitrish.com) and we'll find a way.
 
 ### Can I donate every month?
 
@@ -2351,7 +2348,7 @@ They are read live from GitHub's public API: the total downloads of every deskto
 
 ### Can my school or company sponsor Rupok?
 
-Yes, and thank you. Email [jahangir@shaitrish.com](mailto:jahangir@shaitrish.com) and we'll talk about what helps most, such as test devices or a year of signing certificates.
+Yes, and thank you. Email [rupok@shaitrish.com](mailto:rupok@shaitrish.com) and we'll talk about what helps most, such as test devices or a year of signing certificates.
 
 ---
 
@@ -2401,7 +2398,7 @@ bKash অ্যাপে **Send Money** বেছে নিয়ে **016351911
 
 প্রস্তাবিত এককালীন পরিমাণ: $2, $5, $10, $25, $99.
 
-ধন্যবাদ জানাতে চাইলে আপনার নামসহ [jahangir@shaitrish.com](mailto:jahangir@shaitrish.com?subject=Rupok%20donation)-এ ইমেইল করুন। অনুমতি ছাড়া আমরা কারও নাম প্রকাশ করি না।
+ধন্যবাদ জানাতে চাইলে আপনার নামসহ [rupok@shaitrish.com](mailto:rupok@shaitrish.com?subject=Rupok%20donation)-এ ইমেইল করুন। অনুমতি ছাড়া আমরা কারও নাম প্রকাশ করি না।
 
 ## টাকা ছাড়াও সাহায্য করা যায়
 
@@ -2429,7 +2426,7 @@ bKash অ্যাপে **Send Money** বেছে নিয়ে **016351911
 
 ### কার্ড, PayPal বা GitHub Sponsors দিয়ে দেওয়া যায়?
 
-এখনো নয়। আপাতত বিকাশ বা মার্কিন ব্যাংক ট্রান্সফারে (ACH, Wise থেকেও) দেওয়া যায়। এগুলো সম্ভব না হলে [jahangir@shaitrish.com](mailto:jahangir@shaitrish.com)-এ ইমেইল করুন, উপায় বের করব।
+এখনো নয়। আপাতত বিকাশ বা মার্কিন ব্যাংক ট্রান্সফারে (ACH, Wise থেকেও) দেওয়া যায়। এগুলো সম্ভব না হলে [rupok@shaitrish.com](mailto:rupok@shaitrish.com)-এ ইমেইল করুন, উপায় বের করব।
 
 ### প্রতি মাসে দেওয়া যায়?
 
@@ -2449,7 +2446,7 @@ GitHub-এর প্রকাশ্য API থেকে সরাসরি: স�
 
 ### আমার স্কুল বা প্রতিষ্ঠান কি স্পনসর করতে পারে?
 
-অবশ্যই, ধন্যবাদ। [jahangir@shaitrish.com](mailto:jahangir@shaitrish.com)-এ ইমেইল করুন; পরীক্ষার ডিভাইস বা এক বছরের সাইনিং সার্টিফিকেটের মতো যা সবচেয়ে কাজে লাগে, তা নিয়ে কথা বলব।
+অবশ্যই, ধন্যবাদ। [rupok@shaitrish.com](mailto:rupok@shaitrish.com)-এ ইমেইল করুন; পরীক্ষার ডিভাইস বা এক বছরের সাইনিং সার্টিফিকেটের মতো যা সবচেয়ে কাজে লাগে, তা নিয়ে কথা বলব।
 
 ---
 
@@ -2532,7 +2529,7 @@ The Rupok app is free, open-source software under the [GNU AGPL-3.0 licence](htt
 
 ## Rupok Cloud
 
-Rupok Cloud is an optional online service for syncing and sharing lessons. You sign in with a Google account. The free plan includes 500 MB of storage. Rupok is in early alpha, so features and limits may change.
+Rupok Cloud is an optional online service for syncing and sharing lessons. You sign in with a Google account. The free plan includes 100 MB of storage. Rupok is in early alpha, so features and limits may change.
 
 ## Your lessons
 

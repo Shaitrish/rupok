@@ -17,7 +17,7 @@
 
 import { createSignal } from "solid-js";
 import type { Controller } from "./controller";
-import { color, isView, setColor, setPrefs } from "./state";
+import { isView, setPrefs } from "./state";
 import { renderSnapshot } from "./snapshot";
 
 export const LIVE_PORTS = [47373, 47374, 47375, 47376];
@@ -94,7 +94,7 @@ function access(op: any): "read" | "control" | "write" {
       return "read";
     case "go_to_page": case "point_at": case "select_items": case "set_mode": case "zoom_to": case "fit_page":
     case "start_replay": case "stop_replay": case "celebrate": case "set_tool": case "export_pdf": case "library_open":
-    case "show_progress": case "show_pages_panel": case "open_partner_panel": case "close_partner_panel":
+    case "show_progress": case "show_pages_panel": case "open_partner_panel": case "close_partner_panel": case "set_float_mode":
     case "cloud_share_lesson": case "cloud_open_lesson": // sharing asks the teacher in Rupok's own dialog
       return "control";
     case "set_board_theme": return op.page_color || op.pattern ? "write" : "control";
@@ -128,6 +128,7 @@ const LABELS: Record<string, string> = {
   show_pages_panel: "showed or hid the pages",
   show_progress: "is working on something",
   open_partner_panel: "opened the class panel", close_partner_panel: "closed the class panel",
+  set_float_mode: "floated Rupok over other apps or brought it back",
   cloud_upload_lesson: "put the lesson in Rupok Cloud", cloud_share_lesson: "asked to share the lesson",
   cloud_open_lesson: "opened a cloud lesson", cloud_read_lesson: "is reading a cloud lesson",
   get_teaching_style: "is reading your teaching style", set_teaching_style: "updated your teaching style",
@@ -631,16 +632,10 @@ class LiveClient {
     return { shown: true, page, seconds };
   }
 
-  /** The UI half of set_board_theme, and the pen colour flip on dark pages
-   * (as when the teacher picks a board colour). */
+  /** The UI half of set_board_theme. The auto pen follows the page colour
+   * on the next sync (controller.penForBoard), as for the teacher. */
   private applyTheme(op: any) {
     if (op.ui === "light" || op.ui === "dark" || op.ui === "system") setPrefs({ theme: op.ui });
-    const page = JSON.parse(this.c.board.pages_json())[this.c.board.page_index()];
-    if (!page) return;
-    const dark = (page.bg_color >>> 8) < 0x808080;
-    const c = color();
-    if (dark && c === 0x1c2024ff) { setColor(0xffffffff); this.c.board.set_color(0xffffffff); }
-    if (!dark && c === 0xffffffff) { setColor(0x1c2024ff); this.c.board.set_color(0x1c2024ff); }
   }
 
   /** Undo the agent's last edit, if it is still the newest change. */

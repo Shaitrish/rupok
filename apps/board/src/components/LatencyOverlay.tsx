@@ -8,6 +8,8 @@ import { graphicsAdapter, snapshot, type LatencySnapshot } from "../inkLatency";
 import { refreshHz, renderScaleLabel } from "../perf";
 import { trailState } from "../wetInk";
 import { nativeInkState } from "../nativeInk";
+import { setPrefs } from "../state";
+import { Icon } from "./Icon";
 
 const ms = (v: number) => (Number.isFinite(v) ? `${Math.round(v)} ms` : "—");
 
@@ -54,6 +56,16 @@ export default function LatencyOverlay() {
             <span class="lat-label">Pen → frame</span>
             <b>{ms(v().frameP50)}</b>
             <span class="lat-sub">p95 {ms(v().frameP95)}</span>
+            {/* The card ignores the pen (pointer-events: none); only this button takes taps. */}
+            <button
+              class="btn icon"
+              style={{ "pointer-events": "auto", "align-self": "center", width: "32px", "min-width": "32px", height: "32px", "margin-right": "-6px" }}
+              onClick={() => setPrefs({ showStats: false })}
+              title="Hide (turn it back on in Settings → About)"
+              aria-label="Hide performance overlay"
+            >
+              <Icon name="close" size={16} />
+            </button>
           </div>
           <div class="lat-row"><span>Frames while writing</span><b>{frames()}</b></div>
           <div class="lat-row"><span>Pen-down → screen</span><b>{ms(v().downP50)}</b></div>

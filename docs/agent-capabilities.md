@@ -139,6 +139,9 @@ changes alike (Auto-approve covers them the same way).
 | Replay a page | ✗ | ✅ | `start_replay`, `stop_replay` | – | ✅ |
 | Theme (light, dark) | ✅ | ✅ | `set_board_theme` (ui), `set_setting` | – | ✅ |
 | Fullscreen, the overlay over other apps | ✗ | 🔒 | Teacher only: the browser and the OS allow it only from a user gesture. | | |
+| Float over other apps (desktop app): Rupok hides behind a mini toolbar on top of every app | ✗ | ✅ | `set_float_mode` (`on`: true, false or toggle; refused in Student view and in a browser; a mode change, so the teacher is asked) | – | ✅ |
+| Choose the mini toolbar's items (marker, class panel, Smart Objects) | ✗ | ✅ | `set_setting` `modes.floatMarker`, `modes.floatPartner`, `modes.floatObjects` | – | ✅ |
+| Draw with the mini toolbar's marker over other apps | ✗ | 🔒 | Teacher only: ink over the teacher's screen and other programs is the teacher's hand; agents draw on the board (`draw_stroke`). | | |
 | Pages drawer | ✗ | ✅ | `set_setting` `appearance.pagesPanel`, `appearance.pagesPinned` | – | ✅ |
 | Page thumbnails on the left or right edge; show or hide them (the edge tab) | ✗ | ✅ | `show_pages_panel` (`open`: true, false or toggle; `side`: left or right), `set_setting` `appearance.pagesSide` | – | ✅ |
 | Layout: Modern or Classic | ✗ | ✅ | `set_setting` `appearance.layout`, or `apply_dock_preset` `Classic` / `Default` | – | ✅ |
@@ -237,6 +240,7 @@ board and on files; **board** operations run in the board app
 | `library_list`, `get_settings`, `get_dock_layout`, `list_dock_items` | board | read |
 | `library_create_lesson`, `library_move`, `library_rename`, `library_trash`, `set_setting`, `set_dock_layout`, `save_dock_preset`, `apply_dock_preset`, `swap_islands`, `move_island` | board | write |
 | `open_partner_panel`, `close_partner_panel` | board (`partner/`, the class panel; not saved) | control |
+| `set_float_mode` | board (`float/`, the desktop app's mini toolbar; not saved) | control |
 | `cloud_read_lesson`, `get_teaching_style` | board (`cloud/share.ts`, `teachingStyle.ts`) | read |
 | `cloud_share_lesson`, `cloud_open_lesson` | board (the teacher confirms in Rupok's dialog) | control |
 | `cloud_upload_lesson`, `set_teaching_style` | board | write |
@@ -279,6 +283,10 @@ the AI chip's Undo puts it back.
 | `modes.teachMinimal` | agent | `set_setting` (Teach with only the small controller in the bottom-left corner) |
 | `modes.shapeAfterTeach` | agent | `set_setting` |
 | `modes.shapeAfterPrepare` | agent | `set_setting` |
+| `modes.float` | agent | `set_float_mode` (the Float now button; desktop app) |
+| `modes.floatMarker` | agent | `set_setting` (desktop app) |
+| `modes.floatPartner` | agent | `set_setting` (desktop app) |
+| `modes.floatObjects` | agent | `set_setting` (desktop app) |
 | `modes.editor` | agent | `get_dock_layout`, `set_dock_layout` (this entry is the editor section) |
 | `modes.dockReset` | agent | `apply_dock_preset` with `Default` |
 | `touch.fingers` | agent | `set_setting` |
@@ -289,10 +297,13 @@ the AI chip's Undo puts it back.
 | `touch.thumbScrub` | agent | `set_setting` |
 | `touch.swipe` | agent | `set_setting` |
 | `touch.swipeFingers` | agent | `set_setting` |
+| `touch.swipeAction` | agent | `set_setting` |
 | `touch.flick` | agent | `set_setting` |
 | `touch.swipeSensitivity` | agent | `set_setting` |
 | `touch.tapUndo` | agent | `set_setting` |
+| `touch.tap2Action` | agent | `set_setting` |
 | `touch.tapRedo` | agent | `set_setting` |
+| `touch.tap3Action` | agent | `set_setting` |
 | `touch.doubleTapFit` | agent | `set_setting` |
 | `touch.longPressDock` | agent | `set_setting` |
 | `touch.largeTargets` | agent | `set_setting` |

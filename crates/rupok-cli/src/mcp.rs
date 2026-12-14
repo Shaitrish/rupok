@@ -61,7 +61,8 @@ corner; read the current design first by calling the tool with only `path`.\n\
 `delete_items`, `draw_stroke`, `update_text`), stamps (`add_stamp`, `create_stamp` incl. Smart stamps with sandboxed \
 logic), modes and view (`set_mode`, `zoom_to`, `start_replay`, `celebrate`), `export_pdf`, the Library \
 (`library_*`), settings (`get_settings`/`set_setting`, an allowlist), the Smart Dock (`set_dock_layout`) and \
-the class panel the teacher turned on (`open_partner_panel`/`close_partner_panel`), Rupok Cloud (`cloud_upload_lesson`, `cloud_share_lesson` (the teacher confirms \
+the class panel the teacher turned on (`open_partner_panel`/`close_partner_panel`), floating over other apps \
+with a mini toolbar (`set_float_mode`, desktop app), Rupok Cloud (`cloud_upload_lesson`, `cloud_share_lesson` (the teacher confirms \
 sharing in Rupok the first time), `cloud_open_lesson`, and `get_lesson_outline` with `path: \"cloud:<id>\"`). Document tools take an optional `path` (omit for the board). Settings and mode changes ask the teacher's permission \
 like edits; AI keys, accounts, payments and permissions are never yours to change.\n\
 - Quiz, MCQ, poll or live exam for the class: ALWAYS `add_quiz_card`, one card with all the questions. \

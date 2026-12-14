@@ -285,25 +285,28 @@ stores them in `localStorage` under `rupok.gestures`. Source of truth:
 ```json
 "gestures": {
   "palmErase": true, "palmSize": 28, "eraserScale": 1, "handCluster": true, "thumbScrub": true,
-  "swipe": true, "swipeFingers": 2, "flick": true, "swipeSensitivity": 0.5,
-  "tapUndo": true, "tapRedo": true, "doubleTapFit": true, "longPressDock": true,
+  "swipe": true, "swipeFingers": 2, "swipeDoes": "slides", "flick": true, "swipeSensitivity": 0.5,
+  "tapUndo": true, "tap2": "undo", "tapRedo": true, "tap3": "redo", "doubleTapFit": true, "longPressDock": true,
   "largeTargets": false, "hints": true
 }
 ```
 
 | Key | Values | Default | What it does | Button or shortcut |
 |---|---|---|---|---|
-| `palmErase` | `true`, `false` | `true` | "Erase with palm or thumb": rubbing with the palm, the side of the hand or a thumb erases ink, like a board duster, in every mode (not the student view). A duster shape shows under the hand from touch-down and fades when it lifts. Objects, images and text are never erased. One rub is one undo step. A pen touching the board ends the rub (the pen wins). | Eraser tool, `E` |
-| `palmSize` | 12–200 (CSS px) | `28` | "Thumb and palm size": contact diameter from which one touch is a thumb or a palm, on boards that report touch size (a thumb on a 65–86" board is about 24–44 CSS px, a fingertip 13–24). A thumb-sized touch erases once it rubs back and forth, also while fingers draw; a touch clearly wider than the board's fingers (1.6× the learned finger and 1.3× this, or 2× this before any finger is seen) erases as soon as it moves. So a board that reports one size for every touch never erases with a finger. "Calibrate my board" (finger, thumb, palm) sets it. A stored `40` from v0.2.6 or before, without a calibration, is taken as the old default and becomes `28`. | |
+| `palmErase` | `true`, `false` | `true` | "Erase with fist or palm": wiping with a fist, bunched fingers or a palm erases ink, like a board duster, in every mode (not the student view); a thumb erases once it rubs back and forth. Fingers that pinch or grab never erase. Lifting the hand leaves the current tool as it was. A duster shape shows under the hand from touch-down and fades when it lifts. Objects, images and text are never erased. One rub is one undo step. A pen touching the board ends the rub (the pen wins). | Eraser tool, `E` |
+| `palmSize` | 12–200 (CSS px) | `28` | "Thumb and palm size": contact diameter from which one touch is a thumb or a palm, on boards that report touch size (a thumb on a 65–86" board is about 24–44 CSS px, a fingertip 13–24). A thumb-sized touch erases once it rubs back and forth, also while fingers draw; a touch twice this wide (a fist or a palm; also 1.6× the learned finger, and never more than 0.8× a calibrated palm) erases as soon as it moves. So a board that reports one size for every touch never erases with a finger. "Calibrate my board" (finger, thumb, palm) sets it. A stored `40` from v0.2.6 or before, without a calibration, is taken as the old default and becomes `28`. | |
 | `eraserScale` | 0.5–2 | `1` | Eraser radius relative to the hand on the board. | Eraser sizes |
-| `handCluster` | `true`, `false` | `true` | For boards that don't report touch size (most IR frames, Linux): 3 or more touches close together that rub erase. | |
-| `thumbScrub` | `true`, `false` | `true` | "Fast rub with one touch": one touch scrubbing fast back and forth erases, only when fingers don't draw (a pen board, the Pan tool). For boards that don't report touch size, where a thumb looks like a finger. | |
+| `handCluster` | `true`, `false` | `true` | For boards that don't report touch size (most IR frames, Linux): 4 or more touches bunched together (within 60 CSS px of their centre: bunched fingers, a fist) erase as soon as they move as one; 2 or 3 touches close together, or a looser group (a flat palm), erase once they rub there and back. Touches that close or open (a grab, a pinch) never erase. | |
+| `thumbScrub` | `true`, `false` | `true` | "Fast rub with one touch": one touch scrubbing fast back and forth erases, only when fingers don't draw (Finger touches: Pan & zoom, the Pan tool). For boards that don't report touch size, where a thumb looks like a finger. | |
 | `swipe` | `true`, `false` | `true` | A fast horizontal swipe with `swipeFingers` fingers: left for the next slide or Smart Object step, right for the previous. Never while the pen draws. | `→` `←`, Page Down / Up, the pager |
 | `swipeFingers` | `2`, `3` | `2` | Fingers of a swipe. With 3, a 3-finger rub is still a hand eraser. | |
+| `swipeDoes` | `"slides"`, `"undo"` | `"slides"` | "Swipe does": with `"undo"` a swipe left undoes and a swipe right redoes, instead of changing slides. The one-finger flick always changes slides. | Undo, Redo |
 | `flick` | `true`, `false` | `true` | In Teach and the student view, a one-finger flick also changes the slide, when fingers don't draw (a pen board, the Pan or Use objects tool). Never inside a Smart Object in use. | as `swipe` |
-| `swipeSensitivity` | 0–1 | `0.5` | 0 is strict (a long, fast swipe: about 200 px at 1.2 px/ms), 1 is eager (about 60 px at 0.3 px/ms). The swipe must stay within 30° of horizontal. | |
-| `tapUndo` | `true`, `false` | `true` | Two-finger tap: undo. With `doubleTapFit` on it waits 350 ms for a second tap. | Undo, `Ctrl Z` |
-| `tapRedo` | `true`, `false` | `true` | Three-finger tap: redo. | Redo, `Ctrl Shift Z` |
+| `swipeSensitivity` | 0–1 | `0.5` | 0 is strict (a long, fast swipe: about 200 px at 1.2 px/ms), 1 is eager (about 50 px at 0.2 px/ms). The swipe must stay within 30° of horizontal. | |
+| `tapUndo` | `true`, `false` | `true` | Two-finger tap on or off (it does `tap2`). With `doubleTapFit` on it waits 450 ms for a second tap. | Undo, `Ctrl Z` |
+| `tap2` | `"undo"`, `"redo"`, `"next"`, `"prev"`, `"fit"`, `"eraser"`, `"newPage"`, `"dock"` | `"undo"` | "Two-finger tap does": undo, redo, next or previous slide, fit the slide, switch between the eraser and the tool before it, a new page after this one, or bring the Smart Dock. Undo, redo, eraser and new page never run in the student view. | the same buttons |
+| `tapRedo` | `true`, `false` | `true` | Three-finger tap on or off (it does `tap3`). | Redo, `Ctrl Shift Z` |
+| `tap3` | as `tap2` | `"redo"` | "Three-finger tap does". | the same buttons |
 | `doubleTapFit` | `true`, `false` | `true` | Two-finger double-tap: fit the slide to the screen. | `0` |
 | `longPressDock` | `true`, `false` | `true` | Two fingers held still for 0.65 s: the Smart Dock comes next to them. | Drag the dock |
 | `largeTargets` | `true`, `false` | `false` | Bigger buttons, switches, sliders and selection handles. | Settings |
@@ -384,10 +387,13 @@ student view gets no pages panel.
         "thumbScrub": { "type": "boolean" },
         "swipe": { "type": "boolean" },
         "swipeFingers": { "enum": [2, 3] },
+        "swipeDoes": { "enum": ["slides", "undo"] },
         "flick": { "type": "boolean" },
         "swipeSensitivity": { "type": "number", "minimum": 0, "maximum": 1 },
         "tapUndo": { "type": "boolean" },
+        "tap2": { "enum": ["undo", "redo", "next", "prev", "fit", "eraser", "newPage", "dock"] },
         "tapRedo": { "type": "boolean" },
+        "tap3": { "enum": ["undo", "redo", "next", "prev", "fit", "eraser", "newPage", "dock"] },
         "doubleTapFit": { "type": "boolean" },
         "longPressDock": { "type": "boolean" },
         "largeTargets": { "type": "boolean" },

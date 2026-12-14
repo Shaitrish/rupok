@@ -1,5 +1,5 @@
 // The mode switcher: a segmented pill at the top left (Prepare · Teach ·
-// Student, plus Overlay in the desktop app). Arrow keys move between modes;
+// Student, plus Overlay and Float in the desktop app). Arrow keys move between modes;
 // F5 enters Teach and Alt+1/2/3 pick a mode from anywhere (controller.ts).
 
 import { For, Show } from "solid-js";
@@ -7,6 +7,7 @@ import { controller } from "../controller";
 import { MODES, type Mode } from "../modes";
 import * as platform from "../platform";
 import { mode } from "../state";
+import { toggleFloat } from "../float";
 import { Icon } from "./Icon";
 
 export function ModeSwitcher() {
@@ -49,6 +50,15 @@ export function ModeSwitcher() {
         >
           <Icon name="overlay" size={20} />
           <span class="mode-label">Overlay</span>
+        </button>
+        <button
+          data-mode="float"
+          tabIndex={-1}
+          title="Float: hide Rupok behind a small toolbar that stays on top of every app  ·  Ctrl+Shift+M"
+          onClick={() => void toggleFloat()}
+        >
+          <Icon name="pin" size={20} />
+          <span class="mode-label">Float</span>
         </button>
       </Show>
     </div>

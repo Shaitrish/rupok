@@ -570,6 +570,7 @@ edit a lesson file with the same code. Board tools need a paired board.
 | Settings | `get_settings`, `set_setting(key, value)`: an allowlist (theme, accent, density, pen style and defaults, gestures, PDF defaults, voice language, ink sharpness and the wet-ink layer…). Never AI keys, the cloud account, payments, storage or permissions. | – | ✅ |
 | Smart Dock | `list_dock_items`, `get_dock_layout(mode?)`, `set_dock_layout(mode?, layout)`, `save_dock_preset(name, modes?)`, `apply_dock_preset(name)`, `swap_islands(swapped?)`, `move_island(island?, place?, edge?, collapsed?, reset?)` (see [The Smart Dock](#the-smart-dock)) | – | ✅ |
 | Class panel (partner platforms) | `open_partner_panel(partner?, side?, width?)`, `close_partner_panel` (see [Class platforms](#class-platforms-partner-panels)) | – | ✅ |
+| Float over other apps (desktop app) | `set_float_mode(on?)`; the mini toolbar's items with `set_setting` `modes.floatMarker`, `modes.floatPartner`, `modes.floatObjects` (see [Class platforms](#class-platforms-partner-panels)) | – | ✅ |
 | Rupok Cloud | `cloud_upload_lesson` → `cloud_id`, `cloud_share_lesson` → `url`, `embed_url` (the teacher confirms the first time), `cloud_open_lesson(cloud_id)`, `get_lesson_outline(path: "cloud:<id>")` | – | ✅ |
 | Teaching style | `get_teaching_style(store?)`, `set_teaching_style(markdown, store?)` (see [Teaching style](#teaching-style)) | ✅ | ✅ |
 
@@ -583,12 +584,14 @@ draw_stroke(points: [[400, 620], [900, 640]], color: "#e5484d", width: 8)   # un
 add_stamp(stamp: "excellent", x: 1500, y: 80)
 set_mode(mode: "teach") · zoom_to(zoom: 2, x: 600, y: 400) · fit_page()
 export_pdf(pages: "2-5", layout: "handout-2", save_as: "handouts/forces.pdf")
-library_create_lesson(title: "Week 3: Forces", template: "slides", open: true)
+library_create_lesson(title: "Week 3: Forces", template: "slides", open: true)   # pages start as the teacher's saved page design, else Blackboard (dark)
+set_page_design(color: "white", all_pages: true)             # a white lesson instead; the default pen follows the page colour
 set_setting(key: "appearance.theme", value: "dark")
 set_setting(key: "appearance.layout", value: "classic")      # three big islands, no top bar
 set_setting(key: "modes.teachMinimal", value: true)         # Teach: only a small controller, bottom-left
 show_pages_panel(open: true, side: "right")                  # the thumbnails on the right edge
 open_partner_panel(side: "right", width: 420)                # the Course37 class panel, if the teacher turned it on
+set_float_mode(on: true)                                     # desktop: Rupok hides behind a mini toolbar over every app
 cloud_share_lesson()                                         # a view-only link for students; Rupok asks the teacher first
 get_lesson_outline(path: "cloud:AbCdEfGhIjKlMnOpQrStUv")     # yesterday's lesson, quiz answers included
 set_dock_layout(mode: "teach", layout: {groups: [{items: ["pen", "highlighter", "eraser"]}], split: {position: "right", groups: [{items: ["undo"]}, {items: ["pager"]}]}, size: "l"})
@@ -727,7 +730,8 @@ take `path: "live"` or a lesson file; each call is one undo step).
 1. **Read first.** Call each tool with only `path` to get the current design
    (colour, pattern, background, branding).
 2. **Background** (`set_page_design`): a colour (`white`, `paper`,
-   `chalkboard`, `blackboard`, `#rrggbb`), a pattern, and an image drawn as
+   `chalkboard`, `blackboard`, `#rrggbb`: `#2b2d31` is the Dark grey and
+   `#000000` the Black page in Rupok's colour menu), a pattern, and an image drawn as
    SVG for the 1920×1080 page (`viewBox="0 0 1920 1080"`, default fit
    `stretch`) or a PNG/JPEG as base64. `all_pages: true` gives every page the
    look; ask first unless the teacher said "all".
@@ -878,6 +882,21 @@ loads only platforms in its built-in registry; today that is **Course37**
   320–720 px. The board refuses when the teacher hasn't turned the partner
   on, and says so.
 - `close_partner_panel()` closes it. The platform's class keeps running.
+- By default the panel slides in from its side over a black backdrop that
+  covers the board (tapping the black or Esc tucks it away, still
+  connected); the teacher can dock it beside the slide instead in Settings →
+  Partners.
+- **Float over other apps** (desktop app): `set_float_mode(on?)` hides Rupok
+  behind a small toolbar that stays on top of every app, even full-screen
+  ones (Control access, but a mode change: the teacher is asked, and the AI
+  chip can undo it; refused in Student view and in a browser). The toolbar
+  shows the Rupok mark (back to the board) and the items the teacher chose,
+  which you can change with `set_setting`: `modes.floatMarker` (ink over the
+  screen; clicks pass through when it is off), `modes.floatPartner` (the
+  class panel with its count; it opens over the black backdrop and the class
+  keeps running while Rupok is hidden) and `modes.floatObjects` (Smart
+  Objects; Rupok comes back to add one). Drawing over other apps is the
+  teacher's own hand: no tool does it.
 - **Teacher only:** turning a partner on (and agreeing to what it may do),
   signing in to it, **Can add to the board** (notes and student ink), and
   giving a student the pen. These are permissions and accounts

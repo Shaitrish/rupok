@@ -16,6 +16,8 @@ import { isClassic } from "./layout";
 import { dockSide } from "./dock";
 import { cssPx, isPhone, pagesDrawer, safeArea, setPagesDrawer, togglePagesDrawer } from "./viewport";
 import { pagesRoom } from "./pagesSide";
+import { inkAfterPageChange } from "./inkColor";
+import { applyTemplate } from "./library/templates";
 import { type DesignDefault, setDesignDefault, setLessonBranding } from "./design";
 import { ObjectHost } from "./objects";
 import { attachTrackpadPinch } from "./pinch";
@@ -69,6 +71,8 @@ export class Controller {
   world!: HTMLElement;
   private lastRev = -1;
   private lastPage = -1;
+  /** The page colour the auto ink was last chosen for (inkColor.ts). */
+  private inkBg = 0xffffffff;
   private lastCam = "";
   private frames = 0;
   private fpsT = performance.now();
@@ -126,13 +130,20 @@ export class Controller {
     new ResizeObserver(() => this.resize()).observe(root);
     // The student viewer never reads or writes the teacher's autosave.
     const saved = studentEntry ? null : await autosaveLoad();
-    if (!studentEntry) void designDefaultLoad().then((d) => setDesignDefault((d as DesignDefault | null)?.version === 1 ? (d as DesignDefault) : null));
+    const designLoaded = studentEntry ? null : designDefaultLoad().then((d) => setDesignDefault((d as DesignDefault | null)?.version === 1 ? (d as DesignDefault) : null));
+    let restored = false;
     if (saved) {
       try {
         this.board.load(saved);
+        restored = true;
       } catch (e) {
         console.warn("autosave could not be restored", e);
       }
+    }
+    // A fresh board starts like New lesson: the teacher's default page design, else a dark page.
+    if (!restored && designLoaded) {
+      await designLoaded;
+      applyTemplate(this.board, "Untitled lesson", "blank");
     }
     this.board.set_read_only(isView());
     document.documentElement.dataset.mode = mode();
@@ -406,6 +417,7 @@ export class Controller {
       // Teach paints the letterbox around the slide in the page colour.
       const bg = pageList[this.board.page_index()]?.bg_color ?? 0xffffffff;
       document.documentElement.style.setProperty("--board-page", "#" + (bg >>> 8).toString(16).padStart(6, "0"));
+      if (bg !== this.inkBg) this.penForBoard(bg);
       const b = this.board.selection_bounds();
       setSelection(b.length ? Array.from(b) : null);
       setSelectionIds(JSON.parse(this.board.selection_json()) as string[]);
@@ -651,7 +663,7 @@ export class Controller {
     const released = (e: PointerEvent) => {
       this.inking.delete(e.pointerId);
       nativeInkUp(e.pointerId);
-      notePointerUp();
+      notePointerUp(e.pointerId);
       this.pointersDown = Math.max(0, this.pointersDown - 1);
       if (this.pointersDown === 0) notePen(false);
       this.lastNav = performance.now();
@@ -676,7 +688,7 @@ export class Controller {
       if (el.hasPointerCapture(id)) el.releasePointerCapture(id);
       this.inking.delete(id);
       nativeInkUp(id);
-      notePointerUp();
+      notePointerUp(id);
       this.pointersDown = Math.max(0, this.pointersDown - 1);
       if (this.pointersDown === 0) notePen(false);
       this.board.pointer_cancel(id);
@@ -882,19 +894,22 @@ export class Controller {
     if (k === "-") this.zoomBy(0.8);
   }
 
-  /** Change the board colour; flip a dark default pen to white on dark boards (and back). */
+  /** Change the board colour (the auto pen follows it on the next sync). */
   setBoardColor(rgba: number) {
     const page = JSON.parse(this.board.pages_json())[this.board.page_index()];
     this.board.set_background(page?.pattern ?? "plain", rgba);
-    this.penForBoard(rgba);
   }
 
-  /** Flip a dark default pen to white on a dark board (and back). */
-  penForBoard(rgba: number) {
-    const dark = (rgba >>> 8) < 0x808080;
-    const c = color();
-    if (dark && c === 0x1c2024ff) { setColor(0xffffffff); this.board.set_color(0xffffffff); }
-    if (!dark && c === 0xffffffff) { setColor(0x1c2024ff); this.board.set_color(0x1c2024ff); }
+  /** The page colour changed (another page, a new colour, a new lesson): the
+   * auto pen follows it, white on dark, graphite on light. A colour picked by
+   * hand and ink already on the page stay as they are. Text and shapes use
+   * the pen colour. */
+  private penForBoard(bg: number) {
+    const next = inkAfterPageChange(color(), this.inkBg, bg);
+    this.inkBg = bg;
+    if (next === color()) return;
+    setColor(next);
+    if (tool() !== "highlighter") this.board.set_color(next);
   }
 
   /** Zoom chip percentage: relative to fit, so 100 % is the fitted slide. */
@@ -991,8 +1006,10 @@ export class Controller {
    * writing the next line of an AI solution, solve/index.ts). */
   nextHooks: (() => boolean)[] = [];
 
-  /** Presenter "next": advance the topmost unfinished Smart Object, else next page. */
-  next() {
+  /** Presenter "next": advance the topmost unfinished Smart Object, else next
+   * page. `add`: on the last page, add a page like it (the dock's Next; keys
+   * and clickers never add pages). */
+  next(add = false) {
     if (this.nextHooks.some((h) => h())) return;
     this.sync(false);
     // Student view cannot change object steps (read-only): pages only.
@@ -1005,6 +1022,7 @@ export class Controller {
     const n = JSON.parse(this.board.pages_json()).length;
     const i = this.board.page_index();
     if (i + 1 < n) this.board.goto_page(i + 1);
+    else if (add && !isView()) this.board.add_page_like(false);
   }
 
   prev() {

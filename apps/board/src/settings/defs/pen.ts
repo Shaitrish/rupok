@@ -30,9 +30,9 @@ registerSettings([
   },
   {
     id: "pen.eraserMode", category: "pen", group: "Eraser and page", order: 60, type: "segmented", label: "Eraser",
-    description: "Rub out only what the eraser covers, like a board duster, or erase every stroke it touches. Erasing with your palm or thumb does the same.",
-    keywords: ["eraser", "duster", "partial", "pixel", "whole stroke", "rub", "ইরেজার", "ডাস্টার", "মুছুন"],
-    options: [{ value: "partial", label: "Rub out (duster)" }, { value: "stroke", label: "Whole strokes" }],
+    description: "Rub out only what the eraser covers, like a board duster; erase every stroke it touches; or erase everything it goes over: ink, text, pictures and objects. Wiping with your fist or palm erases ink only.",
+    keywords: ["eraser", "duster", "partial", "pixel", "whole stroke", "rub", "erase text", "erase object", "erase picture", "everything", "ইরেজার", "ডাস্টার", "মুছুন", "লেখা মুছুন", "সব মুছুন"],
+    options: [{ value: "partial", label: "Rub out (duster)" }, { value: "stroke", label: "Whole strokes" }, { value: "all", label: "Everything" }],
     ...pref("eraserMode"),
   },
   {

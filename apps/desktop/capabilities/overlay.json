@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "overlay",
-  "description": "The draw-over-any-app ink window and its floating toolbar.",
+  "description": "The draw-over-any-app ink window and its floating toolbar, which is also the mini toolbar while Rupok floats over other apps (back to the board, open the class panel or Smart Objects).",
   "windows": ["overlay", "overlay-toolbar"],
   "permissions": [
     "core:default",
@@ -11,6 +11,9 @@
     "allow-overlay-toolbar-fit",
     "allow-overlay-capture",
     "allow-overlay-open-screen-settings",
-    "allow-overlay-deliver-page"
+    "allow-overlay-deliver-page",
+    "allow-float-exit",
+    "allow-float-state",
+    "allow-float-open"
   ]
 }

@@ -70,7 +70,7 @@ first (see [CONTRIBUTING.md](CONTRIBUTING.md#rfcs)).
 | 📋 | LAN "send to board" from laptop or phone | [lan-send](docs/roadmap/lan-send.md) | intermediate |
 | 🚧 | Web viewer (PWA): open any `.rpk` in a browser, offline. Read-only student view at `/board/?view` done; the `/open/` page hands a picked file to it; installed-PWA "Open with" (`launchQueue`) done; offline service worker done ([offline.md](docs/offline.md)) | [web-viewer](docs/roadmap/web-viewer.md) | intermediate |
 | 📋 | Android share target: share a `.rpk` from WhatsApp straight into Rupok (Web Share Target + service worker) | [rupok-cloud § Android](docs/roadmap/rupok-cloud.md#android-web-share-target) | intermediate |
-| 📋 | Rupok Cloud: Google sign-in, 500 MB free per teacher, share links (`rupok.app/s/<id>`) students open with no account, Pro and School plans (Paddle, then bKash) | [rupok-cloud](docs/roadmap/rupok-cloud.md) | advanced |
+| 📋 | Rupok Cloud: Google sign-in, 100 MB free per teacher, share links (`rupok.app/s/<id>`) students open with no account, Pro, Coaching and Enterprise plans (Paddle, then bKash) | [rupok-cloud](docs/roadmap/rupok-cloud.md) | advanced |
 | 📋 | Claude connector: remote MCP server on Workers with OAuth, so teachers manage lessons from their own Claude | [rupok-cloud § Claude connector](docs/roadmap/rupok-cloud.md#claude-connector-remote-mcp) | advanced |
 | 📋 | Google Drive "Open with → Rupok" (Workspace Marketplace): a `.rpk` tapped in Drive opens in the Rupok viewer | [rupok-cloud § Google Drive](docs/roadmap/rupok-cloud.md#google-drive) | intermediate |
 | 📋 | Student annotation layers | [student-layers](docs/roadmap/student-layers.md) | advanced |

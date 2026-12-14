@@ -1,10 +1,10 @@
 # Rupok: teach with ink that comes alive
 
-> Rupok is free, open-source smartboard and whiteboard software for teachers. Write on your slides with fast GPU ink, drop in live lessons your AI made, and replay every class. Works on any board.
+> Rupok is smartboard and whiteboard software for teachers. Write on your slides with fast GPU ink, drop in live lessons your AI made, and replay every class. Works on any board. Create a free account to start.
 
 Canonical: https://rupok.app/ · Language: en · Updated: 2026-11-23
 
-Rupok is free, open-source smartboard and whiteboard software for teachers. Write on your slides, drop in live lessons your AI made, run live classes with quizzes and a pen you can pass to a student, and replay every class, stroke by stroke. It runs in Chrome, Edge or Safari on any smartboard, interactive panel, laptop or tablet, with no account. Open it at [rupok.app/board](https://rupok.app/board/).
+Rupok is smartboard and whiteboard software for teachers. Write on your slides, drop in live lessons your AI made, run live classes with quizzes and a pen you can pass to a student, and replay every class, stroke by stroke. It runs in Chrome, Edge or Safari on any smartboard, interactive panel, laptop or tablet. [Create a free account](https://rupok.app/api/v1/auth/google/start?return_to=%2Fboard%2F) or open it at [rupok.app/board](https://rupok.app/board/).
 
 ## Draw: a pen that keeps up with you
 
@@ -30,7 +30,7 @@ Your school’s class panel docks beside the board, so the quiz, the comments an
 - **Class notes, not PDFs:** after class, one link to the live lesson. Students view it, copy it to their own Rupok or download a PDF; you can update it any time.
 - **Your AI does the prep:** ask Claude to schedule the class, make the slides with a quiz, set the class options, and build tomorrow’s exam from today’s slides and results.
 
-Live classes work with [Course37](https://course37.com) today. Any school system can connect through the open [partner panel spec](https://github.com/Shaitrish/rupok/blob/main/spec/partner-panel.md) and SDK (Apache-2.0).
+Live classes work with [Course37](https://course37.com) today. Want your school system or ed-tech platform connected? Email [rupok@shaitrish.com](mailto:rupok@shaitrish.com).
 
 ## Replay: every class, on replay
 
@@ -40,13 +40,14 @@ Every stroke is saved with its timing. Students who missed the class open the le
 
 Got a class notes link or an [.rpk file (Rich Presentation Kit)](https://rupok.app/rpk/) from your teacher? Open it at [rupok.app/open](https://rupok.app/open/): no account, no download, with every live object still working.
 
-## Pricing: the app is free, forever
+## Pricing: start free, grow when you need to
 
-Rupok is open source. Rupok Cloud adds storage, student links, history and hosted AI, starting with a free plan for every teacher. See [all plans and prices](https://rupok.app/pricing/).
+A free account gets you the whole app and 100 MB of Rupok Cloud. Paid plans add storage, student links, history and hosted AI. See [all plans and prices](https://rupok.app/pricing/).
 
-- **Free (৳0):** the full app and every feature, your own AI, and Rupok Cloud: 500 MB, 10 student links, 30 days of history.
-- **Pro (coming soon, ৳299 or $7 a month):** 20 GB, unlimited student links, full history, 150 Rupok AI credits a month, priority support.
-- **Coaching centre and School (coming soon):** Pro for 5 teachers from ৳1,199 a month; per-teacher school plans with invoices and classroom board licences.
+- **Free (৳0):** the full app and every feature, your own AI, and Rupok Cloud: 100 MB, 10 student links, 30 days of history.
+- **Pro (coming soon, ৳299 or $7 a month):** 5 GB, unlimited student links, full history, 150 Rupok AI credits a month, priority support.
+- **Coaching centre & online platform (coming soon):** 5 teachers, 10 GB each, from ৳1,199 or $29 a month.
+- **Enterprise:** schools, universities and online ed-tech platforms: one invoice, white-label, self-hosting and SLA support. Email [rupok@shaitrish.com](mailto:rupok@shaitrish.com).
 
 ## More
 
@@ -60,7 +61,7 @@ Rupok is open source. Rupok Cloud adds storage, student links, history and hoste
 
 ### Is Rupok really free?
 
-Yes. The whole app is free and open source, with every feature, on every device. Rupok Cloud, a hosted add-on for sync, sharing and live classes, is coming with a free plan for every teacher. See [pricing](https://rupok.app/pricing/).
+Yes. The whole app is free, with every feature, on every device. A free account adds 100 MB of Rupok Cloud for sync and student links; paid plans add more. See [pricing](https://rupok.app/pricing/).
 
 ### Does it work with my smartboard or interactive panel?
 
@@ -76,7 +77,7 @@ Ask the AI you already use for a simulation, 3D model or quiz as a single HTML f
 
 ### Can I run a live class with Rupok?
 
-Yes, with a school system that connects to Rupok; [Course37](https://course37.com) does today. Its class panel docks beside the board: start a quiz from a slide and see the results and the fastest answers, pass the pen to a student’s phone, pick a student at random, and read comments and raised hands. Students watch the YouTube or Facebook Live video with your slides beside it, and get a class notes link afterwards. Other systems can connect through the open [partner panel spec](https://github.com/Shaitrish/rupok/blob/main/spec/partner-panel.md).
+Yes, with a school system that connects to Rupok; [Course37](https://course37.com) does today. Its class panel docks beside the board: start a quiz from a slide and see the results and the fastest answers, pass the pen to a student’s phone, pick a student at random, and read comments and raised hands. Students watch the YouTube or Facebook Live video with your slides beside it, and get a class notes link afterwards. To connect your own school system or platform, email [rupok@shaitrish.com](mailto:rupok@shaitrish.com).
 
 ### How do students open my lessons?
 
@@ -85,10 +86,6 @@ Save the lesson as a `.rpk` file and send it on WhatsApp, Gmail or Google Drive.
 ### What is an RPK file?
 
 An RPK (Rich Presentation Kit) file, `.rpk`, is a Rupok lesson: its slides, the teacher’s ink with timing, live Smart Objects and a readable outline that AI can read, in one open ZIP package. Open one free at [rupok.app/open](https://rupok.app/open/); see [the RPK file format](https://rupok.app/rpk/).
-
-### Is Rupok open source?
-
-Yes. The app is AGPL-3.0, and the `.rpk` file format, the Smart Object SDK and the AI skills are Apache-2.0. The code is on [GitHub](https://github.com/Shaitrish/rupok).
 
 ### Does Rupok support Bangla?
 

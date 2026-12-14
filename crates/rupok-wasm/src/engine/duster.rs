@@ -22,12 +22,16 @@ pub enum EraserMode {
     Partial,
     /// Every stroke the eraser touches, whole.
     Stroke,
+    /// Whole strokes, and the text, pictures and objects the eraser tool
+    /// goes over. The palm duster still erases ink only.
+    Everything,
 }
 
 impl EraserMode {
     pub fn parse(s: &str) -> Self {
         match s {
             "stroke" => EraserMode::Stroke,
+            "all" => EraserMode::Everything,
             _ => EraserMode::Partial,
         }
     }
@@ -36,6 +40,7 @@ impl EraserMode {
         match self {
             EraserMode::Partial => "partial",
             EraserMode::Stroke => "stroke",
+            EraserMode::Everything => "all",
         }
     }
 }

@@ -12,7 +12,7 @@ The Rupok app is free, open-source software under the [GNU AGPL-3.0 licence](htt
 
 ## Rupok Cloud
 
-Rupok Cloud is an optional online service for syncing and sharing lessons. You sign in with a Google account. The free plan includes 500 MB of storage. Rupok is in early alpha, so features and limits may change.
+Rupok Cloud is an optional online service for syncing and sharing lessons. You sign in with a Google account. The free plan includes 100 MB of storage. Rupok is in early alpha, so features and limits may change.
 
 ## Your lessons
 

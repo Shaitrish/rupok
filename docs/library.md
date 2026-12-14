@@ -166,7 +166,7 @@ Signing in to Rupok Cloud (Library sidebar → **Sign in with Google**, or
 Settings → General → Rupok Cloud) adds a **Rupok Cloud** section to the
 Library. Nothing changes for people who never sign in.
 
-- **Account:** your name, plan and space used (500 MB on the free plan).
+- **Account:** your name, plan and space used (100 MB on the free plan).
   Settings also has **Save new lessons to** (this device or Rupok Cloud).
 - **Cloud lessons** open and save like local ones. Saving pushes only the
   Loro changes (`POST /api/v1/lessons/<id>/push`; new images first as

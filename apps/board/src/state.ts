@@ -168,7 +168,7 @@ export interface Prefs {
   /** Writing hand: dock popovers open away from it, so the arm never covers them. */
   hand: "right" | "left";
   /** Eraser and palm duster: rub out only what they cover, or whole strokes. */
-  eraserMode: "partial" | "stroke";
+  eraserMode: "partial" | "stroke" | "all";
   /** Slide pages are the board: ink, shapes and placed items stay on them. */
   keepInkOnPage: boolean;
   /** The pages drawer stays open after a jump (Teach, phones, "Show pages"). */
@@ -235,7 +235,7 @@ function loadPrefs(): Prefs {
     if (!["off", "auto", "hold"].includes(saved.smartShapes)) saved.smartShapes = "off";
     if (!["auto", "hold"].includes(saved.smartLast)) saved.smartLast = "auto";
     if (saved.hand !== "left") saved.hand = "right";
-    if (saved.eraserMode !== "stroke") saved.eraserMode = "partial";
+    if (saved.eraserMode !== "stroke" && saved.eraserMode !== "all") saved.eraserMode = "partial";
     saved.keepInkOnPage = saved.keepInkOnPage !== false;
     saved.pagesSide = saved.pagesSide === "right" ? "right" : "left";
     for (const k of ["penBrush", "hlBrush", "shapeBrush"] as const) if (typeof saved[k] !== "string") saved[k] = "pen";
@@ -318,7 +318,9 @@ export const BOARD_COLORS: { rgba: number; label: string; pattern: string }[] = 
   { rgba: 0xffffffff, label: "White", pattern: "rgba(30, 60, 120, 0.10)" },
   { rgba: 0xfbf7edff, label: "Paper", pattern: "rgba(120, 90, 40, 0.14)" },
   { rgba: 0x1f3b30ff, label: "Chalkboard", pattern: "rgba(255, 255, 255, 0.10)" },
-  { rgba: 0x17191cff, label: "Blackboard", pattern: "rgba(255, 255, 255, 0.09)" },
+  { rgba: 0x2b2d31ff, label: "Dark grey", pattern: "rgba(255, 255, 255, 0.11)" },
+  { rgba: 0x17191cff, label: "Blackboard", pattern: "rgba(255, 255, 255, 0.10)" },
+  { rgba: 0x000000ff, label: "Black", pattern: "rgba(255, 255, 255, 0.12)" },
 ];
 
 export const PEN_COLORS = [0x1c2024ff, 0x3e63ddff, 0xe5484dff, 0x30a46cff, 0xf76b15ff, 0x8e4ec6ff, 0xffffffff];

@@ -26,12 +26,15 @@ export interface PartnerPrefs {
   width: number;
   /** Teach: keep the slide beside the panel instead of under it. */
   keepBeside: boolean;
+  /** Slide in over a black backdrop that covers the board (default), or
+   * dock beside the slide so the teacher can keep writing. */
+  drawer: boolean;
 }
 
 export const MIN_WIDTH = 320;
 export const MAX_WIDTH = 720;
 const KEY = "rupok.partners.v1";
-const DEFAULTS: PartnerPrefs = { partners: {}, side: "right", width: 400, keepBeside: true };
+const DEFAULTS: PartnerPrefs = { partners: {}, side: "right", width: 400, keepBeside: true, drawer: true };
 
 export const clampWidth = (w: number) => Math.round(Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, Number.isFinite(w) ? w : DEFAULTS.width)));
 
@@ -55,6 +58,7 @@ function load(): PartnerPrefs {
       side: raw.side === "left" ? "left" : "right",
       width: clampWidth(raw.width),
       keepBeside: raw.keepBeside !== false,
+      drawer: raw.drawer !== false,
     };
   } catch {
     return { ...DEFAULTS };

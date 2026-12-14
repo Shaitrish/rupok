@@ -56,6 +56,8 @@ interface Base {
   when?: () => boolean;
   /** Dim and disable the control when false (it stays findable). */
   enabled?: () => boolean;
+  /** A small drawing left of the label that shows what the setting does. */
+  demo?: Component;
 }
 
 export type ToggleSetting = Base & { type: "toggle"; get: () => boolean; set: (v: boolean) => void; default?: boolean };

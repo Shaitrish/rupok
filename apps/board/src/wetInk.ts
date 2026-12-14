@@ -78,17 +78,21 @@ const inking = () => tool() === "pen";
 /** Pen styles the OS trail can lead: a solid line in the pen's colour. */
 const TRAIL_OFF = ["dashed", "dotted", "rainbow", "marker"];
 const trailFits = () => !TRAIL_OFF.includes(brushOf("pen"));
-let penSeen = false;
+/** Same as PEN_HOLD_MS in crates/rupok-wasm/src/engine.rs. */
+const PEN_HOLD_MS = 1200;
+let penDown: number | null = null;
+let penUpAt = -Infinity;
 
 /** Whether this pointer's press draws ink (mirrors the engine's palm
- * rejection: touch draws until a pen is seen, unless set otherwise). */
+ * rejection: in Auto a touch draws unless the pen is on the board or has
+ * just lifted, `touch_draws`). */
 export function drawsInk(e: PointerEvent, x: number, y: number): boolean {
-  if (e.pointerType === "pen") penSeen = true;
+  if (e.pointerType === "pen") penDown = e.pointerId;
   // Ink that starts off a slide page draws nothing (engine/clip.rs).
   if (!inking() || e.button > 0 || !onPage(x, y, 0)) return false;
   if (e.pointerType !== "touch") return true;
   const m = prefs().touchMode;
-  return m === "draw" || (m === "auto" && !penSeen);
+  return m === "draw" || (m === "auto" && penDown === null && performance.now() - penUpAt >= PEN_HOLD_MS);
 }
 
 /** CSS colour for a 0xRRGGBBAA pen colour, opaque (a trail must be). */
@@ -159,9 +163,13 @@ export function notePointerDown() {
   lastActive = performance.now();
   setPressed(true);
 }
-export function notePointerUp() {
+export function notePointerUp(id?: number) {
   downCount = Math.max(0, downCount - 1);
   lastActive = performance.now();
+  if (id === penDown) {
+    penDown = null;
+    penUpAt = lastActive;
+  }
   if (!downCount) setPressed(false);
 }
 

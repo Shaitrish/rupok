@@ -98,7 +98,7 @@ fn a_finger_erases_with_the_eraser_tool_even_after_a_pen() {
     draw(&mut e, 2, PointerKind::Touch, [250.0, 50.0], [250.0, 150.0]);
     assert_eq!(items(&e).len(), 2, "the finger rubbed the stroke");
     assert_eq!(e.camera, cam, "and did not pan");
-    // With the pen tool, fingers still pan once a pen was seen.
+    // With the pen tool, fingers still pan right after the pen.
     e.set_tool(ToolKind::Pen);
     draw(
         &mut e,

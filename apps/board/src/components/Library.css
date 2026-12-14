@@ -193,17 +193,40 @@
 }
 .lib-tpl:hover { background: var(--hover); }
 .lib-tpl.on { background: var(--accent-3); }
-.lib-tpl .pv { aspect-ratio: 16 / 9; border-radius: 8px; background: #fff; box-shadow: 0 0 0 1px var(--hairline); position: relative; overflow: hidden; }
+/* Previews in the chosen page colour (--pg) with its pattern (--pl) and a stroke of the auto ink (--ink). */
+.lib-tpl .pv { --edge: color-mix(in srgb, var(--text) 26%, transparent); aspect-ratio: 16 / 9; border-radius: 8px; background-color: var(--pg, #fff); box-shadow: 0 0 0 1px var(--edge); position: relative; overflow: hidden; }
 .lib-tpl.on .pv { box-shadow: 0 0 0 2px var(--accent-9); }
-.lib-tpl .pv.lined { background-color: #fbf7ed; background-image: linear-gradient(transparent 9px, rgba(120, 90, 40, 0.22) 9px, rgba(120, 90, 40, 0.22) 10px); background-size: 100% 10px; }
-.lib-tpl .pv.grid { background-image: linear-gradient(rgba(30, 60, 120, 0.16) 1px, transparent 1px), linear-gradient(90deg, rgba(30, 60, 120, 0.16) 1px, transparent 1px); background-size: 10px 10px; }
+.lib-tpl .pv.lined { background-image: linear-gradient(transparent 9px, var(--pl) 9px, var(--pl) 10px); background-size: 100% 10px; }
+.lib-tpl .pv.grid { background-image: linear-gradient(var(--pl) 1px, transparent 1px), linear-gradient(90deg, var(--pl) 1px, transparent 1px); background-size: 10px 10px; }
 .lib-tpl .pv.slides { background: transparent; box-shadow: none; overflow: visible; }
-.lib-tpl .pv.slides i { position: absolute; inset: 0; border-radius: 6px; background: #fff; box-shadow: 0 0 0 1px var(--hairline); }
+.lib-tpl .pv.slides i { position: absolute; inset: 0; border-radius: 6px; background: var(--pg, #fff); box-shadow: 0 0 0 1px var(--edge); }
 .lib-tpl .pv.slides i:nth-child(1) { transform: translate(8px, -6px) scale(0.86); opacity: 0.6; }
 .lib-tpl .pv.slides i:nth-child(2) { transform: translate(4px, -3px) scale(0.93); opacity: 0.8; }
 .lib-tpl.on .pv.slides i:nth-child(3) { box-shadow: 0 0 0 2px var(--accent-9); }
+.lib-tpl .pv .pen-sample { position: absolute; left: 12%; bottom: 18%; width: 40%; fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .lib-tpl .tl { font: 600 13px/16px var(--font); }
 .lib-tpl .th { font: 450 12px/16px var(--font); color: var(--text-3); }
+.lib-field-label { display: block; font: 600 12px/16px var(--font); color: var(--text-2); margin-bottom: 6px; }
+.lib-colors { display: flex; flex-wrap: wrap; gap: var(--s1); }
+.lib-color {
+  border: 0; padding: var(--s2) var(--s2) 6px; min-width: 72px; min-height: 44px; border-radius: 12px; background: transparent; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--text);
+}
+.lib-color:hover { background: var(--hover); }
+.lib-color.on { background: var(--accent-3); }
+/* A dark page on a dark dialog still needs its edge. */
+.lib-color .sw { width: 32px; height: 32px; border-radius: 50%; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 26%, transparent); }
+.lib-color.on .sw { box-shadow: 0 0 0 2px var(--surface-solid), 0 0 0 4px var(--accent-9); }
+.lib-color .tl { font: 550 12px/16px var(--font); white-space: nowrap; }
+.lib-pdf {
+  width: 100%; margin-bottom: var(--s4); padding: var(--s3); border: 1.5px dashed var(--gray-a6); border-radius: 14px; background: transparent; cursor: pointer;
+  display: flex; align-items: center; gap: var(--s3); text-align: left; color: var(--text);
+}
+.lib-pdf:hover { background: var(--hover); border-color: var(--accent-9); }
+.lib-pdf .ico { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: var(--accent-3); color: var(--accent-11); flex: none; }
+.lib-pdf .tx { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.lib-pdf .tl { font: 600 13px/16px var(--font); }
+.lib-pdf .th { font: 450 12px/16px var(--font); color: var(--text-3); }
 .lib-where-line { display: flex; align-items: center; gap: var(--s1); font: 500 12px/16px var(--font); color: var(--text-2); margin: calc(-1 * var(--s2)) 0 var(--s4); flex-wrap: wrap; }
 .lib-where-line .icon { color: var(--text-3); }
 .lib-tree { max-height: 340px; overflow-y: auto; margin: 0 0 var(--s4); padding: 4px; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--hairline); }

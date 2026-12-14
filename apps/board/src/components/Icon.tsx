@@ -27,8 +27,8 @@ for (const [path, src] of Object.entries(RUPOK_SRC)) {
 }
 
 /** Icons only in the Rupok set; in the Solar styles they show their nearest Solar icon. */
-export type RupokOnlyName = "addPage" | "duster" | "mic" | "shapes";
-const SOLAR_FOR: Record<RupokOnlyName, IconName> = { addPage: "plus", duster: "eraser", mic: "voiceText", shapes: "rect" };
+export type RupokOnlyName = "addPage" | "duster" | "mic" | "nextNew" | "shapes";
+const SOLAR_FOR: Record<RupokOnlyName, IconName> = { addPage: "plus", duster: "eraser", mic: "voiceText", nextNew: "plus", shapes: "rect" };
 export type AnyIconName = IconName | RupokOnlyName;
 const solarName = (n: AnyIconName): IconName => (n in SOLAR_FOR ? SOLAR_FOR[n as RupokOnlyName] : (n as IconName));
 

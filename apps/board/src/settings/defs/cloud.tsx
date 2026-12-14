@@ -24,14 +24,14 @@ function Usage(props: SettingProps) {
 registerSettings([
   {
     id: "general.cloudAccount", category: "general", group: "Rupok Cloud", order: 200, type: "custom", layout: "block",
-    label: "Account", description: "Sign in to sync lessons between devices and share them with a link. 500 MB free.",
+    label: "Account", description: "Sign in to sync lessons between devices and share them with a link. 100 MB free.",
     keywords: ["cloud", "sign in", "sign out", "login", "logout", "google", "account", "sync", "ক্লাউড", "সাইন ইন"],
     component: Account,
   },
   {
     id: "general.cloudUsage", category: "general", group: "Rupok Cloud", order: 210, type: "custom", layout: "block",
     label: "Space used", description: "Only lessons count. The trash counts until it is emptied (30 days).",
-    keywords: ["quota", "storage", "space", "usage", "500 MB"],
+    keywords: ["quota", "storage", "space", "usage", "100 MB"],
     when: () => !!cloudUser(),
     component: Usage,
   },
