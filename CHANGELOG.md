@@ -5,7 +5,7 @@ notes come after each list. Downloads are on
 [rupok.app/download](https://rupok.app/download/) and on
 [GitHub Releases](https://github.com/Shaitrish/rupok/releases).
 
-## Unreleased
+## v0.2.10 (15 December 2026)
 
 ### For teachers
 
@@ -19,6 +19,9 @@ notes come after each list. Downloads are on
   the chat, which app makes live edits, and what reads handwriting.
 - **Add Rupok to Claude Desktop in one click** (desktop app): it writes the
   setting for you and keeps a backup.
+- **Download starts straight away** on rupok.app: the buttons no longer fall
+  back to the GitHub page when GitHub limits how often a school's address
+  may ask for the latest version.
 
 ### For developers
 
@@ -26,6 +29,9 @@ notes come after each list. Downloads are on
   `apiTools.ts` (tool list, quiz card port, system prompt), `apiClaude.ts`,
   `apiOpenAI.ts`; `live.runOp` runs one guarded agent op for any caller.
 - Desktop: command `add_to_claude_desktop` (bridge.rs, tested `with_rupok`).
+- Site: `LATEST_VERSION` in `site/icons.mjs` (bump it with every release) gives
+  `bakedRelease()` direct installer links; `/download/#start` starts this
+  device's installer.
 
 ## v0.2.9 (5 December 2026)
 

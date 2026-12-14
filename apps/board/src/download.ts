@@ -5,10 +5,12 @@
 // get the latest release's direct URL, and data-meta="<kind>" its version and
 // size. Detection is synchronous (no layout jump); the release comes from the
 // GitHub API (release.ts), cached for the session, falling back to the
-// releases page.
+// links of the version the site was built for (bakedRelease), never the
+// releases page. /download/#start starts this device's installer at once
+// (the Course37 teacher dashboard links there).
 
 import { DL_ICONS } from "../site/icons.mjs";
-import { RELEASES_URL, detectPlatform, latestRelease, type AssetKind as Kind, type Platform, type Release } from "./release";
+import { MAIN_ASSET, RELEASES_URL, bakedRelease, detectPlatform, latestRelease, type AssetKind as Kind, type Platform, type Release } from "./release";
 
 export { detectPlatform, latestRelease };
 
@@ -33,7 +35,7 @@ type Strings = (typeof T)["en"];
 const mb = (n: number) => `${(n / 1e6).toFixed(n < 1e7 ? 1 : 0)} MB`;
 const meta = (rel: Release | null, kind: Kind) => {
   const a = rel?.assets[kind];
-  return rel && a ? `v${rel.version} · ${mb(a.size)}` : "";
+  return rel && a ? [`v${rel.version}`, a.size ? mb(a.size) : ""].filter(Boolean).join(" · ") : "";
 };
 
 // PWA install: the browser's prompt when it offers one, else the how-to.
@@ -114,6 +116,8 @@ if (thanks) {
 }
 
 if (document.querySelector("[data-download], [data-asset], [data-os-card]")) {
-  render(null);
+  render(bakedRelease());
   void latestRelease().then((rel) => rel && render(rel));
+  const main = MAIN_ASSET[detectPlatform()];
+  if (location.hash === "#start" && main) location.href = bakedRelease().assets[main]!.url;
 }
