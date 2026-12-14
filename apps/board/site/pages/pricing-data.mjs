@@ -20,18 +20,15 @@ export const PRICING_CONFIG = {
 /** Prices: BDT through SSLCommerz (prepaid, VAT included), USD through Paddle (tax added at checkout). */
 export const PRICES = {
   pro: { BD: { month: 299, sixMonths: 1599, year: 2999 }, INTL: { month: 7, year: 60 } },
-  centre: { BD: { month: 1199, year: 11999, teachers: 5 } },
-  school: { BD: { seatYear: 1999, minSeats: 10 }, INTL: { seatYear: 36, minSeats: 5 } },
-  board: { BD: { year: 2500 }, INTL: { year: 29 } },
+  centre: { BD: { month: 1199, year: 11999 }, INTL: { month: 29, year: 249 }, teachers: 5 },
   credits: { BD: [[250, 599], [1000, 2199]], INTL: [[250, 5], [1000, 18]] },
 };
 
 /** Plan limits (Rupok Cloud migrations/0003_billing.sql). */
 export const LIMITS = {
-  free: { storage: "500 MB", file: "50 MB", links: 10, history: 30, credits: 25 },
-  pro: { storage: "20 GB", file: "200 MB", credits: 150, liveMin: 3000, liveStudents: 100 },
-  centre: { storage: "30 GB", credits: 150, liveMin: 6000, liveStudents: 300 },
-  school: { storage: "50 GB", credits: 150, liveMin: 6000, liveStudents: 300 },
+  free: { storage: "100 MB", file: "50 MB", links: 10, history: 30, credits: 25 },
+  pro: { storage: "5 GB", file: "200 MB", credits: 150, liveMin: 3000, liveStudents: 100 },
+  centre: { storage: "10 GB", credits: 150, liveMin: 6000, liveStudents: 300 },
 };
 
 /** Format an amount for a language: Bangla digits on Bangla pages. */

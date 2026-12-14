@@ -101,7 +101,7 @@ export interface DockConfig {
 /** Always on the dock in Prepare and Teach; a config cannot remove them. */
 export const CORE_TOOLS: ToolbarItem[] = ["pen", "highlighter", "eraser", "laser", "undo"];
 /** The Classic layout's own buttons (they also fit on a Modern dock). */
-export const CLASSIC_ITEMS: ToolbarItem[] = ["menu", "mode", "toolbox", "share", "zoom", "addpage", "recognize", "ai"];
+export const CLASSIC_ITEMS: ToolbarItem[] = ["menu", "mode", "toolbox", "share", "zoom", "recognize", "ai"];
 /** Islands keep fewer: highlighter and laser live in the pen panel and the tools box. */
 export const ISLAND_CORE: ToolbarItem[] = ["pen", "eraser", "undo"];
 export const SHAPE_TOOLS: ToolbarItem[] = ["shape", "rect", "ellipse", "line", "arrow"];
@@ -219,7 +219,7 @@ export const CLASSIC_DOCK: Partial<DockConfig> = {
   groups: [
     { id: "left", label: "Menu", items: ["menu", "mode", "toolbox", "ai"] },
     { id: "centre", label: "Tools", items: ["lasso", "pen", "eraser", "shapes", "hand", "recognize", "stamp", "undo", "redo"] },
-    { id: "right", label: "Pages", items: ["addpage", "pager"] },
+    { id: "right", label: "Pages", items: ["pager"] },
   ],
 };
 /** The Student view's islands when the board uses the Classic layout (its dock is fixed). */
@@ -482,6 +482,9 @@ function sanitizeDock(m: Mode, d: Record<string, unknown>, legacy: ToolbarItem[]
     out.pinned = out.pinned.filter((x) => (x === "shapes" ? tools.some((t) => SHAPE_TOOLS.includes(t)) : tools.includes(x)));
   }
   if (d.style === "islands" && !Array.isArray(d.groups)) d = { ...d, groups: CLASSIC_DOCK.groups };
+  // Next on the last page adds a page (Dock.tsx, Pager): drop the old + beside the pager.
+  if (Array.isArray(d.groups))
+    d = { ...d, groups: d.groups.map((g: { items?: unknown }) => (Array.isArray(g?.items) && g.items.includes("pager") ? { ...g, items: g.items.filter((i) => i !== "addpage") } : g)) };
   sanitizeLayout(m, d, out);
   if (out.groups || out.split) {
     // A custom layout says what is on the dock; `pinned` mirrors it.

@@ -27,7 +27,9 @@ export const isClassic = (m: Mode = mode()): boolean => islandsOf(m) !== null;
 /** The layout the board uses (Prepare decides; Teach may differ if arranged so). */
 export const layout = (): Layout => (modeConfig("prepare").dock.style === "islands" ? "classic" : "modern");
 
-// The ☰ menu's "Toolbar at top / bottom" calls the islands' flip (Dock.tsx).
+// ponytail: the ☰ menu no longer flips or folds the islands (owner, 2026-12-15:
+// not needed there); these hooks and their registration in Dock.tsx can go
+// once the touch work on Dock.tsx has landed.
 let flip: (() => void) | null = null;
 export const registerIslandFlip = (f: (() => void) | null) => (flip = f);
 export const flipIslandsNow = () => flip?.();

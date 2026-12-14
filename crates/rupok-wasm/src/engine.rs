@@ -51,6 +51,9 @@ const MAX_ZOOM_OVER_FIT: f32 = 5.0;
 const PINCH_UNDER_FIT: f32 = 0.7;
 const SETTLE_MS: f64 = 220.0;
 const LASER_LIFETIME_MS: f64 = 1400.0;
+/// Finger touches: Auto. For this long after the pen lifts, a touch is still
+/// the writing hand (it pans, never writes); after it, a finger writes.
+const PEN_HOLD_MS: f64 = 1200.0;
 /// Magic ink stays this long after the pen lifts, then fades out.
 pub const MAGIC_HOLD_MS: f64 = 2600.0;
 pub const MAGIC_FADE_MS: f64 = 900.0;
@@ -348,7 +351,11 @@ pub struct Engine<S: InkSink> {
     smooth_ink: bool,
     pressure_gamma: f32,
     pub touch_mode: TouchMode,
-    pen_seen: bool,
+    /// The pen on the board, and when it last lifted (`touch_draws`).
+    // ponytail: one pen id; a second pen down at once is not tracked, and a
+    // lost pen-up keeps fingers panning until the next pen stroke.
+    pen_down: Option<i32>,
+    pen_up_ms: f64,
     gestures: HashMap<i32, Gesture>,
     touches: HashMap<i32, [f32; 2]>,
     /// The finger driving a tool gesture and its last screen position: a
@@ -727,7 +734,8 @@ impl<S: InkSink> Engine<S> {
             smooth_ink: true,
             pressure_gamma: 0.8,
             touch_mode: TouchMode::Auto,
-            pen_seen: false,
+            pen_down: None,
+            pen_up_ms: f64::NEG_INFINITY,
             gestures: HashMap::new(),
             touches: HashMap::new(),
             touch_gesture: None,
@@ -1363,11 +1371,22 @@ impl<S: InkSink> Engine<S> {
         }
     }
 
-    fn touch_draws(&self) -> bool {
+    /// Whether a finger writes. Auto: yes, unless the pen is in use right
+    /// now (on the board, or lifted less than `PEN_HOLD_MS` ago).
+    fn touch_draws(&self, now_ms: f64) -> bool {
         match self.touch_mode {
             TouchMode::Draw => true,
             TouchMode::Navigate => false,
-            TouchMode::Auto => !self.pen_seen,
+            TouchMode::Auto => {
+                self.pen_down.is_none() && now_ms - self.pen_up_ms >= PEN_HOLD_MS
+            }
+        }
+    }
+
+    fn pen_lifted(&mut self, id: i32, now_ms: f64) {
+        if self.pen_down == Some(id) {
+            self.pen_down = None;
+            self.pen_up_ms = now_ms;
         }
     }
 
@@ -1395,7 +1414,16 @@ impl<S: InkSink> Engine<S> {
             return;
         }
         if kind == PointerKind::Pen {
-            self.pen_seen = true;
+            self.pen_down = Some(id);
+            // The hand landed before the pen: what that touch began to write
+            // is dropped.
+            if self.touch_mode == TouchMode::Auto
+                && let Some((fid, _)) = self.touch_gesture
+                && matches!(self.gestures.get(&fid), Some(Gesture::Ink { .. }))
+            {
+                self.gestures.remove(&fid);
+                self.touch_gesture = None;
+            }
         }
         // Middle/right button always pans.
         if button == 1 || button == 2 {
@@ -1419,7 +1447,7 @@ impl<S: InkSink> Engine<S> {
         // where one finger selects and moves (two still pinch).
         if kind == PointerKind::Touch
             && (self.read_only
-                || (!self.touch_draws()
+                || (!self.touch_draws(now_ms)
                     && !matches!(self.tool, ToolKind::Lasso | ToolKind::Eraser))
                 || !self.touches.is_empty()
                 || self.tool == ToolKind::Hand)
@@ -1482,7 +1510,7 @@ impl<S: InkSink> Engine<S> {
             }
             ToolKind::Eraser => {
                 let r = self.eraser_radius / self.camera.zoom;
-                let hits = self.erase_at(w, w, r);
+                let hits = self.erase_at(w, w, r, true);
                 Gesture::Erase { last: w, hits }
             }
             ToolKind::Lasso => {
@@ -1724,7 +1752,7 @@ impl<S: InkSink> Engine<S> {
             let r = self.eraser_radius / zoom;
             let mut new_hits = Vec::new();
             for (a, b) in erase_segments {
-                new_hits.extend(self.erase_at(a, b, r));
+                new_hits.extend(self.erase_at(a, b, r, true));
             }
             if let Some(Gesture::Erase { hits, .. }) = self.gestures.get_mut(&id) {
                 hits.extend(new_hits);
@@ -1738,6 +1766,7 @@ impl<S: InkSink> Engine<S> {
     }
 
     pub fn pointer_up(&mut self, id: i32, now_ms: f64) {
+        self.pen_lifted(id, now_ms);
         if self.touch_gesture.is_some_and(|(fid, _)| fid == id) {
             self.touch_gesture = None;
         }
@@ -1843,6 +1872,7 @@ impl<S: InkSink> Engine<S> {
     }
 
     pub fn pointer_cancel(&mut self, id: i32, now_ms: f64) {
+        self.pen_lifted(id, now_ms);
         if self.touch_gesture.is_some_and(|(fid, _)| fid == id) {
             self.touch_gesture = None;
         }
@@ -1939,15 +1969,26 @@ impl<S: InkSink> Engine<S> {
     }
 
     /// Visually erase immediately; the document change is committed once per
-    /// eraser gesture so a whole scrub is a single undo step.
-    fn erase_at(&mut self, a: [f32; 2], b: [f32; 2], r: f32) -> Vec<ItemId> {
+    /// eraser gesture so a whole scrub is a single undo step. `boxes`: the
+    /// eraser tool, which in the Everything mode also takes text, pictures
+    /// and objects (the palm duster never does).
+    fn erase_at(&mut self, a: [f32; 2], b: [f32; 2], r: f32, boxes: bool) -> Vec<ItemId> {
         if self.eraser_mode == EraserMode::Partial {
             // Rub out only what the eraser covers (`duster.rs`).
             self.cut_at(a, b, r);
             return Vec::new();
         }
+        let everything = boxes && self.eraser_mode == EraserMode::Everything;
         let mut hits = self.scene.erase_hits(a, b, r);
-        // Grouped (merged) strokes erase as one; box items in the group stay.
+        if everything {
+            for id in self.box_hits(a, b, r) {
+                if !hits.contains(&id) {
+                    hits.push(id);
+                }
+            }
+        }
+        // Grouped (merged) strokes erase as one; box items in the group stay
+        // unless the eraser takes everything.
         if hits
             .iter()
             .any(|h| self.scene.get(h).is_some_and(|i| i.group.is_some()))
@@ -1956,9 +1997,11 @@ impl<S: InkSink> Engine<S> {
                 .expand_groups(&hits)
                 .into_iter()
                 .filter(|id| {
-                    self.scene
-                        .get(id)
-                        .is_some_and(|i| matches!(i.data, ItemData::Stroke(_)))
+                    everything
+                        || self
+                            .scene
+                            .get(id)
+                            .is_some_and(|i| matches!(i.data, ItemData::Stroke(_)))
                 })
                 .collect();
         }
@@ -1968,8 +2011,47 @@ impl<S: InkSink> Engine<S> {
         }
         if !hits.is_empty() {
             self.dirty = true;
+            if everything {
+                // Text, pictures and objects are drawn by the board's DOM.
+                self.revision += 1;
+            }
         }
         hits
+    }
+
+    /// Text, pictures and objects the eraser's path from `a` to `b` goes
+    /// over, and a filled shape it goes inside. Page-sized boxes (an
+    /// imported slide) stay, as in [`Self::press_target`].
+    // ponytail: the path is sampled every `r`, so a box narrower than the
+    // eraser can be skipped by a fast rub; an exact segment test if it shows.
+    fn box_hits(&self, a: [f32; 2], b: [f32; 2], r: f32) -> Vec<ItemId> {
+        let frame = self.lesson.page(&self.page).ok().and_then(|p| p.frame);
+        let page_sized = |bb: [f32; 4]| {
+            let area = f64::from((bb[2] - bb[0]).max(0.0)) * f64::from((bb[3] - bb[1]).max(0.0));
+            frame.as_ref().is_some_and(|f| area >= 0.85 * f.w * f.h)
+        };
+        let n = ((b[0] - a[0]).hypot(b[1] - a[1]) / r.max(1.0))
+            .ceil()
+            .clamp(1.0, 64.0);
+        let mut out: Vec<ItemId> = Vec::new();
+        for i in 0..=n as usize {
+            let t = i as f32 / n;
+            let w = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+            for it in self.scene.query([w[0], w[1], w[0], w[1]]) {
+                if !matches!(it.data, ItemData::Stroke(_))
+                    && !page_sized(it.data.aabb())
+                    && !out.contains(&it.id)
+                {
+                    out.push(it.id.clone());
+                }
+            }
+            if let Some(f) = self.filled_hit(w)
+                && !out.contains(&f)
+            {
+                out.push(f);
+            }
+        }
+        out
     }
 
     fn commit_erase(&mut self, hits: Vec<ItemId>) {
@@ -1996,10 +2078,10 @@ impl<S: InkSink> Engine<S> {
     /// Gesture slot of the area eraser (real pointer ids are never negative).
     const AREA_ERASE_ID: i32 = i32::MIN;
 
-    /// Area erase for the palm / hand eraser (the board's gesture layer):
+    /// Area erase for the fist / palm duster (the board's gesture layer):
     /// erase the strokes under a circle of screen radius `r` swept from
     /// screen point `a` to `b`. Only strokes are erased, never objects,
-    /// images or text. Strokes vanish at once; `area_erase_end` commits them,
+    /// images or text, whatever the eraser mode. Strokes vanish at once; `area_erase_end` commits them,
     /// so a whole rub is one undo step. Returns the strokes this call erased.
     pub fn area_erase(&mut self, a: [f32; 2], b: [f32; 2], r: f32) -> usize {
         let finite = a.iter().chain(&b).all(|v| v.is_finite()) && r.is_finite();
@@ -2009,7 +2091,7 @@ impl<S: InkSink> Engine<S> {
         let r = r.min(400.0) / self.camera.zoom;
         let (wa, wb) = (self.world(a[0], a[1]), self.world(b[0], b[1]));
         let cut_before = self.cut_touched();
-        let new_hits = self.erase_at(wa, wb, r);
+        let new_hits = self.erase_at(wa, wb, r, false);
         let n = new_hits.len() + self.cut_touched() - cut_before;
         if let Gesture::Erase { last, hits } = self
             .gestures
@@ -3601,7 +3683,48 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn palm_rejection_after_pen_seen() {
+    fn eraser_everything_takes_text_and_objects_in_one_undo_step() {
+        let mut e = engine();
+        draw(&mut e, 1, PointerKind::Pen, [100.0, 100.0], [400.0, 100.0]);
+        let text = e.add_text(200.0, 300.0, "Hello", 32.0, 0.0).unwrap();
+        let obj = e
+            .add_object_html("<p>x</p>", "t", 200.0, 200.0, 0, 0.0)
+            .unwrap();
+        let centre = |e: &Engine<MockSink>, id: &ItemId| {
+            let g = item_geom(e, id);
+            screen_of(e, &g, 0.5, 0.5)
+        };
+        let (t, o) = (centre(&e, &text), centre(&e, &obj));
+        e.set_tool(ToolKind::Eraser);
+        // Whole strokes: the eraser goes over the text and leaves it.
+        e.set_eraser_mode(EraserMode::Stroke);
+        draw(&mut e, 2, PointerKind::Pen, t, [t[0] + 4.0, t[1]]);
+        assert_eq!(e.lesson.items(&e.page.clone()).unwrap().len(), 3);
+        // Everything: one rub over the stroke, the text and the object.
+        e.set_eraser_mode(EraserMode::parse("all"));
+        assert_eq!(e.eraser_mode().as_str(), "all");
+        e.pointer_down(2, 250.0, 80.0, 0.5, 0.0, PointerKind::Pen, 0, 0.0);
+        for (i, p) in [[250.0, 120.0], t, o].into_iter().enumerate() {
+            let at = (i + 1) as f64 * 8.0;
+            e.pointer_move(2, &[f64::from(p[0]), f64::from(p[1]), 0.5, at], &[], 1.0);
+        }
+        assert!(e.scene.get(&text).is_none(), "gone while rubbing");
+        e.pointer_up(2, 2.0);
+        assert_eq!(e.lesson.items(&e.page.clone()).unwrap().len(), 0);
+        assert!(e.undo());
+        assert_eq!(
+            e.lesson.items(&e.page.clone()).unwrap().len(),
+            3,
+            "the whole rub is one undo step"
+        );
+        // The fist / palm duster still takes ink only.
+        assert_eq!(e.area_erase(t, [t[0] + 4.0, t[1]], 30.0), 0);
+        e.area_erase_end();
+        assert!(e.scene.get(&text).is_some());
+    }
+
+    #[test]
+    fn a_finger_writes_again_once_the_pen_is_put_down() {
         let mut e = engine();
         draw(
             &mut e,
@@ -3614,6 +3737,7 @@ pub(crate) mod tests {
         draw(&mut e, 2, PointerKind::Pen, [100.0, 300.0], [300.0, 300.0]);
         assert_eq!(e.stroke_count(), 2);
         let cam = e.camera;
+        // Right after the pen lifts (`draw` ends at 2 ms): the writing hand.
         draw(
             &mut e,
             3,
@@ -3621,12 +3745,31 @@ pub(crate) mod tests {
             [300.0, 400.0],
             [100.0, 400.0],
         );
-        assert_eq!(
-            e.stroke_count(),
-            2,
-            "palm/finger must not draw once a pen is in use"
-        );
-        assert_ne!(e.camera, cam, "finger pans instead");
+        assert_eq!(e.stroke_count(), 2, "the hand must not draw while writing");
+        assert_ne!(e.camera, cam, "it pans instead");
+        // The pen is put down: a finger writes again.
+        let later = 2.0 + PEN_HOLD_MS;
+        e.pointer_down(4, 300.0, 500.0, 0.5, 0.0, PointerKind::Touch, 0, later);
+        e.pointer_move(4, &[200.0, 500.0, 0.5, 8.0], &[], later);
+        e.pointer_move(4, &[100.0, 500.0, 0.5, 16.0], &[], later);
+        e.pointer_up(4, later);
+        assert_eq!(e.stroke_count(), 3, "a finger writes when no pen is in use");
+        // The hand lands first, then the pen: the hand's mark is dropped.
+        let t = later + 2.0 * PEN_HOLD_MS;
+        e.pointer_down(5, 500.0, 500.0, 0.5, 0.0, PointerKind::Touch, 0, t);
+        e.pointer_move(5, &[520.0, 500.0, 0.5, 8.0], &[], t);
+        e.pointer_down(6, 300.0, 200.0, 0.5, 0.0, PointerKind::Pen, 0, t);
+        e.pointer_move(6, &[400.0, 200.0, 0.5, 8.0], &[], t);
+        e.pointer_up(5, t);
+        e.pointer_up(6, t);
+        assert_eq!(e.stroke_count(), 4, "only the pen's stroke was kept");
+        // Pan & zoom is the pen-only board: a finger never writes.
+        e.touch_mode = TouchMode::Navigate;
+        let t = t + 2.0 * PEN_HOLD_MS;
+        e.pointer_down(7, 300.0, 500.0, 0.5, 0.0, PointerKind::Touch, 0, t);
+        e.pointer_move(7, &[200.0, 500.0, 0.5, 8.0], &[], t);
+        e.pointer_up(7, t);
+        assert_eq!(e.stroke_count(), 4);
     }
 
     #[test]

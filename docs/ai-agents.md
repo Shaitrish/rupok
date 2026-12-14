@@ -583,7 +583,8 @@ draw_stroke(points: [[400, 620], [900, 640]], color: "#e5484d", width: 8)   # un
 add_stamp(stamp: "excellent", x: 1500, y: 80)
 set_mode(mode: "teach") · zoom_to(zoom: 2, x: 600, y: 400) · fit_page()
 export_pdf(pages: "2-5", layout: "handout-2", save_as: "handouts/forces.pdf")
-library_create_lesson(title: "Week 3: Forces", template: "slides", open: true)
+library_create_lesson(title: "Week 3: Forces", template: "slides", open: true)   # pages start as the teacher's saved page design, else Blackboard (dark)
+set_page_design(color: "white", all_pages: true)             # a white lesson instead; the default pen follows the page colour
 set_setting(key: "appearance.theme", value: "dark")
 set_setting(key: "appearance.layout", value: "classic")      # three big islands, no top bar
 set_setting(key: "modes.teachMinimal", value: true)         # Teach: only a small controller, bottom-left
@@ -727,7 +728,8 @@ take `path: "live"` or a lesson file; each call is one undo step).
 1. **Read first.** Call each tool with only `path` to get the current design
    (colour, pattern, background, branding).
 2. **Background** (`set_page_design`): a colour (`white`, `paper`,
-   `chalkboard`, `blackboard`, `#rrggbb`), a pattern, and an image drawn as
+   `chalkboard`, `blackboard`, `#rrggbb`: `#2b2d31` is the Dark grey and
+   `#000000` the Black page in Rupok's colour menu), a pattern, and an image drawn as
    SVG for the 1920×1080 page (`viewBox="0 0 1920 1080"`, default fit
    `stretch`) or a PNG/JPEG as base64. `all_pages: true` gives every page the
    look; ask first unless the teacher said "all".

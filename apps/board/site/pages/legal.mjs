@@ -136,7 +136,7 @@ const terms = {
       id: "cloud",
       h2: "Rupok Cloud",
       blocks: [
-        "Rupok Cloud is an optional online service for syncing and sharing lessons. You sign in with a Google account. The free plan includes 500 MB of storage. Rupok is in early alpha, so features and limits may change.",
+        "Rupok Cloud is an optional online service for syncing and sharing lessons. You sign in with a Google account. The free plan includes 100 MB of storage. Rupok is in early alpha, so features and limits may change.",
       ],
     },
     {

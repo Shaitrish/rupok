@@ -12,6 +12,7 @@
 
 import { createSignal } from "solid-js";
 import type { PageInfo } from "./state";
+import { isDarkColor } from "./inkColor";
 
 export type Pattern = "plain" | "grid" | "dots" | "lines";
 export type BgFit = "fit" | "fill" | "stretch" | "tile" | "center";
@@ -256,10 +257,7 @@ export function brandInk(bg: number): string {
   return `rgba(${(c >>> 24) & 255}, ${(c >>> 16) & 255}, ${(c >>> 8) & 255}, ${a})`;
 }
 
-export function isDarkColor(rgba: number): boolean {
-  const r = (rgba >>> 24) & 255, g = (rgba >>> 16) & 255, b = (rgba >>> 8) & 255;
-  return 0.299 * r + 0.587 * g + 0.114 * b < 128;
-}
+export { isDarkColor };
 
 export const cssColor = (rgba: number) => "#" + (rgba >>> 8).toString(16).padStart(6, "0");
 
@@ -429,10 +427,10 @@ export interface DesignTarget {
 
 /**
  * Give a just-created lesson the teacher's default design: the branding on
- * every page and, unless the lesson was made from a template with its own
- * look (`style` false), the page look. Not an undo step.
+ * every page and, unless `style` is false, the page look, with `look` (the
+ * New lesson dialog's colour and pattern) over it. Not an undo step.
  */
-export function applyDesignDefault(board: DesignTarget, opts: { style: boolean }): boolean {
+export function applyDesignDefault(board: DesignTarget, opts: { style: boolean; look?: Pick<PageStyle, "pattern" | "bg_color"> }): boolean {
   const d = designDefault();
   if (!d) return false;
   try {
@@ -445,7 +443,7 @@ export function applyDesignDefault(board: DesignTarget, opts: { style: boolean }
     if (opts.style) {
       const bg = d.style.background;
       const image = bg ? rename(bg.image) : null;
-      board.set_page_style_json(JSON.stringify({ ...d.style, background: bg && image ? { ...bg, image } : null }), true);
+      board.set_page_style_json(JSON.stringify({ ...d.style, ...opts.look, background: bg && image ? { ...bg, image } : null }), true);
     }
     if (d.branding) board.set_branding_json(JSON.stringify({ ...d.branding, logo: rename(d.branding.logo) }), false);
     board.forget_history();

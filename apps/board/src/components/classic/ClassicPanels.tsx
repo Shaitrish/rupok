@@ -7,7 +7,9 @@
 //                   pen tiles (icons/drawn/), 15 colours and an eyedropper
 //   ShapesPanel     the same frame around the Shapes picker
 //   ToolsBox        large tiles: text, highlighter, laser, media, …
-//   ModeMenu, ZoomPanel, RecognizePanel, PageGrid
+//   ModeMenu, ZoomPanel, RecognizePanel
+// The page counter opens the slide panel itself (pagesPanel.ts), not a grid
+// here: one place for pages (owner, 2026-12-15).
 
 import { type JSX, For, Show, createSignal } from "solid-js";
 import { controller } from "../../controller";
@@ -17,15 +19,13 @@ import type { AnyIconName } from "../Icon";
 import { MODES, TOOLBAR_ITEMS, type ToolbarItem } from "../../modes";
 import * as platform from "../../platform";
 import {
-  camera, canRedo, canUndo, hex, isView, mode, pageIndex, pages, prefs, selectionIds, selectionMeta, setPrefs, studentEntry, tool,
+  camera, canRedo, canUndo, hex, isView, mode, prefs, selectionIds, selectionMeta, setPrefs, studentEntry, tool,
 } from "../../state";
 import { FILE_EXT } from "../../brand";
 import { Icon } from "../Icon";
 import { MarkerOpacity } from "../InkOptions";
 import { ShapesPicker } from "../ShapesPicker";
 import { currentShape, shapeLabel, openShapesPicker } from "../../shapes";
-import { ThumbCanvas } from "../PageThumb";
-import { addPageLike } from "../Chrome";
 import { openExport } from "../ExportDialog";
 import { openSettings } from "../../settings/open";
 import { startTour } from "../../tour/state";
@@ -39,15 +39,6 @@ import { SolveButton } from "../../solve/SolveUI";
 import { celebrate } from "../../stamps";
 import { openDockEditor } from "../../dock";
 import { setLayout } from "../DockEditor";
-import { openPagesPanel } from "./edge";
-import { flipIslandsNow, foldIslandsNow, islandsOf } from "../../layout";
-import { islandsAtTop } from "../../islands";
-
-const allFolded = () => !!islandsOf()?.groups?.every((g) => g.collapsed);
-const atTop = () => {
-  const d = islandsOf();
-  return !!d && islandsAtTop(d, prefs().islandSwap);
-};
 import { toggleAi, aiConnected } from "../AiStatus";
 import { partnerBadge, partnerMenuLabel, togglePartnerPanel } from "../../partner";
 import { openConnectSetup } from "../LivePanel";
@@ -300,12 +291,12 @@ export function MainMenu(props: { onClose: () => void }) {
     },
     {
       id: "export", label: "Export", icon: "export", sub: [
-        { id: "pdf-out", label: "PDF", icon: "pdf", key: "Ctrl Shift E", run: go(openExport) },
+        // Print is in the same dialog: one row, not two (owner, 2026-12-15).
+        { id: "pdf-out", label: "PDF or print", icon: "pdf", key: "Ctrl Shift E", run: go(openExport) },
         { id: "rpk-out", label: `Lesson file (.${FILE_EXT})`, icon: "download", run: go(() => { controller.fileHandle = null; void controller.saveFile(); }), hidden: view() },
         { id: "share", label: "Share", icon: "share", run: go(() => void shareLesson()), hidden: view() },
       ],
     },
-    { id: "print", label: "Print", icon: "print", run: go(openExport) },
     {
       id: "zoom", label: "Zoom", icon: "search", sub: [
         { id: "zoom-in", label: "Zoom in", icon: "zoomIn", key: "+", run: () => controller.zoomBy(1.25) },
@@ -313,14 +304,6 @@ export function MainMenu(props: { onClose: () => void }) {
         { id: "fit", label: "Fit page", icon: "grow", key: "0", run: go(() => controller.board.fit_page()) },
         { id: "fullscreen-z", label: "Fullscreen", icon: "fullscreen", key: "F", run: go(() => controller.toggleFullscreen()) },
       ],
-    },
-    {
-      id: "toolbar", label: atTop() ? "Toolbar at bottom" : "Toolbar at top", icon: atTop() ? "down" : "up",
-      run: go(flipIslandsNow), hidden: view(),
-    },
-    {
-      id: "hide-toolbar", label: allFolded() ? "Show toolbar" : "Hide toolbar", icon: allFolded() ? "eye" : "down",
-      run: go(() => foldIslandsNow(!allFolded())), hidden: view(),
     },
     // Claude Desktop, Claude Code, Codex… outside Rupok: the guided setup
     // with "Copy setup prompt for your AI" (LivePanel.tsx).
@@ -571,17 +554,17 @@ export function Segmented(props: { label: string; value: string; options: (reado
 
 /** The eraser: what it removes, its size as tiles, and Clear page. */
 export function EraserPanel(props: {
-  mode: "partial" | "stroke"; onMode: (m: "partial" | "stroke") => void;
+  mode: "partial" | "stroke" | "all"; onMode: (m: "partial" | "stroke" | "all") => void;
   sizes: number[]; size: number; onSize: (w: number) => void;
   armed: boolean; onClear: () => void; canClear: boolean; onClose: () => void;
-  /** Open Settings at "Erase with palm or thumb". */
+  /** Open Settings at "Erase with fist or palm". */
   onDuster?: () => void;
 }) {
   return (
     <Panel title="Eraser" onClose={props.onClose} class="cl-eraser">
       <div class="cl-stack">
         <span class="cl-label">Removes</span>
-        <Segmented label="What the eraser removes" value={props.mode} options={[["partial", "What it rubs"], ["stroke", "Whole strokes"]]} onPick={(v) => props.onMode(v as "partial")} />
+        <Segmented label="What the eraser removes" value={props.mode} options={[["partial", "What it rubs"], ["stroke", "Whole strokes"], ["all", "Everything"]]} onPick={(v) => props.onMode(v as "partial")} />
         <span class="cl-label">Size</span>
         <div class="cl-tiles-row" role="radiogroup" aria-label="Eraser size">
           <For each={props.sizes}>
@@ -596,7 +579,7 @@ export function EraserPanel(props: {
           <div class="cl-hr" />
           <button class="cl-row" onClick={() => props.onDuster?.()}>
             <Icon name="hand" size={28} />
-            <span class="grow">Erase with palm or thumb<small>Rub the board like a duster</small></span>
+            <span class="grow">Erase with fist or palm<small>Wipe the board like a duster</small></span>
           </button>
         </Show>
         <Show when={props.canClear}>
@@ -606,49 +589,6 @@ export function EraserPanel(props: {
             <span class="grow">{props.armed ? "Tap again to clear the page" : "Clear page"}<small>Undo brings it back</small></span>
           </button>
         </Show>
-      </div>
-    </Panel>
-  );
-}
-
-// ------------------------------------------------------------ page grid
-
-/** The page button's grid: every slide as a numbered thumbnail. A tap goes
- * there; "+" adds one; the side panel has the page tools. */
-export function PageGrid(props: { onClose: () => void }) {
-  const go = (i: number) => {
-    controller.board.goto_page(i);
-    props.onClose();
-  };
-  return (
-    <Panel title={`Pages · ${pages().length}`} onClose={props.onClose} class="cl-grid">
-      <div class="cl-grid-list" role="listbox" aria-label="Pages">
-        <For each={pages()}>
-          {(p, i) => (
-            <button
-              class="cl-thumb"
-              classList={{ on: i() === pageIndex() }}
-              role="option"
-              aria-selected={i() === pageIndex()}
-              aria-label={`Page ${i() + 1}${p.title ? `: ${p.title}` : ""}`}
-              style={{ background: hex(p.bg_color ?? 0xffffffff) }}
-              onClick={() => go(i())}
-            >
-              <ThumbCanvas index={i()} current={i() === pageIndex()} itemCount={p.item_count ?? 0} />
-              <span class="num">{i() + 1}</span>
-            </button>
-          )}
-        </For>
-        <Show when={!isView()}>
-          <button class="cl-thumb cl-thumb-add" title="New page after this one (same look)" aria-label="New page" onClick={() => { addPageLike(false); }}>
-            <Icon name="plus" size={32} />
-          </button>
-        </Show>
-      </div>
-      <div class="cl-grid-foot">
-        <button class="btn" onClick={() => { props.onClose(); openPagesPanel(prefs().pagesSide); }} title="The slide panel: reorder, duplicate, star, delete  ·  swipe in from the screen edge">
-          <Icon name="organise" size={20} /><span>Organise pages…</span>
-        </button>
       </div>
     </Panel>
   );

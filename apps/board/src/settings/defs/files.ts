@@ -4,7 +4,7 @@
 import { APP_SLUG } from "../../brand";
 import { controller } from "../../controller";
 import { autosaveClear } from "../../storage";
-import { applyDesignDefault } from "../../design";
+import { applyTemplate } from "../../library/templates";
 import { downloadQuiz } from "../../components/Chrome";
 import { openExport } from "../../components/ExportDialog";
 import { closeSettings } from "../open";
@@ -59,8 +59,7 @@ registerSettings([
     button: "New lesson", icon: "trash", danger: true, confirm: "Click again to clear",
     run: async () => {
       await autosaveClear();
-      controller.board.new_lesson("Untitled lesson");
-      applyDesignDefault(controller.board, { style: true });
+      applyTemplate(controller.board, "Untitled lesson", "blank");
       closeSettings();
     },
   },

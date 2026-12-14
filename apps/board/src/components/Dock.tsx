@@ -29,6 +29,7 @@ import {
 } from "../dock";
 import { DockPopover, DockShell, longPress } from "./DockShell";
 import { isPhone, keyboard, pagesDrawer, setPagesDrawer, togglePagesDrawer } from "../viewport";
+import { pagesPanelOpen, setPagesPanel } from "../pagesPanel";
 import { addPageLike } from "./Chrome";
 import { type AnyIconName, Icon, IconSet } from "./Icon";
 import { APP_SLUG, FILE_EXT } from "../brand";
@@ -43,7 +44,7 @@ import { dockClickConsumed, dockPress, dockRelease, pickVoiceTool, voiceListenin
 import { openAiPanel, setComposerDraft } from "../chat";
 import { islandsOf, registerIslandFlip, registerIslandFold } from "../layout";
 import { type Edge, type Slot, bakePlaces, flipIslands, islandPlaces, islandsAtTop, moveIsland, placeOf, splitPlace as placeParts } from "../islands";
-import { EraserPanel, InkPanel, MainMenu, ModeMenu, PageGrid, RecognizePanel, ShapesPanel, ToolsBox, ZoomPanel } from "./classic/ClassicPanels";
+import { EraserPanel, InkPanel, MainMenu, ModeMenu, RecognizePanel, ShapesPanel, ToolsBox, ZoomPanel } from "./classic/ClassicPanels";
 import { ClassicTips } from "./classic/ClassicTips";
 import { shareLesson } from "./Header";
 import { aiConnected, aiStatusText, toggleAi } from "./AiStatus";
@@ -54,7 +55,7 @@ import { openPartner, panelHidden, partnerBadge, partnerMenuLabel, togglePartner
 const META = new Map(TOOLBAR_ITEMS.map((t) => [t.id, t]));
 const POP_LABEL: Partial<Record<string, string>> = {
   more: "More tools", shapes: "Shapes", stamp: "Stamps", menu: "Main menu", mode: "Mode", toolbox: "Tools", zoom: "Zoom",
-  recognize: "Recognise ink", pagegrid: "Pages",
+  recognize: "Recognise ink", newpage: "New page",
 };
 const INK_TOOLS: Tool[] = ["pen", "highlighter", "rect", "ellipse", "line", "arrow", "shape"];
 const SHAPES: Tool[] = ["shape", "rect", "ellipse", "line", "arrow"];
@@ -302,7 +303,7 @@ function pickFile(accept: string): Promise<File | undefined> {
 }
 
 type Pop = {
-  kind: "pen" | "highlighter" | "eraser" | "shapes" | "stamp" | "more" | "menu" | "mode" | "toolbox" | "zoom" | "recognize" | "pagegrid";
+  kind: "pen" | "highlighter" | "eraser" | "shapes" | "stamp" | "more" | "menu" | "mode" | "toolbox" | "zoom" | "recognize" | "newpage";
   anchor: HTMLElement;
   focus?: "table";
 };
@@ -449,16 +450,14 @@ export default function Dock(props: { onSettings?: (section?: string) => void })
     const onBoard = (e: Event) => !!(e.target as Element | null)?.closest?.(".input-layer");
 
     // Teach: a finger double-tap on the board brings the dock to it, when
-    // fingers don't write (Pan & zoom, or Auto once the pen has been used),
-    // so two quick dots are never mistaken for it. Not on a Smart Object in
+    // fingers don't write (Finger touches: Pan & zoom), so two quick dots are
+    // never mistaken for it. Not on a Smart Object in
     // use (its frame takes the pointer; "interact" is skipped too).
-    let penSeen = false;
     let tap: { x: number; y: number; t: number; id: number } | null = null;
     let lastTap: { x: number; y: number; t: number } | null = null;
-    const fingersNavigate = () => prefs().touchMode === "navigate" || (prefs().touchMode === "auto" && penSeen);
+    const fingersNavigate = () => prefs().touchMode === "navigate";
 
     const down = (e: PointerEvent) => {
-      if (e.pointerType === "pen" && onBoard(e)) penSeen = true;
       if (e.pointerType === "touch" && mode() === "teach" && onBoard(e) && tool() !== "interact" && fingersNavigate()) {
         tap = { x: e.clientX, y: e.clientY, t: e.timeStamp, id: e.pointerId };
       }
@@ -733,13 +732,21 @@ export default function Dock(props: { onSettings?: (section?: string) => void })
   };
 
   const pagerSteps = () => showSteps();
+  /** Next on the last page adds a page (same look); hold either arrow for more. */
+  const nextAdds = () => pageIndex() >= pages().length - 1 && !isView() && !pagerSteps();
+  const holdPrev = longPress(() => !isView() && setPop({ kind: "newpage", anchor: prevBtn }));
+  const holdNext = longPress(() => !isView() && setPop({ kind: "newpage", anchor: nextBtn }));
+  let prevBtn!: HTMLButtonElement, nextBtn!: HTMLButtonElement;
   const Pager = () => (
     <>
       <button
+        ref={prevBtn}
         class="tool"
         disabled={pageIndex() === 0}
-        onClick={() => (pagerSteps() ? controller.board.goto_page(pageIndex() - 1) : controller.prev())}
-        title="Back  ·  ←"
+        onPointerDown={holdPrev.onPointerDown}
+        onContextMenu={(e) => e.preventDefault()}
+        onClick={() => holdPrev.consumed() || (pagerSteps() ? controller.board.goto_page(pageIndex() - 1) : controller.prev())}
+        title="Back  ·  ←  ·  hold for a new page"
         aria-label="Previous page"
       >
         <Icon name="prev" size={iconSize()} />
@@ -750,26 +757,23 @@ export default function Dock(props: { onSettings?: (section?: string) => void })
         aria-live="polite"
         title="Show all pages  ·  G"
         aria-label={`Page ${pageIndex() + 1} of ${pages().length}. Show all pages`}
-        aria-expanded={islands() ? pop()?.kind === "pagegrid" : pagesDrawer()}
-        onClick={(e) => (islands() ? toggle("pagegrid", e.currentTarget) : togglePagesDrawer())}
+        aria-expanded={islands() ? pagesPanelOpen() : pagesDrawer()}
+        onClick={() => (islands() ? setPagesPanel() : togglePagesDrawer())}
       >
         {pageIndex() + 1} / {pages().length}
       </button>
       <button
+        ref={nextBtn}
         class="tool"
-        disabled={pageIndex() >= pages().length - 1 && (mode() !== "teach" || pagerSteps())}
-        onClick={() => (pagerSteps() ? controller.board.goto_page(pageIndex() + 1) : controller.next())}
-        title="Next  ·  →"
-        aria-label="Next page"
+        disabled={pageIndex() >= pages().length - 1 && (isView() || pagerSteps())}
+        onPointerDown={holdNext.onPointerDown}
+        onContextMenu={(e) => e.preventDefault()}
+        onClick={() => holdNext.consumed() || (pagerSteps() ? controller.board.goto_page(pageIndex() + 1) : controller.next(true))}
+        title={nextAdds() ? "New page (same look)  ·  hold for more" : "Next  ·  →  ·  hold for a new page"}
+        aria-label={nextAdds() ? "New page" : "Next page"}
       >
-        <Icon name="next" size={iconSize()} />
+        <Icon name={nextAdds() ? "nextNew" : "next"} size={iconSize()} />
       </button>
-      {/* Teach: a new page (same look) without leaving the slide. */}
-      <Show when={mode() === "teach" && !isPhone() && !islands()}>
-        <button class="tool" title="New page after this one (same look)" aria-label="New page" onClick={() => addPageLike(false)}>
-          <Icon name="addPage" size={iconSize()} />
-        </button>
-      </Show>
     </>
   );
 
@@ -1622,14 +1626,28 @@ export default function Dock(props: { onSettings?: (section?: string) => void })
               <Match when={p().kind === "toolbox"}>
                 <ToolsBox overflow={isles()?.overflow ?? layout().overflow} run={(t) => runItem(t, p().anchor)} onClose={() => setPop(null)} />
               </Match>
+              <Match when={p().kind === "newpage"}>
+                <div role="menu" aria-label="New page">
+                  <button class="dock-row" role="menuitem" onClick={() => { setPop(null); controller.board.insert_page_like(pageIndex(), true); }}>
+                    <Icon name="prev" size={20} /><span class="grow">New page before this one</span>
+                  </button>
+                  <button class="dock-row" role="menuitem" onClick={() => { setPop(null); addPageLike(false); }}>
+                    <Icon name="nextNew" size={20} /><span class="grow">New page after this one</span>
+                  </button>
+                  <button class="dock-row" role="menuitem" onClick={() => { setPop(null); addPageLike(true); }}>
+                    <Icon name="addPage" size={20} /><span class="grow">New page at the end</span>
+                  </button>
+                  <div class="dock-hr" />
+                  <button class="dock-row" role="menuitem" onClick={() => { setPop(null); islands() ? setPagesPanel() : togglePagesDrawer(); }}>
+                    <Icon name="pages" size={20} /><span class="grow">Show all pages</span><kbd>G</kbd>
+                  </button>
+                </div>
+              </Match>
               <Match when={p().kind === "zoom"}>
                 <ZoomPanel onClose={() => setPop(null)} />
               </Match>
               <Match when={p().kind === "recognize"}>
                 <RecognizePanel onClose={() => setPop(null)} />
-              </Match>
-              <Match when={p().kind === "pagegrid"}>
-                <PageGrid onClose={() => setPop(null)} />
               </Match>
               <Match when={p().kind === "pen" || p().kind === "highlighter"}>
                 <div class="dock-pop-title">{p().kind === "pen" ? "Pen" : "Highlighter"}</div>
@@ -1662,13 +1680,19 @@ export default function Dock(props: { onSettings?: (section?: string) => void })
               <Match when={p().kind === "eraser"}>
                 <div class="dock-pop-title">Eraser</div>
                 <div class="seg dock-seg" role="radiogroup" aria-label="What the eraser removes">
-                  <For each={[["partial", "Rub out"], ["stroke", "Whole strokes"]] as const}>
-                    {([v, l]) => (
+                  <For
+                    each={[
+                      ["partial", "Rub out", "Rub out only what the eraser covers, like a duster"],
+                      ["stroke", "Whole strokes", "Erase every stroke the eraser touches"],
+                      ["all", "Everything", "Erase everything the eraser goes over: ink, text, pictures and objects"],
+                    ] as const}
+                  >
+                    {([v, l, title]) => (
                       <button
                         role="radio"
                         aria-checked={prefs().eraserMode === v}
                         classList={{ on: prefs().eraserMode === v }}
-                        title={v === "partial" ? "Rub out only what the eraser covers, like a duster" : "Erase every stroke the eraser touches"}
+                        title={title}
                         onClick={() => {
                           setPrefs({ eraserMode: v });
                           controller.applyPrefs();
@@ -1679,7 +1703,7 @@ export default function Dock(props: { onSettings?: (section?: string) => void })
                     )}
                   </For>
                 </div>
-                {/* Where the duster lives: rubbing with a palm or thumb (Settings → Touch). */}
+                {/* Where the duster lives: wiping with a fist or palm (Settings → Touch). */}
                 <button
                   class="g-duster-link"
                   onClick={() => {
@@ -1688,7 +1712,7 @@ export default function Dock(props: { onSettings?: (section?: string) => void })
                   }}
                 >
                   <Icon name="hand" size={16} />
-                  <span>Erase with palm or thumb</span>
+                  <span>Erase with fist or palm</span>
                 </button>
               </Match>
             </Switch>

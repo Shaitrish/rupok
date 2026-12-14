@@ -48,7 +48,7 @@ Last updated: 5 December 2026. Website: ${SITE}/ · Source: ${GITHUB}
 
 ## Key facts
 
-- **Price:** free. The whole app, every feature. Rupok Cloud, the hosted service, is open with a free plan for every teacher (Google sign-in, 500 MB, student share links); paid plans are coming soon.
+- **Price:** free. The whole app, every feature. Rupok Cloud, the hosted service, is open with a free plan for every teacher (Google sign-in, 100 MB, student share links); paid plans are coming soon.
 - **License:** AGPL-3.0-or-later for the app. The \`.rpk\` file format spec, the reference reader/writer (\`rupok-format\`), the Smart Object SDK and the agent skills are Apache-2.0.
 - **Runs on:** Chrome, Edge or Safari on Windows, macOS, Linux and ChromeOS, on any smartboard, interactive flat panel, projector, laptop or tablet. No install, no account. Open ${SITE}/board/. Or use the desktop app for Windows, macOS and Linux.
 - **Status:** early alpha, actively developed. Latest release v0.2.6, 27 November 2026.

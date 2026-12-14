@@ -6,7 +6,10 @@ import { Icon } from "./Icon";
 import { LIcon } from "./LibraryIcon";
 import type { LibIconName } from "../library/icons.generated";
 import { COPIES_DIR, basename, isInside, split, stem } from "../library/paths";
-import { TEMPLATES, type TemplateId } from "../library/templates";
+import { TEMPLATES, type TemplateId, startLook } from "../library/templates";
+import { cssColor, designDefault } from "../design";
+import { inkFor, isDarkColor } from "../inkColor";
+import { BOARD_COLORS } from "../state";
 import type { FileLibrary } from "../library/store";
 
 export function LibDialog(props: { icon: LibIconName; title: string; sub?: JSX.Element; width?: number; onClose: () => void; children: JSX.Element }) {
@@ -62,29 +65,99 @@ export function WhereLine(props: { dir: string; root: string }) {
   );
 }
 
-export function NewLessonDialog(props: { dir: string; rootLabel: string; onClose: () => void; onCreate: (name: string, t: TemplateId) => void }) {
+/** Page colours for a new lesson: the board's, plus the teacher's own default if it is another. */
+function pageColors(own: number) {
+  if (BOARD_COLORS.some((c) => c.rgba === own)) return BOARD_COLORS;
+  return [...BOARD_COLORS, { rgba: own, label: "My default", pattern: isDarkColor(own) ? "rgba(255, 255, 255, 0.11)" : "rgba(30, 60, 120, 0.10)" }];
+}
+/** The pattern colour twice as strong: the previews are small. */
+const strong = (pat: string) => pat.replace(/([\d.]+)\)$/, (_, a) => `${Math.min(1, Number(a) * 2)})`);
+
+export function NewLessonDialog(props: {
+  dir: string; rootLabel: string; onClose: () => void; onCreate: (name: string, t: TemplateId, bg: number) => void; onPageSetup: () => void;
+  onPdf: (f: File, name?: string) => void;
+}) {
+  const start = startLook();
+  const colors = pageColors(start.bg);
   const [name, setName] = createSignal("Untitled lesson");
-  const [tpl, setTpl] = createSignal<TemplateId>("blank");
-  const create = () => props.onCreate(name().trim() || "Untitled lesson", tpl());
+  const [tpl, setTpl] = createSignal<TemplateId>(start.template);
+  const [bg, setBg] = createSignal(start.bg);
+  const create = () => props.onCreate(name().trim() || "Untitled lesson", tpl(), bg());
+  /** A typed name wins; else the lesson is named after the PDF. */
+  const fromPdf = (f: File | undefined) => {
+    if (!f || (!/\.pdf$/i.test(f.name) && f.type !== "application/pdf")) return;
+    const typed = name().trim();
+    props.onPdf(f, typed && typed !== "Untitled lesson" ? typed : undefined);
+  };
+  const pickPdf = () => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = ".pdf,application/pdf";
+    input.onchange = () => fromPdf(input.files?.[0]);
+    input.click();
+  };
+  const pv = () => {
+    const c = colors.find((x) => x.rgba === bg());
+    return { "--pg": cssColor(bg()), "--pl": strong(c?.pattern ?? "rgba(30, 60, 120, 0.10)"), "--ink": cssColor(inkFor(bg())) };
+  };
   return (
-    <LibDialog icon="lesson" title="New lesson" sub="Pick a page style. You can change pages later." width={640} onClose={props.onClose}>
+    <LibDialog
+      icon="lesson"
+      title="New lesson"
+      sub={designDefault() ? "Starts from your saved page design. You can change pages later." : "Pick a page colour and a pattern. You can change pages later."}
+      width={680}
+      onClose={props.onClose}
+    >
       <WhereLine dir={props.dir} root={props.rootLabel} />
       <div class="field">
         <label for="lib-new-name">Name</label>
         <input id="lib-new-name" class="input" data-autofocus value={name()} onInput={(e) => setName(e.currentTarget.value)} onKeyDown={(e) => e.key === "Enter" && create()} />
       </div>
-      <div class="lib-templates" role="radiogroup" aria-label="Template">
+      <div class="field">
+        <span class="lib-field-label" id="lib-new-color">Page colour</span>
+        <div class="lib-colors" role="radiogroup" aria-labelledby="lib-new-color">
+          <For each={colors}>
+            {(c) => (
+              <button class="lib-color" classList={{ on: bg() === c.rgba }} role="radio" aria-checked={bg() === c.rgba} data-color={cssColor(c.rgba)} onClick={() => setBg(c.rgba)} onDblClick={create}>
+                <span class="sw" style={{ background: cssColor(c.rgba) }} />
+                <span class="tl">{c.label}</span>
+              </button>
+            )}
+          </For>
+        </div>
+      </div>
+      <span class="lib-field-label" id="lib-new-pattern">Pattern</span>
+      <div class="lib-templates" role="radiogroup" aria-labelledby="lib-new-pattern">
         <For each={TEMPLATES}>
           {(t) => (
             <button class="lib-tpl" classList={{ on: tpl() === t.id }} role="radio" aria-checked={tpl() === t.id} data-template={t.id} onClick={() => setTpl(t.id)} onDblClick={create}>
-              <div class={`pv ${t.id}`}>{t.id === "slides" ? <><i /><i /><i /></> : null}</div>
+              <div class={`pv ${t.id}`} style={pv()}>
+                {t.id === "slides" ? <><i /><i /><i /></> : null}
+                {/* A pen stroke in the auto ink: the first line written shows on this page. */}
+                <svg class="pen-sample" viewBox="0 0 40 14" aria-hidden="true"><path d="M2 10c3-7 6-7 6-1s3 3 5-2 3-5 4 0 2 6 5 1 4-6 6-2 3 5 7 1" /></svg>
+              </div>
               <span class="tl">{t.label}</span>
               <span class="th">{t.hint}</span>
             </button>
           )}
         </For>
       </div>
+      <button
+        class="lib-pdf"
+        onClick={pickPdf}
+        onDragOver={(e) => { e.preventDefault(); e.stopPropagation(); }}
+        onDrop={(e) => { e.preventDefault(); e.stopPropagation(); fromPdf(e.dataTransfer?.files[0]); }}
+      >
+        <span class="ico"><Icon name="pdf" /></span>
+        <span class="tx">
+          <span class="tl">Start from a PDF</span>
+          <span class="th">Every page becomes a slide you can write on. PowerPoint? Save it as PDF first.</span>
+        </span>
+      </button>
       <div class="actions">
+        <button class="btn" title="Set up your own page for every new lesson: colour, pattern, background picture, school logo" onClick={props.onPageSetup}>
+          <Icon name="palette" /><span class="label">Page setup</span>
+        </button>
         <div class="grow" />
         <button class="btn" onClick={props.onClose}>Cancel</button>
         <button class="btn solid" onClick={create}><Icon name="plus" /><span class="label">Create lesson</span></button>

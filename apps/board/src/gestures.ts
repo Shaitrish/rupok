@@ -1,22 +1,25 @@
 // Classroom touch gestures. A layer that sees touch pointers before the board
 // engine does, classifies them, and either lets them through or consumes them:
 //
-//   palm eraser  a palm, the side of a hand or a thumb rubbing the board erases
-//                like a board duster; the eraser follows the contact size
+//   duster       a fist, bunched fingers or a palm wiping the board erases like
+//                a board duster (a thumb too, once it rubs); the eraser follows
+//                the contact size
 //   swipe        2 or 3 fingers flicked left / right: next / previous slide or step
 //   flick        one finger, in Teach and the student view, when fingers don't draw
 //   taps         two-finger tap undo, three-finger tap redo, two-finger double-tap fit
 //   long-press   two fingers held still: the Smart Dock comes to that spot
 //
 // Detection works with and without contact size. Boards that report it
-// (PointerEvent width/height, CSS px) get a palm from one large contact,
-// which erases as soon as it moves, and a thumb from a contact clearly wider
-// than the board's fingers, which erases once it rubs back and forth (also
-// while fingers draw: a written letter is finger-sized). Boards that
-// don't (most IR frames, Linux WebKitGTK; they report 0 or 1) get a palm
-// from 3+ touches close together that move together, from two touches close
-// together rubbing back and forth (an IR frame often sees a palm as two),
-// or from one touch scrubbing fast back and forth while fingers don't draw.
+// (PointerEvent width/height, CSS px) get a fist or a palm from one large
+// contact (palmSize × dusterNow), which erases as soon as it moves, and a
+// thumb from a single contact clearly wider than the board's fingers, which
+// erases once it rubs back and forth (also while fingers draw: a written
+// letter is finger-sized). Boards that don't (most IR frames, Linux
+// WebKitGTK; they report 0 or 1) get the hand from 4+ touches bunched
+// together that move as one, from 2 or 3 touches close together (or a looser
+// group: a flat palm) rubbing there and back, or from one touch scrubbing
+// fast back and forth while fingers don't draw. Fingers that close or open
+// (a grab, a pinch) are never the duster: they pan, zoom and move.
 //
 // Touches the engine already has (a finger that started drawing or panning)
 // are taken back with a cancel, and the camera returns to where the gesture
@@ -44,8 +47,17 @@ export interface GestureCalibration {
   at: number;
 }
 
+/** What a tap can do, with the words Settings shows. */
+export const GESTURE_ACTIONS = [
+  ["undo", "Undo"], ["redo", "Redo"], ["next", "Next slide"], ["prev", "Previous slide"], ["fit", "Fit the slide"],
+  ["eraser", "Pen / eraser"], ["newPage", "New page"], ["dock", "Bring the dock"],
+] as const;
+export type GestureAction = (typeof GESTURE_ACTIONS)[number][0];
+/** These change the lesson: never in the student view or a replay. */
+const EDITS: readonly GestureAction[] = ["undo", "redo", "eraser", "newPage"];
+
 export interface GestureConfig {
-  /** Erase with palm or thumb (the duster). */
+  /** Erase with a fist or palm (the duster). */
   palmErase: boolean;
   /** Contact diameter (CSS px) from which one touch counts as a thumb or a
    * palm. It must also be clearly wider than this board's fingers (learned,
@@ -54,7 +66,8 @@ export interface GestureConfig {
   palmSize: number;
   /** Eraser radius relative to the contact (0.5–2). */
   eraserScale: number;
-  /** 3+ touches close together that rub erase (boards without contact size). */
+  /** Bunched fingers, a fist or a palm seen as several touches erase (boards
+   * without contact size). */
   handCluster: boolean;
   /** One touch scrubbing fast back and forth erases, when fingers don't draw. */
   thumbScrub: boolean;
@@ -65,8 +78,14 @@ export interface GestureConfig {
   flick: boolean;
   /** 0 (strict: long fast swipes only) … 1 (eager). */
   swipeSensitivity: number;
+  /** A multi-finger swipe changes slides, or undoes (left) and redoes (right). */
+  swipeDoes: "slides" | "undo";
+  /** Two-finger tap on / off (the key predates `tap2`), and what it does. */
   tapUndo: boolean;
+  tap2: GestureAction;
+  /** Three-finger tap on / off, and what it does. */
   tapRedo: boolean;
+  tap3: GestureAction;
   doubleTapFit: boolean;
   longPressDock: boolean;
   /** Bigger buttons, handles and switches everywhere. */
@@ -91,8 +110,11 @@ export const DEFAULT_GESTURES: GestureConfig = {
   swipeFingers: 2,
   flick: true,
   swipeSensitivity: 0.5,
+  swipeDoes: "slides",
   tapUndo: true,
+  tap2: "undo",
   tapRedo: true,
+  tap3: "redo",
   doubleTapFit: true,
   longPressDock: true,
   largeTargets: false,
@@ -124,6 +146,11 @@ export function sanitizeGestures(raw: unknown): Partial<GestureConfig> {
     if (num(r[k])) out[k] = clamp(r[k] as number, lo, hi);
   }
   if (r.swipeFingers === 2 || r.swipeFingers === 3) out.swipeFingers = r.swipeFingers;
+  if (r.swipeDoes === "slides" || r.swipeDoes === "undo") out.swipeDoes = r.swipeDoes;
+  for (const k of ["tap2", "tap3"] as const) {
+    const a = GESTURE_ACTIONS.find(([id]) => id === r[k]);
+    if (a) out[k] = a[0];
+  }
   const c = r.calibration as Record<string, unknown> | null | undefined;
   if (c === null) out.calibration = null;
   else if (c && typeof c === "object" && num(c.finger) && num(c.palm)) {
@@ -182,8 +209,9 @@ export function thresholds(c: GestureConfig) {
   const s = clamp(c.swipeSensitivity, 0, 1);
   // Geometric interpolation: strict at 0, eager at 1.
   const ease = (strict: number, eager: number) => strict * Math.pow(eager / strict, s);
-  const swipeVelocity = ease(1.2, 0.3); // px/ms over the motion (0.6 at 0.5)
-  const swipeDistance = ease(200, 60); // px (≈110 at 0.5)
+  // An arm on a big board is slower than a thumb on a phone.
+  const swipeVelocity = ease(1.2, 0.2); // px/ms over the motion (≈0.5 at 0.5)
+  const swipeDistance = ease(200, 50); // px (100 at 0.5)
   const spread = c.calibration?.spread ?? 0;
   return {
     swipeVelocity,
@@ -192,13 +220,15 @@ export function thresholds(c: GestureConfig) {
     flickDistance: swipeDistance * 1.2,
     /** tan of the largest angle from horizontal a swipe may have (30°). */
     swipeSlope: Math.tan((30 * Math.PI) / 180),
-    swipeMaxMs: 700,
-    /** Movement below this is "still" (taps, long-press). */
-    slop: 16,
-    tapMaxMs: 320,
+    swipeMaxMs: 900,
+    /** A touch that never gets this far from where it landed is "still"
+     * (taps, long-press). Sized for a smartboard: a tap there is a whole arm,
+     * and the frame's jitter moves a resting finger a few px each report. */
+    slop: 28,
+    tapMaxMs: 500,
     /** Fingers of a multi-finger tap land within this of each other. */
-    tapStagger: 180,
-    doubleTapMs: 350,
+    tapStagger: 250,
+    doubleTapMs: 450,
     longPressMs: 650,
     /** Hand cluster: touches within this distance of their centre. */
     clusterRadius: spread > 0 ? clamp(spread * 1.5, 90, 320) : 170,
@@ -207,8 +237,18 @@ export function thresholds(c: GestureConfig) {
     pairGap: 110,
     pairReversals: 2,
     pairTravel: 60,
-    /** Mean path a cluster travels before it erases. */
+    /** How far a bunched cluster moves, as one, before it erases. */
     clusterTravel: 18,
+    /** A contact at least this many times palmSize wide is a fist or a palm:
+     * the duster at touch-down. A narrower one (a thumb) must rub first. */
+    dusterNow: 2,
+    /** 4+ touches all within this of their centre are bunched fingers, or a
+     * fist the board sees as several touches: the duster as soon as they
+     * move. Fingers of a grab are further apart on a big board. */
+    dusterSpread: 60,
+    /** Touches that stray this far from how the others move are closing or
+     * opening (a grab, a pinch): no duster until every touch has lifted. */
+    grabSlack: 24,
     scrubAmplitude: 22,
     scrubReversals: 3,
     scrubWindow: 900,
@@ -256,7 +296,7 @@ export function calibrate(
       return {
         reportsSize,
         patch: { palmErase: true, palmSize: thr, calibration },
-        message: `Your board reports touch size: a finger is about ${f} px, your thumb ${t} px and your palm ${p} px. Rub with your thumb or palm to erase (touches wider than ${thr} px).`,
+        message: `Your board reports touch size: a finger is about ${f} px, your thumb ${t} px and your palm ${p} px. Wipe with your fist or palm to erase; your thumb erases once it rubs back and forth (touches wider than ${thr} px).`,
       };
     }
     // No thumb reading (or one like a finger): just above the finger, so a
@@ -269,20 +309,20 @@ export function calibrate(
     return {
       reportsSize,
       patch: { palmErase: true, palmSize: thr, calibration },
-      message: `Your board reports touch size: a finger is about ${f} px and your palm about ${p} px. Touches wider than ${thr} px erase when they rub.${thumbNote}`,
+      message: `Your board reports touch size: a finger is about ${f} px and your palm about ${p} px. Wipe with your fist or palm to erase; touches wider than ${thr} px erase when they rub.${thumbNote}`,
     };
   }
   if (palm.contacts >= 3) {
     return {
       reportsSize,
       patch: { palmErase: true, handCluster: true, calibration },
-      message: `Your board does not report touch size, using hand-cluster detection: your palm showed as ${palm.contacts} touches, so 3 or more touches close together that rub will erase.`,
+      message: `Your board does not report touch size, using hand-cluster detection: your palm showed as ${palm.contacts} touches, so bunched fingers or a fist wiped across the board, or 3 or more touches close together that rub, will erase.`,
     };
   }
   return {
     reportsSize,
     patch: { palmErase: true, handCluster: true, thumbScrub: true, calibration },
-    message: "Your board does not report touch size, using hand-cluster detection. Your palm showed as one touch, so it can't tell a thumb or palm from a finger: rub quickly back and forth to erase when fingers don't draw (Finger touches: Pan & zoom, or after using a pen), or use the Eraser tool (E).",
+    message: "Your board does not report touch size, using hand-cluster detection. Your palm showed as one touch, so it can't tell a thumb or palm from a finger: rub quickly back and forth to erase when fingers don't draw (Finger touches: Pan & zoom), or use the Eraser tool (E).",
   };
 }
 
@@ -301,7 +341,7 @@ export type Feedback =
   | { kind: "fired"; gesture: GestureId; x: number; y: number };
 
 export interface GestureHost {
-  oneFinger(penSeen: boolean): FingerRole;
+  oneFinger(): FingerRole;
   /** "prepare" | "teach" | "view" */
   mode(): string;
   /** The document can be edited (not the student view, not replaying). */
@@ -314,12 +354,8 @@ export interface GestureHost {
   erase(x0: number, y0: number, x1: number, y1: number, r: number): number;
   /** Commit the palm erase as one undo step; returns strokes erased. */
   eraseEnd(): number;
-  next(): void;
-  prev(): void;
-  undo(): void;
-  redo(): void;
-  fit(): void;
-  summonDock(x: number, y: number): void;
+  /** Do what a gesture is set to; (x, y) is where the fingers were, board px. */
+  act(action: GestureAction, x: number, y: number): void;
   feedback(f: Feedback): void;
   setTimer(fn: () => void, ms: number): unknown;
   clearTimer(id: unknown): void;
@@ -352,6 +388,10 @@ interface Track {
   id: number;
   x0: number; y0: number; t0: number;
   x: number; y: number; t: number;
+  /** Where it was when the last touch landed (`drift`). */
+  gx: number; gy: number;
+  /** Its last move. */
+  sx: number; sy: number;
   /** Last position used for erasing. */
   ex: number; ey: number;
   size: number;
@@ -361,6 +401,8 @@ interface Track {
   /** Ours: the engine never sees (or no longer sees) this pointer. */
   claimed: boolean;
   travel: number;
+  /** The furthest it got from where it landed. Unlike `travel`, jitter does not add up. */
+  reach: number;
   /** Time it first moved beyond the slop (start of motion). */
   tm: number;
   path: number[]; // x, y pairs, capped
@@ -385,6 +427,8 @@ export class GestureRecognizer {
   private sessionCam: number[] | null = null;
   private sessionT0 = 0;
   private maxTouches = 0;
+  /** The touches closed or opened (a grab, a pinch): no duster this session. */
+  private grab = false;
   private downTimes: number[] = [];
   private lifted: Track[] = [];
   private pens = new Set<number>();
@@ -397,7 +441,6 @@ export class GestureRecognizer {
   private lastTapEnd = -Infinity;
   /** Contact sizes of ordinary fingers (at touch-down), for "palm = much bigger than a finger". */
   private fingerSizes: number[] = [];
-  penSeen = false;
   private host: GestureHost;
   private config: () => GestureConfig;
 
@@ -442,7 +485,6 @@ export class GestureRecognizer {
     this.lastPenEvent = p.t;
     if (kind === "down") {
       this.pens.add(p.id);
-      this.penSeen = true;
       // The pen wins: it ends a palm erase, a swipe or a pending gesture.
       if (this.phase === "palm") {
         this.endPalm();
@@ -477,11 +519,12 @@ export class GestureRecognizer {
     if (this.tracks.size === 0) this.startSession(p);
     const size = this.sizeOf(p);
     const tr: Track = {
-      id: p.id, x0: p.x, y0: p.y, t0: p.t, x: p.x, y: p.y, t: p.t, ex: p.x, ey: p.y,
-      size, maxSize: size, passed: false, claimed: false, travel: 0, tm: Infinity, path: [p.x, p.y],
+      id: p.id, x0: p.x, y0: p.y, t0: p.t, x: p.x, y: p.y, t: p.t, gx: p.x, gy: p.y, sx: 0, sy: 0, ex: p.x, ey: p.y,
+      size, maxSize: size, passed: false, claimed: false, travel: 0, reach: 0, tm: Infinity, path: [p.x, p.y],
       ax: { ext: p.x, dir: 0 }, ay: { ext: p.y, dir: 0 }, reversals: [],
     };
     this.tracks.set(p.id, tr);
+    for (const o of this.tracks.values()) { o.gx = o.x; o.gy = o.y; }
     this.downTimes.push(p.t);
     this.maxTouches = Math.max(this.maxTouches, this.tracks.size);
 
@@ -509,8 +552,7 @@ export class GestureRecognizer {
       default:
         break;
     }
-    // A palm (or a thumb on a board whose fingers it knows): the duster shows
-    // at touch-down, under the hand.
+    // A fist or a palm: the duster shows at touch-down, under the hand.
     if (this.palmAllowed(p.t) && this.sizeClass(tr) === "now") {
       this.enterPalm("size");
       return "consume";
@@ -549,10 +591,14 @@ export class GestureRecognizer {
     if (tr.claimed) return "consume";
     const cfg = this.config();
     const th = thresholds(cfg);
-    if (tr.travel > th.slop) this.clearLongPress();
+    if (tr.reach > th.slop) this.clearLongPress();
     if (this.penBusy(p.t)) {
       this.phase = "blocked";
       return "pass";
+    }
+    if (!this.grab && this.tracks.size > 1) {
+      const { dev, step } = this.drift();
+      if (dev > th.grabSlack + step) this.grab = true;
     }
     const palmOk = this.palmAllowed(p.t);
     const size = palmOk ? this.sizeClass(tr) : null;
@@ -565,9 +611,10 @@ export class GestureRecognizer {
       this.enterSwipe(sw.dir, sw.flick);
       return "consume";
     }
-    // A thumb (wider than a finger, not a palm) that rubs back and forth.
+    // A thumb (wider than a finger, not a palm) that rubs back and forth,
+    // alone: the thumb of a grab or a pinch moves in and out too.
     // Also while fingers draw: a written line or letter is finger-sized.
-    if (size === "rub" && this.rubs(tr, p.t, th.thumbReversals, th.thumbTravel)) {
+    if (size === "rub" && this.maxTouches === 1 && this.rubs(tr, p.t, th.thumbReversals, th.thumbTravel)) {
       this.enterPalm("size");
       return "consume";
     }
@@ -575,7 +622,7 @@ export class GestureRecognizer {
       this.enterPalm("cluster");
       return "consume";
     }
-    if (palmOk && cfg.thumbScrub && this.tracks.size === 1 && this.maxTouches === 1 && this.host.oneFinger(this.penSeen) === "pan" && this.scrubHit(tr, p.t)) {
+    if (palmOk && cfg.thumbScrub && this.tracks.size === 1 && this.maxTouches === 1 && this.host.oneFinger() === "pan" && this.scrubHit(tr, p.t)) {
       this.enterPalm("scrub");
       return "consume";
     }
@@ -614,6 +661,7 @@ export class GestureRecognizer {
     this.sessionCam = this.host.camera();
     this.sessionT0 = p.t;
     this.maxTouches = 0;
+    this.grab = false;
     this.downTimes = [];
     this.lifted = [];
     this.palm = null;
@@ -636,6 +684,9 @@ export class GestureRecognizer {
     const th = thresholds(this.config());
     const d = Math.hypot(p.x - tr.x, p.y - tr.y);
     tr.travel += d;
+    tr.reach = Math.max(tr.reach, Math.hypot(p.x - tr.x0, p.y - tr.y0));
+    tr.sx = p.x - tr.x;
+    tr.sy = p.y - tr.y;
     if (tr.tm === Infinity && Math.hypot(p.x - tr.x0, p.y - tr.y0) > 8) tr.tm = tr.t;
     tr.x = p.x;
     tr.y = p.y;
@@ -680,24 +731,22 @@ export class GestureRecognizer {
     return !(cfg.calibration && !cfg.calibration.reportsSize);
   }
 
-  /** What a touch is by its contact size: "now" (a palm, or a thumb clearly
-   * wider than this board's fingers) erases as soon as it moves; "rub" (a
-   * thumb-sized touch) erases once it rubs back and forth; null is a finger
-   * (or the board reports no size). */
+  /** What a touch is by its contact size: "now" (a fist or a palm) erases as
+   * soon as it moves; "rub" (a thumb-sized touch) erases once it rubs back
+   * and forth; null is a finger (or the board reports no size). */
   private sizeClass(tr: Track): "now" | "rub" | null {
     if (!this.palmSized(tr)) return null;
     const cfg = this.config();
     const size = Math.max(tr.size, tr.maxSize * 0.85);
+    // Never asks for more than the palm this board measured.
+    let duster = cfg.palmSize * thresholds(cfg).dusterNow;
+    const cal = cfg.calibration;
+    if (cal?.reportsSize && cal.palm) duster = Math.min(duster, cal.palm * 0.8);
     const typical = this.typicalFinger();
-    if (typical) {
-      // A pen reported as a touch teaches a tiny "finger": palmSize × 1.3
-      // keeps a big fingertip from erasing at once.
-      if (size >= Math.max(cfg.palmSize * 1.3, typical * 1.6)) return "now";
-      return size >= typical * 1.3 ? "rub" : null;
-    }
+    if (size >= Math.max(duster, typical * 1.6)) return "now";
     // No finger seen yet (nor calibrated): the board may report one size for
-    // every touch, so only a clear palm erases at once.
-    return size >= cfg.palmSize * 2 ? "now" : "rub";
+    // every touch, so anything palmSize wide may still be the duster.
+    return !typical || size >= typical * 1.3 ? "rub" : null;
   }
 
   /** The touch rubs back and forth: `reversals` within scrubWindow, after
@@ -747,34 +796,66 @@ export class GestureRecognizer {
     return { x, y, spread };
   }
 
+  /** How the touches moved since the last one landed: `mean`, how far as
+   * one; `dev`, how far the one that strayed most is from that; `step`, the
+   * longest last move (touches report one after another, so `dev` is off by
+   * up to this while they all move). */
+  // ponytail: a touch that stopped keeps its last `step`, so a grab after a
+  // fast move latches a little late; time-stamp the steps if that shows.
+  private drift(): { mean: number; dev: number; step: number } {
+    const ts = [...this.tracks.values()];
+    const n = ts.length || 1;
+    let mx = 0, my = 0, step = 0, dev = 0;
+    for (const t of ts) { mx += t.x - t.gx; my += t.y - t.gy; step = Math.max(step, Math.hypot(t.sx, t.sy)); }
+    mx /= n; my /= n;
+    for (const t of ts) dev = Math.max(dev, Math.hypot(t.x - t.gx - mx, t.y - t.gy - my));
+    return { mean: Math.hypot(mx, my), dev, step };
+  }
+
+  /** No two touches going opposite ways: a hand rubs as one, a pinch closes
+   * and opens. */
+  private together(): boolean {
+    const ts = [...this.tracks.values()];
+    for (const a of ts) {
+      for (const b of ts) {
+        if (a.ax.dir * b.ax.dir < 0 || a.ay.dir * b.ay.dir < 0) return false;
+        // Their last moves too: the direction above trails a turn by
+        // scrubAmplitude, and touches report one after another.
+        if (a.sx * b.sx + a.sy * b.sy < -4) return false;
+      }
+    }
+    return true;
+  }
+
+  /** The hand as several touches: bunched fingers, a fist, a palm. */
+  // ponytail: a board with no touch size can't tell a flat palm from spread
+  // fingers that pan, so a loose group erases only once it rubs there and
+  // back; a noisy frame whose palm contacts jump apart reads as a grab until
+  // the hand lifts. Per-board tuning (calibration) if either bites.
   private clusterHit(t: number): boolean {
     const th = thresholds(this.config());
     const n = this.tracks.size;
+    if (this.grab) return false;
     if (n === 2 && this.maxTouches === 2) return this.pairRub(t);
     if (n < th.clusterMin) return false;
     const { spread } = this.centre();
     if (spread > th.clusterRadius) return false;
-    let travel = 0, reversals = 0;
-    for (const tr of this.tracks.values()) { travel += tr.travel; reversals += tr.reversals.length; }
-    travel /= n;
-    if (n >= 4) return travel >= th.armTravel;
-    const cfg = this.config();
-    if (cfg.swipe && cfg.swipeFingers === 3) {
-      // Three fingers may still become a swipe: wait for a rub, not a stroke.
-      return travel >= 40 && (reversals > 0 || t - this.sessionT0 > th.swipeMaxMs);
-    }
-    return travel >= th.clusterTravel;
+    if (n >= 4 && spread <= th.dusterSpread) return this.drift().mean >= th.clusterTravel;
+    // Three touches, or fingers apart: a swipe, a pan, or a hand that wipes.
+    let reversed = 0;
+    for (const tr of this.tracks.values()) if (tr.reversals.some((r) => t - r <= th.scrubWindow)) reversed++;
+    return reversed * 2 >= n && this.together();
   }
 
   /** Two touches close together rubbing back and forth: a palm the board
-   * reports as two contacts. A pinch or a two-finger swipe never reverses. */
+   * reports as two contacts. A pinch or a two-finger swipe never does. */
   private pairRub(t: number): boolean {
     const th = thresholds(this.config());
     const [a, b] = [...this.tracks.values()];
     if (Math.hypot(a.x - b.x, a.y - b.y) > th.pairGap) return false;
     const recent = (tr: Track) => tr.reversals.filter((r) => t - r <= th.scrubWindow).length;
     if (recent(a) + recent(b) < th.pairReversals || !recent(a) || !recent(b)) return false;
-    return (a.travel + b.travel) / 2 >= th.pairTravel;
+    return (a.travel + b.travel) / 2 >= th.pairTravel && this.together();
   }
 
   private scrubHit(tr: Track, t: number): boolean {
@@ -787,11 +868,14 @@ export class GestureRecognizer {
       if (tr.passed && !tr.claimed) this.host.cancel(tr.id);
       tr.claimed = true;
     }
-    // Undo any pan or pinch the engine did before we knew.
-    if (this.sessionCam) {
-      const now = this.host.camera();
-      if (now.some((v, i) => Math.abs(v - this.sessionCam![i]) > 1e-4)) this.host.setCamera(this.sessionCam);
-    }
+    this.restoreCamera();
+  }
+
+  /** Undo any pan or pinch the engine did before we knew what the touch was. */
+  private restoreCamera() {
+    if (!this.sessionCam) return;
+    const now = this.host.camera();
+    if (now.some((v, i) => Math.abs(v - this.sessionCam![i]) > 1e-4)) this.host.setCamera(this.sessionCam);
   }
 
   private enterPalm(how: PalmState["how"]) {
@@ -903,7 +987,7 @@ export class GestureRecognizer {
       if (!cfg.flick) return null;
       const m = this.host.mode();
       if (m !== "teach" && m !== "view") return null;
-      if (this.host.oneFinger(this.penSeen) !== "pan") return null;
+      if (this.host.oneFinger() !== "pan") return null;
       flick = true;
     } else if (!cfg.swipe || n !== cfg.swipeFingers) return null;
     // Fingers of a swipe land together.
@@ -965,10 +1049,19 @@ export class GestureRecognizer {
     this.swipe = null;
     this.host.feedback({ kind: "swipe-end", dir: s.dir, committed: commit });
     if (!commit) return;
-    if (s.dir === 1) this.host.next();
-    else this.host.prev();
     const c = this.lifted[this.lifted.length - 1];
-    this.host.feedback({ kind: "fired", gesture: s.flick ? "flick" : "swipe", x: c?.x ?? 0, y: c?.y ?? 0 });
+    const x = c?.x ?? 0, y = c?.y ?? 0;
+    // Fingers moving left (dir 1): the next slide, or undo.
+    const undo = !s.flick && this.config().swipeDoes === "undo";
+    const a: GestureAction = undo ? (s.dir === 1 ? "undo" : "redo") : s.dir === 1 ? "next" : "prev";
+    if (this.act(a, x, y)) this.host.feedback({ kind: "fired", gesture: s.flick ? "flick" : "swipe", x, y });
+  }
+
+  /** Run a gesture's action; false when it would edit and the board can't. */
+  private act(a: GestureAction, x: number, y: number): boolean {
+    if (EDITS.includes(a) && !this.host.canEdit()) return false;
+    this.host.act(a, x, y);
+    return true;
   }
 
   // ----------------------------------------------------------- taps, long-press
@@ -980,33 +1073,29 @@ export class GestureRecognizer {
     if (n < 2 || n > 3 || this.lifted.length !== n) return;
     if (t - this.sessionT0 > th.tapMaxMs) return;
     if (Math.max(...this.downTimes) - Math.min(...this.downTimes) > th.tapStagger) return;
-    if (this.lifted.some((tr) => tr.travel > th.slop)) return;
-    if (!this.host.canEdit() && n === 3) return;
+    if (this.lifted.some((tr) => tr.reach > th.slop)) return;
     const x = this.lifted.reduce((s, tr) => s + tr.x, 0) / n;
     const y = this.lifted.reduce((s, tr) => s + tr.y, 0) / n;
+    // The engine moved or zoomed the page a little under the tap: put it back.
+    this.restoreCamera();
     if (n === 3) {
-      if (cfg.tapRedo && this.host.canEdit()) {
-        this.host.redo();
-        this.host.feedback({ kind: "fired", gesture: "tapRedo", x, y });
-      }
+      if (cfg.tapRedo && this.act(cfg.tap3, x, y)) this.host.feedback({ kind: "fired", gesture: "tapRedo", x, y });
       return;
     }
-    const undo = cfg.tapUndo && this.host.canEdit();
     if (cfg.doubleTapFit && t - this.lastTapEnd <= th.doubleTapMs) {
       // The second tap of a double-tap: fit instead of undoing twice.
       if (this.tapTimer !== null) this.host.clearTimer(this.tapTimer);
       this.tapTimer = null;
       this.lastTapEnd = -Infinity;
-      this.host.fit();
+      this.act("fit", x, y);
       this.host.feedback({ kind: "fired", gesture: "doubleTapFit", x, y });
       return;
     }
     this.lastTapEnd = t;
-    if (!undo) return;
+    if (!cfg.tapUndo) return;
     const fire = () => {
       this.tapTimer = null;
-      this.host.undo();
-      this.host.feedback({ kind: "fired", gesture: "tapUndo", x, y });
+      if (this.act(cfg.tap2, x, y)) this.host.feedback({ kind: "fired", gesture: "tapUndo", x, y });
     };
     if (cfg.doubleTapFit) this.tapTimer = this.host.setTimer(fire, th.doubleTapMs);
     else fire();
@@ -1017,12 +1106,12 @@ export class GestureRecognizer {
     const cfg = this.config();
     const th = thresholds(cfg);
     if (this.phase !== "pending" || this.tracks.size !== 2 || !cfg.longPressDock) return;
-    for (const tr of this.tracks.values()) if (tr.travel > th.slop) return;
+    for (const tr of this.tracks.values()) if (tr.reach > th.slop) return;
     if (this.pens.size) return;
     this.claimAll();
     this.phase = "done";
     const c = this.centre();
-    this.host.summonDock(c.x, c.y);
+    this.act("dock", c.x, c.y);
     this.host.feedback({ kind: "fired", gesture: "longPressDock", x: c.x, y: c.y });
   }
 

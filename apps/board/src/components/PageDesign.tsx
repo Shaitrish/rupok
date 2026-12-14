@@ -73,7 +73,6 @@ function PageDesign(props: { onClose: () => void }) {
     setDesignPreview(null);
     try {
       board().set_page_style_json(JSON.stringify(s), all);
-      controller.penForBoard(s.bg_color);
       if (all && count() > 1) showToast(`Applied to all ${count()} pages. Undo with Ctrl+Z.`);
     } catch (e: any) {
       showToast(`Could not change the page: ${e?.message ?? e}`);

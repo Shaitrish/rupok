@@ -29,12 +29,7 @@ function setup(opts: { config?: Partial<GestureConfig>; role?: FingerRole; mode?
     setCamera: (c) => { calls.push(["setCamera", ...c]); cam = [...c]; },
     erase: (x0, y0, x1, y1, r) => { calls.push(["erase", x0, y0, x1, y1, r]); return 1; },
     eraseEnd: () => { calls.push(["eraseEnd"]); return calls.filter((c) => c[0] === "erase").length; },
-    next: () => calls.push(["next"]),
-    prev: () => calls.push(["prev"]),
-    undo: () => calls.push(["undo"]),
-    redo: () => calls.push(["redo"]),
-    fit: () => calls.push(["fit"]),
-    summonDock: (x, y) => calls.push(["dock", x, y]),
+    act: (a, x, y) => calls.push(a === "dock" ? ["dock", x, y] : [a]),
     feedback: (f) => feedback.push(f),
     setTimer: (fn, ms) => { const id = nextId++; timers.push({ due: clock + ms, fn, id }); return id; },
     clearTimer: (id) => { const i = timers.findIndex((t) => t.id === id); if (i >= 0) timers.splice(i, 1); },
@@ -588,7 +583,7 @@ test("smartboard: a thumb (≈22 mm, 29 px) rubbing erases while fingers draw", 
   assert.equal(g.count("eraseEnd"), 1, "one rub, one undo step");
 });
 
-test("smartboard: a thumb at 4K / 150 % (≈22 mm, 40 px) erases at once when the board's fingers are known", () => {
+test("smartboard: a thumb at 4K / 150 % (≈22 mm, 40 px) draws like a finger until it rubs", () => {
   const g = setup({ role: "draw" });
   // A few strokes with a finger (16 px) teach it this board's finger.
   for (let k = 0; k < 3; k++) {
@@ -596,11 +591,18 @@ test("smartboard: a thumb at 4K / 150 % (≈22 mm, 40 px) erases at once when th
     g.ev("move", 1, 300, 100 + k * 50, k * 1000 + 100, 16);
     g.ev("up", 1, 300, 100 + k * 50, k * 1000 + 200);
   }
-  assert.equal(g.ev("down", 2, 600, 400, 5000, 40), "consume", "a thumb, 2.5× a finger: a duster at touch-down");
-  const first = g.feedback.find((f) => f.kind === "palm");
-  assert.ok(first && first.kind === "palm" && first.x === 600 && first.y === 400, "the duster shows under the thumb before it moves");
-  for (let i = 1; i <= 6; i++) g.ev("move", 2, 600 + i * 12, 400, 5000 + i * 16, 40);
-  assert.ok(g.count("erase") > 0);
+  // A thumb is not a fist: a line drawn with it is ink (it is also the thumb of a grab).
+  assert.equal(g.ev("down", 2, 600, 400, 5000, 40), "pass");
+  for (let i = 1; i <= 6; i++) assert.equal(g.ev("move", 2, 600 + i * 12, 400, 5000 + i * 16, 40), "pass");
+  g.ev("up", 2, 672, 400, 5200);
+  assert.equal(g.count("erase"), 0);
+  // Rubbed back and forth, it is the duster.
+  g.ev("down", 3, 600, 400, 6000, 40);
+  let v: Verdict = "pass";
+  for (const p of rub(600, 400, 40, 8, 6000)) v = g.ev("move", 3, p.x, p.y, p.t, 40);
+  assert.equal(v, "consume");
+  assert.equal(g.rec.state, "palm");
+  assert.ok(g.count("erase") > 3);
 });
 
 test("smartboard: a palm shows the duster at touch-down, sized to the contact", () => {
@@ -723,4 +725,196 @@ test("migrateGestures: the old 40 px default and old calibrations no longer shut
   const old = { palmSize: 38, calibration: { finger: 16, palm: 96, contacts: 1, spread: 0, reportsSize: true, at: 1 } };
   const m = migrateGestures(old) as { palmSize: number };
   assert.ok(m.palmSize <= 28, `an old finger+palm calibration is recomputed for thumbs: ${m.palmSize}`);
+});
+
+// ------------------------------------------------------------------ finger vs grab vs duster
+//
+// What a contact is: one finger writes, fingers that pinch or grab move the
+// board, a fist / bunched fingers / a palm is the duster.
+
+/** A spread hand: five fingertips, up to 133 px from their centre. */
+const HAND = [[400, 400], [460, 340], [530, 320], [600, 340], [650, 420]];
+/** Bunched fingertips (the front of a fist): within 43 px of their centre. */
+const BUNCH = [[500, 400], [530, 380], [560, 385], [585, 400], [540, 430]];
+
+test("classifier: one finger writes, also when it rubs back and forth", () => {
+  for (const size of [0, 16]) {
+    const g = setup({ role: "draw" });
+    assert.equal(g.ev("down", 1, 600, 400, 0, size), "pass");
+    for (const p of rub(600, 400, 40, 8, 0)) assert.equal(g.ev("move", 1, p.x, p.y, p.t, size), "pass", `size ${size}`);
+    assert.equal(g.ev("up", 1, 600, 420, 600), "pass");
+    assert.equal(g.count("erase") + g.count("cancel"), 0, `size ${size}`);
+  }
+});
+
+test("classifier: two fingers that pinch in and out never erase (also a thumb and a finger)", () => {
+  // [finger size, thumb size]; `amp`: how far each moves out and back.
+  for (const [fs, ts] of [[0, 0], [16, 40]]) {
+    for (const amp of [30, 100]) {
+      const g = setup({ role: "draw" });
+      g.ev("down", 1, 500, 400, 0, fs);
+      g.ev("down", 2, 560, 440, 4, ts);
+      let t = 4;
+      for (let stroke = 0; stroke < 6; stroke++) {
+        for (let d = 10; d <= amp; d += 10) {
+          const off = stroke % 2 ? amp - d : d;
+          t += 16;
+          assert.equal(g.ev("move", 1, 500 - off, 400, t, fs), "pass");
+          assert.equal(g.ev("move", 2, 560 + off, 440, t, ts), "pass");
+        }
+      }
+      g.ev("up", 1, 500, 400, t + 20);
+      g.ev("up", 2, 560, 440, t + 20);
+      assert.equal(g.count("erase") + g.count("cancel"), 0, `sizes ${fs}/${ts}, ±${amp} px`);
+    }
+  }
+});
+
+test("classifier: a spread hand that drags, or grabs and then moves, never erases", () => {
+  // Dragged straight: a pan.
+  const drag = setup({ role: "draw" });
+  HAND.forEach(([x, y], k) => drag.ev("down", k + 1, x, y, k * 3));
+  for (let i = 1; i <= 20; i++) HAND.forEach(([x, y], k) => assert.equal(drag.ev("move", k + 1, x + i * 10, y, 12 + i * 16), "pass"));
+  assert.equal(drag.count("erase") + drag.count("cancel"), 0);
+
+  // Fingers close (a grab) until they are as bunched as a fist, then the hand
+  // moves away and back: still a grab until it lifts.
+  const grab = setup({ role: "draw" });
+  HAND.forEach(([x, y], k) => grab.ev("down", k + 1, x, y, k * 3));
+  const cx = 528, cy = 364;
+  let t = 12;
+  for (let i = 1; i <= 6; i++) {
+    t += 16;
+    HAND.forEach(([x, y], k) => grab.ev("move", k + 1, cx + (x - cx) * (1 - i / 10), cy + (y - cy) * (1 - i / 10), t));
+  }
+  const closed = HAND.map(([x, y]) => [cx + (x - cx) * 0.4, cy + (y - cy) * 0.4]);
+  for (const dx of [20, 40, 60, 80, 60, 40, 20, 0, 20, 40, 60, 80, 60, 40, 20, 0]) {
+    t += 16;
+    closed.forEach(([x, y], k) => assert.equal(grab.ev("move", k + 1, x + dx, y, t), "pass"));
+  }
+  assert.notEqual(grab.rec.state, "palm");
+  assert.equal(grab.count("erase") + grab.count("cancel"), 0);
+});
+
+test("classifier: bunched fingers wiped across the board are the duster (no contact size)", () => {
+  const g = setup({ role: "draw" });
+  BUNCH.forEach(([x, y], k) => assert.equal(g.ev("down", k + 1, x, y, k * 3), "pass"));
+  let v: Verdict = "pass";
+  for (let i = 1; i <= 6; i++) BUNCH.forEach(([x, y], k) => { v = g.ev("move", k + 1, x + i * 10, y, 12 + i * 16); });
+  assert.equal(v, "consume");
+  assert.equal(g.rec.state, "palm");
+  assert.equal(g.count("cancel"), 5, "the ink or pan the fingers began is taken back");
+  assert.ok(g.count("erase") > 0, "a straight wipe erases: no rubbing needed");
+  BUNCH.forEach((_, k) => g.ev("up", k + 1, 0, 0, 200));
+  assert.equal(g.count("eraseEnd"), 1, "one wipe, one undo step");
+});
+
+test("classifier: the front of a fist (60 px) is the duster at touch-down; a thumb (40 px) is not", () => {
+  const fist = setup({ role: "draw" });
+  assert.equal(fist.ev("down", 1, 500, 400, 0, 60), "consume");
+  assert.equal(fist.rec.state, "palm");
+  for (let i = 1; i <= 6; i++) fist.ev("move", 1, 500 + i * 12, 400, i * 16, 60);
+  assert.ok(fist.count("erase") > 0);
+  fist.ev("up", 1, 572, 400, 200);
+  assert.equal(fist.count("eraseEnd"), 1);
+
+  const thumb = setup({ role: "draw" });
+  assert.equal(thumb.ev("down", 1, 500, 400, 0, 40), "pass");
+});
+
+// ---------------------------------------------------------------------------
+// Gestures do what the teacher chose (Settings → Touch, or their AI agent).
+
+test("gesture actions: taps and the swipe do what they are set to; edits never in the student view", () => {
+  const tap2 = (g: ReturnType<typeof setup>) => {
+    g.ev("down", 1, 500, 400, 0);
+    g.ev("down", 2, 600, 400, 20);
+    g.ev("up", 1, 500, 400, 90);
+    g.ev("up", 2, 600, 400, 100);
+    g.advance(3000);
+  };
+  const tap3 = (g: ReturnType<typeof setup>) => {
+    g.ev("down", 1, 500, 400, 0);
+    g.ev("down", 2, 560, 380, 20);
+    g.ev("down", 3, 620, 400, 40);
+    for (const id of [1, 2, 3]) g.ev("up", id, 500 + (id - 1) * 60, 400, 150);
+  };
+
+  const next = setup({ config: { tap2: "next" } });
+  tap2(next);
+  assert.equal(next.count("next"), 1);
+  assert.equal(next.count("undo"), 0);
+  assert.deepEqual(next.fired(), ["tapUndo"]);
+
+  const eraser = setup({ config: { tap3: "eraser" } });
+  tap3(eraser);
+  assert.equal(eraser.count("eraser"), 1);
+  assert.equal(eraser.count("redo"), 0);
+
+  // The student view: a tap may change the slide, never the lesson.
+  const view = { canEdit: false, role: "pan", mode: "view" } as const;
+  for (const tap of [tap2, tap3]) {
+    const locked = setup({ ...view, config: { tap3: "eraser", tap2: "newPage" } });
+    tap(locked);
+    assert.deepEqual(locked.calls.filter((c) => c[0] === "eraser" || c[0] === "newPage"), []);
+    assert.deepEqual(locked.fired(), []);
+  }
+  const viewNext = setup({ ...view, config: { tap2: "next" } });
+  tap2(viewNext);
+  assert.equal(viewNext.count("next"), 1);
+
+  // Swipe left with "Undo and redo": undo, not the next slide.
+  const swipe = setup({ config: { swipeDoes: "undo" } });
+  swipe.ev("down", 1, 900, 400, 0);
+  swipe.ev("down", 2, 900, 520, 8);
+  for (let i = 1; i <= 10; i++) {
+    swipe.pan(i * 3, 0);
+    swipe.ev("move", 1, 900 - i * 30, 400 + i, 8 + i * 16);
+    swipe.ev("move", 2, 900 - i * 30, 520 + i, 8 + i * 16);
+  }
+  swipe.ev("up", 1, 600, 410, 200);
+  swipe.ev("up", 2, 600, 530, 205);
+  assert.equal(swipe.count("undo"), 1);
+  assert.equal(swipe.count("next"), 0);
+
+  // A bad stored value keeps the default.
+  assert.deepEqual(sanitizeGestures({ tap2: "format-disk", tap3: "fit", swipeDoes: 7 }), { tap3: "fit" });
+});
+
+test("big board: a slow, jittery two-finger tap still undoes and the page is put back; an arm-speed swipe changes the slide", () => {
+  const g = setup({ config: { doubleTapFit: false } });
+  g.ev("down", 1, 500, 400, 0);
+  g.ev("down", 2, 600, 400, 220); // the second finger lands late
+  // The frame's jitter moves both resting fingers every report: far in all, never far from where they landed.
+  for (let i = 1; i <= 24; i++) {
+    g.ev("move", 1, 500 + (i % 2) * 4, 400 + (i % 3) * 3, 220 + i * 8);
+    g.ev("move", 2, 600 - (i % 2) * 4, 400 + (i % 3) * 3, 220 + i * 8);
+  }
+  g.pan(-6, 3); // what the engine made of it
+  g.ev("up", 1, 500, 400, 430);
+  g.ev("up", 2, 600, 400, 440);
+  assert.equal(g.count("undo"), 1);
+  assert.deepEqual(g.calls.find((c) => c[0] === "setCamera"), ["setCamera", 0, 0, 1], "the page is back where it was");
+
+  // A finger that really moves (a pinch starting) is still not a tap.
+  const moved = setup({ config: { doubleTapFit: false } });
+  moved.ev("down", 1, 500, 400, 0);
+  moved.ev("down", 2, 600, 400, 20);
+  moved.ev("move", 1, 465, 400, 100);
+  moved.ev("up", 1, 465, 400, 200);
+  moved.ev("up", 2, 600, 400, 210);
+  assert.equal(moved.count("undo"), 0);
+
+  // 0.56 px/ms: an arm across the board.
+  const swipe = setup();
+  swipe.ev("down", 1, 900, 400, 0);
+  swipe.ev("down", 2, 900, 520, 8);
+  for (let i = 1; i <= 14; i++) {
+    swipe.pan(i * 3, 0);
+    swipe.ev("move", 1, 900 - i * 9, 400, 8 + i * 16);
+    swipe.ev("move", 2, 900 - i * 9, 520, 8 + i * 16);
+  }
+  swipe.ev("up", 1, 774, 400, 240);
+  swipe.ev("up", 2, 774, 520, 245);
+  assert.equal(swipe.count("next"), 1);
 });

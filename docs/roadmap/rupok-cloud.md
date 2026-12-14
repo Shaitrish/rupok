@@ -29,7 +29,7 @@ convenience layer teachers pay for when they want more. It has to:
 |---|---|
 | Model | Open core. App AGPL-3.0; spec, SDK and skills Apache-2.0; CLA for contributors. Rupok Cloud is the paid, hosted part. |
 | Accounts | Google sign-in only, at first. |
-| Free plan | 500 MB per teacher. |
+| Free plan | 100 MB per teacher (cut from 500 MB on 2026-12-15). |
 | Paid plans | Pro (teachers: more storage, AI credits, live class) and School (whole schools: seats, admin, classes). |
 | Billing | Paddle first; bKash later. |
 | Sharing | Teacher uploads, shares `rupok.app/s/<id>`; students see the live lesson (replay, working Smart Objects, Download PDF) with no account. Class spaces later. |
@@ -326,10 +326,10 @@ The plans and prices are on the website, at [rupok.app/pricing](https://rupok.ap
 Their numbers come from `apps/board/site/pages/pricing-data.mjs`.
 The reasoning and the billing code live in the private Rupok Cloud repository.
 
-| | Free | Pro | Coaching centre | School |
+| | Free | Pro | Coaching & online platform | Enterprise (schools, universities, platforms) |
 |---|---|---|---|---|
 | App, every feature, bring-your-own AI | ✓ | ✓ | ✓ | ✓ |
-| Cloud storage | 500 MB | 20 GB | 30 GB / teacher | 50 GB / teacher |
+| Cloud storage | 100 MB | 5 GB | 10 GB / teacher | custom (Enterprise) |
 | Active student links | 10 (a folder link covers a course) | unlimited | unlimited | unlimited |
 | Version history shown | 30 days | full | full | full |
 | Rupok AI credits | 25 to try | 150 / month | 150 / teacher | 150 / teacher |

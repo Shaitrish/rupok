@@ -4,6 +4,10 @@
 
 export const SITE = "https://rupok.app";
 export const GITHUB = "https://github.com/Shaitrish/rupok";
+/** The one public contact address: sales, schools, donors, support. */
+export const CONTACT = "rupok@shaitrish.com";
+/** "Create free account": Google sign-in on Rupok Cloud, back to the board (src/cloud/api.ts signInUrl). */
+export const SIGNUP = "/api/v1/auth/google/start?return_to=%2Fboard%2F";
 /** Default "last updated" date for pages and facts. */
 export const UPDATED = "2026-11-23";
 
@@ -125,6 +129,7 @@ const NAV = {
       ["/open/", "Open .rpk"],
     ],
     board: "Open the board",
+    signup: "Sign up free",
   },
   bn: {
     home: "/bn/",
@@ -136,6 +141,7 @@ const NAV = {
       ["/bn/compare/note3/", "Note3 বনাম Rupok"],
     ],
     board: "বোর্ড খুলুন",
+    signup: "সাইন আপ",
   },
 };
 
@@ -178,8 +184,8 @@ export function nav(page) {
         <div class="nav-cta">
           ${swap}
           ${themeToggle(page.lang)}
-          <a class="pill ghost" href="${GITHUB}" rel="noopener">GitHub</a>
-          <a class="pill dark" href="/board/">${n.board}</a>
+          <a class="pill ghost" href="/board/">${n.board}</a>
+          <a class="pill dark" href="${SIGNUP}">${n.signup}</a>
         </div>
       </div>
     </header>`;
@@ -200,22 +206,20 @@ export function footer(page) {
   const bn = page.lang === "bn";
   const a = (href, label, extra = "") => `<a href="${href}"${extra}>${label}</a>`;
   const product = bn
-    ? [a("/board/", "বোর্ড খুলুন"), a("/bn/download/", "ডাউনলোড"), a("/bn/", "স্মার্ট বোর্ড সফটওয়্যার"), a("/bn/open/", ".rpk ফাইল খুলুন"), a("/bn/rpk/", "আরপিকে ফাইল ফরম্যাট"), a("/bn/compare/note3/", "Note3 বনাম Rupok"), a("/bn/pricing/", "দাম")]
-    : [a("/board/", "Open the board"), a("/download/", "Download"), a("/smartboard-software/", "Smartboard software"), a("/ai-whiteboard/", "AI whiteboard"), a("/online-class-whiteboard/", "Online class whiteboard"), a("/for-teachers/", "For teachers"), a("/open/", "Open a .rpk file"), a("/rpk/", "RPK file format"), a("/pricing/", "Pricing")];
+    ? [a("/board/", "বোর্ড খুলুন"), a("/bn/download/", "ডাউনলোড"), a("/bn/", "স্মার্ট বোর্ড সফটওয়্যার"), a("/bn/open/", ".rpk ফাইল খুলুন"), a("/bn/rpk/", "আরপিকে ফাইল ফরম্যাট"), a("/bn/compare/note3/", "Note3 বনাম Rupok"), a("/bn/pricing/", "দাম"), a("/bn/donate/", "অনুদান দিন")]
+    : [a("/board/", "Open the board"), a("/download/", "Download"), a("/smartboard-software/", "Smartboard software"), a("/ai-whiteboard/", "AI whiteboard"), a("/online-class-whiteboard/", "Online class whiteboard"), a("/for-teachers/", "For teachers"), a("/open/", "Open a .rpk file"), a("/rpk/", "RPK file format"), a("/pricing/", "Pricing"), a("/donate/", "Donate")];
   const compare = [a("/compare/", bn ? "সব তুলনা" : "All comparisons", bn ? ' hreflang="en"' : ""), ...COMPARE_LINKS.map(([h, l]) => a(h, l, bn ? ' hreflang="en"' : ""))];
-  const oss = [a(bn ? "/bn/donate/" : "/donate/", bn ? "অনুদান দিন" : "Donate"), a(GITHUB, "GitHub", ' rel="noopener"'), a(`${GITHUB}/blob/main/ROADMAP.md`, bn ? "রোডম্যাপ" : "Roadmap", ' rel="noopener"'), a(`${GITHUB}/blob/main/CONTRIBUTING.md`, bn ? "অবদান রাখুন" : "Contribute", ' rel="noopener"'), a("/llms.txt", "llms.txt"), `<span class="lic">AGPL-3.0</span>`];
   const lang = bn
     ? [a("/", "Rupok in English", ' hreflang="en" lang="en"'), a("/open/", "Open a .rpk file", ' hreflang="en" lang="en"'), a("/compare/", "Compare", ' hreflang="en" lang="en"')]
     : [a("/bn/", "Rupok বাংলায়", ' hreflang="bn"'), a("/bn/open/", ".rpk ফাইল খুলুন", ' hreflang="bn"'), a("/bn/compare/note3/", "Note3 বনাম Rupok", ' hreflang="bn"')];
   const blurb = bn
-    ? `শিক্ষকদের জন্য ফ্রি, ওপেন সোর্স হোয়াইটবোর্ড। বাংলাদেশে বানিয়েছে <a href="https://shaitrish.com" rel="noopener">Shaitrish</a>, সব ক্লাসরুমের জন্য।`
-    : `The free, open-source whiteboard for teachers. Made by <a href="https://shaitrish.com" rel="noopener">Shaitrish</a> in Bangladesh, for classrooms everywhere.`;
+    ? `শিক্ষকদের জন্য হোয়াইটবোর্ড। বাংলাদেশে বানিয়েছে <a href="https://shaitrish.com" rel="noopener">Shaitrish</a>, সব ক্লাসরুমের জন্য।`
+    : `The whiteboard for teachers. Made by <a href="https://shaitrish.com" rel="noopener">Shaitrish</a> in Bangladesh, for classrooms everywhere.`;
   return `<footer class="foot">
       <div class="wrap foot-in">
-        <div class="foot-brand"><span class="word">${MARK_SVG("#3EE6B0")}rupok</span><p>${blurb}</p><p class="foot-dl" data-download="foot"><a href="${bn ? "/bn/download/" : "/download/"}">${bn ? "ডেস্কটপ অ্যাপ ডাউনলোড করুন" : "Download the desktop app"}</a></p></div>
+        <div class="foot-brand"><span class="word">${MARK_SVG("#3EE6B0")}rupok</span><p>${blurb}</p><p class="foot-dl"><a href="mailto:${CONTACT}">${CONTACT}</a></p><p class="foot-dl" data-download="foot"><a href="${bn ? "/bn/download/" : "/download/"}">${bn ? "ডেস্কটপ অ্যাপ ডাউনলোড করুন" : "Download the desktop app"}</a></p></div>
         <nav aria-label="${bn ? "Rupok" : "Product"}"><b>${bn ? "Rupok" : "Product"}</b>${product.join("")}</nav>
         <nav aria-label="${bn ? "তুলনা" : "Compare"}"><b>${bn ? "তুলনা" : "Compare"}</b>${compare.join("")}</nav>
-        <nav aria-label="Open source"><b>${bn ? "ওপেন সোর্স" : "Open source"}</b>${oss.join("")}</nav>
         <nav aria-label="${bn ? "English" : "বাংলা"}"${bn ? ' lang="en"' : ' lang="bn"'}><b>${bn ? "English" : "বাংলা"}</b>${lang.join("")}</nav>
       </div>
     </footer>`;
@@ -228,6 +232,7 @@ export const ORG = {
   "@id": `${SITE}/#org`,
   name: "Shaitrish",
   url: "https://shaitrish.com",
+  email: CONTACT,
   logo: `${SITE}/icon-512.png`,
   sameAs: ["https://github.com/Shaitrish"],
 };
@@ -237,7 +242,7 @@ export const APP = {
   "@id": `${SITE}/#app`,
   name: "Rupok",
   description:
-    "Free, open-source smartboard and whiteboard software for teachers: GPU ink on slides, live AI-made Smart Objects, stroke-by-stroke class replay and a no-account student viewer for .rpk lesson files.",
+    "Smartboard and whiteboard software for teachers: GPU ink on slides, live AI-made Smart Objects, stroke-by-stroke class replay and a no-account student viewer for .rpk lesson files.",
   url: `${SITE}/`,
   applicationCategory: "EducationalApplication",
   applicationSubCategory: "Interactive whiteboard software",

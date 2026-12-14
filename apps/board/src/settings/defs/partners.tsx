@@ -14,7 +14,7 @@ import { closePartnerPanel, openPartner, openPartnerPanel } from "../../partner"
 import { controller } from "../../controller";
 import { isView, showToast } from "../../state";
 
-function Switch(props: { on: boolean; label: string; disabled?: boolean; onChange: (v: boolean) => void }) {
+function Toggle(props: { on: boolean; label: string; disabled?: boolean; onChange: (v: boolean) => void }) {
   return (
     <button
       type="button"
@@ -58,7 +58,7 @@ function PartnerCard(props: { p: PartnerEntry }) {
           <div class="pt-blurb">{p.blurb}</div>
           <div class="pt-origin">{p.origin.replace(/^https:\/\//, "")}</div>
         </div>
-        <Switch
+        <Toggle
           on={choice().enabled}
           label={`Turn on ${p.name}`}
           disabled={isView()}
@@ -82,21 +82,21 @@ function PartnerCard(props: { p: PartnerEntry }) {
             <div class="pt-label">Can add to the board</div>
             <div class="pt-blurb">{p.canWrite.join(". ")}. Each addition is one undo step, marked with who made it.</div>
           </div>
-          <Switch on={choice().write} label={`${p.name} can add to the board`} onChange={(v) => setPartnerWrite(p.id, v)} />
+          <Toggle on={choice().write} label={`${p.name} can add to the board`} onChange={(v) => setPartnerWrite(p.id, v)} />
         </div>
         <div class="pt-row sub">
           <div class="pt-titles">
             <div class="pt-label">Load in the background</div>
             <div class="pt-blurb">{p.name} starts hidden when Rupok opens, so it can show your next class (Up next) and counts. It never runs while you write.</div>
           </div>
-          <Switch on={choice().background !== false} label={`Load ${p.name} in the background`} onChange={(v) => setPartnerBackground(p.id, v)} />
+          <Toggle on={choice().background !== false} label={`Load ${p.name} in the background`} onChange={(v) => setPartnerBackground(p.id, v)} />
         </div>
         <div class="pt-row sub">
           <div class="pt-titles">
             <div class="pt-label">Ask before sharing a lesson</div>
             <div class="pt-blurb">When {p.name} asks to show a lesson to your students (a view-only Rupok Cloud link), Rupok asks you first.</div>
           </div>
-          <Switch on={!choice().shareNoAsk} label={`Ask before sharing a lesson with ${p.name}`} onChange={(v) => setShareNoAsk(p.id, !v)} />
+          <Toggle on={!choice().shareNoAsk} label={`Ask before sharing a lesson with ${p.name}`} onChange={(v) => setShareNoAsk(p.id, !v)} />
         </div>
         <div class="pt-actions">
           <Show when={openPartner() === p.id} fallback={<button type="button" class="st-btn solid" onClick={open} disabled={isView()}>Open {p.name}</button>}>
@@ -131,7 +131,7 @@ function Partners(props: SettingProps) {
           <div class="pt-label">Keep beside the slide in Teach</div>
           <div class="pt-blurb">The slide moves over so the panel never covers it. Off: the panel floats over the slide.</div>
         </div>
-        <Switch on={partnerPrefs().keepBeside} label="Keep the panel beside the slide in Teach" onChange={(v) => setPartnerPrefs({ keepBeside: v })} />
+        <Toggle on={partnerPrefs().keepBeside} label="Keep the panel beside the slide in Teach" onChange={(v) => setPartnerPrefs({ keepBeside: v })} />
       </div>
       <p class="pt-note">Only platforms reviewed into Rupok appear here; new ones are added to Rupok's code by pull request. Your AI assistant can open or close a panel you turned on, but it can't turn one on, sign in, let it add to the board or give a student the pen.</p>
     </div>

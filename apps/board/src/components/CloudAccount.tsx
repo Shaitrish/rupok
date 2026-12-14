@@ -22,7 +22,7 @@ export function CloudUsage() {
         </div>
         <span class="lib-foot-note">{bytes(u()!.used_bytes)} of {bytes(u()!.quota_bytes)} used</span>
         <Show when={pct() >= 80 && (cloudMe()?.plan?.id ?? "free") === "free"}>
-          <span class="bl-cloud-hint">Running out of space? <button onClick={() => openUpgrade("pro", "More room for your lessons: 20 GB with Pro.")}>Try Pro free for 14 days</button></span>
+          <span class="bl-cloud-hint">Running out of space? <button onClick={() => openUpgrade("pro", "More room for your lessons: 5 GB with Pro.")}>Try Pro free for 14 days</button></span>
         </Show>
       </div>
     </Show>
@@ -59,7 +59,7 @@ export function CloudSignIn(props: { compact?: boolean }) {
         <span class="label">Sign in with Google</span>
       </button>
       <Show when={!props.compact}>
-        <span class="hint">{cloudOffline() ? "Rupok Cloud is coming soon (or not reachable right now)." : "Optional: sync between devices and share links. 500 MB free."}</span>
+        <span class="hint">{cloudOffline() ? "Rupok Cloud is coming soon (or not reachable right now)." : "Optional: sync between devices and share links. 100 MB free."}</span>
       </Show>
       <Show when={devLogin()}>
         <form class="cloud-dev" onSubmit={(e) => { e.preventDefault(); void dev(); }}>

@@ -177,7 +177,8 @@ take `path: "live"` or a lesson file; each call is one undo step).
 1. **Read first.** Call each tool with only `path` to get the current design
    (colour, pattern, background, branding).
 2. **Background** (`set_page_design`): a colour (`white`, `paper`,
-   `chalkboard`, `blackboard`, `#rrggbb`), a pattern, and an image drawn as
+   `chalkboard`, `blackboard`, `#rrggbb`: `#2b2d31` is the Dark grey and
+   `#000000` the Black page in Rupok's colour menu), a pattern, and an image drawn as
    SVG for the 1920×1080 page (`viewBox="0 0 1920 1080"`, default fit
    `stretch`) or a PNG/JPEG as base64. `all_pages: true` gives every page the
    look; ask first unless the teacher said "all".

@@ -27,17 +27,40 @@ const need = (): FileLibrary => {
 
 // -------------------------------------------------------------- creating
 
-/** Start a new lesson from a template in `dir` and open it. */
-export async function newLesson(dir: string, name: string, template: TemplateId): Promise<string> {
+/** Start a new lesson from a template in `dir`, on `bg` pages (templates.ts startLook), and open it. */
+export async function newLesson(dir: string, name: string, template: TemplateId, bg?: number): Promise<string> {
   const s = need();
   const ctl = controllerRef();
   await closeLesson();
   const path = await s.freeLessonPath(dir, name || "Untitled lesson");
-  applyTemplate(ctl.board, stem(basename(path)), template);
+  applyTemplate(ctl.board, stem(basename(path)), template, bg);
   if (mode() !== "prepare") ctl.setMode("prepare");
   await adoptBoard(path, s === store() ? {} : { lib: s });
   ctl.updateInsets(true);
   setLibraryOpen(false);
+  return path;
+}
+
+/** Start a new lesson from a PDF in `dir` (every page a slide on white
+ * paper) and open it. The board stays covered while the pages come in (pdf.ts). */
+export async function newLessonFromPdf(dir: string, f: File, name?: string): Promise<string> {
+  const s = need();
+  const ctl = controllerRef();
+  await closeLesson();
+  const path = await s.freeLessonPath(dir, name || f.name.replace(/\.pdf$/i, "") || "Untitled lesson");
+  applyTemplate(ctl.board, stem(basename(path)), "blank", 0xffffffff);
+  if (mode() !== "prepare") ctl.setMode("prepare");
+  setLibraryOpen(false);
+  try {
+    const { importPdf } = await import("../pdf");
+    await importPdf(ctl, f);
+  } catch (e) {
+    setLibraryOpen(true);
+    throw e;
+  }
+  ctl.board.goto_page(0);
+  await adoptBoard(path, s === store() ? {} : { lib: s });
+  ctl.updateInsets(true);
   return path;
 }
 
@@ -165,7 +188,7 @@ async function importPdfLesson(dir: string, f: File): Promise<string> {
   const ctl = controllerRef();
   await closeLesson();
   const path = await s.freeLessonPath(dir, f.name.replace(/\.pdf$/i, ""));
-  applyTemplate(ctl.board, stem(basename(path)), "blank");
+  applyTemplate(ctl.board, stem(basename(path)), "blank", 0xffffffff); // PDF pages are paper
   const { importPdf } = await import("../pdf");
   await importPdf(ctl, f);
   ctl.board.set_title(stem(basename(path)));

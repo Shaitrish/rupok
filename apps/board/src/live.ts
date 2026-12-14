@@ -17,7 +17,7 @@
 
 import { createSignal } from "solid-js";
 import type { Controller } from "./controller";
-import { color, isView, setColor, setPrefs } from "./state";
+import { isView, setPrefs } from "./state";
 import { renderSnapshot } from "./snapshot";
 
 export const LIVE_PORTS = [47373, 47374, 47375, 47376];
@@ -631,16 +631,10 @@ class LiveClient {
     return { shown: true, page, seconds };
   }
 
-  /** The UI half of set_board_theme, and the pen colour flip on dark pages
-   * (as when the teacher picks a board colour). */
+  /** The UI half of set_board_theme. The auto pen follows the page colour
+   * on the next sync (controller.penForBoard), as for the teacher. */
   private applyTheme(op: any) {
     if (op.ui === "light" || op.ui === "dark" || op.ui === "system") setPrefs({ theme: op.ui });
-    const page = JSON.parse(this.c.board.pages_json())[this.c.board.page_index()];
-    if (!page) return;
-    const dark = (page.bg_color >>> 8) < 0x808080;
-    const c = color();
-    if (dark && c === 0x1c2024ff) { setColor(0xffffffff); this.c.board.set_color(0xffffffff); }
-    if (!dark && c === 0xffffffff) { setColor(0x1c2024ff); this.c.board.set_color(0x1c2024ff); }
   }
 
   /** Undo the agent's last edit, if it is still the newest change. */

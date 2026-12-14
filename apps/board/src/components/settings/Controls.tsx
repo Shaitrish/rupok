@@ -256,6 +256,7 @@ export function SettingRow(props: { def: SettingDef; highlight: boolean }) {
           </>
         }
       >
+        <Show when={props.def.demo}>{(d) => <Dynamic component={d()} />}</Show>
         <div class="st-row-text">
           <div class="st-label" id={`${base()}-l`}>{props.def.label}</div>
           <Show when={props.def.description}>

@@ -289,10 +289,13 @@ the AI chip's Undo puts it back.
 | `touch.thumbScrub` | agent | `set_setting` |
 | `touch.swipe` | agent | `set_setting` |
 | `touch.swipeFingers` | agent | `set_setting` |
+| `touch.swipeAction` | agent | `set_setting` |
 | `touch.flick` | agent | `set_setting` |
 | `touch.swipeSensitivity` | agent | `set_setting` |
 | `touch.tapUndo` | agent | `set_setting` |
+| `touch.tap2Action` | agent | `set_setting` |
 | `touch.tapRedo` | agent | `set_setting` |
+| `touch.tap3Action` | agent | `set_setting` |
 | `touch.doubleTapFit` | agent | `set_setting` |
 | `touch.longPressDock` | agent | `set_setting` |
 | `touch.largeTargets` | agent | `set_setting` |

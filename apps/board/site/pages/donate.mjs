@@ -8,12 +8,11 @@
 // is not shown; fill it in to make it appear on both pages. Anything marked
 // PLACEHOLDER still needs the founder's real account.
 
-import { GITHUB, SITE, esc, inline } from "../lib.mjs";
+import { CONTACT, GITHUB, SITE, esc, inline } from "../lib.mjs";
 
 export const METHODS = {
-  /** Where donors write to be thanked, ask for a receipt or another way to pay.
-   * Reused from studio.shaitrish.com/donate. */
-  contact: "jahangir@shaitrish.com",
+  /** Where donors write to be thanked, ask for a receipt or another way to pay. */
+  contact: CONTACT,
   /** What donors write as the reference, so the money is matched to Rupok. */
   reference: "Rupok",
   /** bKash Send Money (reused from studio.shaitrish.com/donate). */

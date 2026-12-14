@@ -88,7 +88,7 @@ export function explain(e: unknown): string {
   if (!(e instanceof CloudError)) return String((e as Error)?.message ?? e);
   switch (e.code) {
     case "quota_exceeded":
-      return "You're out of space in Rupok Cloud. Empty the cloud trash, delete lessons you no longer need, keep this lesson on this device, or try Pro (20 GB) free for 14 days.";
+      return "You're out of space in Rupok Cloud. Empty the cloud trash, delete lessons you no longer need, keep this lesson on this device, or try Pro (5 GB) free for 14 days.";
     case "plan_limit":
       return e.message || "That needs a bigger plan. Try Pro free for 14 days.";
     case "insufficient_credits":

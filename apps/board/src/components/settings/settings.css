@@ -229,3 +229,109 @@
   .st-pane { padding-bottom: calc(var(--s8) + env(safe-area-inset-bottom, 0px) + var(--kb, 0px)); }
 }
 @media (prefers-reduced-motion: reduce) { .st-row { transition: none; } }
+
+/* ------------------------------------------------- gesture drawings (.gd) */
+/* GestureDemo.tsx: 96 × 60, one 3.6 s loop. The plain rules are the still
+ * picture (reduced motion, which styles.css turns every animation off for);
+ * the keyframes only move and fade. */
+.gd { position: relative; flex: none; width: 96px; height: 60px; border-radius: 10px; background: var(--gray-a3); overflow: hidden; }
+.gd > svg { display: block; width: 100%; height: 100%; }
+.gd > svg * { animation: 3.6s linear infinite; }
+.gd-ink { fill: none; stroke: var(--text); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 100 100; }
+.gd-f { fill: var(--accent-9); opacity: 0.85; }
+.gd-ring { fill: none; stroke: var(--accent-9); stroke-width: 1.5; opacity: 0; }
+.gd-f, .gd-ring { transform-box: fill-box; transform-origin: center; }
+.gd-duster { fill: var(--accent-9); fill-opacity: 0.22; stroke: var(--accent-9); stroke-width: 1.5; transform: translate(46px, 31px); }
+.gd-slide { fill: var(--surface-solid); stroke: var(--gray-8); stroke-width: 1.5; }
+.gd-num { fill: var(--text-2); font: 700 13px var(--font); text-anchor: middle; }
+.gd-dock rect { fill: var(--text); }
+.gd-dock circle { fill: var(--surface-solid); }
+.gd-badge {
+  position: absolute; left: 68px; top: 30px; width: 28px; height: 28px; margin: -14px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--text); color: var(--surface-solid); animation: gd-pop 3.6s infinite;
+}
+
+.gd[data-kind="write"] .gd-ink { animation-name: gd-draw; }
+.gd[data-kind="write"] .gd-f { transform: translate(72px, 20px); animation-name: gd-write; }
+.gd[data-kind="duster"] .gd-ink { animation-name: gd-wipe; }
+.gd[data-kind="duster"] .gd-duster { animation-name: gd-dust; }
+.gd[data-kind="swipe"] .gd-f, .gd[data-kind="flick"] .gd-f { transform: translateX(36px); animation-name: gd-swipe; }
+.gd .gd-slides { animation-name: gd-slides; }
+.gd[data-kind^="tap"] .gd-f { animation-name: gd-tap; }
+.gd[data-kind^="tap"] .gd-ring { animation-name: gd-ring; }
+.gd[data-kind="doubleTap"] .gd-f { animation-name: gd-tap-twice; }
+.gd[data-kind="doubleTap"] .gd-ring { animation-name: gd-ring-twice; }
+.gd[data-kind="hold"] .gd-f { animation-name: gd-hold; }
+.gd[data-kind="hold"] .gd-ring { animation-name: gd-hold-ring; }
+.gd .gd-dock { animation-name: gd-dock; }
+
+/* The ink is one dash as long as its path: offset 100 hides it, 0 shows it,
+ * and 200 → 100 rubs it out from its start (no negative offsets: old WebKit). */
+@keyframes gd-draw { 0%, 10% { stroke-dashoffset: 100; opacity: 1; } 70%, 90% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes gd-write {
+  0% { transform: translate(18px, 42px); opacity: 0; }
+  10% { transform: translate(18px, 42px); opacity: 0.85; }
+  30% { transform: translate(36px, 20px); }
+  50% { transform: translate(54px, 42px); }
+  70% { transform: translate(72px, 20px); opacity: 0.85; }
+  80%, 100% { transform: translate(72px, 20px); opacity: 0; }
+}
+@keyframes gd-wipe {
+  0%, 18% { stroke-dashoffset: 200; opacity: 1; }
+  62% { stroke-dashoffset: 100; opacity: 1; }
+  84% { stroke-dashoffset: 100; opacity: 0; }
+  85% { stroke-dashoffset: 200; opacity: 0; }
+  100% { stroke-dashoffset: 200; opacity: 1; }
+}
+@keyframes gd-dust {
+  0% { transform: translate(6px, 31px); opacity: 0; }
+  8% { transform: translate(6px, 31px); opacity: 1; }
+  18% { transform: translate(18px, 31px); }
+  62% { transform: translate(72px, 31px); }
+  72% { transform: translate(84px, 31px); opacity: 1; }
+  82%, 100% { transform: translate(84px, 31px); opacity: 0; }
+}
+@keyframes gd-swipe {
+  0%, 12% { transform: translateX(68px); opacity: 0; }
+  20% { transform: translateX(68px); opacity: 0.85; }
+  46% { transform: translateX(28px); opacity: 0.85; }
+  56%, 100% { transform: translateX(28px); opacity: 0; }
+}
+@keyframes gd-slides {
+  0% { transform: translateX(0); opacity: 0; }
+  8%, 26% { transform: translateX(0); opacity: 1; }
+  50%, 88% { transform: translateX(-72px); opacity: 1; }
+  100% { transform: translateX(-72px); opacity: 0; }
+}
+@keyframes gd-tap {
+  0%, 12% { transform: scale(1.5); opacity: 0; }
+  20%, 30% { transform: scale(1); opacity: 0.85; }
+  40%, 88% { transform: scale(1); opacity: 0.3; }
+  100% { transform: scale(1); opacity: 0; }
+}
+@keyframes gd-ring { 0%, 20% { transform: scale(1); opacity: 0; } 22% { transform: scale(1); opacity: 0.7; } 44%, 100% { transform: scale(2.4); opacity: 0; } }
+@keyframes gd-tap-twice {
+  0%, 6% { transform: scale(1.5); opacity: 0; }
+  12%, 16% { transform: scale(1); opacity: 0.85; }
+  22% { transform: scale(1.5); opacity: 0; }
+  30%, 36% { transform: scale(1); opacity: 0.85; }
+  46%, 88% { transform: scale(1); opacity: 0.3; }
+  100% { transform: scale(1); opacity: 0; }
+}
+@keyframes gd-ring-twice {
+  0%, 12% { transform: scale(1); opacity: 0; }
+  13% { transform: scale(1); opacity: 0.7; }
+  26% { transform: scale(2.2); opacity: 0; }
+  29% { transform: scale(1); opacity: 0; }
+  30% { transform: scale(1); opacity: 0.7; }
+  46%, 100% { transform: scale(2.4); opacity: 0; }
+}
+@keyframes gd-pop { 0%, 38% { transform: scale(0.5); opacity: 0; } 46%, 88% { transform: scale(1); opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
+@keyframes gd-hold {
+  0%, 8% { transform: scale(1.5); opacity: 0; }
+  16%, 74% { transform: scale(1); opacity: 0.85; }
+  84%, 100% { transform: scale(1); opacity: 0; }
+}
+@keyframes gd-hold-ring { 0%, 16% { transform: scale(1); opacity: 0; } 18% { transform: scale(1); opacity: 0.6; } 58%, 100% { transform: scale(2.2); opacity: 0; } }
+@keyframes gd-dock { 0%, 56% { transform: translateY(16px); opacity: 0; } 66%, 90% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(0); opacity: 0; } }
+.st-row.off .gd { opacity: 0.5; }
