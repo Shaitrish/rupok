@@ -79,7 +79,8 @@ async function importPdf(page: Page) {
   const chooser = page.waitForEvent("filechooser");
   await page.keyboard.press("ControlOrMeta+o");
   await (await chooser).setFiles({ name: "slides.pdf", mimeType: "application/pdf", buffer: tinyPdf() });
-  await expect(page.getByRole("status")).toContainText("Imported 1 page");
+  // The PDF progress card is a status too: wait for the toast.
+  await expect(page.getByRole("status").filter({ hasText: "Imported" })).toContainText("Imported 1 page");
   await expect(page.locator(".item.image").first()).toBeVisible();
 }
 
