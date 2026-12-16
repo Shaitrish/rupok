@@ -6,6 +6,9 @@ This product includes third-party assets:
 - Solar icon set by 480 Design — CC BY 4.0
   https://www.figma.com/community/file/1166831539721848736
   (subset extracted to apps/board/src/icons.generated.ts)
+- Phosphor Icons by Helena Zhang and Tobias Fried — MIT License
+  https://phosphoricons.com
+  (Bold and Duotone weights combined in apps/board/icons/rupok/)
 - Figtree typeface by Erik Kennedy — SIL Open Font License 1.1
 - Noto Sans Bengali by Google — SIL Open Font License 1.1
 - pdf.js by Mozilla — Apache License 2.0

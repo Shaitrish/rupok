@@ -14,11 +14,12 @@ const CLASSIC: Partial<Record<IconName, DrawnName>> = {
   ai: "ci-ai", undo: "ci-undo", redo: "ci-redo", plus: "ci-addpage", prev: "ci-prev", next: "ci-next",
 };
 
-/** Rupok's own icons (icons/rupok/<name>.svg): filled, ink-dark (currentColor)
- * with one mint part (class "a" fill / "as" stroke, retinted by CSS:
- * styles.css → .icon.rp), drawn to read from the back of a classroom and on
- * a video stream. Read at build time, no generation step: add a file and it
- * is used. Names match the Solar names; a few are Rupok only (below). */
+/** Rupok's own icons (icons/rupok/<name>.svg, made from Phosphor by
+ * scripts/gen-rupok-icons.mjs): a bold ink outline (currentColor) over a
+ * mint fill (class "a", retinted by CSS: styles.css → .icon.rp), heavy
+ * enough to read from the back of a classroom and on a video stream. Read
+ * at build time: add a file and it is used. Names match the Solar names; a
+ * few are Rupok only (below). */
 const RUPOK_SRC = import.meta.glob<string>("../../icons/rupok/*.svg", { query: "?raw", import: "default", eager: true });
 const RUPOK: Record<string, string> = {};
 for (const [path, src] of Object.entries(RUPOK_SRC)) {

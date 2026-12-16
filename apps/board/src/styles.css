@@ -127,24 +127,40 @@ button, input, select, textarea { font: inherit; color: inherit; }
 button { -webkit-tap-highlight-color: transparent; }
 :focus-visible { outline: 2px solid var(--accent-9); outline-offset: 2px; }
 svg.icon { display: block; flex: none; }
-/* Rupok icons (components/Icon.tsx, icons/rupok/*.svg): the body is
- * currentColor, the one mint part (.a fill, .as stroke) is --icon-accent. */
-.icon.rp { --icon-accent: var(--accent-9); }
-/* The mint part sits both on the surface and on the icon's own body, so it
- * must stand out from both: light theme, white surface and a near-black
- * body (#099268: 4.0:1 and 4.2:1); dark theme, a dark surface and a
- * near-white body (#0ca678: 5.4:1 and 3.1:1). The dark theme's bright mint
- * (#3ee6b0) vanished on the white body (1.3:1), and on white chips.
- * :where() keeps these as weak as the base rule, so the graphite, disabled,
- * solid and danger rules below still win. */
-:where(:root:not([data-theme="dark"])) .icon.rp { --icon-accent: var(--accent-10); }
-:where(:root:not([data-theme="dark"]):not([data-accent]), :root:not([data-theme="dark"])[data-accent="mint"]) .icon.rp { --icon-accent: #099268; }
+/* Rupok icons (components/Icon.tsx, icons/rupok/*.svg, from Phosphor): a
+ * bold outline in currentColor over a fill (.a) coloured per tool, FigJam
+ * style: mint (the accent) by default, .h-blue / sun / red / orange / gray
+ * by meaning (scripts/gen-rupok-icons.mjs). The outline carries the
+ * contrast against the surface in both themes, so the fills are chosen for
+ * colour, not contrast: soft steps under the black outline in light, deep
+ * steps under the white outline in dark (bright fills glare next to white
+ * lines). :where() keeps these as weak as the base rule, so the graphite,
+ * disabled, solid and danger rules below still win. */
+.icon.rp {
+  --icon-accent: var(--accent-5);
+  --h-blue: #74c0fc; --h-sun: #ffe066; --h-red: #ffa8a8; --h-orange: #ffc078; --h-gray: #ced4da;
+}
+:where(:root:not([data-theme="dark"]):not([data-accent]), :root:not([data-theme="dark"])[data-accent="mint"]) .icon.rp { --icon-accent: #63e6be; }
+:where(:root[data-theme="dark"]) .icon.rp {
+  --icon-accent: color-mix(in srgb, var(--accent-9) 72%, #000);
+  --h-blue: #1c7ed6; --h-sun: #f59f00; --h-red: #e03131; --h-orange: #e8590c; --h-gray: #868e96;
+}
 :where(:root[data-theme="dark"]:not([data-accent]), :root[data-theme="dark"][data-accent="mint"]) .icon.rp { --icon-accent: #0ca678; }
-:root[data-accent="graphite"] .icon.rp { --icon-accent: var(--gray-9); }
+/* Graphite: no colour anywhere. */
+:root[data-accent="graphite"] .icon.rp { --icon-accent: #ced4da; --h-blue: #ced4da; --h-sun: #ced4da; --h-red: #ced4da; --h-orange: #ced4da; --h-gray: #ced4da; }
+:root[data-theme="dark"][data-accent="graphite"] .icon.rp { --icon-accent: #5c636a; --h-blue: #5c636a; --h-sun: #5c636a; --h-red: #5c636a; --h-orange: #5c636a; --h-gray: #5c636a; }
 .icon.rp .a { fill: var(--icon-accent); }
+.icon.rp .h-blue { fill: var(--h-blue); }
+.icon.rp .h-sun { fill: var(--h-sun); }
+.icon.rp .h-red { fill: var(--h-red); }
+.icon.rp .h-orange { fill: var(--h-orange); }
+.icon.rp .h-gray { fill: var(--h-gray); }
 .icon.rp .a[stroke], .icon.rp .as { stroke: var(--icon-accent); }
-/* No mint where it would mislead or vanish: disabled, on a solid accent button, in a danger row. */
-:disabled .icon.rp, .btn.solid .icon.rp, .danger .icon.rp, .mic-btn.on .icon.rp { --icon-accent: currentColor; }
+/* Outline only where a fill would mislead or clash: disabled, on a solid accent button, in a danger row, the live mic. */
+:disabled .icon.rp, .btn.solid .icon.rp, .danger .icon.rp, .mic-btn.on .icon.rp { --icon-accent: transparent; --h-blue: transparent; --h-sun: transparent; --h-red: transparent; --h-orange: transparent; --h-gray: transparent; }
+/* A coloured icon is never drawn in the lists' muted grey: grey lines around a colour fill go muddy on dark. */
+:is(.hmenu-item, .dock-row, .dock-text, .cl-row, .cl-tile, .lib-folder, .st-callout, .media-notice, .check):not(.on):not(:disabled) > .icon.rp,
+:is(.hmenu-item, .dock-row, .cl-row, .cl-tile):not(.on):not(:disabled) .icon.rp { color: var(--text); }
 
 .app { position: fixed; inset: 0; }
 
