@@ -10,6 +10,14 @@ updates:
     groups:
       cargo-minor-patch: { update-types: [minor, patch] }
       cargo-major: { update-types: [major] }
+    # `windows` must match the version wgpu uses (rupok-render): a major bump
+    # on its own cannot resolve and fails the whole major group. It moves when
+    # wgpu does.
+    ignore:
+      - dependency-name: "windows"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "windows-numerics"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: npm
     directory: /apps/board
     schedule: { interval: weekly }
