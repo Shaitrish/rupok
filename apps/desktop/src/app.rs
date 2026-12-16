@@ -125,6 +125,7 @@ pub fn run() {
             open_donate_page,
             present_cmd::window_fullscreen,
             perf_cmd::save_speed_report,
+            crate::display::monitor_inches,
             native_ink_cmd::native_ink_start,
             native_ink_cmd::native_ink_begin,
             native_ink_cmd::native_ink_points,

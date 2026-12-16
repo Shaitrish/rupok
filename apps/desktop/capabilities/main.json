@@ -46,6 +46,7 @@
     "allow-open-donate-page",
     "allow-window-fullscreen",
     "allow-save-speed-report",
+    "allow-monitor-inches",
     "allow-native-ink-start",
     "allow-native-ink-begin",
     "allow-native-ink-points",

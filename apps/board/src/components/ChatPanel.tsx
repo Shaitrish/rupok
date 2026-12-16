@@ -17,7 +17,7 @@ import {
   setChatOpen, setChatWidth, setMode, setModel, startRelay, stopChat, unqueue, setChatAgent, type ChatItem,
 } from "../chat";
 import {
-  API_PROVIDERS, CLAUDE_MODELS, apiKey, apiLabel, apiOn, apiPrefs, chatOnline, choosingAi, defaultModel, setChoosingAi, setApiKey, startApiChat, stopApiChat,
+  API_PROVIDERS, CLAUDE_MODELS, apiKey, apiLabel, apiOn, apiPrefs, apiProviderName, chatOnline, choosingAi, defaultModel, setChoosingAi, setApiKey, startApiChat, stopApiChat,
   type ApiProvider,
 } from "../apiChat";
 import { DOWNLOAD_PAGE } from "../connectAi";
@@ -385,7 +385,7 @@ function AgentPicker() {
   return (
     <Menu
       title="Assistant"
-      label={<><span class="chat-dot" classList={{ live: chatStatus().state === "ready" || chatStatus().state === "busy", busy: chatBusy() }} /><span class="chat-picker-label">{current()?.label ?? chatStatus().label ?? "Assistant"}</span></>}
+      label={<><span class="chat-dot" classList={{ live: chatStatus().state === "ready" || chatStatus().state === "busy", busy: chatBusy() }} /><span class="chat-picker-label">{apiOn() ? apiProviderName() : current()?.label ?? chatStatus().label ?? "Assistant"}</span></>}
     >
       {(close) => (
         <>
@@ -831,7 +831,7 @@ function Composer() {
       </div>
       <div class="chat-input-row">
         <textarea
-          ref={ta} class="chat-input" rows={1}
+          ref={ta} class="chat-textarea" rows={1}
           placeholder={chatBusy() ? "Add a follow-up…" : "Ask your assistant…"}
           value={text()}
           onInput={(e) => { setText(e.currentTarget.value); grow(); void updateMenu(); }}
@@ -848,10 +848,13 @@ function Composer() {
           <button class="btn icon chat-stop" onClick={stopChat} aria-label="Stop" title="Stop · Esc"><span class="chat-stop-sq" /></button>
         </Show>
       </div>
-      <div class="chat-foot">
-        <span>{chatBusy() ? "Esc stops · Enter queues" : "@ mention · / commands · ↑ recall"}</span>
-        <Show when={chatUsage()}>{(u) => <span class="chat-usage" title="Context used by this chat">{formatUsage(u())}</span>}</Show>
-      </div>
+      {/* Only what matters now: how to stop while it works, and how full the chat is. */}
+      <Show when={chatBusy() || chatUsage()}>
+        <div class="chat-foot">
+          <span>{chatBusy() ? "Esc stops · Enter queues" : ""}</span>
+          <Show when={chatUsage()}>{(u) => <span class="chat-usage" title="Context used by this chat">{formatUsage(u())}</span>}</Show>
+        </div>
+      </Show>
       <Show when={drag()}><div class="chat-drop">Drop pictures, PDFs or lessons to attach</div></Show>
     </div>
   );
@@ -989,7 +992,8 @@ export default function ChatPanel() {
               <AutoApproveChip />
             </div>
           </Show>
-          <Show when={!isView()}><AiRoutes /></Show>
+          {/* Which AI does what: useful while setting up, noise once chatting. */}
+          <Show when={!isView() && !chatReady()}><AiRoutes /></Show>
           <Switch>
             <Match when={isView()}>
               <div class="chat-center"><p class="chat-lead">Chat is off in Student view.</p><p class="chat-p">Switch to Prepare or Teach to use your assistant.</p></div>

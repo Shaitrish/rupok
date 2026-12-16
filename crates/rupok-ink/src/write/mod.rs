@@ -1,6 +1,6 @@
 //! Handwriting synthesis: text with inline maths → timed pen strokes.
 //!
-//! The opposite of [`crate::math`]: where the recogniser reads ink, this
+//! The opposite of a recogniser: where one reads ink, this
 //! writes it. An AI solving a problem on the board sends short lines such as
 //! `"Subtract 3: $2x = 4$"` or `"$x = \frac{4}{2} = 2$"`; [`write`] turns them
 //! into strokes that look handwritten and carry real pen timing, so the board
@@ -42,9 +42,47 @@ mod tests;
 pub use glyphs::{GlyphSet, XH};
 pub use pen::PenStroke;
 
-use crate::math::geom::Pt;
-use crate::math::synth::Rng;
+use crate::geom::Pt;
 use layout::{Layout, Pause, Variation};
+
+/// Small deterministic PRNG (xorshift64*): the same seed, the same ink.
+#[derive(Clone, Debug)]
+pub struct Rng(u64);
+
+impl Rng {
+    pub fn new(seed: u64) -> Rng {
+        Rng((seed ^ 0x9E37_79B9_7F4A_7C15).wrapping_mul(0xD1B5_4A32_D192_ED03) | 1)
+    }
+
+    pub fn next_u64(&mut self) -> u64 {
+        let mut x = self.0;
+        x ^= x >> 12;
+        x ^= x << 25;
+        x ^= x >> 27;
+        self.0 = x;
+        x.wrapping_mul(0x2545_F491_4F6C_DD1D)
+    }
+
+    /// Uniform in [0, 1).
+    pub fn f32(&mut self) -> f32 {
+        (self.next_u64() >> 40) as f32 / (1u64 << 24) as f32
+    }
+
+    pub fn range(&mut self, a: f32, b: f32) -> f32 {
+        a + (b - a) * self.f32()
+    }
+
+    pub fn below(&mut self, n: usize) -> usize {
+        (self.next_u64() % n.max(1) as u64) as usize
+    }
+
+    /// Standard normal (Box–Muller).
+    pub fn normal(&mut self) -> f32 {
+        let u = self.f32().max(1e-7);
+        let v = self.f32();
+        (-2.0 * u.ln()).sqrt() * (std::f32::consts::TAU * v).cos()
+    }
+}
 
 /// Most lines one call writes.
 pub const MAX_LINES: usize = 40;
@@ -71,6 +109,9 @@ pub struct WriteOptions {
     /// Join the letters of a word where a hand would (a cursive-ish,
     /// "joined" print). Off: neat separate letters.
     pub connect: bool,
+    /// The cursive hand (Hershey script) instead of print, where it has the
+    /// character (printable ASCII; maths and other scripts stay print).
+    pub script: bool,
 }
 
 impl Default for WriteOptions {
@@ -85,6 +126,7 @@ impl Default for WriteOptions {
             line_pitch: 3.0,
             prefer_user: true,
             connect: false,
+            script: false,
         }
     }
 }
@@ -178,6 +220,7 @@ pub fn write<S: AsRef<str>>(lines: &[S], glyphs: &GlyphSet, opts: &WriteOptions)
             jitter,
             prefer_user: opts.prefer_user,
             connect: opts.connect,
+            script: opts.script,
         },
         rng: Rng::new(fnv(&joined, opts.seed)),
         missing: Vec::new(),

@@ -111,7 +111,7 @@ const LABELS: Record<string, string> = {
   set_page_design: "changed the page design", set_branding: "changed the branding",
   replace_items_with_text: "turned ink into text", step_object: "stepped a Smart Object",
   write_handwriting: "is writing on the board", add_media: "added media", add_model: "added a 3D model",
-  start_voice_text: "turned on voice text", stop_voice_text: "finished voice text",
+  start_voice_text: "turned on voice text", stop_voice_text: "finished voice text", magic_draw: "is drawing with the magic pen",
   add_shape: "drew a shape", add_table: "drew a table",
   list_pages: "is reading the pages", move_pages: "moved pages", delete_pages: "deleted pages", duplicate_pages: "duplicated pages",
   set_page_title: "renamed a page", select_items: "selected items", move_items: "moved items", align_items: "aligned items",
@@ -564,6 +564,7 @@ class LiveClient {
       else if (op.op === "point_at") result = this.pointAt(op);
       else if (op.op === "write_handwriting") result = (await import("./solve")).onWriteOp(op, agent); // preview or write (solve/)
       else if (op.op === "start_voice_text" || op.op === "stop_voice_text") result = await (await import("./voice/board")).onVoiceOp(op); // the board's microphone
+      else if (op.op === "magic_draw") result = await (await import("./magicPen")).onMagicDrawOp(op); // the teacher's Claude key
       else if (BOARD_OPS.has(op.op)) {
         // Modes, view, export, Library, settings, dock (agentControl.ts).
         try {

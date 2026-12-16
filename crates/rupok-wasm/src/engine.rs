@@ -379,8 +379,6 @@ pub struct Engine<S: InkSink> {
     flashes: Vec<smart::Flash>,
     /// The last stroke and when to read it again (deferred recognisers).
     pending: Option<(ItemId, f64)>,
-    /// The last plain pen stroke committed (maths live preview).
-    last_pen: Option<ItemId>,
 }
 
 fn css_color(rgba: u32) -> String {
@@ -753,7 +751,6 @@ impl<S: InkSink> Engine<S> {
             last_ink: None,
             flashes: Vec::new(),
             pending: None,
-            last_pen: None,
         };
         e.load_page();
         e
@@ -1889,6 +1886,16 @@ impl<S: InkSink> Engine<S> {
             self.pan_by(now[0] - prev[0], now[1] - prev[1]);
             return;
         }
+        // Two fingers zoom only when fingers are for moving the board: the
+        // Hand tool, touch set to navigate, or a read-only viewer. With a
+        // pen or the eraser, a thumb or a palm on the board must not zoom it.
+        if !(self.tool == ToolKind::Hand
+            || self.touch_mode == TouchMode::Navigate
+            || self.read_only)
+        {
+            self.pinch = None;
+            return;
+        }
         let pts: Vec<[f32; 2]> = self.touches.values().take(2).copied().collect();
         let c = [(pts[0][0] + pts[1][0]) / 2.0, (pts[0][1] + pts[1][1]) / 2.0];
         let d = ((pts[0][0] - pts[1][0]).powi(2) + (pts[0][1] - pts[1][1]).powi(2))
@@ -1945,12 +1952,8 @@ impl<S: InkSink> Engine<S> {
     /// `created` is the pen-down wall-clock time (spec § Replay).
     fn commit_stroke(&mut self, s: StrokeData, created: f64) -> Option<ItemId> {
         let page = self.page.clone();
-        let plain_pen = s.tool == "pen" && s.shape.is_none();
         let data = ItemData::Stroke(s);
         let id = self.lesson.add_item(&page, &data, created).ok()?;
-        if plain_pen {
-            self.last_pen = Some(id.clone());
-        }
         if let ItemData::Stroke(s) = &data {
             self.sink.add_stroke(&id, s);
         }
@@ -4564,19 +4567,26 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn a_second_finger_turns_a_gesture_into_a_pinch() {
-        let mut e = engine();
-        e.pointer_down(1, 300.0, 300.0, 0.5, 0.0, PointerKind::Touch, 0, 0.0);
-        e.pointer_move(1, &[320.0, 300.0, 0.5, 1.0], &[], 0.0);
-        e.pointer_down(2, 600.0, 300.0, 0.5, 0.0, PointerKind::Touch, 0, 0.0);
-        let z0 = e.camera.zoom;
-        e.pointer_move(2, &[700.0, 300.0, 0.5, 2.0], &[], 0.0);
-        e.pointer_move(2, &[800.0, 300.0, 0.5, 3.0], &[], 0.0);
-        e.pointer_up(1, 0.0);
-        e.pointer_up(2, 0.0);
-        assert!(e.camera.zoom > z0, "pinch zooms");
-        assert_eq!(e.stroke_count(), 0, "the half-drawn stroke is dropped");
-        assert!(e.sink.wet.is_empty());
+    fn a_second_finger_drops_the_stroke_and_zooms_only_with_the_hand() {
+        for (tool, zooms) in [(ToolKind::Pen, false), (ToolKind::Hand, true)] {
+            let mut e = engine();
+            e.set_tool(tool);
+            e.pointer_down(1, 300.0, 300.0, 0.5, 0.0, PointerKind::Touch, 0, 0.0);
+            e.pointer_move(1, &[320.0, 300.0, 0.5, 1.0], &[], 0.0);
+            e.pointer_down(2, 600.0, 300.0, 0.5, 0.0, PointerKind::Touch, 0, 0.0);
+            let z0 = e.camera.zoom;
+            e.pointer_move(2, &[700.0, 300.0, 0.5, 2.0], &[], 0.0);
+            e.pointer_move(2, &[800.0, 300.0, 0.5, 3.0], &[], 0.0);
+            e.pointer_up(1, 0.0);
+            e.pointer_up(2, 0.0);
+            assert_eq!(
+                e.camera.zoom > z0,
+                zooms,
+                "{tool:?}: pinch zooms only with the hand"
+            );
+            assert_eq!(e.stroke_count(), 0, "the half-drawn stroke is dropped");
+            assert!(e.sink.wet.is_empty());
+        }
     }
 
     #[test]

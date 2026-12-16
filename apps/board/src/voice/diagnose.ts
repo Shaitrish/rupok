@@ -116,6 +116,21 @@ export function micAdvice(f: MicFacts): MicAdvice {
       retry: false,
     };
   }
+  if (f.error === "no-mic" && f.detail === "no-speech" && f.inputs !== 0) {
+    // The microphone opened but only silence came in: usually the wrong input.
+    return {
+      title: "No sound from the microphone",
+      text: `${app} opened a microphone but heard only silence. It is often the wrong microphone, or one that is muted.`,
+      steps: [
+        ...(f.desktop ? [] : ["Click the camera-and-mic icon at the right of the address bar and pick the microphone you speak into."]),
+        f.os === "windows" ? "Check Windows Settings › System › Sound › Input: the right microphone, and its level moves when you speak."
+          : f.os === "mac" ? "Check System Settings › Sound › Input: the right microphone, and its level moves when you speak."
+          : "Check Settings › Sound › Input: the right microphone, not muted, and its level moves when you speak.",
+        "Tap the mic again and speak.",
+      ],
+      retry: true,
+    };
+  }
   if (f.error === "no-mic" || f.inputs === 0) {
     return {
       title: "No microphone found",

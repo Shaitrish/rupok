@@ -5,6 +5,82 @@ notes come after each list. Downloads are on
 [rupok.app/download](https://rupok.app/download/) and on
 [GitHub Releases](https://github.com/Shaitrish/rupok/releases).
 
+## v0.2.12 (17 December 2026)
+
+### For teachers
+
+- **Magic pen:** say "draw a plant cell", or pick the Magic pen (in the pen
+  menu, Tools or the dock), drag a box on the page and type or say what you
+  need. The pen draws it live in front of the class: the outline first, then
+  each part, then the labels, instead of thinking for a long time and dropping
+  a finished picture. Diagrams get an illustrator's brushes and colours;
+  writing stays in your own pen. A "Magic pen is drawing · Stop" button (or
+  Esc) stops it, and Undo takes the whole drawing back. Needs your Claude API
+  key (Settings → AI). Voice text has a new Draw mode for it too.
+- **One AI button for your selection:** select anything and tap **AI ▾**:
+  Solve this, Convert to maths (handwritten maths becomes typed maths in its
+  place), Fix this (a rough sketch or messy writing is redrawn clean in its
+  place), Visualize this, Make a graph, Make a diagram, or ask in your own
+  words, typed or spoken ("fill this table with odd numbers" writes into the
+  table's own cells). Works on shapes and tables too.
+- **Solve this writes straight on the board:** line by line, below the
+  problem, with one Undo. No check dialog and no chat popping open (the check
+  is still in Settings), and the "working" card is a small label you can drag
+  away. Its writing is never bigger than the page can hold.
+- **AI handwriting:** Print, Joined, a new Cursive hand, or My handwriting
+  (Settings → AI). Solve this, the magic pen and voice text use it.
+- **Writing sounds:** chalk scratches, a marker squeaks, a pencil hisses, the
+  duster rubs, and you hear the magic pen write. Louder when you write faster
+  or press harder. Off by default: Settings → Pen & ink → Sound.
+- **No more wrong maths guesses:** the maths that floated over your
+  handwriting (and read Bangla words as maths) is gone. Use Convert to maths
+  instead. Smart shapes no longer snap letters you are still writing.
+- **Pinch to zoom only with the Hand tool:** with the pen or the eraser, a
+  thumb or a palm on the board no longer zooms it, so the duster works.
+- **Settings you can see:** each pen and touch setting has a small moving
+  picture of what it does, in plain words, in a wider Settings window.
+- **Screen size, found by itself:** Rupok works out how big your screen is
+  (the desktop app asks the screen; the web uses touch calibration or a large
+  touch screen). On a classroom panel the AI writes big enough for the back
+  row; on a laptop or in an online class it keeps a normal size. Touch screens
+  get a short first-run setup; laptops none.
+- **Pages: mark all, clear many:** in the Pages panel's select mode, All marks
+  every page and Clear wipes what is on the marked pages, keeping the pages.
+- **The board reopens where you were:** each lesson remembers its page.
+- **Shapes use your pen style:** pick chalk for the pen and the next box or
+  arrow is chalk too.
+- **Voice typing never gets stuck:** "Finishing…" always ends, and when the
+  browser hears no words it says why (often the wrong microphone). Voice text
+  is always in Tools.
+- **Cleaner AI chat panel**, three clearly different icon styles (Rupok, Line,
+  Filled, now also in the Classic layout), readable dropdowns in the dark
+  theme, and a calmer pen: smoothing starts at 5%.
+
+### For developers
+
+- Magic pen: `apps/board/src/magicPen/` (`parse.ts` line format: ellipse,
+  circle, rect, line, arrow, curve, poly, arc, dots, label, text, with
+  `fit=`, `center`, `brush=`, `hand=`; tests `apps/board/test/magic-pen.test.ts`).
+  Claude Haiku without thinking for drawing from words, Sonnet with
+  `between_tools` for selections; streamed, parsed line by line, drawn with the
+  engine's draw-on reveal. Live op and MCP tool `magic_draw` (`prompt`,
+  `about_selection`, `fix`, `x`, `y`, `w`, `h`), `set_tool` accepts `magic`,
+  voice box `mode: "draw"`.
+- wasm: `Board.reveal_tip`, `Board.reveal_draw_on`; dots draw on in 50 ms.
+- Engine: two-finger pinch zooms only with the Hand tool, touch set to
+  navigate, or a read-only viewer (`navigate_touches`).
+- Handwriting: Hershey script simplex (`scripts.jhf`, Hershey licence, in
+  `rupok-ink/src/write/font.rs`), `WriteOptions::script`, `write_handwriting`
+  style `cursive`; a matched letter height is capped at a twentieth of the
+  page height.
+- The offline maths recogniser is removed (the Rust module, the wasm
+  `MathInk` binding, the board chip and its setting); Solve this and To text
+  read with the AI only.
+- `inkSound.ts` / `inkSoundRules.ts` (Web Audio, settings `pen.inkSounds`,
+  `pen.inkVolume`), `lastPage.ts`, `boardSize.ts` (desktop command
+  `monitor_inches`, `apps/desktop/src/display.rs`), `voice/webspeech.ts`
+  stop and no-answer watchdogs (`apps/board/test/webspeech.test.ts`).
+
 ## v0.2.11 (15 December 2026)
 
 ### For teachers

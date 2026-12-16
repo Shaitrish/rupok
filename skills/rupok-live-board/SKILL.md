@@ -118,10 +118,9 @@ teacher's ink, or changing settings or the mode.
 ## Solve this (handwriting solutions)
 
 The teacher lassos a problem and taps **Solve this** (or asks "solve this").
-Rupok's prompt gives you a picture of the problem, its item ids and what its
-offline recogniser read (n-best LaTeX). Then:
+Rupok's prompt gives you a picture of the problem and its item ids. Then:
 
-1. **Read and solve.** Trust the picture over the recogniser's guesses. Work
+1. **Read and solve.** Read the problem from the picture. Work
    the problem out fully, then **verify every step and all arithmetic**
    (substitute the answer back) before you write anything.
 2. **Write it** with one `write_handwriting(lines, anchor: {item_ids})` call.
@@ -407,7 +406,8 @@ set_dock_layout(mode: "teach", layout: {style: "islands", size: "l", groups: [
 | `show_progress(id?, title?, step?, plan?, percent?, state?, kind?, x?, y?, w?, h?, page?, preview_html?)` | A working card where your result will land (see "In action"). |
 | `write_handwriting(lines, anchor?, style?, speed?, color?, size?, step_mode?)` | Write a solution in handwriting next to the problem (see Solve this); `anchor.group` continues earlier writing; `style: "joined"` joins letters. |
 | `set_board_theme(page_color?, pattern?, ui?)` | Chalkboard, grid, dark mode. |
-| `start_voice_text(x?, y?, w?, lang?, mode?, style?)`, `stop_voice_text(cancel?)` | Live only: the teacher speaks and the words appear as text in a box on the page (`lang` `en-US` or `bn-BD`; `mode: "ask"` makes them a chat prompt). Only when the teacher asks; stop puts the words on the board as one text item. |
+| `start_voice_text(x?, y?, w?, lang?, mode?, style?)`, `stop_voice_text(cancel?)` | Live only: the teacher speaks and the words appear as text in a box on the page (`lang` `en-US` or `bn-BD`; `mode: "ask"` makes them a chat prompt, `mode: "draw"` has the magic pen draw them). Only when the teacher asks; stop puts the words on the board as one text item. |
+| `magic_draw(prompt, about_selection?, x?, y?, w?, h?)` | Live only: the magic pen draws a diagram live, layer by layer, starting within a second ("a plant cell with labels"); `about_selection: true` works on what the teacher lassoed: in place ("fill this table") or beside it ("make a graph of this"). Use it for any drawing or labelled diagram in class instead of a Smart Object; it returns when the drawing is done. Needs the teacher's Claude key on the board. |
 | `set_page_design(path, page?, all_pages?, color?, pattern?, background_svg?, background_image?, background_fit?, background_opacity?, background_dim?, remove_background?)` | Page colour, pattern and background image (see Page design). |
 | `set_branding(path, scope?, page?, logo_svg?, logo_image?, logo_corner?, logo_width?, …, school?, teacher?, class?, date?, text_position?, text_align?, hidden?, remove?)` | Logo and header/footer on every page or one. |
 | `list_pages`, `move_pages`, `duplicate_pages`, `delete_pages`, `set_page_title` | Pages (file or live). |

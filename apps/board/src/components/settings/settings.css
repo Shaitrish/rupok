@@ -231,10 +231,10 @@
 @media (prefers-reduced-motion: reduce) { .st-row { transition: none; } }
 
 /* ------------------------------------------------- gesture drawings (.gd) */
-/* GestureDemo.tsx: 96 × 60, one 3.6 s loop. The plain rules are the still
+/* GestureDemo.tsx: drawn in 96 × 60, shown at 128 × 80 (on the 8px grid), one 3.6 s loop. The plain rules are the still
  * picture (reduced motion, which styles.css turns every animation off for);
  * the keyframes only move and fade. */
-.gd { position: relative; flex: none; width: 96px; height: 60px; border-radius: 10px; background: var(--gray-a3); overflow: hidden; }
+.gd { position: relative; flex: none; width: 128px; height: 80px; border-radius: 12px; background: var(--gray-a3); overflow: hidden; }
 .gd > svg { display: block; width: 100%; height: 100%; }
 .gd > svg * { animation: 3.6s linear infinite; }
 .gd-ink { fill: none; stroke: var(--text); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 100 100; }
@@ -247,14 +247,21 @@
 .gd-dock rect { fill: var(--text); }
 .gd-dock circle { fill: var(--surface-solid); }
 .gd-badge {
-  position: absolute; left: 68px; top: 30px; width: 28px; height: 28px; margin: -14px; border-radius: 50%;
+  position: absolute; left: 70.8%; top: 50%; width: 28px; height: 28px; margin: -14px; border-radius: 50%;
   display: grid; place-items: center; background: var(--text); color: var(--surface-solid); animation: gd-pop 3.6s infinite;
 }
 
 .gd[data-kind="write"] .gd-ink { animation-name: gd-draw; }
 .gd[data-kind="write"] .gd-f { transform: translate(72px, 20px); animation-name: gd-write; }
-.gd[data-kind="duster"] .gd-ink { animation-name: gd-wipe; }
-.gd[data-kind="duster"] .gd-duster { animation-name: gd-dust; }
+.gd[data-kind^="duster"] .gd-ink, .gd[data-kind="cluster"] .gd-ink { animation-name: gd-wipe; }
+.gd[data-kind^="duster"] .gd-duster, .gd[data-kind="cluster"] .gd-duster { animation-name: gd-dust; }
+.gd .gd-cluster { fill-opacity: 1; stroke: none; }
+.gd[data-kind="scrub"] .gd-ink { animation-name: gd-fade; }
+.gd[data-kind="scrub"] .gd-f { transform: translate(46px, 31px); animation-name: gd-scrub; }
+.gd[data-kind="sensitivity"] .gd-f { transform: translateX(36px); animation-name: gd-swipe; }
+.gd[data-kind="targets"] .gd-f, .gd[data-kind="hints"] .gd-f { animation-name: gd-tap; }
+.gd[data-kind="targets"] .gd-ring, .gd[data-kind="hints"] .gd-ring { animation-name: gd-ring; }
+.gd .gd-hint { animation-name: gd-dock; }
 .gd[data-kind="swipe"] .gd-f, .gd[data-kind="flick"] .gd-f { transform: translateX(36px); animation-name: gd-swipe; }
 .gd .gd-slides { animation-name: gd-slides; }
 .gd[data-kind^="tap"] .gd-f { animation-name: gd-tap; }
@@ -334,4 +341,121 @@
 }
 @keyframes gd-hold-ring { 0%, 16% { transform: scale(1); opacity: 0; } 18% { transform: scale(1); opacity: 0.6; } 58%, 100% { transform: scale(2.2); opacity: 0; } }
 @keyframes gd-dock { 0%, 56% { transform: translateY(16px); opacity: 0; } 66%, 90% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(0); opacity: 0; } }
+.gd-contact { fill: var(--text); opacity: 0.85; }
+.gd .gd-contact[data-role="rub"] { fill: none; stroke: var(--accent-9); stroke-width: 2; stroke-dasharray: 3 2; }
+.gd .gd-contact[data-role="erase"] { fill: var(--accent-9); fill-opacity: 0.25; stroke: var(--accent-9); stroke-width: 2; }
+.gd .gd-contact:not([data-role="write"]) { transform-box: fill-box; transform-origin: center; animation-name: gd-wiggle; }
+.gd-cap { fill: var(--text-2); font: 600 8px var(--font); text-anchor: middle; }
+.gd-btn { fill: var(--surface-solid); stroke: var(--gray-8); stroke-width: 1.5; }
+.gd-goal { stroke: var(--accent-9); stroke-width: 1.5; stroke-dasharray: 3 3; }
+.gd-hint rect { fill: var(--text); }
+.gd-hint text { fill: var(--surface-solid); font: 600 9px var(--font); text-anchor: middle; }
+@keyframes gd-fade { 0%, 20% { opacity: 1; } 56%, 84% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes gd-scrub {
+  0% { transform: translate(46px, 31px); opacity: 0; }
+  8% { transform: translate(46px, 31px); opacity: 0.85; }
+  14%, 30%, 46% { transform: translate(30px, 31px); }
+  22%, 38%, 54% { transform: translate(62px, 31px); }
+  62% { transform: translate(46px, 31px); opacity: 0.85; }
+  72%, 100% { transform: translate(46px, 31px); opacity: 0; }
+}
+@keyframes gd-wiggle { 0%, 20%, 80%, 100% { transform: translateX(0); } 30%, 50%, 70% { transform: translateX(-3px); } 40%, 60% { transform: translateX(3px); } }
 .st-row.off .gd { opacity: 0.5; }
+
+/* ---------------------------------------------- pen drawings (.gd.pd) */
+/* PenDemo.tsx: the same box, one 4.8 s loop: draw (to 40%), then what the
+ * setting does, then fade (88-100%). The plain rules are the still picture
+ * (reduced motion): the result of the setting's current value. Off screen
+ * the box is skipped, so nothing animates there. */
+.gd { content-visibility: auto; contain-intrinsic-size: 128px 80px; }
+.pd > svg * { animation-duration: 4.8s; }
+.pd .pd-line { animation-name: pd-draw; }
+.pd-fill { fill: var(--text); }
+.pd .pd-reveal { fill: none; stroke: #fff; stroke-width: 16; stroke-linecap: round; stroke-dasharray: 100 100; animation-name: pd-draw; }
+.pd-sample { fill: var(--accent-9); opacity: 0.6; }
+.pd-arm { fill: none; stroke: var(--gray-a6); stroke-width: 10; stroke-linecap: round; }
+.pd .pd-menu { transform-box: fill-box; transform-origin: center; animation-name: pd-pop; }
+.pd-menu rect { fill: var(--surface-solid); stroke: var(--accent-9); stroke-width: 1.5; }
+.pd-menu path { stroke: var(--gray-8); stroke-width: 2; stroke-linecap: round; }
+.pd-canvas { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--text); animation: pd-reveal 4.8s linear infinite; }
+.pd-canvas.marker { color: var(--accent-9); }
+.pd-text { fill: none; stroke: var(--gray-8); stroke-width: 4; stroke-linecap: round; }
+
+/* Smart ink: rough strokes, then the clean shape (data-state off | auto | hold). */
+.pd-rough path { fill: none; stroke: var(--text); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 100 100; animation-name: pd-rough-off; }
+.pd-clean path { fill: none; stroke: var(--accent-11); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pd-clean text { fill: var(--accent-11); font: 700 9px var(--font); text-anchor: middle; }
+.pd-word { fill: var(--text); font: 700 9px var(--font); text-anchor: middle; }
+.pd .pd-clean { animation-name: pd-clean; }
+.pd[data-state="off"] .pd-clean, .pd[data-state="off"] [class*="pd-hold"], .pd[data-state="auto"] [class*="pd-hold"] { display: none; }
+.pd[data-state="auto"] .pd-rough path, .pd[data-state="hold"] .pd-rough path { opacity: 0; animation-name: pd-rough; }
+.pd[data-state="hold"] .pd-rough path { animation-name: pd-rough-hold; }
+.pd[data-state="hold"] .pd-clean { animation-name: pd-clean-hold; }
+.pd .pd-hold-f { opacity: 0; animation-name: pd-hold-f; }
+.pd .pd-hold { animation-name: pd-hold-ring; }
+
+/* Eraser: the still picture is after the wipe. */
+.pd-word { font-size: 14px; }
+.pd-pic rect { fill: var(--surface-solid); stroke: var(--gray-8); stroke-width: 1.5; }
+.pd-pic path { fill: var(--gray-8); }
+.pd .pd-eraser { fill: var(--accent-9); fill-opacity: 0.22; stroke: var(--accent-9); stroke-width: 1.5; opacity: 0; animation-name: pd-eraser; }
+.pd .pd-band { transform-box: fill-box; transform-origin: left; animation-name: pd-band; }
+.pd[data-state="partial"] .pd-hit { animation-name: pd-rub-ink; }
+.pd[data-state="stroke"] .pd-hit, .pd[data-state="all"] .pd-hit { opacity: 0; animation-name: pd-lift; }
+.pd[data-state="all"] .pd-word { opacity: 0; animation-name: pd-lift-word; }
+.pd[data-state="all"] .pd-pic { opacity: 0; animation-name: pd-lift-pic; }
+
+/* Scratch out */
+.pd .pd-word-ink { animation-name: pd-draw; }
+.pd .pd-scribble { stroke-width: 2; animation-name: pd-scribble; }
+.pd[data-state="on"] .pd-word-ink { opacity: 0.35; animation-name: pd-scratch-word; }
+.pd[data-state="on"] .pd-scribble { opacity: 0.35; animation-name: pd-scratch; }
+
+/* Stamps */
+.pd-star { fill: var(--accent-9); transform-box: fill-box; transform-origin: center; }
+.pd[data-kind="stampMenu"] .pd-star { animation-name: pd-stars; }
+.pd[data-kind="stampMenu"] .pd-hold-f { opacity: 0.85; animation-name: gd-hold; }
+.pd[data-kind="stampMenu"] .pd-hold { animation-name: gd-hold-ring; }
+.pd .pd-land { animation-name: pd-land; }
+.pd .pd-wave { fill: none; stroke: var(--accent-9); stroke-width: 2.2; stroke-linecap: round; animation-name: pd-wave; }
+.pd .pd-wave.w2 { animation-delay: 150ms; }
+
+@keyframes pd-draw { 0%, 4% { stroke-dashoffset: 100; opacity: 1; } 40%, 88% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes pd-reveal { 0%, 4% { clip-path: inset(0 100% 0 0); opacity: 1; } 40%, 88% { clip-path: inset(0 0 0 0); opacity: 1; } 100% { clip-path: inset(0 0 0 0); opacity: 0; } }
+@keyframes pd-pop { 0%, 40% { transform: scale(0.6); opacity: 0; } 48%, 88% { transform: scale(1); opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
+/* Smart ink: the rough drawing is whole by 24% and stays to 48%, the clean
+ * one holds from 56% (hold to snap: after the pen has held, to 70%). */
+@keyframes pd-rough-off { 0% { stroke-dashoffset: 100; opacity: 1; } 24%, 92% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes pd-rough { 0% { stroke-dashoffset: 100; opacity: 1; } 24%, 48% { stroke-dashoffset: 0; opacity: 1; } 56%, 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes pd-rough-hold { 0% { stroke-dashoffset: 100; opacity: 1; } 24%, 62% { stroke-dashoffset: 0; opacity: 1; } 70%, 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes pd-clean { 0%, 48% { opacity: 0; } 56%, 92% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes pd-clean-hold { 0%, 62% { opacity: 0; } 70%, 92% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes pd-hold-f { 0%, 22% { opacity: 0; } 26%, 62% { opacity: 0.85; } 66%, 100% { opacity: 0; } }
+@keyframes pd-hold-ring { 0%, 30% { transform: scale(1); opacity: 0; } 32% { transform: scale(1); opacity: 0.7; } 58%, 100% { transform: scale(2.4); opacity: 0; } }
+@keyframes pd-eraser { 0%, 12% { transform: translateX(-6px); opacity: 0; } 15% { transform: translateX(-6px); opacity: 1; } 75% { transform: translateX(100px); opacity: 1; } 78%, 100% { transform: translateX(100px); opacity: 0; } }
+@keyframes pd-band { 0%, 15% { transform: scaleX(0); } 75%, 89% { transform: scaleX(1); } 90%, 100% { transform: scaleX(0); } }
+@keyframes pd-rub-ink { 0%, 84% { opacity: 1; } 88%, 92% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes pd-lift { 0%, 19% { opacity: 1; } 22%, 88% { opacity: 0; } 96%, 100% { opacity: 1; } }
+@keyframes pd-lift-word { 0%, 46% { opacity: 1; } 49%, 88% { opacity: 0; } 96%, 100% { opacity: 1; } }
+@keyframes pd-lift-pic { 0%, 56% { opacity: 1; } 59%, 88% { opacity: 0; } 96%, 100% { opacity: 1; } }
+@keyframes pd-scribble { 0%, 40% { stroke-dashoffset: 100; opacity: 1; } 60%, 88% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes pd-scratch-word { 0%, 4% { stroke-dashoffset: 100; opacity: 1; } 36%, 66% { stroke-dashoffset: 0; opacity: 1; } 72%, 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes pd-scratch { 0%, 40% { stroke-dashoffset: 100; opacity: 1; } 60%, 66% { stroke-dashoffset: 0; opacity: 1; } 72%, 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes pd-stars { 0%, 44% { transform: scale(0.3); opacity: 0; } 52%, 88% { transform: scale(1); opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
+@keyframes pd-land { 0%, 8% { transform: scale(1.6); opacity: 0; } 18%, 88% { transform: scale(1); opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
+@keyframes pd-wave { 0%, 18% { opacity: 0; } 24% { opacity: 1; } 44% { opacity: 0; } 50% { opacity: 1; } 70%, 100% { opacity: 0; } }
+
+/* ------------------------------------- first-run setup (DeviceSetup.tsx) */
+/* Flat and calm, on the 8px grid: a progress line, a title, one sentence and
+ * the actions. Mint only on the primary action. */
+.ds-dialog { width: min(480px, 100%); padding: var(--s8); border-radius: 16px; }
+.ds-progress { display: flex; gap: var(--s1); margin-bottom: var(--s6); }
+.ds-progress span { flex: 1; height: 4px; border-radius: 2px; background: var(--gray-a5); }
+.ds-progress span.on { background: var(--text); }
+.ds-dialog h2 { font: 700 20px/28px var(--font); letter-spacing: -0.015em; }
+.ds-text { margin: var(--s2) 0 0; color: var(--text-2); font: 450 15px/24px var(--font); }
+.ds-status { margin: var(--s4) 0 0; padding: var(--s3) var(--s4); border-radius: 10px; background: var(--gray-a3); font: 500 14px/20px var(--font); }
+.ds-actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--s2); margin-top: var(--s8); }
+.ds-dialog .ds-actions .btn { height: 40px; padding: 0 var(--s4); border-radius: 10px; font: 600 14px/20px var(--font); }
+.ds-dialog .ds-actions .btn:not(.solid):not(.ds-skip) { box-shadow: inset 0 0 0 1px var(--gray-a6); }
+.ds-dialog .ds-actions .ds-skip { margin-right: auto; padding: 0 var(--s2); color: var(--text-2); }

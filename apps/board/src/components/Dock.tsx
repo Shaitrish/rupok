@@ -84,7 +84,7 @@ type Kind =
   | "menu" | "mode" | "toolbox" | "share" | "zoom" | "addpage" | "recognize" | "ai" | "partner";
 interface Entry { key: string; kind: Kind; group: Group; id?: ToolbarItem; size?: DockSize }
 const GROUP: Partial<Record<ToolbarItem, Group>> = {
-  pen: "ink", highlighter: "ink", eraser: "ink", smartink: "create", text: "create", voice: "create", stamp: "create",
+  pen: "ink", highlighter: "ink", eraser: "ink", smartink: "create", text: "create", voice: "create", magic: "create", stamp: "create",
   lasso: "point", laser: "point", hand: "point", interact: "point", undo: "history", redo: "history", pager: "nav", replay: "nav", exit: "exit",
   celebrate: "create", pages: "nav", solve: "create", settings: "end",
   menu: "end", mode: "end", toolbox: "create", share: "end", zoom: "point", addpage: "nav", recognize: "create", ai: "end", partner: "end",
@@ -127,7 +127,7 @@ export function splitLayout(m: ModeConfig): Entry[] {
 /** On a phone, what moves into ⋯ first when the dock is too long for the
  * screen ("colors:N" keeps N recent colours). Pen, eraser, the pager and ⋯
  * always stay; exit and undo go last (on the narrowest phones in Teach). */
-const PHONE_DROP = ["redo", "hand", "laser", "voice", "stamp", "colors:2", "lasso", "colors:1", "smartink", "interact", "replay", "text", "shapes", "highlighter", "colors:0", "exit", "undo"];
+const PHONE_DROP = ["redo", "hand", "laser", "magic", "voice", "stamp", "colors:2", "lasso", "colors:1", "smartink", "interact", "replay", "text", "shapes", "highlighter", "colors:0", "exit", "undo"];
 /** Phone dock metrics (Dock.css): 44px cells with no gap; a 1px separator with 1.5px margins. */
 const PHONE_CELL = 44, PHONE_SEP = 4;
 
@@ -1568,6 +1568,11 @@ export default function Dock(props: { onSettings?: (section?: string) => void })
                   }}
                   onClose={() => setPop(null)}
                 />
+                <Show when={p().kind === "pen"}>
+                  <button class="dock-row magic-row" role="menuitem" onClick={() => { setPop(null); controller.setTool("magic"); }} title="Drag a box on the page, then say or type what to draw">
+                    <Icon name="magicPen" size={20} /><span class="grow">Magic pen<small>Drag a box, say or type what to draw</small></span>
+                  </button>
+                </Show>
               </Match>
               <Match when={islands() && p().kind === "shapes"}>
                 <ShapesPanel
@@ -1651,6 +1656,11 @@ export default function Dock(props: { onSettings?: (section?: string) => void })
               </Match>
               <Match when={p().kind === "pen" || p().kind === "highlighter"}>
                 <div class="dock-pop-title">{p().kind === "pen" ? "Pen" : "Highlighter"}</div>
+                <Show when={p().kind === "pen"}>
+                  <button class="dock-row magic-row" role="menuitem" onClick={() => { setPop(null); controller.setTool("magic"); }} title="Drag a box on the page, then say or type what to draw">
+                    <Icon name="magicPen" size={20} /><span class="grow">Magic pen<small>Drag a box, say or type what to draw</small></span>
+                  </button>
+                </Show>
                 <div class="ink-label">Style</div>
                 <StylePicker
                   kind={p().kind as "pen" | "highlighter"}

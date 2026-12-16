@@ -154,7 +154,7 @@ export async function runBoardOp(c: Controller, op: any, agent: string, lastAgen
       return { result: { celebrated: k } };
     }
     case "set_tool": {
-      const tools: Tool[] = ["pen", "highlighter", "eraser", "lasso", "laser", "text", "shape", "stamp", "hand", "interact"];
+      const tools: Tool[] = ["pen", "highlighter", "eraser", "lasso", "laser", "text", "shape", "stamp", "hand", "interact", "magic"];
       const t = (op.tool === "select" ? "lasso" : op.tool) as Tool;
       if (!tools.includes(t)) fail(`tool must be one of ${tools.join(", ")}`);
       if (isView() && t !== "hand" && t !== "interact") fail("Student view only pans and uses Smart Objects");

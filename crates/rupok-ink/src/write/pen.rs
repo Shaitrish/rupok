@@ -6,7 +6,7 @@
 
 use super::layout::Pause;
 use crate::StrokePoint;
-use crate::math::geom::Pt;
+use crate::geom::Pt;
 
 /// Writing speed at `speed = 1`, in x-heights per second of pen travel.
 const XH_PER_S: f32 = 30.0;

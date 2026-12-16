@@ -144,6 +144,12 @@ fn check_lines(lines: &[String]) -> Result<()> {
     Ok(())
 }
 
+/// The biggest capital the writing takes when it matches the teacher's
+/// letters: a twentieth of the page height (54 px on a 1080 px slide).
+fn max_matched_cap(frame: &Frame) -> f64 {
+    (frame.h / 20.0).max(DEFAULT_CAP)
+}
+
 fn neat_glyphs() -> GlyphSet {
     GlyphSet::new()
 }
@@ -194,13 +200,18 @@ pub fn run(
         }
     };
     let teacher_available = glyphs.user_chars() > 0;
-    let (prefer_user, connect) = match style.as_deref() {
-        None | Some("teacher") | Some("mine") => (true, false),
-        Some("neat") => (false, false),
-        Some("joined") | Some("cursive") => (false, true),
+    // teacher: the teacher's own glyphs (print where not taught); neat:
+    // print; joined: print with the letters of a word linked; cursive: the
+    // script hand.
+    let (prefer_user, connect, script) = match style.as_deref() {
+        None | Some("teacher") | Some("mine") => (true, false, false),
+        Some("neat") | Some("print") => (false, false, false),
+        Some("joined") => (false, true, false),
+        // The script letters join by themselves: no added connectors.
+        Some("cursive") => (false, false, true),
         Some(other) => {
             return Err(LiveError::Invalid(format!(
-                "style must be \"teacher\", \"neat\" or \"joined\", not {other:?}"
+                "style must be \"teacher\", \"neat\", \"joined\" or \"cursive\", not {other:?}"
             )));
         }
     };
@@ -265,7 +276,10 @@ pub fn run(
     let ink = ink_style(&target_items);
     let cap = match size {
         Some(s) => positive("size", *s)?.clamp(12.0, 200.0),
-        None => ink.map_or(DEFAULT_CAP, |i| i.cap),
+        // Matching the teacher's letters, but never bigger than a readable
+        // class size for the page: big board handwriting would otherwise
+        // make a solution that runs off the slide.
+        None => ink.map_or(DEFAULT_CAP, |i| i.cap.min(max_matched_cap(&frame))),
     };
     let x_height = (cap * 14.0 / 21.0) as f32;
     let color = match color {
@@ -287,6 +301,7 @@ pub fn run(
                 max_width: Some(max_w as f32),
                 prefer_user,
                 connect,
+                script,
                 speed: speed as f32,
                 seed: joined.len() as u64,
                 ..WriteOptions::default()
@@ -467,7 +482,7 @@ pub fn run(
             "h": (f64::from(written.height) * 10.0).round() / 10.0,
         },
         "duration_ms": written.duration_ms.round(),
-        "style": if connect { "joined" } else if used_teacher { "teacher" } else { "neat" },
+        "style": if script { "cursive" } else if connect { "joined" } else if used_teacher { "teacher" } else { "neat" },
         "step_mode": step_mode,
         "speed": speed,
         "ink": { "color": crate::apply::color_hex(color), "width": width, "letter_height": (cap * 10.0).round() / 10.0 },
@@ -576,6 +591,14 @@ mod tests {
         }
     }
 
+    /// Writing next to big board handwriting is capped at a class size for
+    /// the page instead of copying the huge letters.
+    #[test]
+    fn matching_big_handwriting_stays_a_class_size() {
+        assert_eq!(max_matched_cap(&Frame::SLIDE_16_9), 54.0);
+        assert_eq!(max_matched_cap(&Frame { w: 800.0, h: 400.0 }), DEFAULT_CAP);
+    }
+
     #[test]
     fn writes_below_the_problem_in_its_ink_as_one_undo_step() {
         let mut b = Board::new();
@@ -676,8 +699,8 @@ mod tests {
         g.add_user(
             'o',
             &[vec![
-                rupok_ink::math::geom::Pt::new(0.0, -14.0),
-                rupok_ink::math::geom::Pt::new(9.0, 0.0),
+                rupok_ink::geom::Pt::new(0.0, -14.0),
+                rupok_ink::geom::Pt::new(9.0, 0.0),
             ]],
         );
         let out = b

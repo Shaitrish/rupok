@@ -1,9 +1,9 @@
 // Solve this: the teacher (or a student, when allowed) lassos a problem on
 // the board and asks the AI to solve it. The board sends the AI a picture of
-// the problem plus what the offline maths recogniser read (n-best LaTeX), and
-// a prompt asking for a checked, step-by-step solution through the
-// `write_handwriting` tool. The board then writes the solution below the
-// problem in handwriting, stroke by stroke (engine/reveal.rs).
+// the problem, the selection as JSON, and a prompt asking for a checked,
+// step-by-step solution through the `write_handwriting` tool. The board
+// then writes the solution below the problem in handwriting, stroke by
+// stroke (engine/reveal.rs).
 //
 // - Preview (on by default, "Check before showing the class"): the agent's
 //   `write_handwriting` call is held here and shown to the teacher; it goes
@@ -18,14 +18,14 @@
 import { createEffect, createRoot, on } from "solid-js";
 import { render } from "solid-js/web";
 import { controller } from "../controller";
-import { MathInk } from "../wasm/rupok.js";
-import { chatOnline, chatSend } from "../apiChat";
-import { chatBusy, chatOpen, notePrompt, openAiPanel, setChat } from "../chat";
+import { apiHandle, apiOn, chatOnline, chatSend } from "../apiChat";
+import { chatBusy, chatStatus, notePrompt, openAiPanel, setChat } from "../chat";
 import { aiPrefs, classModeOn } from "../aiAction/state";
 import { startCard } from "../aiAction/progress";
 import { STREAM_INSTRUCTIONS, startStream } from "../aiAction/solveStream";
 import { renderSnapshot } from "../snapshot";
-import { isView, mode, selectionIds, showToast } from "../state";
+import { readableCapPx } from "../boardSize";
+import { camera, isView, mode, selectionIds, showToast } from "../state";
 import {
   type PendingSolution, glyphs, pending, reveal, setCalibrateOpen, setPending, setReveal, setSolving, solvePrefs, solving,
 } from "./state";
@@ -36,62 +36,20 @@ let nextId = 0;
 
 // ---------------------------------------------------------------- glyphs
 
-/** Give the teacher's handwriting to the writer (wasm) and the reader. */
+/** Give the teacher's handwriting to the writer (wasm). */
 function pushGlyphs() {
   try { c.board.set_handwriting_glyphs(JSON.stringify(glyphs())); } catch (e) { console.warn("rupok: handwriting glyphs", e); }
-  reader = null; // rebuilt with the new templates on next use
-}
-
-let reader: MathInk | null = null;
-/** The offline maths recogniser, taught the teacher's own forms. */
-function mathReader(): MathInk {
-  if (reader) return reader;
-  const r = new MathInk();
-  for (const [ch, samples] of Object.entries(glyphs())) {
-    for (const s of samples) {
-      const counts = new Uint32Array(s.map((st) => st.length / 2));
-      const xy = new Float32Array(s.flat());
-      try { r.add_user_template(ch, xy, counts); } catch { /* a symbol the reader does not know */ }
-    }
-  }
-  reader = r;
-  return r;
-}
-
-/** What the recogniser reads in the selected ink: n-best LaTeX. */
-export function readSelection(): { latex: string; confidence: number }[] {
-  let ink: any = null;
-  try { ink = JSON.parse(c.board.selection_ink_json()); } catch { return []; }
-  if (!ink?.strokes?.length) return [];
-  const xy: number[] = [];
-  const counts: number[] = [];
-  for (const s of ink.strokes as { pts: number[] }[]) {
-    let n = 0;
-    for (let i = 0; i + 1 < s.pts.length; i += 3) { xy.push(s.pts[i], s.pts[i + 1]); n++; }
-    counts.push(n);
-  }
-  if (counts.length > 160) return [];
-  try {
-    const cands = JSON.parse(mathReader().recognize_json(new Float32Array(xy), new Uint32Array(counts)));
-    return (cands as any[]).slice(0, 4).map((x) => ({ latex: String(x.latex), confidence: Math.round(Number(x.confidence) * 100) / 100 }));
-  } catch {
-    return [];
-  }
 }
 
 // ---------------------------------------------------------------- prompt
 
 /** The prompt sent with a Solve this request. */
-export function solvePrompt(o: { ids: string[]; page: number; readings: { latex: string; confidence: number }[]; preview: boolean; extra?: string; stream?: boolean }): string {
-  const read = o.readings.length
-    ? o.readings.map((r, i) => `${i + 1}. $${r.latex}$ (confidence ${r.confidence.toFixed(2)})`).join("\n")
-    : "(the recogniser could not read it: use the picture)";
+export function solvePrompt(o: { ids: string[]; page: number; preview: boolean; extra?: string; stream?: boolean }): string {
   return [
     `Solve this problem from my board, step by step, for my class.${o.extra ? ` ${o.extra}` : ""}`,
     "",
     `The picture shows what I selected on page ${o.page} (item ids: ${o.ids.slice(0, 60).join(", ")}${o.ids.length > 60 ? ", …" : ""}).`,
-    "Rupok's offline handwriting recogniser read it as (best guess first; check against the picture):",
-    read,
+    "Read the problem from the picture.",
     "",
     "Please:",
     o.stream
@@ -142,11 +100,10 @@ export async function solve(opts: { prompt?: string; source?: string } = {}): Pr
   setSolving(true);
   try {
     const page = c.board.page_index() + 1;
-    const readings = readSelection();
     // Class mode (or no teacher check): stream the solution line by line.
     const preview = isView() || (solvePrefs.read().preview && !classModeOn());
     const stream = !preview && aiPrefs.read().streamSolve;
-    const text = solvePrompt({ ids, page, readings, preview, extra: opts.prompt, stream });
+    const text = solvePrompt({ ids, page, preview, extra: opts.prompt, stream });
     // Context: the selection as JSON, and a picture of it.
     const ctx: any[] = [];
     let below: { x: number; y: number; w: number; h: number } | undefined;
@@ -157,10 +114,13 @@ export async function solve(opts: { prompt?: string; source?: string } = {}): Pr
       if (b) below = { x: b.x, y: b.y + b.h + 24, w: Math.max(420, b.w), h: Math.max(120, b.h * 1.4) };
     } catch { /* read failed */ }
     try {
-      const snap = await renderSnapshot(c, { page, item_ids: ids, width: 1024 }, "Teacher");
+      const snap = await renderSnapshot(c, { page, item_ids: ids, width: 1568 }, "Teacher");
       ctx.push({ kind: "image", data: snap.png });
     } catch { /* no picture */ }
-    if (!chatOpen()) openAiPanel();
+    // The board is where the class looks: open the chat only when it still
+    // has to be connected; the API-key chat just starts in the background.
+    if (!chatOnline()) openAiPanel();
+    else if (apiOn() && chatStatus().state === "idle") apiHandle({ t: "start" });
     if (!(await waitForChat(90_000))) {
       showToast("Connect your AI assistant to solve problems (the AI button, top right).", 4200);
       return false;
@@ -169,7 +129,7 @@ export async function solve(opts: { prompt?: string; source?: string } = {}): Pr
       showToast("The assistant is still busy. Try again when it has finished.");
       return false;
     }
-    const label = readings[0] ? `Solve this: ${readings[0].latex}` : "Solve this";
+    const label = "Solve this";
     setChat("items", (l) => [...l, { kind: "user", id: `solve${++nextId}`, text: label, context: [`Selection (${ids.length})`] } as any]);
     chatSend({ t: "prompt", text, context: ctx });
     notePrompt(text, "solve");
@@ -193,6 +153,9 @@ function withDefaults(op: any): any {
   const out = { ...op };
   if (out.style == null) out.style = p.style;
   if (out.speed == null) out.speed = p.speed;
+  // A classroom panel: never smaller than the back row reads (boardSize.ts).
+  const cap = readableCapPx();
+  if (out.size == null && cap) out.size = Math.round(cap / camera()[2]);
   if (out.step_mode == null) out.step_mode = mode() === "teach" && p.teachStep ? "one-line-per-click" : "all";
   if (out.anchor == null && lastProblem.length && !selectionIds().length) out.anchor = { item_ids: lastProblem };
   return out;
@@ -316,5 +279,5 @@ export function initSolve() {
   host.className = "solve-host";
   document.body.appendChild(host);
   render(SolveLayer, host);
-  (window as any).rupokSolve = { solve, armSolve, approve, discard, revealNext, revealAll, pending, reveal, readSelection, solvePrompt, prefs: solvePrefs, calibrate: () => setCalibrateOpen(true) };
+  (window as any).rupokSolve = { solve, armSolve, approve, discard, revealNext, revealAll, pending, reveal, solvePrompt, prefs: solvePrefs, calibrate: () => setCalibrateOpen(true) };
 }

@@ -47,6 +47,25 @@ function ProgressCard(props: { card: Card }) {
     return { ...s, width: Math.max(s.width, minW), height: Math.max(s.height, minH) };
   };
   const big = () => box().height > 280 && box().width > 480;
+  // The teacher can drag the card's label out of the way while the AI works.
+  const [off, setOff] = createSignal({ x: 0, y: 0 });
+  const drag = (e: PointerEvent) => {
+    if (e.button !== 0 || (e.target as HTMLElement).closest("button")) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const el = e.currentTarget as HTMLElement;
+    const from = { x: e.clientX - off().x, y: e.clientY - off().y };
+    el.setPointerCapture(e.pointerId);
+    const move = (m: PointerEvent) => setOff({ x: m.clientX - from.x, y: m.clientY - from.y });
+    const up = () => {
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerup", up);
+      el.removeEventListener("pointercancel", up);
+    };
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerup", up);
+    el.addEventListener("pointercancel", up);
+  };
   return (
     <div
       class="aia-card"
@@ -57,7 +76,7 @@ function ProgressCard(props: { card: Card }) {
       data-card={c().id}
     >
       <svg class="aia-outline" aria-hidden="true"><rect x="1.5" y="1.5" rx="18" ry="18" /></svg>
-      <div class="aia-body">
+      <div class="aia-body" style={{ "--dx": `${off().x}px`, "--dy": `${off().y}px` }} onPointerDown={drag} title="Drag to move">
         <div class="aia-head">
           <span class="aia-agent"><Icon name={KIND_ICON[c().kind] as any} size={16} />{c().agent}</span>
           <Show when={c().title}><span class="aia-title">{c().title}</span></Show>

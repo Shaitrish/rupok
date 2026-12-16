@@ -8,6 +8,8 @@ export type Tool =
   | "rect" | "ellipse" | "line" | "arrow" | "stamp"
   /** Voice text: speak and the words go on the board (voice/board.ts). */
   | "voice"
+  /** Magic pen: drag a box, say or type what to draw (magicPen/). */
+  | "magic"
   /** The Shapes picker's tool; which shape is shapes.ts `currentShape()`. */
   | "shape";
 
@@ -161,8 +163,6 @@ export interface Prefs {
   smartGeometry: boolean;
   smartTables: boolean;
   smartScience: boolean;
-  /** Typeset preview of handwritten maths while writing. */
-  smartMath: boolean;
   /** Per-mode chrome and toolbar (docs/ui-config.md); missing modes use the defaults. */
   modes?: Partial<ModesConfig>;
   /** Writing hand: dock popovers open away from it, so the arm never covers them. */
@@ -187,6 +187,9 @@ export interface Prefs {
   stampQuickMenu: boolean;
   /** Custom stamps may play their short sound (Settings → Pen & ink → Stamps). */
   stampSounds: boolean;
+  /** Board sounds while writing and erasing (inkSound.ts). */
+  inkSounds: boolean;
+  inkVolume: number;
   /** The teacher's saved dock layouts (Customize dock → Save layout). */
   dockPresets?: import("./modes").DockPreset[];
   /** The Modern docks kept while the Classic layout is on, so switching
@@ -204,13 +207,13 @@ export interface Prefs {
 }
 const defaults: Prefs = {
   theme: "system", accent: "mint", iconStyle: "rupok", iconsRev: 3, toolbar: "bottom", density: "comfortable",
-  touchMode: "auto", smoothing: 0.25, pressure: 0.8, showStats: false, forceWebgl: true, showPages: true,
+  touchMode: "auto", smoothing: 0.05, pressure: 0.8, showStats: false, forceWebgl: true, showPages: true,
   renderer: "auto", renderScale: "auto", wetLayer: "medium", inkTrail: true, nativeWetInk: false, flatPanels: false,
   smartShapes: "off", smartLast: "auto", scratchOut: true, hand: "right", eraserMode: "partial", keepInkOnPage: true, pagesPinned: false, pagesSide: "left",
   smartGraphs: true, smartFlowchart: true, smartGates: true, smartNumberLine: true,
-  smartGeometry: true, smartTables: true, smartScience: false, smartMath: true,
+  smartGeometry: true, smartTables: true, smartScience: false,
   islandSwap: false, teachMinimal: false, penBrush: "pen", hlBrush: "pen", shapeBrush: "pen", markerOpacity: 0.8,
-  stampFavorites: ["star", "tick", "cross", "thumbs-up", "hundred", "excellent"], stampQuickMenu: true, stampSounds: true,
+  stampFavorites: ["star", "tick", "cross", "thumbs-up", "hundred", "excellent"], stampQuickMenu: true, stampSounds: true, inkSounds: false, inkVolume: 0.6,
 };
 
 /** Smart ink families that are on, as the engine's comma-separated list. */
@@ -230,6 +233,14 @@ function loadPrefs(): Prefs {
   try {
     const stored = JSON.parse(localStorage.getItem(PREF_KEY) || "{}");
     const saved = { ...defaults, ...stored };
+    // v0.2.12 defaults: 5% smoothing. Boards that still had the old
+    // default move to the new one, once.
+    if (stored.defaultsV !== 2) {
+      if (stored.smoothing === 0.25) saved.smoothing = defaults.smoothing;
+      saved.defaultsV = 2;
+    }
+    // Offline maths recognition was removed; drop its old pref.
+    delete (saved as any).smartMath;
     const known = ["mint", "graphite", "blue", "grass", "coral", "sun"];
     if (!known.includes(saved.accent)) saved.accent = "mint";
     if (!["off", "auto", "hold"].includes(saved.smartShapes)) saved.smartShapes = "off";
@@ -244,6 +255,8 @@ function loadPrefs(): Prefs {
     saved.stampFavorites = saved.stampFavorites.filter((v: unknown) => typeof v === "string").slice(0, 8);
     saved.stampQuickMenu = saved.stampQuickMenu !== false;
     saved.stampSounds = saved.stampSounds !== false;
+    saved.inkSounds = saved.inkSounds === true;
+    if (!(typeof saved.inkVolume === "number" && saved.inkVolume >= 0 && saved.inkVolume <= 1)) saved.inkVolume = 0.6;
     if (!["auto", "webgpu", "webgl"].includes(saved.renderer)) saved.renderer = "auto";
     if (!["auto", "100", "75", "50"].includes(saved.renderScale)) saved.renderScale = "auto";
     if (!["off", "small", "medium", "large"].includes(saved.wetLayer)) saved.wetLayer = "medium";
@@ -269,7 +282,9 @@ function loadPrefs(): Prefs {
       saved.iconStyle = "rupok";
       saved.iconsRev = 3;
     }
-    if (!["rupok", "linear", "line-duotone", "broken", "bold"].includes(saved.iconStyle)) saved.iconStyle = "rupok";
+    // Duotone and Broken looked like Linear at dock size: they became Line.
+    if (saved.iconStyle === "line-duotone" || saved.iconStyle === "broken") saved.iconStyle = "linear";
+    if (!["rupok", "linear", "bold"].includes(saved.iconStyle)) saved.iconStyle = "rupok";
     saved.layoutChosen = saved.layoutChosen === true;
     saved.islandSwap = saved.islandSwap === true;
     saved.teachMinimal = saved.teachMinimal === true;

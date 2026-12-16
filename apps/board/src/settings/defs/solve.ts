@@ -4,7 +4,7 @@
 import { createEffect } from "solid-js";
 import type { SettingProps } from "../registry";
 import { registerSettings } from "../registry";
-import { setCalibrateOpen, solvePrefs, taughtCount } from "../../solve/state";
+import { type HandStyle, setCalibrateOpen, solvePrefs, taughtCount } from "../../solve/state";
 
 const d = solvePrefs.defaults;
 const GROUP = "Solve this";
@@ -37,14 +37,16 @@ function CalibrateRow(props: SettingProps) {
 registerSettings([
   {
     id: "ai.solveStyle", category: "ai", group: GROUP, order: 60, type: "segmented", label: "AI handwriting",
-    description: "Lasso a problem and tap Solve this: your AI writes the solution on the board. In your own hand once you have taught it, else a neat hand.",
-    keywords: ["solve", "solution", "handwriting", "write", "font", "style", "সমাধান", "হাতের লেখা"],
+    description: "How the AI writes on the board: Solve this, the magic pen and voice text in handwriting. Print is plain letters, Joined links each word's letters, Cursive is a flowing script, My handwriting uses the letters you taught (print for the rest). English only for now; Bangla is typed.",
+    keywords: ["solve", "solution", "handwriting", "write", "font", "style", "cursive", "script", "joined", "magic pen", "সমাধান", "হাতের লেখা"],
     options: [
+      { value: "neat", label: "Print" },
+      { value: "joined", label: "Joined" },
+      { value: "cursive", label: "Cursive" },
       { value: "teacher", label: "My handwriting" },
-      { value: "neat", label: "Neat" },
     ],
     get: () => solvePrefs.read().style,
-    set: (v) => solvePrefs.write({ style: v as "teacher" | "neat" }),
+    set: (v) => solvePrefs.write({ style: v as HandStyle }),
     default: d.style,
   },
   {

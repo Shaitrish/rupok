@@ -451,7 +451,8 @@ pub enum Op {
         lines: Vec<String>,
         #[serde(default)]
         anchor: Option<Anchor>,
-        /// `teacher` (the teacher's calibrated hand where taught) or `neat`.
+        /// `teacher` (the teacher's calibrated hand where taught), `neat`
+        /// (print), `joined` (print, letters linked) or `cursive` (a script hand).
         #[serde(default)]
         style: Option<String>,
         /// Pen speed multiplier, 0.25 to 4 (default 1).
@@ -962,6 +963,31 @@ pub enum Op {
         #[serde(default)]
         cancel: Option<bool>,
     },
+    /// The magic pen: a fast model draws `prompt` ("a plant cell with
+    /// labels") live on the page, outline first, then each part, then the
+    /// labels, in the box `x, y, w, h` (slide pixels; default from `x, y` to
+    /// the page's edges, or the whole page). With `about_selection` the pen
+    /// sees a picture of the teacher's selection and draws beside it
+    /// ("Visualize this", "make a graph of this"). Returns when the drawing
+    /// is done. Run by the board app with the teacher's Claude key
+    /// (apps/board/src/magicPen/).
+    MagicDraw {
+        prompt: String,
+        #[serde(default)]
+        about_selection: Option<bool>,
+        /// With `about_selection`: "Fix this", the selection is redrawn clean
+        /// in its own place (the rough original is removed; one Undo brings it back).
+        #[serde(default)]
+        fix: Option<bool>,
+        #[serde(default)]
+        x: Option<f64>,
+        #[serde(default)]
+        y: Option<f64>,
+        #[serde(default)]
+        w: Option<f64>,
+        #[serde(default)]
+        h: Option<f64>,
+    },
 }
 
 /// How an op touches the board, for the teacher's "Allow AI to edit live"
@@ -1005,6 +1031,7 @@ impl Op {
             Op::AddTable { .. } => "add_table",
             Op::StartVoiceText { .. } => "start_voice_text",
             Op::StopVoiceText { .. } => "stop_voice_text",
+            Op::MagicDraw { .. } => "magic_draw",
             Op::ListPages => "list_pages",
             Op::MovePages { .. } => "move_pages",
             Op::DeletePages { .. } => "delete_pages",
@@ -1157,6 +1184,7 @@ impl Op {
                 | Op::SetTeachingStyle { .. }
                 | Op::StartVoiceText { .. }
                 | Op::StopVoiceText { .. }
+                | Op::MagicDraw { .. }
                 | Op::ShowProgress(_)
         )
     }
@@ -1186,6 +1214,7 @@ impl Op {
             Op::AddTable { .. } => "drew a table",
             Op::StartVoiceText { .. } => "started voice text",
             Op::StopVoiceText { .. } => "stopped voice text",
+            Op::MagicDraw { .. } => "drew with the magic pen",
             Op::ListPages => "read the lesson",
             Op::MovePages { .. } => "moved pages",
             Op::DeletePages { .. } => "deleted pages",
@@ -1290,6 +1319,11 @@ mod tests {
         assert_eq!((v.name(), v.access()), ("start_voice_text", Access::Write));
         let v: Op = serde_json::from_str(r#"{"op":"stop_voice_text"}"#).unwrap();
         assert_eq!(v, Op::StopVoiceText { cancel: None });
+        let v: Op = serde_json::from_str(r#"{"op":"magic_draw","prompt":"a cell"}"#).unwrap();
+        assert_eq!(
+            (v.name(), v.access(), v.board_only()),
+            ("magic_draw", Access::Write, true)
+        );
     }
 
     #[test]

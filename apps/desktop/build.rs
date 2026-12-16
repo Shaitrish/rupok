@@ -58,6 +58,7 @@ fn main() {
             "open_donate_page",
             "window_fullscreen",
             "save_speed_report",
+            "monitor_inches",
             "native_ink_start",
             "native_ink_begin",
             "native_ink_points",

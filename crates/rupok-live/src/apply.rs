@@ -223,6 +223,8 @@ fn run(ctx: &mut BoardCtx<'_>, op: &Op, msg: &str, now: f64) -> Result<Outcome> 
         // Voice text needs the board's microphone (apps/board/src/voice/board.ts).
         Op::StartVoiceText { .. } => Err(LiveError::Unsupported("start_voice_text")),
         Op::StopVoiceText { .. } => Err(LiveError::Unsupported("stop_voice_text")),
+        // The magic pen calls the model from the board (apps/board/src/magicPen/).
+        Op::MagicDraw { .. } => Err(LiveError::Unsupported("magic_draw")),
         Op::ListPages
         | Op::MovePages { .. }
         | Op::DeletePages { .. }

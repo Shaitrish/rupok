@@ -35,7 +35,7 @@ import { insertVideo, insertWebEmbed, pickMedia, pickModel } from "../MediaDialo
 import { openPageDesign } from "../PageDesign";
 import { openObjectDialog } from "./requests";
 import { ToTextButton } from "../ToText";
-import { SolveButton } from "../../solve/SolveUI";
+import { PenMenuButton } from "../../magicPen/PenMenu";
 import { celebrate } from "../../stamps";
 import { openDockEditor } from "../../dock";
 import { setLayout } from "../DockEditor";
@@ -435,6 +435,9 @@ export function ToolsBox(props: { overflow: ToolbarItem[]; run: (t: ToolbarItem)
   const fixed = (): Tile[] => [
     { id: "text", label: "Text", icon: "text", key: "T", run: go(() => controller.setTool("text")), on: tool() === "text" },
     { id: "highlighter", label: "Highlighter", icon: "highlighter", key: "H", run: go(() => props.run("highlighter")), on: tool() === "highlighter" },
+    // Voice text is always here, whatever the dock shows: speak and it is written, asked or drawn.
+    { id: "voice", label: "Voice text", icon: "voiceText", run: go(() => void import("../../voice/board").then((m) => m.pickVoiceTool())), on: tool() === "voice" },
+    { id: "magic", label: "Magic pen", icon: "magicPen", run: go(() => controller.setTool("magic")), on: tool() === "magic" },
     { id: "laser", label: "Laser pointer", icon: "laser", key: "L", run: go(() => props.run("laser")), on: tool() === "laser" },
     { id: "table", label: "Table", icon: "layers", run: go(() => openShapesPicker("table")) },
     { id: "image", label: "Image", icon: "image", run: go(() => void pickImage()) },
@@ -445,7 +448,7 @@ export function ToolsBox(props: { overflow: ToolbarItem[]; run: (t: ToolbarItem)
     { id: "design", label: "Page design", icon: "palette", run: go(openPageDesign) },
     { id: "customize", label: "Arrange islands", icon: "settings", run: go(() => openDockEditor(mode())) },
   ];
-  const known = new Set(["text", "highlighter", "laser", "replay", "celebrate"]);
+  const known = new Set(["text", "highlighter", "voice", "magic", "laser", "replay", "celebrate"]);
   const extra = (): Tile[] =>
     props.overflow
       .filter((t) => !known.has(t) && META.has(t) && !["rect", "ellipse", "line", "arrow", "shape", "pager"].includes(t))
@@ -536,7 +539,7 @@ export function RecognizePanel(props: { onClose: () => void }) {
         >
           <div class="cl-recog-actions">
             <ToTextButton />
-            <SolveButton />
+            <PenMenuButton />
           </div>
         </Show>
       </div>

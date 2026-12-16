@@ -105,7 +105,8 @@ impl<S: InkSink> Engine<S> {
     }
 
     /// Draw agent shapes on stroke by stroke: each stroke grows along its
-    /// points over 150–700 ms (by its length), one after another.
+    /// points over 150–700 ms (by its length; a dot takes 50 ms), one after
+    /// another.
     pub fn reveal_draw_on(&mut self, ids: &[ItemId], now_ms: f64) {
         let mut items = Vec::with_capacity(ids.len());
         let mut t = 0.0;
@@ -121,7 +122,12 @@ impl<S: InkSink> Engine<S> {
                 .windows(2)
                 .map(|w| f64::from((w[1].x - w[0].x).hypot(w[1].y - w[0].y)))
                 .sum();
-            let dur = (len / 2.2).clamp(150.0, 700.0);
+            // Dots and arrowheads are tapped on, not drawn.
+            let (dur, gap) = if len < 24.0 {
+                (50.0, 20.0)
+            } else {
+                ((len / 2.2).clamp(150.0, 700.0), 60.0)
+            };
             items.push(RevealItem {
                 id: id.clone(),
                 start: t,
@@ -129,7 +135,7 @@ impl<S: InkSink> Engine<S> {
                 line: 0,
                 synthetic: true,
             });
-            t += dur + 60.0;
+            t += dur + gap;
         }
         self.push_reveal(items, false, now_ms);
     }
@@ -255,6 +261,13 @@ impl<S: InkSink> Engine<S> {
             opacity: s.opacity,
             brush: s.brush(),
         })
+    }
+
+    /// Where the pen is now, slide px: the tip of the stroke being written
+    /// (the magic pen's cursor follows it).
+    pub fn reveal_tip(&self) -> Option<[f32; 2]> {
+        let p = *self.reveal_partial()?.points.last()?;
+        Some([p.x, p.y])
     }
 
     /// True while a reveal is writing (not paused in step mode).

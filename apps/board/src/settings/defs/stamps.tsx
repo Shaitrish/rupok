@@ -6,6 +6,7 @@ import { STAMPS } from "../../stamps";
 import { myStamps } from "../../stampLib";
 import { PREF_DEFAULTS, prefs, setPrefs } from "../../state";
 import { StampIcon } from "../../components/Stamps";
+import { penDemo } from "../../components/settings/PenDemo";
 import { pref } from "../bind";
 import { type SettingProps, registerSettings } from "../registry";
 
@@ -38,29 +39,29 @@ function Favorites(p: SettingProps) {
 registerSettings([
   {
     id: "pen.style", category: "pen", order: 5, type: "select", label: "Pen style",
-    description: "How the pen draws. The dock's pen menu has the same styles with a preview; each tool remembers its own.",
+    description: "What the pen's line looks like: plain, chalk, marker, dashed and more. Magic ink fades away after a few seconds, for pointing at things without cleaning up.",
     keywords: ["brush", "ballpoint", "fountain", "calligraphy", "marker", "pencil", "chalk", "dashed", "dotted", "neon", "rainbow", "magic ink", "কলম", "তুলি"],
     options: TOOL_BRUSHES.pen.map((id) => ({ value: id, label: BRUSHES.find((b) => b.id === id)!.label })),
-    ...pref("penBrush"),
+    demo: penDemo("style"), ...pref("penBrush"),
   },
   {
     id: "pen.markerOpacity", category: "pen", order: 6, type: "slider", label: "Marker opacity",
-    description: "How see-through marker strokes are. Each stroke keeps the opacity it was drawn with.",
+    description: "How see-through the marker is. Lower it to highlight a line of text and still read it underneath.",
     keywords: ["transparency", "translucent", "marker", "স্বচ্ছ"],
     min: 0.3, max: 1, step: 0.05, format: (v) => `${Math.round(v * 100)}%`,
-    ...pref("markerOpacity"),
+    demo: penDemo("marker"), ...pref("markerOpacity"),
   },
   {
     id: "pen.stampQuickMenu", category: "pen", group: "Stamps", order: 300, type: "toggle", label: "Hold the pen for stamps",
-    description: "Hold the pen still on the board for half a second: your favourite stamps appear around it, with Celebrate in the middle.",
+    description: "Hold the pen still for half a second and your favourite stamps appear around it. Give a star or a tick to a good answer without going to the toolbar.",
     keywords: ["stamp", "sticker", "star", "tick", "radial", "long press", "quick menu", "স্ট্যাম্প", "তারা"],
-    ...pref("stampQuickMenu"),
+    demo: penDemo("stampMenu"), ...pref("stampQuickMenu"),
   },
   {
     id: "pen.stampSounds", category: "pen", group: "Stamps", order: 305, type: "toggle", label: "Stamp sounds",
-    description: "Custom stamps may play their short sound (a chime, a clap…) when placed. Off: silent.",
+    description: "Stamps with a sound play it when placed (a chime, a clap). Turn off in an exam hall or a quiet class.",
     keywords: ["mute", "sound", "audio", "chime", "শব্দ"],
-    ...pref("stampSounds"),
+    demo: penDemo("stampSound"), ...pref("stampSounds"),
   },
   {
     id: "pen.stampFavorites", category: "pen", group: "Stamps", order: 310, type: "custom", layout: "block",

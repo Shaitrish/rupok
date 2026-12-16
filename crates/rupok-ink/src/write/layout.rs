@@ -6,10 +6,10 @@
 //! Natural variation is deterministic: it comes from a seeded generator, so
 //! the same lines with the same seed always give the same ink.
 
+use super::Rng;
 use super::glyphs::{Glyph, GlyphSet, XH, smooth};
 use super::parse::Node;
-use crate::math::geom::{BBox, Pt};
-use crate::math::synth::Rng;
+use crate::geom::{BBox, Pt};
 
 /// What comes before a stroke, for the pen's pauses.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -86,6 +86,8 @@ pub struct Variation {
     /// Join neighbouring lowercase letters of a word with a connecting
     /// stroke where a hand would (the "joined" style).
     pub connect: bool,
+    /// Write in the cursive hand where it has the character.
+    pub script: bool,
 }
 
 pub struct Layout<'a> {
@@ -116,6 +118,11 @@ impl Layout<'_> {
                 let k = self.rng.below(forms.len());
                 return (forms[k].clone(), false);
             }
+        }
+        if self.var.script
+            && let Some(g) = self.glyphs.script(c)
+        {
+            return (g.clone(), true);
         }
         if let Some(g) = self.glyphs.builtin(c) {
             return (g.clone(), true);
@@ -219,9 +226,12 @@ impl Layout<'_> {
             };
             let ink = b.ink();
             // Letters after letters are spaced by their ink, not the font's
-            // side bearings: even, close spacing like a hand's.
+            // side bearings: even, close spacing like a hand's. The script
+            // hand keeps the font's spacing: its letters are drawn to touch.
             let dx = match (letter, prev) {
-                (Some(c), Some((pc, right, _))) if !after_space && ink.x0.is_finite() => {
+                (Some(c), Some((pc, right, _)))
+                    if !after_space && !self.var.script && ink.x0.is_finite() =>
+                {
                     let joined_air = if self.var.connect { 1.4 } else { 0.0 };
                     let gap = (LETTER_GAP + joined_air + optical(pc, c)) * s
                         + 0.5 * self.var.jitter * (self.rng.f32() - 0.5) * s;

@@ -14,7 +14,6 @@ use rupok_core::{
 };
 use rupok_format::{CourseRef, ObjectBundle, Package};
 use rupok_ink::StrokePoint;
-use rupok_ink::math::synth::{Synth, SynthStyle};
 
 fn fixture() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../skills/read-rpk/tests/sample-lesson.rpk")
@@ -81,15 +80,27 @@ fn sample() -> Vec<u8> {
         true,
         t0 + 2.0,
     );
-    // The teacher writes x^2 by hand next to it.
-    let sample = Synth::new().render("x^2", 7, &SynthStyle::clean()).unwrap();
-    for (i, pts) in sample.strokes.iter().enumerate() {
-        let pts = pts
+    // The teacher writes x² by hand next to it (three strokes).
+    let xx: [&[(f32, f32)]; 3] = [
+        &[(0.0, 0.0), (30.0, 40.0)],
+        &[(30.0, 0.0), (0.0, 40.0)],
+        &[
+            (36.0, -10.0),
+            (46.0, -16.0),
+            (52.0, -8.0),
+            (38.0, 6.0),
+            (54.0, 6.0),
+        ],
+    ];
+    for (i, s) in xx.iter().enumerate() {
+        let pts = s
             .iter()
-            .map(|p| StrokePoint {
-                x: p.x + 200.0,
-                y: p.y + 500.0,
-                ..*p
+            .enumerate()
+            .map(|(k, &(x, y))| StrokePoint {
+                x: x + 200.0,
+                y: y + 500.0,
+                p: 0.5,
+                dt: k as u32 * 8,
             })
             .collect();
         lesson
