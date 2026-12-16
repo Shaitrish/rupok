@@ -9,9 +9,8 @@
 
 use std::collections::HashMap;
 
-use super::font::{FUTURAL, GREEK, MATHLOW};
-use crate::math::geom::{BBox, Pt};
-use crate::math::hershey;
+use super::font::{self, FUTURAL, GREEK, MATHLOW, SCRIPTS};
+use crate::geom::{BBox, Pt};
 
 /// Writing units per x-height.
 pub const XH: f32 = 14.0;
@@ -38,7 +37,7 @@ fn from_hershey(rec: &str) -> Option<Glyph> {
     let b = rec.as_bytes();
     let left = f32::from(*b.get(3)?) - f32::from(b'R');
     let right = f32::from(*b.get(4)?) - f32::from(b'R');
-    let strokes = hershey::parse(rec)?
+    let strokes = font::parse(rec)?
         .into_iter()
         .map(|s| {
             s.into_iter()
@@ -213,6 +212,8 @@ pub const MAX_USER_CHARS: usize = 512;
 #[derive(Clone, Debug, Default)]
 pub struct GlyphSet {
     builtin: HashMap<char, Glyph>,
+    /// The cursive hand (Hershey script simplex), printable ASCII.
+    script: HashMap<char, Glyph>,
     user: HashMap<char, Vec<Glyph>>,
 }
 
@@ -267,8 +268,14 @@ impl GlyphSet {
                 },
             );
         }
+        let script = SCRIPTS
+            .iter()
+            .enumerate()
+            .filter_map(|(i, rec)| Some((char::from(32 + i as u8), from_hershey(rec)?)))
+            .collect();
         GlyphSet {
             builtin,
+            script,
             user: HashMap::new(),
         }
     }
@@ -311,6 +318,11 @@ impl GlyphSet {
     /// The built-in (neat) form of `c`, after aliasing.
     pub fn builtin(&self, c: char) -> Option<&Glyph> {
         self.builtin.get(&c).or_else(|| self.builtin.get(&alias(c)))
+    }
+
+    /// The cursive form of `c` (printable ASCII only).
+    pub fn script(&self, c: char) -> Option<&Glyph> {
+        self.script.get(&c)
     }
 
     /// True when `c` can be written (by the teacher's form or a built-in one).

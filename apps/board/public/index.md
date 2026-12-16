@@ -10,6 +10,10 @@ Rupok is smartboard and whiteboard software for teachers. Write on your slides, 
 
 GPU ink draws a stroke in under a millisecond, even two hours and thousands of strokes into a class. Pressure, palm rejection, highlighter, shapes and a laser pointer, on an 86-inch panel or a laptop.
 
+## Magic pen: say it, watch it drawn
+
+Say “draw a plant cell”, or drag a box on the page and type what you need. The magic pen draws it live in front of the class: the outline first, then each part, then the labels. Select anything you wrote and tap AI to solve it, turn handwritten maths into typed maths, redraw a rough sketch clean in its place, or fill in a table. Writing stays in your own pen, in print, joined or cursive; turn on writing sounds and the class hears the chalk. Works with your own Claude API key.
+
 ## Classic layout: feels like the board you already know
 
 Big buttons in three islands along the bottom, a ☰ menu, a pages bar on the left or right, and floating pen and shape panels, with two-tone icons drawn to be read from the back of the room. Move the toolbar to the top to write at the bottom; in Teach it can shrink to one small controller. The Modern layout is one switch away in Settings.

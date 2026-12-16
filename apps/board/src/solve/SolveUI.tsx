@@ -76,7 +76,7 @@ function PreviewCard(props: { p: PendingSolution }) {
   const [tick, setTick] = createSignal(0);
   onCleanup(onMathReady(() => setTick((n) => n + 1)));
   const html = () => (tick(), renderMarkdown(props.p.lines.map((l) => l || " ").join("\n\n")));
-  const teacher = () => (props.p.op.style ?? solvePrefs.read().style) !== "neat";
+  const teacher = () => (props.p.op.style ?? solvePrefs.read().style) === "teacher";
   const [note, setNote] = createSignal("");
   let field: HTMLInputElement | undefined;
   return (

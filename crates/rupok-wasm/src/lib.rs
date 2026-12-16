@@ -10,7 +10,6 @@ pub mod catalog;
 pub mod engine;
 pub mod export;
 pub mod live;
-pub mod math_ink;
 pub mod replay;
 pub mod shapes;
 pub mod templates;
@@ -875,12 +874,6 @@ mod web {
             self.engine.resize_shapes([x0, y0, x1, y1], commit)
         }
 
-        /// The handwriting around the last pen stroke (maths preview), or
-        /// `null`.
-        pub fn math_cluster_json(&self) -> String {
-            self.engine.math_cluster_json()
-        }
-
         /// The selected axes-and-curve graph for "Make it live", or `null`.
         pub fn graph_live_json(&self) -> String {
             self.engine.graph_live_json()
@@ -1270,6 +1263,21 @@ mod web {
                     r.lines as u32,
                 ]
             })
+        }
+
+        /// `[x, y]` of the pen tip while a reveal is drawing, slide px; empty
+        /// otherwise.
+        pub fn reveal_tip(&self) -> Vec<f32> {
+            self.engine
+                .reveal_tip()
+                .map_or_else(Vec::new, |p| p.to_vec())
+        }
+
+        /// Draw strokes `ids_json` (`["id", …]`) on in front of the class,
+        /// one after another (the magic pen's `draw_stroke` lines).
+        pub fn reveal_draw_on(&mut self, ids_json: &str) {
+            let ids: Vec<String> = serde_json::from_str(ids_json).unwrap_or_default();
+            self.engine.reveal_draw_on(&ids, now());
         }
 
         /// Step mode: write the next line. False when nothing waits for it.

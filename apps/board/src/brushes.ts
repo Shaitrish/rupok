@@ -54,7 +54,10 @@ export function brushOf(kind: "pen" | "highlighter" | "shape", p: Prefs = prefs(
 }
 
 export function setBrushOf(kind: "pen" | "highlighter" | "shape", id: BrushId) {
-  setPrefs({ [PREF[kind]]: id } as Partial<Prefs>);
+  // Shapes follow the pen: the next box or arrow is drawn in the style the
+  // teacher last wrote with (the plain pen when shapes have no such style).
+  if (kind === "pen") setPrefs({ penBrush: id, shapeBrush: TOOL_BRUSHES.shape.includes(id) ? id : "pen" });
+  else setPrefs({ [PREF[kind]]: id } as Partial<Prefs>);
 }
 
 /** The opacity a tool's new strokes get: the marker is see-through. */

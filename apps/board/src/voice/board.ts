@@ -26,17 +26,20 @@ import {
   voiceChoice, voicePrefs, voiceStatus,
 } from "./dictation";
 import { joinDictation } from "./punctuation";
+import { solvePrefs } from "../solve/state";
 import type { VoiceLang } from "./types";
 import { type LiveLine, WRAP_SLACK, boardMeasure, loadBoardFont, splitLines, tidyText, wrapLines } from "./wrap";
 
 // ---------------------------------------------------------------- settings
 
-export type VoiceBoxMode = "text" | "ask";
+/** text: words on the board; ask: a prompt to the AI chat; draw: the magic
+ * pen draws what was said (magicPen/). */
+export type VoiceBoxMode = "text" | "ask" | "draw";
 export type VoiceStyle = "typed" | "handwriting";
 
 /** Settings → General → Voice on the board (settings/defs/voiceBoard.ts). */
 export const voiceBoardPrefs = jsonStore("rupok.voiceBoard", {
-  /** What a new voice box does: words on the board, or a prompt to the AI. */
+  /** What a new voice box does: words on the board, a prompt to the AI, or a drawing. */
   mode: "text" as VoiceBoxMode,
   /** "toggle": the box listens until finished (holding the dock button is
    * push-to-talk too). "hold": it listens only while the dock button, the
@@ -309,6 +312,7 @@ export async function openVoiceBox(o: OpenOptions = {}): Promise<boolean> {
     setPendingBreak(false);
     setSent(null);
     setBox({ page: pageIndex(), ...at, size, color: inkColor(), mode: m, style: o.style ?? p.style, ptt: !!o.ptt });
+    if (m === "draw") void import("../magicPen");
   });
   restarts = [];
   if (o.listen === false) return true;
@@ -322,7 +326,9 @@ export async function openVoiceBox(o: OpenOptions = {}): Promise<boolean> {
 export function updateVoiceBox(patch: Partial<Pick<VoiceBox, "x" | "y" | "w" | "mode" | "style">>) {
   const b = box();
   if (!b) return;
-  if (isView() && patch.mode === "text") return;
+  if (isView() && (patch.mode === "text" || patch.mode === "draw")) return;
+  // Load the pen while the teacher is still talking.
+  if (patch.mode === "draw") void import("../magicPen");
   setBox({ ...b, ...patch });
 }
 
@@ -336,7 +342,7 @@ export interface FinishResult {
   text: string;
   /** The new text item, or the first handwriting stroke group. */
   item_id?: string;
-  kind: "text" | "handwriting" | "prompt" | "none";
+  kind: "text" | "handwriting" | "prompt" | "drawing" | "none";
   note?: string;
 }
 
@@ -365,6 +371,7 @@ export function finishVoiceBox(o: { cancel?: boolean } = {}): Promise<FinishResu
     });
     if (o.cancel || !text || !layout) return { text: o.cancel ? "" : text, kind: "none" as const };
     if (b.mode === "ask") return sendToAi(text);
+    if (b.mode === "draw") return drawIt(text, b);
     // The words go on the page being shown.
     const w = layout.w - 2 * BOX_PAD;
     const x = layout.x + BOX_PAD, y = layout.y + BOX_PAD;
@@ -396,7 +403,7 @@ function writeHandwriting(text: string, x: number, y: number, w: number, size: n
   const lines = wrapLines(text, w, (s) => s.length * cap * 0.62).slice(0, 40).map((l) => l.slice(0, 200));
   try {
     const r = JSON.parse(controller.board.live_apply(JSON.stringify({
-      op: "write_handwriting", lines, anchor: { x, y }, size: cap, color: hex(rgba), style: "teacher", step_mode: "all",
+      op: "write_handwriting", lines, anchor: { x, y }, size: cap, color: hex(rgba), style: solvePrefs.read().style, step_mode: "all",
     }), "Voice text"));
     controller.sync(true);
     void import("../solve").then((m) => m.watchReveal());
@@ -405,6 +412,18 @@ function writeHandwriting(text: string, x: number, y: number, w: number, size: n
     console.warn("rupok: voice handwriting failed, writing typed text", e);
     return null;
   }
+}
+
+/** Magic pen: the words are what to draw, from where the box was. The pen
+ * starts at once; the box does not wait for the drawing. */
+async function drawIt(text: string, b: VoiceBox): Promise<FinishResult> {
+  const pen = await import("../magicPen");
+  if (!pen.penReady()) {
+    showToast("The magic pen needs a Claude API key: add it in Settings › AI.");
+    return { text, kind: "none", note: "no Claude API key on this board" };
+  }
+  void pen.magicDraw(text, pen.penBoxAt(b.x, b.y)).catch((e) => showToast(String(e?.message ?? e)));
+  return { text, kind: "drawing" };
 }
 
 /** Ask AI: the words go to the in-app chat with the page (or the selection)
@@ -501,8 +520,8 @@ export async function onVoiceOp(op: any): Promise<any> {
   }
   if (!voicePrefs.read().enabled) throw new Error("Voice input is turned off on this board (Settings › General › Voice input).");
   if (voiceChoice() === "hint") throw new Error("This board has no speech recognition (use Chrome or Edge, or the desktop app with the offline voice model).");
-  const modeArg = op.mode === "ask" ? "ask" : op.mode == null || op.mode === "text" ? undefined : null;
-  if (modeArg === null) throw new Error(`mode must be "text" or "ask", not ${JSON.stringify(op.mode)}`);
+  const modeArg = op.mode === "ask" || op.mode === "draw" ? op.mode as VoiceBoxMode : op.mode == null || op.mode === "text" ? undefined : null;
+  if (modeArg === null) throw new Error(`mode must be "text", "ask" or "draw", not ${JSON.stringify(op.mode)}`);
   const style = op.style === "handwriting" ? "handwriting" : op.style == null || op.style === "typed" ? undefined : null;
   if (style === null) throw new Error(`style must be "typed" or "handwriting", not ${JSON.stringify(op.style)}`);
   const lang = op.lang == null ? undefined : LANGS[String(op.lang).toLowerCase()];

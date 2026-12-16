@@ -42,7 +42,8 @@ class TextEntries(unittest.TestCase):
         self.assertIn("# Binary numbers", md)
         self.assertIn("- Chapter: Number systems", md)
         self.assertIn("$$1011_2 = 8 + 2 + 1 = 11$$", md)
-        self.assertIn("recognised maths (machine reading, may be wrong): $x^2$", md)
+        self.assertIn("Handwriting: 3 ink strokes", md)
+        self.assertNotIn("recognised maths", md)  # no longer written
         self.assertIn("AND gate, OR gate, 2 × arrow", md)
         self.assertIn("`objects/binary-counter/index.html`", md)
 
@@ -107,7 +108,7 @@ class LoroDocument(unittest.TestCase):
             md = read_rpk.read_rpk(path)
             self.assertIn("## Page 2: Logic gates", md)
             self.assertIn("Handwriting: 3 ink strokes", md)
-            self.assertNotIn("recognised maths", md)  # only Rupok's outline has it
+            self.assertNotIn("recognised maths", md)
         finally:
             os.unlink(path)
 

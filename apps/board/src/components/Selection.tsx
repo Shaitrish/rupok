@@ -27,7 +27,7 @@ import {
 import { Icon } from "./Icon";
 import { ToTextButton } from "./ToText";
 import { makeItLive } from "./MakeItLive";
-import { SolveButton } from "../solve/SolveUI";
+import { PenMenuButton } from "../magicPen/PenMenu";
 import { FillRow, ShapeControls, TableCells, setTableCellMode } from "./ShapeControls";
 import { StyleRow } from "./InkOptions";
 import { isClassic } from "../layout";
@@ -537,7 +537,10 @@ export function SelectionOverlay() {
               >
                 <Show when={selectionMeta().strokes > 0 && !shapeSel()}>
                   <ToTextButton />
-                  <SolveButton />
+                </Show>
+                {/* One AI button: Solve this, Fix this, Visualize… */}
+                <Show when={selectionMeta().strokes > 0 || selectionMeta().boxes > 0}>
+                  <PenMenuButton />
                   <div class="vsep" />
                 </Show>
                 <Show when={selectionMeta().live}>

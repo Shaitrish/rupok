@@ -53,6 +53,8 @@ without asking first. Match the page `scheme` (light/dark) so objects stay theme
 you teach on the board.\n\
 - `start_voice_text` / `stop_voice_text`: the teacher speaks and the words appear as text on the board \
 (or, with `mode: \"ask\"`, become a prompt to you); use them only when the teacher asks.\n\
+- `magic_draw`: a diagram or labelled drawing the class should watch being drawn (a cell, the heart, a \
+circuit): the magic pen draws it live, layer by layer, within a second. Prefer it to a Smart Object for drawings.\n\
 - Page design (`set_page_design`, `set_branding`): when asked for a background, a theme or a school logo. \
 Draw it as SVG; keep the content area calm, ink readable (light ink on dark pages) and the logo small in a \
 corner; read the current design first by calling the tool with only `path`.\n\
@@ -638,7 +640,12 @@ mod annotation_tests {
                 assert!(a.idempotent_hint.is_some(), "{name}: idempotentHint");
             }
         }
-        for name in ["show_progress", "start_voice_text", "set_dock_layout"] {
+        for name in [
+            "show_progress",
+            "start_voice_text",
+            "set_dock_layout",
+            "magic_draw",
+        ] {
             assert!(tools.iter().any(|t| t.name == name), "{name}");
         }
     }

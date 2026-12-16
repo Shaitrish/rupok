@@ -372,7 +372,7 @@ pub struct WriteHandwritingParams {
     pub anchor: Option<AnchorArg>,
     /// `teacher` (default): the teacher's own handwriting where they have
     /// taught it to Rupok; `neat`: a neat standard hand; `joined`: neat
-    /// letters joined within words, like quick cursive.
+    /// letters joined within words; `cursive`: a flowing script hand.
     #[serde(default)]
     pub style: Option<String>,
     /// Pen speed, 0.25 to 4. Default: the teacher's setting (1 = brisk).
@@ -509,6 +509,37 @@ pub struct StopVoiceTextParams {
     /// Throw the words away instead of putting them on the board.
     #[serde(default)]
     pub cancel: Option<bool>,
+}
+
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct MagicDrawParams {
+    /// What to draw, in the teacher's words: "a plant cell with labels",
+    /// "the water cycle", "একটি হৃৎপিণ্ড".
+    pub prompt: String,
+    /// Draw about what the teacher has selected: the pen sees a picture of
+    /// the selection and draws beside it (or on a new page when there is no
+    /// room). The box is then ignored.
+    #[serde(default)]
+    pub about_selection: Option<bool>,
+    /// With `about_selection`: Fix this. The pen redraws the selection clean in
+    /// its own place (straight lines, the shape or symbol meant, neat writing)
+    /// and removes the rough original.
+    #[serde(default)]
+    pub fix: Option<bool>,
+    /// Left edge of the drawing box in slide pixels. Default: the whole page.
+    #[serde(default)]
+    pub x: Option<f64>,
+    /// Top edge of the drawing box in slide pixels.
+    #[serde(default)]
+    pub y: Option<f64>,
+    /// Box width in slide pixels (with `h`; without them the box runs from
+    /// `x, y` to the page's edges).
+    #[serde(default)]
+    pub w: Option<f64>,
+    /// Box height in slide pixels.
+    #[serde(default)]
+    pub h: Option<f64>,
 }
 
 // ------------------------------------------------------------------- tools
@@ -941,6 +972,32 @@ text and the new item id (or, in `ask` mode, the prompt sent to the chat).",
         Parameters(p): Parameters<StopVoiceTextParams>,
     ) -> CallToolResult {
         self.live_call(Op::StopVoiceText { cancel: p.cancel }).await
+    }
+
+    #[tool(
+        description = "Draw a diagram live with the magic pen: a fast model draws it on the page in front of the \
+class, outline first, then each part, then the labels, starting within about a second. Use it for any diagram, \
+sketch or labelled drawing the teacher asks for in class (a cell, the heart, a circuit, the water cycle) instead \
+of a Smart Object. With `about_selection: true` it works on what the teacher selected (\"visualize this\", \"make a \
+graph of this\") and draws beside it. Returns when the drawing is finished. Needs the teacher's Claude API key on the board.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
+    )]
+    async fn magic_draw(&self, Parameters(p): Parameters<MagicDrawParams>) -> CallToolResult {
+        self.live_call(Op::MagicDraw {
+            prompt: p.prompt,
+            about_selection: p.about_selection,
+            fix: p.fix,
+            x: p.x,
+            y: p.y,
+            w: p.w,
+            h: p.h,
+        })
+        .await
     }
 }
 

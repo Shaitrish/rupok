@@ -7,22 +7,13 @@
 //! here is bounded (text is capped, page and item lists are truncated) and
 //! carries nothing personal beyond what `manifest.json` already holds.
 //!
-//! Handwriting is summarised as a stroke count. Where the offline maths
-//! recogniser ([`rupok_ink::math`]) reads a cluster of ink with high
-//! confidence, the LaTeX is included and marked as recognised. Results are
-//! cached per cluster in [`ReadableCache`], so an autosave only recognises
-//! ink that is new since the last save.
+//! Handwriting is summarised as a stroke count.
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
-use std::sync::OnceLock;
 
-use loro::{
-    Container, LoroBinaryValue, LoroMapValue, LoroMovableList, LoroValue, ValueOrContainer,
-};
+use loro::{Container, LoroMapValue, LoroMovableList, LoroValue, ValueOrContainer};
 use rupok_core::Lesson;
-use rupok_ink::math::{AUTO_CONVERT_CONFIDENCE, MathRecognizer};
-use rupok_ink::{StrokePoint, decode_points};
 use serde::{Deserialize, Serialize};
 
 use crate::object::ObjectBundle;
@@ -55,13 +46,6 @@ const MAX_CONTENT_MD: usize = 128 << 10;
 /// `README.md` repeats the outline up to this size, then points to
 /// `content.md`.
 const MAX_README_OUTLINE: usize = 24 << 10;
-/// Handwriting recognition limits.
-const CLUSTER_PAD: f32 = 28.0;
-const MAX_CLUSTER_STROKES: usize = 40;
-const MAX_STROKES_CLUSTERED: usize = 800;
-const MAX_HANDWRITING_PER_PAGE: usize = 24;
-/// New (uncached) clusters recognised per save; the rest wait for the next.
-const MAX_NEW_RECOGNITIONS: usize = 16;
 
 // ---------------------------------------------------------------- model --
 
@@ -190,17 +174,6 @@ pub struct InkSummary {
     pub strokes: usize,
     #[serde(default, skip_serializing_if = "is_zero")]
     pub highlighter: usize,
-    /// Ink clusters the offline recogniser read as maths with high
-    /// confidence. Machine readings: they may be wrong.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub recognized: Vec<Recognized>,
-}
-
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct Recognized {
-    pub latex: String,
-    pub confidence: f32,
-    pub strokes: usize,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -275,22 +248,9 @@ pub struct Outline {
     truncated: bool,
 }
 
-/// Recognised handwriting by cluster, kept across saves. Bounded: each
-/// refresh keeps only the clusters still on the pages.
-#[derive(Clone, Debug, Default)]
-pub struct ReadableCache {
-    math: BTreeMap<String, Option<(String, f32)>>,
-}
-
-fn recognizer() -> &'static MathRecognizer {
-    static REC: OnceLock<MathRecognizer> = OnceLock::new();
-    REC.get_or_init(MathRecognizer::new)
-}
-
 impl Outline {
-    /// Read the outline of `lesson`. `cache` carries recognised handwriting
-    /// between saves; pass `None` to skip handwriting recognition.
-    pub fn from_lesson(lesson: &Lesson, mut cache: Option<&mut ReadableCache>) -> Self {
+    /// Read the outline of `lesson`.
+    pub fn from_lesson(lesson: &Lesson) -> Self {
         let infos = lesson.pages();
         let mut out = Outline {
             branding: lesson.branding().as_ref().and_then(BrandingContent::from),
@@ -298,8 +258,6 @@ impl Outline {
             truncated: infos.len() > MAX_PAGES,
             ..Default::default()
         };
-        let mut next_cache = BTreeMap::new();
-        let mut budget = MAX_NEW_RECOGNITIONS;
         let pages = lesson.loro().get_movable_list("pages");
         for (i, info) in infos.iter().take(MAX_PAGES).enumerate() {
             let items = read_page_items(&pages, i);
@@ -401,8 +359,7 @@ impl Outline {
                 }
             }
             // Strokes in stacking order: shapes by kind in order of first
-            // appearance; freehand ink counted (and maybe recognised).
-            let mut freehand: Vec<&Lite> = Vec::new();
+            // appearance; freehand ink counted.
             for it in &items {
                 if let LiteKind::Stroke {
                     shape, highlighter, ..
@@ -411,21 +368,11 @@ impl Outline {
                     match shape {
                         Some(kind) => add_shape(&mut page.shapes, kind, &mut out.truncated),
                         None if *highlighter => page.ink.highlighter += 1,
-                        None => {
-                            page.ink.strokes += 1;
-                            freehand.push(it);
-                        }
+                        None => page.ink.strokes += 1,
                     }
                 }
             }
-            if let Some(cache) = cache.as_deref_mut() {
-                page.ink.recognized =
-                    recognize_page(&freehand, &cache.math, &mut next_cache, &mut budget);
-            }
             out.pages.push(page);
-        }
-        if let Some(cache) = cache {
-            cache.math = next_cache;
         }
         out
     }
@@ -540,15 +487,12 @@ pub fn shape_name(kind: &str) -> String {
 
 // ---------------------------------------------------------- lite reader --
 
-/// What the outline needs from one item. Read straight from the Loro value
-/// so stroke points are only decoded for ink that may be recognised (a full
-/// `Lesson::items` read decodes every point and dominates the save time of
-/// big lessons).
+/// What the outline needs from one item. Read straight from the Loro value,
+/// so stroke points are never decoded (a full `Lesson::items` read decodes
+/// every point and dominates the save time of big lessons).
 struct Lite {
     id: String,
     z: f64,
-    created: f64,
-    group: Option<String>,
     /// Box items (text, image, object) have a position for reading order.
     boxed: bool,
     x: f64,
@@ -566,8 +510,6 @@ enum LiteKind {
     Stroke {
         shape: Option<String>,
         highlighter: bool,
-        pts: Option<LoroBinaryValue>,
-        offset: [f32; 2],
     },
     Image {
         asset: String,
@@ -618,11 +560,6 @@ fn read_lite(id: &str, m: &LoroMapValue) -> Option<Lite> {
         "stroke" => LiteKind::Stroke {
             shape: text("shape").filter(|s| !s.is_empty()),
             highlighter: text("tool").as_deref() == Some("highlighter"),
-            pts: match m.get("pts") {
-                Some(LoroValue::Binary(b)) => Some(b.clone()),
-                _ => None,
-            },
-            offset: [num("ox") as f32, num("oy") as f32],
         },
         "image" => LiteKind::Image {
             asset: text("asset").unwrap_or_default(),
@@ -638,8 +575,6 @@ fn read_lite(id: &str, m: &LoroMapValue) -> Option<Lite> {
     Some(Lite {
         id: id.to_string(),
         z: num("z"),
-        created: num("created"),
-        group: text("group").filter(|g| !g.is_empty()),
         boxed: !matches!(kind, LiteKind::Stroke { .. }),
         x: num("x"),
         y: num("y"),
@@ -647,138 +582,6 @@ fn read_lite(id: &str, m: &LoroMapValue) -> Option<Lite> {
         h: num("h"),
         kind,
     })
-}
-
-// ---------------------------------------------------------- handwriting --
-
-/// Cluster freehand strokes (by group, then by touching padded boxes) and
-/// read each cluster with the maths recogniser, reusing cached readings.
-fn recognize_page(
-    strokes: &[&Lite],
-    old: &BTreeMap<String, Option<(String, f32)>>,
-    next: &mut BTreeMap<String, Option<(String, f32)>>,
-    budget: &mut usize,
-) -> Vec<Recognized> {
-    if strokes.is_empty() || strokes.len() > MAX_STROKES_CLUSTERED {
-        return Vec::new();
-    }
-    // Decode the points (moved by their offset); undecodable ink is left out.
-    let ink: Vec<(&Lite, Vec<StrokePoint>)> = strokes
-        .iter()
-        .filter_map(|it| {
-            let LiteKind::Stroke {
-                pts: Some(pts),
-                offset,
-                ..
-            } = &it.kind
-            else {
-                return None;
-            };
-            let pts = decode_points(pts).ok().filter(|p| !p.is_empty())?;
-            let moved = pts
-                .iter()
-                .map(|p| StrokePoint {
-                    x: p.x + offset[0],
-                    y: p.y + offset[1],
-                    ..*p
-                })
-                .collect();
-            Some((*it, moved))
-        })
-        .collect();
-    let n = ink.len();
-    let mut parent: Vec<usize> = (0..n).collect();
-    fn find(p: &mut [usize], mut i: usize) -> usize {
-        while p[i] != i {
-            p[i] = p[p[i]];
-            i = p[i];
-        }
-        i
-    }
-    let boxes: Vec<[f32; 4]> = ink.iter().map(|(_, p)| rupok_ink::bounds(p, 0.0)).collect();
-    for i in 0..n {
-        for j in i + 1..n {
-            let (a, b) = (boxes[i], boxes[j]);
-            let touch = a[0] - CLUSTER_PAD <= b[2]
-                && b[0] - CLUSTER_PAD <= a[2]
-                && a[1] - CLUSTER_PAD <= b[3]
-                && b[1] - CLUSTER_PAD <= a[3];
-            let same_group = ink[i].0.group.is_some() && ink[i].0.group == ink[j].0.group;
-            if touch || same_group {
-                let (ri, rj) = (find(&mut parent, i), find(&mut parent, j));
-                parent[ri] = rj;
-            }
-        }
-    }
-    let mut clusters: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
-    for i in 0..n {
-        let r = find(&mut parent, i);
-        clusters.entry(r).or_default().push(i);
-    }
-    // Reading order of clusters: by their top edge.
-    let mut list: Vec<Vec<usize>> = clusters.into_values().collect();
-    let top = |c: &Vec<usize>| c.iter().map(|&i| boxes[i][1]).fold(f32::MAX, f32::min);
-    list.sort_by(|a, b| top(a).total_cmp(&top(b)));
-    let mut out = Vec::new();
-    for mut members in list {
-        if out.len() >= MAX_HANDWRITING_PER_PAGE {
-            break;
-        }
-        if members.len() > MAX_CLUSTER_STROKES {
-            continue;
-        }
-        // Time order is what the recogniser expects.
-        members.sort_by(|&a, &b| {
-            ink[a]
-                .0
-                .created
-                .total_cmp(&ink[b].0.created)
-                .then_with(|| ink[a].0.id.cmp(&ink[b].0.id))
-        });
-        let key = cluster_key(&members, &ink);
-        let reading = match old.get(&key).or_else(|| next.get(&key)) {
-            Some(r) => r.clone(),
-            None if *budget > 0 => {
-                *budget -= 1;
-                let group: Vec<Vec<StrokePoint>> =
-                    members.iter().map(|&i| ink[i].1.clone()).collect();
-                recognizer()
-                    .recognize(&group)
-                    .into_iter()
-                    .next()
-                    .filter(|c| c.confidence >= AUTO_CONVERT_CONFIDENCE && !c.latex.is_empty())
-                    .map(|c| (cap(&c.latex, MAX_TEXT), c.confidence))
-            }
-            // Out of budget: read on a later save.
-            None => continue,
-        };
-        next.insert(key, reading.clone());
-        if let Some((latex, confidence)) = reading {
-            out.push(Recognized {
-                latex,
-                confidence: (confidence * 100.0).round() / 100.0,
-                strokes: members.len(),
-            });
-        }
-    }
-    out
-}
-
-/// Identity of a cluster: its strokes' ids and moved points (points never
-/// change in place, so this changes exactly when the ink does).
-fn cluster_key(members: &[usize], ink: &[(&Lite, Vec<StrokePoint>)]) -> String {
-    let mut h = blake3::Hasher::new();
-    for &i in members {
-        let (it, pts) = &ink[i];
-        h.update(it.id.as_bytes());
-        h.update(&[0]);
-        h.update(&(pts.len() as u64).to_le_bytes());
-        if let Some(p) = pts.first() {
-            h.update(&p.x.to_le_bytes());
-            h.update(&p.y.to_le_bytes());
-        }
-    }
-    h.finalize().to_hex()[..24].to_string()
 }
 
 // ------------------------------------------------------------- markdown --
@@ -887,13 +690,6 @@ fn page_md(s: &mut String, p: &PageContent) {
             p.ink.strokes,
             plural(p.ink.strokes)
         );
-        for r in &p.ink.recognized {
-            let _ = writeln!(
-                s,
-                "  - recognised maths (machine reading, may be wrong): ${}$",
-                r.latex
-            );
-        }
     }
     if p.ink.highlighter > 0 {
         let _ = writeln!(

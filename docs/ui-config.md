@@ -186,6 +186,7 @@ Settings → Teaching modes) resets that memory, so the config takes effect.
 | `text` | Text (key `T`) | prepare, teach |
 | `stamp` | Stamps (key `K`) | prepare, teach |
 | `voice` | Voice text: speak and the words go on the board; hold for push-to-talk ([Voice on the board](ai-agents.md#voice-on-the-board)) | prepare, teach; view only with Settings → Voice on the board → "Students may ask the AI by voice" (Ask AI only) |
+| `magic` | Magic pen: drag a box (or tap) on the page, then type or say what to draw; the AI draws it there live. Needs a Claude API key | prepare, teach |
 | `shape` | The Shapes picker's tool: every shape and table (key `S` opens the picker) | prepare, teach |
 | `rect`, `ellipse`, `line`, `arrow` | Single shape tools (keys `R`, `O`, `N`, `A`) | prepare, teach |
 | `hand` | Hand: move the board (hold Space) | all |
@@ -267,7 +268,7 @@ All optional; invalid values are ignored.
 |---|---|
 | `theme` | `system`, `light`, `dark` |
 | `accent` | `mint`, `graphite`, `blue`, `grass`, `coral`, `sun` |
-| `iconStyle` | `rupok` (the default: Rupok's own filled icons), `linear`, `line-duotone`, `broken`, `bold` |
+| `iconStyle` | `rupok` (the default: Rupok's colour icons), `linear` (Line), `bold` (Filled). The old `line-duotone` and `broken` are read as `linear`. |
 | `toolbar` | `bottom`, `left`, `right`: where the dock starts in modes whose `dock.position` is `"auto"` |
 | `density` | `compact`, `comfortable`, `large` |
 | `hand` | `right`, `left`: the writing hand. Dock popovers open away from it, so the arm never covers them |
@@ -369,7 +370,7 @@ student view gets no pages panel.
       "properties": {
         "theme": { "enum": ["system", "light", "dark"] },
         "accent": { "enum": ["mint", "graphite", "blue", "grass", "coral", "sun"] },
-        "iconStyle": { "enum": ["rupok", "linear", "line-duotone", "broken", "bold"] },
+        "iconStyle": { "enum": ["rupok", "linear", "bold"] },
         "toolbar": { "enum": ["bottom", "left", "right"] },
         "density": { "enum": ["compact", "comfortable", "large"] },
         "hand": { "enum": ["right", "left"] },

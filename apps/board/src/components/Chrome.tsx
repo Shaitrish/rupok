@@ -11,7 +11,6 @@ import { Icon } from "./Icon";
 import { SelectionOverlay } from "./Selection";
 import { MediaControls } from "./MediaControls";
 import { MediaDialogHost } from "./MediaDialog";
-import { MathPreview } from "./MathPreview";
 import { ThumbCanvas } from "./PageThumb";
 import { ExportHost } from "./ExportDialog";
 import { FloatingAiStatus, Header } from "./Header";
@@ -49,7 +48,6 @@ export function TopBar(props: { onObject: () => void; onSettings: () => void }) 
       <MediaControls />
       <SelectionOverlay />
       <MediaDialogHost />
-      <MathPreview />
       <ExportHost />
     </>
   );
@@ -234,7 +232,26 @@ export function PagesPanel() {
     setSelectMode(false);
     setSelected([]);
     setArmDeleteMany(false);
+    setArmClear(false);
     anchor = -1;
+  };
+  const allSelected = () => selected().length > 0 && selected().length === pages().length;
+  const toggleAll = () => setSelected(allSelected() ? [] : pages().map((p) => p.id));
+  // Clear: wipe what is on the selected pages, keep the pages (one undo step each).
+  const [armClear, setArmClear] = createSignal(false);
+  const clearSelected = () => {
+    const idx = selIndexes();
+    if (!idx.length) return;
+    if (!armClear()) return setArmClear(true);
+    const here = controller.board.page_index();
+    for (const i of idx) {
+      controller.board.goto_page(i);
+      controller.board.clear_page();
+    }
+    controller.board.goto_page(here);
+    controller.sync(true);
+    endSelect();
+    showToast(`Cleared ${idx.length} page${idx.length === 1 ? "" : "s"}. Undo with Ctrl+Z.`);
   };
   // Pages that are gone (undo, another device) drop out of the selection.
   createEffect(on(pages, (ps) => setSelected((s) => s.filter((id) => ps.some((p) => p.id === id))), { defer: true }));
@@ -313,9 +330,20 @@ export function PagesPanel() {
       <Show when={selectMode()}>
         <div class="pages-head pages-select" role="toolbar" aria-label="Selected pages">
           <span class="sel-count">{selected().length} selected</span>
+          <button class="btn" title={allSelected() ? "Unmark every page" : "Mark every page"} onClick={toggleAll}>{allSelected() ? "None" : "All"}</button>
           <span class="grow" />
           <button class="btn icon" title="Duplicate the selected pages" aria-label="Duplicate selected pages" disabled={!selected().length} onClick={duplicateSelected}>
             <Icon name="duplicate" size={20} />
+          </button>
+          <button
+            class="btn icon thumb-del"
+            classList={{ armed: armClear() }}
+            title={armClear() ? "Tap again to clear" : "Clear the selected pages (keep the pages, remove what is on them)"}
+            aria-label={armClear() ? `Confirm: clear ${selected().length} pages` : "Clear selected pages"}
+            disabled={!selected().length}
+            onClick={clearSelected}
+          >
+            <Icon name="broom" size={20} />
           </button>
           <button
             class="btn icon thumb-del"
@@ -356,7 +384,7 @@ export function PagesPanel() {
         </Show>
         <span class="grow" />
         <Show when={edge() && editable()}>
-          <button class="btn icon" title="Organise: pick pages to move, duplicate or delete together" aria-label="Organise pages" onClick={() => { setSelectMode(true); }}>
+          <button class="btn icon" title="Select pages: mark several (or All) to clear, duplicate or delete together" aria-label="Organise pages" onClick={() => { setSelectMode(true); }}>
             <Icon name="organise" size={20} />
           </button>
           <button

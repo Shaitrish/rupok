@@ -8,6 +8,7 @@
 import { Show, createEffect, createSignal, onCleanup, onMount } from "solid-js";
 import { Portal } from "solid-js/web";
 import { controller } from "../controller";
+import * as inkSound from "../inkSound";
 import { summonDock } from "../dock";
 import {
   type FingerRole, GESTURE_ACTIONS, type GestureAction, type GestureConfig, type GestureHost, type GestureId, GestureRecognizer,
@@ -108,8 +109,14 @@ export default function GestureLayer(props: { onSettings?: (section?: string) =>
       cancel: (id) => cancelPointer(input, id),
       camera: () => Array.from(controller.board.camera()),
       setCamera: (c) => controller.board.set_camera(c[0], c[1], c[2]),
-      erase: (x0, y0, x1, y1, r) => controller.board.area_erase(x0, y0, x1, y1, r),
-      eraseEnd: () => controller.board.area_erase_end(),
+      erase: (x0, y0, x1, y1, r) => {
+        inkSound.rub(x0, y0, x1, y1);
+        return controller.board.area_erase(x0, y0, x1, y1, r);
+      },
+      eraseEnd: () => {
+        inkSound.up(inkSound.DUSTER);
+        return controller.board.area_erase_end();
+      },
       act: (a, x, y) => {
         switch (a) {
           case "undo": controller.board.undo(); break;

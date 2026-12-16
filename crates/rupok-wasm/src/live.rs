@@ -7,7 +7,7 @@
 
 use std::cell::RefCell;
 
-use rupok_ink::math::geom::Pt;
+use rupok_ink::geom::Pt;
 use rupok_ink::write::GlyphSet;
 use rupok_live::{BoardCtx, Op};
 

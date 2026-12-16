@@ -21,6 +21,8 @@ import { applyTemplate } from "./library/templates";
 import { type DesignDefault, setDesignDefault, setLessonBranding } from "./design";
 import { ObjectHost } from "./objects";
 import { attachTrackpadPinch } from "./pinch";
+import * as inkSound from "./inkSound";
+import { pageKey, recallPage, rememberPage } from "./lastPage";
 import { autosaveLoad, autosaveStore, designDefaultLoad } from "./storage";
 import { graphicsAdapter, noteFrame, noteSamples, notePen } from "./inkLatency";
 import { gov, markGpuStart, renderScale, resetAutoScale, startOnWebgl, tileSize } from "./perf";
@@ -134,7 +136,9 @@ export class Controller {
     let restored = false;
     if (saved) {
       try {
+        pageKey("autosave");
         this.board.load(saved);
+        this.board.goto_page(recallPage((JSON.parse(this.board.pages_json()) as unknown[]).length));
         restored = true;
       } catch (e) {
         console.warn("autosave could not be restored", e);
@@ -414,6 +418,7 @@ export class Controller {
       setLessonBranding(JSON.parse(this.board.branding_json()));
       syncLessonStamps(this.board.stamp_defs_json());
       setPageIndex(this.board.page_index());
+      rememberPage(this.board.page_index());
       // Teach paints the letterbox around the slide in the page colour.
       const bg = pageList[this.board.page_index()]?.bg_color ?? 0xffffffff;
       document.documentElement.style.setProperty("--board-page", "#" + (bg >>> 8).toString(16).padStart(6, "0"));
@@ -438,11 +443,11 @@ export class Controller {
     // shortcuts and the clicker reach the board again.
     if (t !== "interact" && document.activeElement instanceof HTMLIFrameElement) document.activeElement.blur();
     setTool(t);
-    if (t === "interact" || t === "text" || t === "stamp" || t === "voice") {
+    if (t === "interact" || t === "text" || t === "stamp" || t === "voice" || t === "magic") {
       // A just-placed object stays selected in "use objects" so it can be
       // resized right away; the text tool starts fresh.
       this.board.set_tool("lasso");
-      if (t === "text" || t === "stamp" || t === "voice") this.board.select_json("[]");
+      if (t === "text" || t === "stamp" || t === "voice" || t === "magic") this.board.select_json("[]");
     } else {
       this.board.set_tool(t === "shape" ? shapeToolName() : t);
     }
@@ -636,6 +641,11 @@ export class Controller {
       const [x, y] = pos(e);
       this.inking.set(e.pointerId, drawsInk(e, x, y));
       this.board.pointer_down(e.pointerId, x, y, e.pressure, e.timeStamp, e.pointerType, e.button);
+      // Writing sounds (off unless the teacher turns them on).
+      if (inkSound.soundsOn()) {
+        const k = inkSound.kindForTool(tool(), this.inking.get(e.pointerId) ?? false);
+        if (k) inkSound.down(e.pointerId, k, x, y, e.timeStamp);
+      }
       // Experimental: the Windows app's native layer draws this stroke wet.
       if (this.inking.get(e.pointerId)) nativeInkDown(e, this.rootRect());
       e.preventDefault();
@@ -656,11 +666,13 @@ export class Controller {
       noteSamples(e, samples);
       const [tx, ty] = pos(e);
       trailAfterMove(e, this.inking.get(e.pointerId) ?? false, tx, ty);
+      inkSound.move(e.pointerId, tx, ty, e.timeStamp, e.pressure);
       this.hover(e);
     });
     // Raw samples, ahead of the frame: only the native wet-ink layer uses them.
     el.addEventListener("pointerrawupdate", (e) => nativeInkRaw(e as PointerEvent));
     const released = (e: PointerEvent) => {
+      inkSound.up(e.pointerId);
       this.inking.delete(e.pointerId);
       nativeInkUp(e.pointerId);
       notePointerUp(e.pointerId);

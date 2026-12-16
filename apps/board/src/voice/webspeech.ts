@@ -7,10 +7,19 @@
 // When the microphone is refused, dictation.ts asks diagnose.ts why (the
 // site setting, the OS, no device) and shows the fix. Nothing is recorded
 // or stored.
+//
+// Chrome can go quiet instead of failing: the microphone is open, but its
+// speech service never answers, and after stop() it never ends either. Two
+// watchdogs keep that from hanging the board: speech heard with no words
+// back within NO_ANSWER_MS is reported as a broken service, and a stop that
+// has not ended after END_MS is ended here.
 
 import type { DictationSession, SessionHandlers, SessionOptions, VoiceErrorCode, VoiceProvider } from "./types";
 
 type Ctor = new () => any;
+
+const NO_ANSWER_MS = 6000;
+const END_MS = 2000;
 
 export function speechCtor(): Ctor | null {
   const w = window as any;
@@ -49,7 +58,31 @@ export const webSpeechProvider: VoiceProvider = {
     let cancelled = false;
     let ended = false;
     let pendingInterim = "";
+    let answered = false;
+    /** Chrome said why it stopped (an error other than no-speech). */
+    let reported = false;
+    let noSpeech = false;
+    let stopping = false;
+    let watchdog = 0;
+    const end = () => rec.onend();
+    rec.onspeechstart = () => {
+      if (answered) return;
+      clearTimeout(watchdog);
+      watchdog = window.setTimeout(() => {
+        if (answered || ended || cancelled) return;
+        h.onError({
+          code: "unsupported",
+          message: "The browser heard you but its speech service sent no words back.",
+          detail: "no-answer: speech detected, no result",
+        });
+        cancelled = true;
+        try { rec.abort(); } catch { /* already stopped */ }
+        end();
+      }, NO_ANSWER_MS);
+    };
     rec.onresult = (e: any) => {
+      answered = true;
+      clearTimeout(watchdog);
       if (cancelled) return;
       let interim = "";
       for (let i = e.resultIndex; i < e.results.length; i++) {
@@ -63,13 +96,23 @@ export const webSpeechProvider: VoiceProvider = {
       h.onInterim(interim);
     };
     rec.onerror = (e: any) => {
+      if (e.error === "no-speech") noSpeech = true;
       if (cancelled || e.error === "no-speech") return;
+      reported = true;
       const [code, message] = ERRORS[e.error] ?? ["other", `Speech recognition error: ${e.error}`];
       if (code !== "aborted") h.onError({ code, message, detail: [e.error, e.message].filter(Boolean).join(": ") });
     };
     rec.onend = () => {
       if (ended) return;
       ended = true;
+      clearTimeout(watchdog);
+      // Never end in silence: when no words came back, say why, so the
+      // mic does not just come and go.
+      if (!cancelled && !answered && !reported && !stopping) {
+        h.onError(noSpeech
+          ? { code: "no-mic", message: "The browser heard no speech from the microphone.", detail: "no-speech" }
+          : { code: "network", message: "The browser's speech service stopped without any words.", detail: "ended: no result, no error" });
+      }
       // Some engines end without a final result for the last words.
       if (!cancelled && pendingInterim.trim()) h.onFinal(pendingInterim);
       h.onInterim("");
@@ -85,7 +128,13 @@ export const webSpeechProvider: VoiceProvider = {
     }
     return {
       stop() {
+        stopping = true;
         try { rec.stop(); } catch { /* already stopped */ }
+        window.setTimeout(() => {
+          if (ended) return;
+          try { rec.abort(); } catch { /* already stopped */ }
+          end();
+        }, END_MS);
       },
       cancel() {
         cancelled = true;

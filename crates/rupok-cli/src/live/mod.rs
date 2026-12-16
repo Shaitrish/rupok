@@ -427,9 +427,11 @@ impl LiveHub {
 
     /// Run an agent op on the paired board and wait for its result.
     pub async fn call(&self, op: Op) -> Result<Value, CallError> {
-        // Making a PDF of a long lesson takes the board a while.
+        // Making a PDF of a long lesson takes the board a while; so does the
+        // magic pen drawing in front of the class.
         let timeout = match &op {
             Op::ExportPdf { .. } => self.cfg.op_timeout.max(Duration::from_secs(180)),
+            Op::MagicDraw { .. } => self.cfg.op_timeout.max(Duration::from_secs(120)),
             _ => self.cfg.op_timeout,
         };
         let (id, rx, track) = {

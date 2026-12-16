@@ -440,7 +440,7 @@ pub struct CelebrateParams {
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct SetToolParams {
-    /// pen, highlighter, eraser, lasso (select), laser, text, shape, stamp, hand or interact.
+    /// pen, highlighter, eraser, lasso (select), laser, text, shape, stamp, hand, interact or magic.
     pub tool: String,
     /// Ink colour `#rrggbb` (pen, highlighter).
     #[serde(default)]
@@ -1395,7 +1395,7 @@ achievement. Nothing is saved.",
 
     #[tool(
         description = "Pick the teacher's current tool (pen, highlighter, eraser, lasso, laser, text, shape, \
-stamp, hand, interact) and, for ink, its colour, width and pen style, e.g. \"give me a red chalk pen\".",
+stamp, hand, interact, magic: the magic pen, where the teacher drags a box and says what to draw) and, for ink, its colour, width and pen style, e.g. \"give me a red chalk pen\".",
         annotations(
             read_only_hint = false,
             destructive_hint = false,

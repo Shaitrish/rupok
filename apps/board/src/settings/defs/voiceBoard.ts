@@ -12,11 +12,12 @@ const on = () => voicePrefs.read().enabled;
 registerSettings([
   {
     id: "general.voiceBoardMode", category: "general", group: GROUP, order: 320, type: "segmented", label: "A new voice box",
-    description: "Write what you say on the board, or send it to your AI assistant as a question. Switch on the box any time.",
-    keywords: ["voice text", "speech", "dictation", "ask AI", "prompt", "board", "ভয়েস", "বোর্ডে লিখুন"],
+    description: "Write what you say on the board, send it to your AI assistant as a question, or have the magic pen draw it (needs a Claude API key). Switch on the box any time.",
+    keywords: ["voice text", "speech", "dictation", "ask AI", "prompt", "board", "magic pen", "draw", "diagram", "আঁকো", "ভয়েস", "বোর্ডে লিখুন"],
     options: [
       { value: "text", label: "Text on the board" },
       { value: "ask", label: "Ask AI" },
+      { value: "draw", label: "Magic pen" },
     ],
     get: () => voiceBoardPrefs.read().mode,
     set: (v) => voiceBoardPrefs.write({ mode: v as typeof d.mode }),

@@ -28,8 +28,8 @@ for (const [path, src] of Object.entries(RUPOK_SRC)) {
 }
 
 /** Icons only in the Rupok set; in the Solar styles they show their nearest Solar icon. */
-export type RupokOnlyName = "addPage" | "duster" | "mic" | "nextNew" | "shapes";
-const SOLAR_FOR: Record<RupokOnlyName, IconName> = { addPage: "plus", duster: "eraser", mic: "voiceText", nextNew: "plus", shapes: "rect" };
+export type RupokOnlyName = "addPage" | "duster" | "magicPen" | "mic" | "nextNew" | "shapes";
+const SOLAR_FOR: Record<RupokOnlyName, IconName> = { addPage: "plus", duster: "eraser", magicPen: "smartink", mic: "voiceText", nextNew: "plus", shapes: "rect" };
 export type AnyIconName = IconName | RupokOnlyName;
 const solarName = (n: AnyIconName): IconName => (n in SOLAR_FOR ? SOLAR_FOR[n as RupokOnlyName] : (n as IconName));
 
@@ -42,8 +42,10 @@ export function Icon(props: { name: AnyIconName; size?: number; active?: boolean
   const set = useContext(IconSet);
   // One reactive <svg>: the style (Settings) and the name may change while it is shown.
   const rupok = (): string | undefined => (!props.variant && prefs().iconStyle === "rupok" ? RUPOK[props.name] : undefined);
-  /** The Classic islands' own line drawings (icons/drawn/ci-*.svg), with a Solar style. */
-  const drawn = (): DrawnName | undefined => (!rupok() && set === "classic" ? CLASSIC[solarName(props.name)] : undefined);
+  /** The Classic islands' own line drawings (icons/drawn/ci-*.svg), for the Line style;
+   * Filled shows the solid Solar icons there too, or the two styles look the same. */
+  const drawn = (): DrawnName | undefined =>
+    (!rupok() && set === "classic" && prefs().iconStyle !== "bold" ? CLASSIC[solarName(props.name)] : undefined);
   const variant = (): IconVariant => {
     if (props.variant) return props.variant;
     // "rupok" falls back to the filled Solar weight for anything not drawn yet.

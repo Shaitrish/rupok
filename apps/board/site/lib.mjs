@@ -258,7 +258,10 @@ export const APP = {
     "Write on PDF slides",
     "AI-made interactive Smart Objects (simulations, 3D models, quizzes)",
     "Stroke-by-stroke class replay",
-    "Smart shapes and handwritten maths to LaTeX, offline",
+    "Smart shapes, offline",
+    "Magic pen: AI draws diagrams live, stroke by stroke, from your words or your selection",
+    "Handwritten maths to typed maths, rough sketches redrawn clean, with AI",
+    "Writing sounds: chalk, marker, pencil and duster",
     "AI chat and live board editing with your own Claude, Codex or OpenCode",
     "PDF export with handouts",
     "Lesson library with folders",
@@ -563,6 +566,17 @@ const PARTS = {
               .join("")}</div><button class="clear" type="button">${inline(p.pad.clear)}</button></div>
             <canvas id="pad" aria-label="${esc(p.pad.canvas)}"></canvas>
           </div>
+        </div>
+      </section>`,
+  // A head and a row of facts, no demo (the magic pen).
+  facts: (p) => `<section id="${p.id}" class="plain">
+        <div class="wrap">
+          <div class="head">
+            ${tagHtml(p.tag)}
+            <h2>${inline(p.h2)}</h2>
+            <p>${inline(p.p)}${more(p.more)}</p>
+          </div>
+          <ul class="facts">${p.facts.map(([b, t]) => `<li><b>${inline(b)}</b><span>${inline(t)}</span></li>`).join("")}</ul>
         </div>
       </section>`,
   lessons: (p) => `<section id="${p.id}" class="plain">

@@ -1,7 +1,7 @@
 use super::layout::{Layout, Pause, Variation};
 use super::parse::parse_line;
 use super::*;
-use crate::math::geom::BBox;
+use crate::geom::BBox;
 
 fn opts() -> WriteOptions {
     WriteOptions {
@@ -50,8 +50,9 @@ fn layout_boxes_follow_maths_structure() {
             jitter: 0.0,
             prefer_user: false,
             connect: false,
+            script: false,
         },
-        rng: crate::math::synth::Rng::new(1),
+        rng: super::Rng::new(1),
         missing: Vec::new(),
         drift: 0.0,
     };
@@ -267,6 +268,7 @@ fn hostile_options_are_clamped() {
             line_pitch: f32::NAN,
             prefer_user: true,
             connect: true,
+            script: true,
         },
     );
     assert!(!w.strokes.is_empty());
@@ -309,8 +311,9 @@ fn letters_advance_left_to_right_with_even_gaps() {
                 jitter: 0.0,
                 prefer_user: false,
                 connect: false,
+                script: false,
             },
-            rng: crate::math::synth::Rng::new(1),
+            rng: super::Rng::new(1),
             missing: Vec::new(),
             drift: 0.0,
         };
@@ -438,4 +441,71 @@ fn neighbouring_letters_share_a_baseline() {
     for pair in bottoms.windows(2) {
         assert!((pair[1] - pair[0]).abs() < xh * 0.2, "{pair:?}");
     }
+}
+
+/// The cursive hand writes every letter from the script font, so the ink
+/// differs from print, and still keeps maths and unknown characters in print.
+#[test]
+fn cursive_uses_the_script_hand() {
+    let g = GlyphSet::new();
+    let print = write(&["hand"], &g, &opts());
+    let cursive = write(
+        &["hand"],
+        &g,
+        &WriteOptions {
+            script: true,
+            ..opts()
+        },
+    );
+    assert!(print.missing.is_empty() && cursive.missing.is_empty());
+    assert_ne!(bbox_of(&print.strokes), bbox_of(&cursive.strokes));
+    assert!(g.script('a').is_some() && g.script('৫').is_none());
+    let mixed = write(
+        &["x = $\\frac{1}{2}$"],
+        &g,
+        &WriteOptions {
+            script: true,
+            ..opts()
+        },
+    );
+    assert!(mixed.missing.is_empty(), "{:?}", mixed.missing);
+}
+
+/// For eyeballing the hands: `cargo test -p rupok-ink write::tests::sample_svg -- --ignored`
+/// writes an SVG of print, joined and cursive to the system temp dir.
+#[test]
+#[ignore]
+fn sample_svg() {
+    let g = GlyphSet::new();
+    let mut svg = String::from(
+        "<svg xmlns='http://www.w3.org/2000/svg' width='900' height='360' style='background:#1b1c1f'>",
+    );
+    for (row, (connect, script)) in [(false, false), (true, false), (false, true)]
+        .into_iter()
+        .enumerate()
+    {
+        let w = write(
+            &["Binary number system: 128 + 32 = 160"],
+            &g,
+            &WriteOptions {
+                connect,
+                script,
+                x_height: 22.0,
+                ..opts()
+            },
+        );
+        for s in &w.strokes {
+            let d: Vec<String> = s
+                .points
+                .iter()
+                .map(|p| format!("{:.1},{:.1}", p.x + 20.0, p.y + 40.0 + row as f32 * 110.0))
+                .collect();
+            svg += &format!(
+                "<polyline points='{}' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/>",
+                d.join(" ")
+            );
+        }
+    }
+    svg += "</svg>";
+    std::fs::write(std::env::temp_dir().join("rupok-hands.svg"), svg).unwrap();
 }

@@ -101,9 +101,14 @@ impl Recognizer for NumberLine {
         let len = x1 - x0;
         // Ticks: the new stroke (unless it is the line) and recent raw ink.
         let mut ticks: Vec<(Option<usize>, f32)> = Vec::new();
+        // Ticks that only hang down from the line, like Bangla letters from
+        // their headline (মাত্রা).
+        let hangs = |(a, b): (P, P)| a[1].min(b[1]) >= y - 0.25 * dist(a, b);
+        let mut hanging = 0;
         if line_idx.is_some() {
             let (a, b) = seg_of_stroke?;
             ticks.push((None, tick_x((a, b), y, x0, x1, len, px)?));
+            hanging += usize::from(hangs((a, b)));
         }
         for (i, n) in ctx.neighbours.iter().enumerate() {
             if Some(i) == line_idx || n.shape.is_some() {
@@ -116,13 +121,17 @@ impl Recognizer for NumberLine {
             if !crosses {
                 continue;
             }
-            match straight(&n.points, 0.12).and_then(|t| tick_x(t, y, x0, x1, len, px)) {
-                Some(x) if (0.0..=TICK_WINDOW_MS).contains(&n.gap_ms) => ticks.push((Some(i), x)),
+            let t = straight(&n.points, 0.12);
+            match t.and_then(|t| tick_x(t, y, x0, x1, len, px)) {
+                Some(x) if (0.0..=TICK_WINDOW_MS).contains(&n.gap_ms) => {
+                    ticks.push((Some(i), x));
+                    hanging += usize::from(t.is_some_and(hangs));
+                }
                 // Writing or a drawing on the line: not a number line.
                 _ => return None,
             }
         }
-        if ticks.len() < MIN_TICKS {
+        if ticks.len() < MIN_TICKS || hanging == ticks.len() {
             return None;
         }
         ticks.sort_by(|a, b| a.1.total_cmp(&b.1));

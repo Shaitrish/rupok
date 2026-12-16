@@ -28,7 +28,8 @@ fn export_md_prints_the_outline() {
     let md = run(&["export", "--md", &sample()]);
     assert!(md.starts_with("# Binary numbers\n"), "{md}");
     assert!(md.contains("## Page 2: Logic gates"));
-    assert!(md.contains("recognised maths (machine reading, may be wrong): $x^2$"));
+    // The offline maths reading is gone (v0.2.12): the outline carries no guesses.
+    assert!(!md.contains("recognised maths"));
     assert_eq!(run(&["info", "--md", &sample()]), md);
 }
 

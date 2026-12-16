@@ -13,7 +13,7 @@ pub mod builder;
 pub mod codec;
 pub mod curve;
 pub mod filter;
-pub mod math;
+pub mod geom;
 pub mod pressure;
 pub mod recognize;
 pub mod simplify;

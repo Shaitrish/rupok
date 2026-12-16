@@ -131,6 +131,9 @@ function Box() {
   const b = () => voiceBox()!;
   const L = () => voiceLayout();
   const ask = () => b().mode === "ask";
+  const draw = () => b().mode === "draw";
+  /** The words are a request (to the AI or the pen), not text for the board. */
+  const prompt = () => b().mode !== "text";
   const bn = () => voiceLang().startsWith("bn");
   const empty = () => !L()?.lines.some((l) => l.done || l.live);
   /** The box sits on the page: its colours follow the page, not the app theme. */
@@ -214,11 +217,11 @@ function Box() {
             <div
               ref={el}
               class="vb-box"
-              classList={{ ask: ask(), listening: voiceListening(), empty: empty(), "on-dark": darkBoard() }}
+              classList={{ ask: prompt(), listening: voiceListening(), empty: empty(), "on-dark": darkBoard() }}
               data-voice-box
               role="status"
               aria-live="polite"
-              aria-label={ask() ? "Ask AI: your question" : "Voice text"}
+              aria-label={draw() ? "Magic pen: what to draw" : ask() ? "Ask AI: your question" : "Voice text"}
               style={{
                 left: `${l().x}px`, top: `${l().y}px`, width: `${l().w}px`, "min-height": `${l().h}px`,
                 "font-size": `${l().size}px`, padding: `${BOX_PAD}px`, "--vb-ink": hex(b().color), "--vb-page": hex(pageBg()),
@@ -233,7 +236,7 @@ function Box() {
                 when={!empty()}
                 fallback={
                   <div class="vb-line vb-placeholder">
-                    {ask() ? (bn() ? "AI-কে প্রশ্ন করুন…" : "Ask the AI…") : voiceListening() ? (bn() ? "বলুন…" : "Speak…") : bn() ? "মাইকে চাপ দিন" : "Tap the mic to talk"}
+                    {draw() ? (bn() ? "কী আঁকব বলুন…" : "Say what to draw…") : ask() ? (bn() ? "AI-কে প্রশ্ন করুন…" : "Ask the AI…") : voiceListening() ? (bn() ? "বলুন…" : "Speak…") : bn() ? "মাইকে চাপ দিন" : "Tap the mic to talk"}
                   </div>
                 }
               >
@@ -282,12 +285,15 @@ function Box() {
           <button type="button" role="radio" aria-checked={bn()} classList={{ on: bn() }} onClick={() => setVoiceLang("bn-BD")}>বাং</button>
         </div>
         <div class="vb-seg" role="radiogroup" aria-label="Where the words go">
-          <button type="button" role="radio" aria-checked={!ask()} classList={{ on: !ask() }} disabled={isView()} onClick={() => updateVoiceBox({ mode: "text" })}>Text</button>
+          <button type="button" role="radio" aria-checked={!prompt()} classList={{ on: !prompt() }} disabled={isView()} onClick={() => updateVoiceBox({ mode: "text" })}>Text</button>
+          <button type="button" role="radio" aria-checked={draw()} classList={{ on: draw() }} disabled={isView()} data-voice-draw title="The magic pen draws what you say" onClick={() => updateVoiceBox({ mode: "draw" })}>
+            <Icon name="pen" size={16} />Draw
+          </button>
           <button type="button" role="radio" aria-checked={ask()} classList={{ on: ask() }} data-voice-ask onClick={() => updateVoiceBox({ mode: "ask" })}>
             <Icon name="object" size={16} />Ask AI
           </button>
         </div>
-        <Show when={!ask()}>
+        <Show when={!prompt()}>
           <button
             type="button"
             class="vb-btn"
@@ -302,7 +308,7 @@ function Box() {
           </button>
         </Show>
         <span class="vb-privacy" title={privacyText()}>{privacyShort()}</span>
-        <button type="button" class="vb-btn vb-finish" aria-label={ask() ? "Send to the AI" : "Done: put it on the board"} title="Done  ·  Esc" data-voice-done onClick={() => void finishVoiceBox()}>
+        <button type="button" class="vb-btn vb-finish" aria-label={draw() ? "Draw it" : ask() ? "Send to the AI" : "Done: put it on the board"} title="Done  ·  Esc" data-voice-done onClick={() => void finishVoiceBox()}>
           <CheckIcon />
         </button>
         <button type="button" class="vb-btn" aria-label="Discard" title="Discard" data-voice-discard onClick={() => void finishVoiceBox({ cancel: true })}>

@@ -10,7 +10,7 @@ use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipArchive, ZipWriter};
 
 use crate::object::ObjectBundle;
-use crate::readable::{self, Outline, ReadableCache};
+use crate::readable::{self, Outline};
 use crate::{FORMAT_VERSION, FormatError, MIMETYPE, Result, safe_path};
 
 const MAX_ENTRIES: usize = 50_000;
@@ -52,8 +52,6 @@ pub struct Package {
     /// refreshed by [`Package::update_lesson`]. When `None` (a package read
     /// from disk), [`Package::write`] reads it from `doc` instead.
     pub outline: Option<Outline>,
-    /// Recognised handwriting kept between saves (see [`ReadableCache`]).
-    pub readable_cache: ReadableCache,
     /// `now_ms` of the last outline refresh (see
     /// [`Package::update_lesson_throttled`]).
     pub outline_at: f64,
@@ -73,7 +71,7 @@ impl Package {
 
     /// Refresh the document and manifest, keeping assets/objects.
     pub fn update_lesson(&mut self, lesson: &Lesson, generator: &str, now_ms: f64) {
-        self.outline = Some(Outline::from_lesson(lesson, Some(&mut self.readable_cache)));
+        self.outline = Some(Outline::from_lesson(lesson));
         self.outline_at = now_ms;
         self.update_doc(lesson, generator, now_ms);
     }
@@ -116,27 +114,24 @@ impl Package {
         });
     }
 
-    /// Re-read the outline from `doc`, recognising handwriting (used after
-    /// [`Package::read`], whose packages carry no outline).
+    /// Re-read the outline from `doc` (used after [`Package::read`], whose
+    /// packages carry no outline).
     pub fn refresh_outline(&mut self) -> Result<()> {
         let lesson = self.lesson()?;
-        self.outline = Some(Outline::from_lesson(
-            &lesson,
-            Some(&mut self.readable_cache),
-        ));
+        self.outline = Some(Outline::from_lesson(&lesson));
         Ok(())
     }
 
     /// The readable outline (`content.json`), from the cached outline or,
-    /// failing that, from `doc` (without handwriting recognition). `None`
-    /// without a manifest or a readable document.
+    /// failing that, from `doc`. `None` without a manifest or a readable
+    /// document.
     pub fn content(&self) -> Option<readable::Content> {
         let manifest = self.manifest.as_ref()?;
         let loaded;
         let outline = match &self.outline {
             Some(o) => o,
             None => {
-                loaded = Outline::from_lesson(&Lesson::load(&self.doc).ok()?, None);
+                loaded = Outline::from_lesson(&Lesson::load(&self.doc).ok()?);
                 &loaded
             }
         };
@@ -423,7 +418,6 @@ mod tests {
     /// A small lesson with every kind of item, used by the readable tests.
     fn sample_package() -> Package {
         use rupok_core::{BoxGeom, ImageData, PageSpec, ShapeGeom, StrokeData, TextData};
-        use rupok_ink::math::synth::{Synth, SynthStyle};
         let mut lesson = Lesson::new("Pythagoras", 1_763_870_400_000.0);
         let p1 = lesson.page_id_at(0).unwrap();
         lesson.set_page_title(&p1, "Right triangles").unwrap();
@@ -463,15 +457,27 @@ mod tests {
                 2.0,
             )
             .unwrap();
-        // Handwritten "x^2", offset into the page.
-        let sample = Synth::new().render("x^2", 7, &SynthStyle::clean()).unwrap();
-        for (i, pts) in sample.strokes.iter().enumerate() {
-            let pts = pts
+        // Handwritten "x²" (three strokes), offset into the page.
+        let xx: [&[(f32, f32)]; 3] = [
+            &[(0.0, 0.0), (30.0, 40.0)],
+            &[(30.0, 0.0), (0.0, 40.0)],
+            &[
+                (36.0, -10.0),
+                (46.0, -16.0),
+                (52.0, -8.0),
+                (38.0, 6.0),
+                (54.0, 6.0),
+            ],
+        ];
+        for (i, s) in xx.iter().enumerate() {
+            let pts = s
                 .iter()
-                .map(|p| rupok_ink::StrokePoint {
-                    x: p.x + 300.0,
-                    y: p.y + 500.0,
-                    ..*p
+                .enumerate()
+                .map(|(k, &(x, y))| rupok_ink::StrokePoint {
+                    x: x + 300.0,
+                    y: y + 500.0,
+                    p: 0.5,
+                    dt: k as u32 * 8,
                 })
                 .collect();
             lesson
@@ -593,7 +599,6 @@ mod tests {
             "> The longest side is the hypotenuse.",
             "$$a^2+b^2=c^2$$",
             "Handwriting: 3 ink strokes",
-            "recognised maths (machine reading, may be wrong): $x^2$",
             "triangle, coordinate axes",
             "## Page 2: Explore",
             "- Image: `assets/",
@@ -612,7 +617,7 @@ mod tests {
             serde_json::from_str(&entry(&bytes, "content.json").unwrap()).unwrap();
         assert_eq!(json["format"], "rupok-lesson-content");
         assert_eq!(json["page_count"], 3);
-        assert_eq!(json["pages"][0]["ink"]["recognized"][0]["latex"], "x^2");
+        assert_eq!(json["pages"][0]["ink"]["strokes"], 3);
         assert_eq!(json["pages"][1]["objects"][0]["steps"], 4);
         let back: crate::Content = serde_json::from_value(json).unwrap();
         assert_eq!(back.pages.len(), 3);

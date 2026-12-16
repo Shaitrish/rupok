@@ -10,6 +10,7 @@
 
 pub mod bridge;
 pub mod cloud_auth;
+pub mod display;
 pub mod files;
 pub mod geometry;
 pub mod library;

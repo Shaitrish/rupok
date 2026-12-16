@@ -1,6 +1,9 @@
 // Settings → Touch & gestures: finger behaviour and the classroom gestures
 // (gestures.ts, stored in `rupok.gestures` by gesturePrefs.ts).
 
+import { BOARD_SIZES, describeScreen, device, touchScreen } from "../../boardSize";
+import { setSetupOpen } from "../../components/settings/DeviceSetup";
+import { closeSettings } from "../open";
 import { DEFAULT_GESTURES, GESTURE_ACTIONS, type GestureConfig } from "../../gestures";
 import { gestures, resetHints, setGestures } from "../../gesturePrefs";
 import { prefs, setPrefs, showToast } from "../../state";
@@ -23,8 +26,27 @@ const TAP_OPTIONS = GESTURE_ACTIONS.map(([value, label]) => ({ value, label }));
 
 const defs: SettingDef[] = [
   {
+    id: "touch.boardSize", category: "touch", order: 4, type: "select", label: "Board size",
+    // A getter: the line follows what was detected.
+    get description() {
+      return `${describeScreen()} The AI sizes its writing to match.`;
+    },
+    keywords: ["screen size", "inch", "smartboard", "panel", "monitor", "font size", "text size", "back row", "readable", "বোর্ড", "আকার"],
+    options: BOARD_SIZES.map(({ value, label }) => ({ value, label })),
+    get: () => device.read().board || "auto",
+    set: (v) => device.write({ board: v }),
+    default: "auto",
+  },
+  {
+    id: "touch.setup", category: "touch", order: 6, type: "action", label: "Set up this board",
+    description: "Calibrate your palm eraser and teach Rupok your handwriting, as a new board starts.",
+    keywords: ["setup", "first run", "welcome", "calibrate", "new board", "সেটআপ"],
+    button: "Start", when: touchScreen,
+    run: () => { closeSettings(); setSetupOpen(true); },
+  },
+  {
     id: "touch.fingers", category: "touch", order: 10, type: "segmented", label: "Finger touches",
-    description: "Auto: a finger writes; while you write with the pen, touches pan. Pan & zoom: only the pen writes.",
+    description: "Auto: a finger writes, but while you hold the pen, a resting hand only moves the board. Pan & zoom: only the pen writes; fingers move and zoom. Draw: fingers always write.",
     keywords: ["touch mode", "pan", "zoom", "palm rejection", "draw with finger", "আঙুল"],
     options: [{ value: "auto", label: "Auto" }, { value: "draw", label: "Draw" }, { value: "navigate", label: "Pan & zoom" }],
     demo: demo("write"), ...pref("touchMode"),
@@ -33,7 +55,7 @@ const defs: SettingDef[] = [
   // Erase with fist or palm (the duster)
   {
     id: "touch.palmEraser", category: "touch", group: "Erase with fist or palm", order: 100, type: "toggle", label: "Erase with fist or palm",
-    description: "Wipe the board with your fist, bunched fingers or your palm, like a board duster; lift your hand and you are back on the pen. A thumb erases once it rubs back and forth. Works in every mode. Ink only.",
+    description: "Wipe with your fist or palm like a board duster, then lift your hand and keep writing: no trip to the eraser button. A thumb erases once it rubs back and forth. Ink only.",
     keywords: ["eraser", "duster", "palm eraser", "fist", "thumb", "hand", "rub", "wipe", "eraser not working", "ইরেজার", "ডাস্টার", "মুছুন", "হাত", "বুড়ো আঙুল"],
     demo: demo("duster"), ...g("palmErase"),
   },
@@ -45,41 +67,41 @@ const defs: SettingDef[] = [
   },
   {
     id: "touch.palmSize", category: "touch", group: "Erase with fist or palm", order: 110, type: "slider", label: "Thumb and palm size",
-    description: "A touch at least this wide erases once it rubs back and forth (a thumb); one twice this wide is a fist or palm and erases at once. On boards that report touch size. Lower it if your fist doesn't erase; raise it if a finger or a grab erases.",
+    description: "How wide a touch must be to erase. Lower it if your fist doesn't erase; raise it if your finger erases when you wanted to write. Only on boards that report touch size.",
     keywords: ["palm", "thumb", "threshold", "contact size", "palm size"],
     min: 16, max: 160, step: 2, format: (v) => `${Math.round(v)} px`, enabled: palmOn,
-    ...g("palmSize"),
+    demo: demo("palmSize"), ...g("palmSize"),
   },
   {
     id: "touch.eraserScale", category: "touch", group: "Erase with fist or palm", order: 120, type: "slider", label: "Duster size",
-    description: "The duster follows the size of your hand on the board; this makes it bigger or smaller.",
+    description: "The duster is as big as your hand; make it bigger to clear the board in fewer wipes, or smaller to rub out one word.",
     keywords: ["eraser", "duster", "palm", "scale", "eraser size"],
     min: 0.5, max: 2, step: 0.1, format: (v) => `${v.toFixed(1)}×`, enabled: palmOn,
-    ...g("eraserScale"),
+    demo: demo("dusterSize"), ...g("eraserScale"),
   },
   {
     id: "touch.handCluster", category: "touch", group: "Erase with fist or palm", order: 130, type: "toggle", label: "Hand seen as several touches",
-    description: "Bunched fingers or a fist wiped across the board, or touches close together that rub there and back, count as a hand (boards that don't report touch size). Fingers that pinch or grab never erase.",
+    description: "For boards that see a fist as several fingers: bunched fingers wiped across the board erase. Turn on if your fist only draws lines. Pinching to zoom never erases.",
     keywords: ["palm", "eraser", "hand detection", "cluster", "multi-touch"],
-    enabled: palmOn, ...g("handCluster"),
+    enabled: palmOn, demo: demo("cluster"), ...g("handCluster"),
   },
   {
     id: "touch.thumbScrub", category: "touch", group: "Erase with fist or palm", order: 140, type: "toggle", label: "Fast rub with one touch",
-    description: "When fingers don't draw (Finger touches: Pan & zoom), one touch rubbing fast back and forth erases. For boards that can't tell a thumb from a finger.",
+    description: "Rub one finger fast back and forth to erase, like rubbing out with your thumb. For boards that can't tell a thumb from a finger; works when Finger touches is Pan & zoom.",
     keywords: ["eraser", "thumb", "thumb scrub", "rub", "scrub"],
-    enabled: palmOn, ...g("thumbScrub"),
+    enabled: palmOn, demo: demo("scrub"), ...g("thumbScrub"),
   },
 
   // Slides
   {
     id: "touch.swipe", category: "touch", group: "Swipe between slides", order: 200, type: "toggle", label: "Swipe to change slides",
-    description: "Flick fingers left for the next slide or step, right for the previous.",
+    description: "Flick your fingers left for the next slide, right to go back: change slides from the board, no clicker needed.",
     keywords: ["next slide", "previous", "page", "স্লাইড", "সোয়াইপ"],
     demo: demo("swipe"), ...g("swipe"),
   },
   {
     id: "touch.swipeFingers", category: "touch", group: "Swipe between slides", order: 210, type: "segmented", label: "Swipe fingers",
-    description: "How many fingers a slide swipe takes.",
+    description: "Choose 3 if you change slides by accident while zooming with two fingers.",
     keywords: ["swipe", "two fingers", "three fingers"],
     options: [{ value: "2", label: "2 fingers" }, { value: "3", label: "3 fingers" }],
     get: () => String(gestures().swipeFingers),
@@ -96,22 +118,22 @@ const defs: SettingDef[] = [
   },
   {
     id: "touch.flick", category: "touch", group: "Swipe between slides", order: 220, type: "toggle", label: "One-finger flick in Teach",
-    description: "In Teach and the student view, when fingers don't draw (Finger touches: Pan & zoom).",
+    description: "Flick one finger to change slides in Teach and the student view. Works when Finger touches is Pan & zoom, so a finger can't write by mistake.",
     keywords: ["swipe", "flick", "next slide"],
     demo: demo("flick"), ...g("flick"),
   },
   {
     id: "touch.swipeSensitivity", category: "touch", group: "Swipe between slides", order: 230, type: "slider", label: "Swipe sensitivity",
-    description: "Strict needs a longer, faster swipe, so a quick pan never changes the slide.",
+    description: "How far you must swipe (the dashed line). Strict if slides change when you only meant to move the board; Eager if your swipes are missed.",
     keywords: ["swipe", "strict", "eager"],
     min: 0, max: 1, step: 0.05, format: (s) => (s < 0.34 ? "Strict" : s > 0.66 ? "Eager" : "Normal"), enabled: swipeOn,
-    ...g("swipeSensitivity"),
+    demo: demo("sensitivity"), ...g("swipeSensitivity"),
   },
 
   // Taps
   {
     id: "touch.tapUndo", category: "touch", group: "Taps and holds", order: 300, type: "toggle", label: "Two-finger tap",
-    description: "Tap the board with two fingers. Undo, unless you choose something else below.", keywords: ["undo", "tap", "gesture", "আনডু", "ট্যাপ"],
+    description: "Tap with two fingers to undo a mistake without reaching for the toolbar (or pick another action below).", keywords: ["undo", "tap", "gesture", "আনডু", "ট্যাপ"],
     demo: demo("tap2"), ...g("tapUndo"),
   },
   {
@@ -122,7 +144,7 @@ const defs: SettingDef[] = [
   },
   {
     id: "touch.tapRedo", category: "touch", group: "Taps and holds", order: 310, type: "toggle", label: "Three-finger tap",
-    description: "Tap the board with three fingers. Redo, unless you choose something else below.", keywords: ["redo", "tap", "gesture", "ট্যাপ"],
+    description: "Tap with three fingers to redo (or pick another action below).", keywords: ["redo", "tap", "gesture", "ট্যাপ"],
     demo: demo("tap3"), ...g("tapRedo"),
   },
   {
@@ -133,30 +155,30 @@ const defs: SettingDef[] = [
   },
   {
     id: "touch.doubleTapFit", category: "touch", group: "Taps and holds", order: 320, type: "toggle", label: "Two-finger double-tap to fit",
-    description: "Fits the slide to the screen, like the 0 key.", keywords: ["zoom", "fit", "reset view"],
+    description: "Lost after zooming in? Double-tap with two fingers and the whole slide fits the screen again.", keywords: ["zoom", "fit", "reset view"],
     demo: demo("doubleTap"), ...g("doubleTapFit"),
   },
   {
     id: "touch.longPressDock", category: "touch", group: "Taps and holds", order: 330, type: "toggle", label: "Two-finger hold brings the dock",
-    description: "Hold two fingers still and the Smart Dock comes next to them.", keywords: ["dock", "summon", "toolbar", "ডক"],
+    description: "Hold two fingers still and the toolbar comes to your hand, so a short teacher reaches it on a tall board.", keywords: ["dock", "summon", "toolbar", "ডক"],
     demo: demo("hold"), ...g("longPressDock"),
   },
 
   // Help
   {
     id: "touch.largeTargets", category: "touch", group: "Help", order: 400, type: "toggle", label: "Large touch targets",
-    description: "Bigger buttons and handles for big boards. Also sets Button size to Large board.",
+    description: "Bigger buttons and handles, easier to hit with a finger on a big board. Also sets Button size to Large board.",
     keywords: ["accessibility", "big buttons", "smartboard", "বড়"],
     get: () => gestures().largeTargets,
     set: (v) => {
       setGestures({ largeTargets: v });
       if (v && prefs().density !== "large") setPrefs({ density: "large" });
     },
-    default: DEFAULT_GESTURES.largeTargets,
+    default: DEFAULT_GESTURES.largeTargets, demo: demo("targets"),
   },
   {
     id: "touch.hints", category: "touch", group: "Help", order: 410, type: "toggle", label: "First-time hints",
-    description: "A short hint the first time each gesture works.", keywords: ["tips", "help", "onboarding"], ...g("hints"),
+    description: "A short note the first time each gesture works, so you know what just happened.", keywords: ["tips", "help", "onboarding"], demo: demo("hints"), ...g("hints"),
   },
   {
     id: "touch.showHintsAgain", category: "touch", group: "Help", order: 420, type: "action", label: "Show the hints again",

@@ -30,6 +30,8 @@ import AiActionLayer from "./aiAction/AiActionLayer";
 import { initAiAction } from "./aiAction";
 import VoiceLayer from "./voice/VoiceLayer";
 import VoiceBoard from "./voice/VoiceBoard";
+import MagicPenCursor from "./magicPen/MagicPenCursor";
+import MagicPenTool from "./magicPen/MagicPenTool";
 import { LibraryRoot } from "./components/Library";
 import { UpgradeHost } from "./components/Billing";
 import { openUpgrade, refreshBilling, takeBillingParams } from "./cloud/billing";
@@ -53,6 +55,7 @@ import { resumeSpeedTest } from "./speedTest";
 import { startDonateCard } from "./donate";
 import { objectDialog, setObjectDialog } from "./components/classic/requests";
 import { LayoutChoice } from "./components/classic/LayoutChoice";
+import { DeviceSetup } from "./components/settings/DeviceSetup";
 import { attachEdgeSwipe } from "./components/classic/edge";
 
 const OverlayApp = lazy(() => import("./overlay/OverlayApp"));
@@ -200,6 +203,9 @@ export default function App() {
         <GestureLayer onSettings={openSettings} />
         {/* Voice text: speak, and the words go on the board (voice/board.ts). */}
         <Show when={ready()}><VoiceBoard /></Show>
+        {/* The magic pen drawing what the teacher asked for (magicPen/). */}
+        <MagicPenTool />
+        <MagicPenCursor />
       </div>
       <Show when={ready() && embedEntry}>
         {/* The embedded viewer: page arrows, Download PDF, Make a copy (EmbedBar.tsx). */}
@@ -234,6 +240,8 @@ export default function App() {
         <UpdateNotice />
         <Tour />
         <LayoutChoice />
+        {/* First run on a new device: board size, palm calibration, handwriting. */}
+        <DeviceSetup />
         <DonateCard />
         {/* The board speed test: its progress card and its report (speedTest.ts). */}
         <SpeedTestLayer />

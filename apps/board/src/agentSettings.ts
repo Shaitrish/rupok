@@ -15,7 +15,7 @@ export const AGENT_SETTINGS: readonly string[] = [
   "appearance.pagesPanel", "appearance.pagesSide", "appearance.pagesPinned",
   // Pen and ink
   "pen.style", "pen.markerOpacity", "pen.pressure", "pen.smoothing", "pen.hand", "pen.eraserMode", "pen.keepInkOnPage",
-  "pen.smartShapes", "pen.scratchOut", "pen.stampQuickMenu", "pen.stampSounds",
+  "pen.smartShapes", "pen.scratchOut", "pen.stampQuickMenu", "pen.stampSounds", "pen.inkSounds", "pen.inkVolume",
   // Teaching modes: Teach with only the small controller; shapes after drawing
   "modes.teachMinimal", "modes.shapeAfterTeach", "modes.shapeAfterPrepare",
   // What the mini toolbar shows while Rupok floats over other apps (desktop)
@@ -24,7 +24,7 @@ export const AGENT_SETTINGS: readonly string[] = [
   "touch.fingers", "touch.palmEraser", "touch.palmSize", "touch.eraserScale", "touch.handCluster", "touch.thumbScrub",
   "touch.swipe", "touch.swipeFingers", "touch.swipeAction", "touch.flick", "touch.swipeSensitivity", "touch.tapUndo",
   "touch.tap2Action", "touch.tapRedo", "touch.tap3Action", "touch.doubleTapFit", "touch.longPressDock", "touch.largeTargets",
-  "touch.hints",
+  "touch.hints", "touch.boardSize",
   // PDF defaults
   "files.pdfLayout", "files.pdfInk", "files.pdfPrintFriendly",
   // Voice (language and style only; the microphone and providers stay the teacher's)

@@ -1,0 +1,101 @@
+/* The magic pen cursor (MagicPenCursor.tsx). The svg's tip is its
+   bottom-left corner, so lift it by its height. */
+.magic-pen-layer { position: absolute; inset: 0; pointer-events: none; z-index: 8; overflow: hidden; }
+.magic-pen {
+  --mp-ink: var(--gray-12, #1c1c1c);
+  position: absolute; left: 0; top: 0; will-change: transform;
+  transition: transform 220ms var(--ease, ease-out);
+  filter: drop-shadow(0 4px 6px rgb(0 0 0 / 0.28));
+}
+.magic-pen.drawing { transition: none; }
+/* The nib tip (bottom-left of the pen) sits on the point being drawn. */
+.mp-pen { display: block; margin-top: -54px; margin-left: -2px; transform-origin: 2px 54px; }
+/* Waiting for the first line: the pen writes small loops in the air. */
+.magic-pen:not(.drawing) .mp-pen { animation: mp-air 1.6s ease-in-out infinite; }
+@keyframes mp-air {
+  0% { transform: translate(0, 0) rotate(0deg); }
+  25% { transform: translate(4px, -5px) rotate(-4deg); }
+  50% { transform: translate(8px, 0) rotate(0deg); }
+  75% { transform: translate(4px, 4px) rotate(3deg); }
+  100% { transform: translate(0, 0) rotate(0deg); }
+}
+/* Drawing: a tiny nib wobble, like a real pen on a board. */
+.magic-pen.drawing .mp-pen { animation: mp-nib 180ms ease-in-out infinite alternate; }
+@keyframes mp-nib { from { transform: rotate(-1.5deg); } to { transform: rotate(1.5deg); } }
+
+.mp-spark { position: absolute; left: -5px; top: -5px; fill: var(--accent-9); opacity: 0; pointer-events: none; }
+.mp-spark.s1, .mp-spark.s3 { fill: #f5c542; }
+.mp-spark { animation: mp-twinkle 1.4s ease-in-out infinite; }
+.mp-spark.s0 { --sx: -14px; --sy: -18px; animation-delay: 0s; }
+.mp-spark.s1 { --sx: 12px; --sy: -26px; animation-delay: 0.35s; }
+.mp-spark.s2 { --sx: -20px; --sy: 6px; animation-delay: 0.7s; }
+.mp-spark.s3 { --sx: 6px; --sy: 12px; animation-delay: 1.05s; }
+@keyframes mp-twinkle {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.2) rotate(0deg); }
+  30% { opacity: 1; transform: translate(calc(var(--sx) * 0.5), calc(var(--sy) * 0.5)) scale(1) rotate(45deg); }
+  100% { opacity: 0; transform: translate(var(--sx), var(--sy)) scale(0.3) rotate(90deg); }
+}
+/* While drawing, sparkles shed faster and closer, a trail behind the nib. */
+.magic-pen.drawing .mp-spark { animation-duration: 0.7s; }
+@media (prefers-reduced-motion: reduce) {
+  .magic-pen, .magic-pen .mp-pen, .mp-spark { transition: none; animation: none; }
+}
+
+/* "Visualize ▾" in the selection toolbar (PenMenu.tsx). */
+.pen-menu { position: relative; display: flex; }
+.pen-pop {
+  position: absolute; top: calc(100% + 8px); left: 0; z-index: 30; min-width: 260px;
+  display: flex; flex-direction: column; gap: 2px; padding: 6px; border-radius: 12px;
+}
+.pen-item {
+  text-align: left; padding: 9px 12px; border-radius: 8px; font: inherit; color: inherit;
+  background: none; border: 0; cursor: pointer;
+}
+.pen-item:hover, .pen-item:focus-visible { background: color-mix(in srgb, var(--accent-9) 16%, transparent); }
+.pen-item { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.pen-item-note { font-size: 12px; color: var(--text-3); }
+.pen-sep { height: 1px; margin: 4px 6px; background: color-mix(in srgb, currentColor 12%, transparent); }
+.pen-ask { display: flex; align-items: center; gap: 6px; margin-top: 4px; padding-top: 6px; border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
+.pen-ask input {
+  flex: 1; min-width: 0; padding: 8px 10px; border-radius: 8px; font: inherit; color: inherit;
+  border: 1px solid color-mix(in srgb, currentColor 20%, transparent); background: transparent;
+}
+.pen-ask input:focus { outline: 2px solid var(--accent-9); outline-offset: -1px; }
+.pen-go {
+  display: grid; place-items: center; width: 36px; border-radius: 8px; border: 0; cursor: pointer;
+  background: var(--accent-9); color: #0b1a14;
+}
+.pen-go:disabled { opacity: 0.4; cursor: default; }
+
+/* The Magic pen tool (MagicPenTool.tsx): drag a box, then say or type. */
+.mp-layer { position: absolute; inset: 0; pointer-events: none; z-index: 9; }
+.mp-place { position: absolute; inset: 0; pointer-events: auto; cursor: crosshair; touch-action: none; }
+.mp-box {
+  position: absolute; border: 2px dashed var(--accent-9); border-radius: 12px;
+  background: color-mix(in srgb, var(--accent-9) 6%, transparent);
+}
+.mp-ask {
+  position: absolute; pointer-events: auto; display: flex; align-items: center; gap: 6px;
+  width: min(460px, calc(100% - 16px)); padding: 6px 6px 6px 12px; border-radius: 14px;
+  background: var(--surface-solid); box-shadow: var(--shadow-2); color: var(--text);
+}
+.mp-ask > .icon { flex: none; }
+.mp-ask input {
+  flex: 1; min-width: 0; height: 36px; border: 0; outline: none; background: transparent; color: inherit; font: 500 15px/20px var(--font);
+}
+.mp-ask input::placeholder { color: var(--text-3); }
+.mp-ask .pen-go { height: 32px; width: 32px; }
+.pen-ask .mic-wrap, .mp-ask .mic-wrap { flex: none; }
+
+/* "Magic pen is drawing · Stop" at the top of the board while it works. */
+.mp-stop {
+  position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 14;
+  display: inline-flex; align-items: center; gap: 10px; height: 40px; padding: 0 4px 0 14px; border: 0; border-radius: 20px;
+  background: var(--surface-solid); color: var(--text); box-shadow: var(--shadow-2); font: 600 13px/1 var(--font); cursor: pointer;
+}
+.mp-stop-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-9); animation: mp-pulse 1s ease-in-out infinite alternate; }
+@keyframes mp-pulse { from { opacity: 0.35; } to { opacity: 1; } }
+.mp-stop-btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 16px; background: var(--gray-a3); }
+.mp-stop:hover .mp-stop-btn { background: var(--gray-a5, rgba(127,127,127,.25)); }
+.mp-stop-sq { width: 10px; height: 10px; border-radius: 2px; background: currentColor; }
+@media (prefers-reduced-motion: reduce) { .mp-stop-dot { animation: none; } }

@@ -4,7 +4,7 @@
 //!
 //! The records below are copied verbatim from the `.jhf` files of the
 //! `hershey-fonts` distribution (<https://github.com/kamalmostafa/hershey-fonts>,
-//! files `hershey-fonts/futural.jhf`, `greek.jhf` and `mathlow.jhf`), the
+//! files `hershey-fonts/futural.jhf`, `scripts.jhf`, `greek.jhf` and `mathlow.jhf`), the
 //! glyph number dropped. Only the glyph data is used, not the GPL library
 //! code of that project. The glyph data is under the Hershey font licence,
 //! which allows use and redistribution for any purpose provided that these
@@ -19,7 +19,116 @@
 //!
 //! The licence also forbids redistributing the data in the original U.S.
 //! NTIS format; the `.jhf` format used here is James Hurt's, not NTIS's.
-//! The record format is described in [`crate::math::hershey`].
+//!
+//! # Format
+//!
+//! A record is a 3-character vertex count followed by that many coordinate
+//! pairs. Each coordinate is a character whose offset from `'R'` is the
+//! value. The first pair holds the glyph's left and right bounds; `" R"`
+//! lifts the pen. In these fonts y grows downwards, the baseline is at
+//! y = 9, the x-height line at −5, capitals reach −12 and descenders 16.
+
+use crate::geom::Pt;
+
+/// Script simplex (`scripts.jhf`): a joined, cursive hand. ASCII 32 (space)
+/// to 126 (`~`), in order.
+pub const SCRIPTS: [&str; 95] = [
+    r#"  1JZ"#,
+    r#" 17MXUFTGRS RUGRS RUFVGRS RPYOZP[QZPY"#,
+    r#" 12I[PFNM RQFNM RYFWM RZFWM"#,
+    r#" 12H]SBLb RYBRb RLOZO RKUYU"#,
+    r#" 41H]TBL_ RYBQ_ RZJYKZL[K[JZHYGVFRFOGMIMKNMONVRXT RMKOMVQWRXTXWWYVZS[O[LZKYJWJVKULVKW"#,
+    r#" 32F^[FI[ RNFPHPJOLMMKMIKIIJGLFNFPGSHVHYG[F RWTUUTWTYV[X[ZZ[X[VYTWT"#,
+    r#" 55E_\N[O\P]O]N\M[MYNWPRXPZN[K[HZGXGVHTISKRPPROTMUKUITGRFPGOIOLPRQUSXUZW[Y[ZYZX RK[IZHXHVITJSPP ROLPQQTSWUYWZYZZY"#,
+    r#"  8MXUHTGUFVGVHUJSL"#,
+    r#" 20KZZBVESHQKOONTNXO]P`Qb RVESIQMPPOUOZP_Qb"#,
+    r#" 20JYSBTDUGVLVPUUSYQ\N_Jb RSBTEUJUOTTSWQ[N_"#,
+    r#"  9J[TFTR ROIYO RYIOO"#,
+    r#"  6E_RIR[ RIR[R"#,
+    r#"  8MXP[OZPYQZQ[P]N_"#,
+    r#"  3E_IR[R"#,
+    r#"  6MWRYQZR[SZRY"#,
+    r#"  3G]_BEb"#,
+    r#" 42H]TFQGOIMLLOKSKVLYMZO[Q[TZVXXUYRZNZKYHXGVFTF RTFRGPINLMOLSLVMYO[ RQ[SZUXWUXRYNYKXHVF"#,
+    r#" 15H]TJO[ RVFP[ RVFSIPKNL RUIQKNL"#,
+    r#" 42H]OJPKOLNKNJOHPGSFVFYGZIZKYMWOTQPSMUKWI[ RVFXGYIYKXMVOPS RJYKXMXRZUZWYXW RMXR[U[WZXW"#,
+    r#" 50H]OJPKOLNKNJOHPGSFVFYGZIZKYMVOSP RVFXGYIYKXMVO RQPSPVQWRXTXWWYVZS[O[LZKYJWJVKULVKW RSPUQVRWTWWVYUZS["#,
+    r#" 10H]XGR[ RYFS[ RYFJUZU"#,
+    r#" 39H]QFLP RQF[F RQGVG[F RLPMOPNSNVOWPXRXUWXUZR[O[LZKYJWJVKULVKW RSNUOVPWRWUVXTZR["#,
+    r#" 46H]YIXJYKZJZIYGWFTFQGOIMLLOKSKWLYMZO[R[UZWXXVXSWQVPTOQOOPMRLT RTFRGPINLMOLSLXMZ RR[TZVXWVWRVP"#,
+    r#" 30H]NFLL R[FZIXLSRQUPWO[ RXLRRPUOWN[ RMIPFRFWI RNHPGRGWIYIZH[F"#,
+    r#" 63H]SFPGOHNJNMOOQPTPXOYNZLZIYGVFSF RSFQGPHOJOMPOQP RTPWOXNYLYIXGVF RQPMQKSJUJXKZN[R[VZWYXWXTWRVQTP RQPNQLSKUKXLZN[ RR[UZVYWWWSVQ"#,
+    r#" 46H]YMXOVQTRQROQNPMNMKNIPGSFVFXGYHZJZNYRXUVXTZQ[N[LZKXKWLVMWLX ROQNONKOIQGSF RXGYIYNXRWUUXSZQ["#,
+    r#" 11MXSMRNSOTNSM RPYOZP[QZ"#,
+    r#" 14MXSMRNSOTNSM RP[OZPYQZQ[P]N_"#,
+    r#"  4F^ZIJRZ["#,
+    r#"  6E_IO[O RIU[U"#,
+    r#"  4F^JIZRJ["#,
+    r#" 34H]OJPKOLNKNJOHPGSFWFZG[I[KZMYNSPQQQSRTTT RWFYGZIZKYMXNVO RPYOZP[QZPY"#,
+    r#" 56E`WNVLTKQKOLNMMPMSNUPVSVUUVS RQKOMNPNSOUPV RWKVSVUXVZV\T]Q]O\L[JYHWGTFQFNGLHJJILHOHRIUJWLYNZQ[T[WZYYZX RXKWSWUXV"#,
+    r#" 20G[G[IZLWOSSLVFV[UXSUQSNQLQKRKTLVNXQZT[Y["#,
+    r#" 41F]SHTITLSPRSQUOXMZK[J[IZIWJRKOLMNJPHRGUFXFZG[I[KZMYNWOTP RSPTPWQXRYTYWXYWZU[R[PZOX"#,
+    r#" 24H\TLTMUNWNYMZKZIYGWFTFQGOIMLLNKRKVLYMZO[Q[TZVXWV"#,
+    r#" 35G^TFRGQIPMOSNVMXKZI[G[FZFXGWIWKXMZP[S[VZXXZT[O[KZHYGWFTFRHRJSMUPWRZT\U"#,
+    r#" 28H\VJVKWLYLZKZIYGVFRFOGNINLONPOSPPPMQLRKTKWLYMZP[S[VZXXYV"#,
+    r#" 28H\RLPLNKMINGQFTFXG[G]F RXGVNTTRXPZN[L[JZIXIVJULUNV RQPZP"#,
+    r#" 29G^G[IZMVPQQNRJRGQFPFOGNINLONQOUOXNYMZKZQYVXXVZS[O[LZJXIVIT"#,
+    r#" 38F^MMKLJJJIKGMFNFPGQIQKPONULYJ[H[GZGX RMRVOXN[L]J^H^G]F\FZHXLVRUWUZV[W[YZZY\V"#,
+    r#" 25IZWVUTSQROQLQIRGSFUFVGWIWLVQTVSXQZO[M[KZJXJVKUMUOV"#,
+    r#" 25JYT^R[PVOPOJPGRFTFUGVJVMURR[PaOdNfLgKfKdLaN^P\SZWX"#,
+    r#" 39F^MMKLJJJIKGMFNFPGQIQKPONULYJ[H[GZGX R^I^G]F\FZGXIVLTNROPO RROSQSXTZU[V[XZYY[V"#,
+    r#" 29I\MRORSQVOXMYKYHXFVFUGTISNRSQVPXNZL[J[IZIXJWLWNXQZT[V[YZ[X"#,
+    r#" 45@aEMCLBJBICGEFFFHGIIIKHPGTE[ RGTJLLHMGOFPFRGSISKRPQTO[ RQTTLVHWGYFZF\G]I]K\PZWZZ[[\[^Z_YaV"#,
+    r#" 32E]JMHLGJGIHGJFKFMGNINKMPLTJ[ RLTOLQHRGTFVFXGYIYKXPVWVZW[X[ZZ[Y]V"#,
+    r#" 29H]TFQGOIMLLNKRKVLYMZO[Q[TZVXXUYSZOZKYHXGVFTFRHRKSNUQWSZU\V"#,
+    r#" 31F_SHTITLSPRSQUOXMZK[J[IZIWJRKOLMNJPHRGUFZF\G]H^J^M]O\PZQWQUPTO"#,
+    r#" 32H^ULTNSOQPOPNNNLOIQGTFWFYGZIZMYPWSSWPYNZK[I[HZHXIWKWMXPZS[V[YZ[X"#,
+    r#" 38F_SHTITLSPRSQUOXMZK[J[IZIWJRKOLMNJPHRGUFYF[G\H]J]M\O[PYQVQSPTQUSUXVZX[ZZ[Y]V"#,
+    r#" 28H\H[JZLXOTQQSMTJTGSFRFQGPIPKQMSOVQXSYUYWXYWZT[P[MZKXJVJT"#,
+    r#" 25H[RLPLNKMINGQFTFXG[G]F RXGVNTTRXPZN[L[JZIXIVJULUNV"#,
+    r#" 33E]JMHLGJGIHGJFKFMGNINKMOLRKVKXLZN[P[RZSYUUXMZF RXMWQVWVZW[X[ZZ[Y]V"#,
+    r#" 32F]KMILHJHIIGKFLFNGOIOKNOMRLVLYM[O[QZTWVTXPYMZIZGYFXFWGVIVKWNYP[Q"#,
+    r#" 25C_HMFLEJEIFGHFIFKGLILLK[ RUFK[ RUFS[ RaF_G\JYNVTS["#,
+    r#" 36F^NLLLKKKILGNFPFRGSISLQUQXRZT[V[XZYXYVXUVU R]I]G\FZFXGVITLPUNXLZJ[H[GZGX"#,
+    r#" 38F]KMILHJHIIGKFLFNGOIOKNOMRLVLXMZN[P[RZTXVUWSYM R[FYMVWT]RbPfNgMfMdNaP^S[VY[V"#,
+    r#" 40H]ULTNSOQPOPNNNLOIQGTFWFYGZIZMYPWTTWPZN[K[JZJXKWNWPXQYR[R^QaPcNfLgKfKdLaN^Q[TYZV"#,
+    r#" 12KYOBOb RPBPb ROBVB RObVb"#,
+    r#"  3KYKFY^"#,
+    r#" 12KYTBTb RUBUb RNBUB RNbUb"#,
+    r#" 11JZPLRITL RMORJWO RRJR["#,
+    r#"  3JZJ]Z]"#,
+    r#"  8MXVFTHSJSKTLUKTJ"#,
+    r#" 22L\UUTSRRPRNSMTLVLXMZO[Q[SZTXVRUWUZV[W[YZZY\V"#,
+    r#" 23M[MVOSRNSLTITGSFQGPIOMNTNZO[P[RZTXUUURVVWWYW[V"#,
+    r#" 14MXTTTSSRQROSNTMVMXNZP[S[VYXV"#,
+    r#" 24L\UUTSRRPRNSMTLVLXMZO[Q[SZTXZF RVRUWUZV[W[YZZY\V"#,
+    r#" 17NXOYQXRWSUSSRRQROSNUNXOZQ[S[UZVYXV"#,
+    r#" 24OWOVSQUNVLWIWGVFTGSIQQNZKaJdJfKgMfNcOZP[R[TZUYWV"#,
+    r#" 28L[UUTSRRPRNSMTLVLXMZO[Q[SZTY RVRTYPdOfMgLfLdMaP^S\U[XY[V"#,
+    r#" 29M\MVOSRNSLTITGSFQGPIOMNSM[ RM[NXOVQSSRURVSVUUXUZV[W[YZZY\V"#,
+    r#" 16PWSMSNTNTMSM RPVRRPXPZQ[R[TZUYWV"#,
+    r#" 20PWSMSNTNTMSM RPVRRLdKfIgHfHdIaL^O\Q[TYWV"#,
+    r#" 33M[MVOSRNSLTITGSFQGPIOMNSM[ RM[NXOVQSSRURVSVUTVQV RQVSWTZU[V[XZYY[V"#,
+    r#" 18OWOVQSTNULVIVGUFSGRIQMPTPZQ[R[TZUYWV"#,
+    r#" 33E^EVGSIRJSJTIXH[ RIXJVLSNRPRQSQTPXO[ RPXQVSSURWRXSXUWXWZX[Y[[Z\Y^V"#,
+    r#" 23J\JVLSNROSOTNXM[ RNXOVQSSRURVSVUUXUZV[W[YZZY\V"#,
+    r#" 23LZRRPRNSMTLVLXMZO[Q[SZTYUWUUTSRRQSQURWTXWXYWZV"#,
+    r#" 24KZKVMSNQMUGg RMUNSPRRRTSUUUWTYSZQ[ RMZO[R[UZWYZV"#,
+    r#" 27L[UUTSRRPRNSMTLVLXMZO[Q[SZ RVRUUSZPaOdOfPgRfScS\U[XY[V"#,
+    r#" 15MZMVOSPQPSSSTTTVSYSZT[U[WZXYZV"#,
+    r#" 16NYNVPSQQQSSVTXTZR[ RNZP[T[VZWYYV"#,
+    r#" 16OXOVQSSO RVFPXPZQ[S[UZVYXV RPNWN"#,
+    r#" 19L[LVNRLXLZM[O[QZSXUU RVRTXTZU[V[XZYY[V"#,
+    r#" 17L[LVNRMWMZN[O[RZTXUUUR RURVVWWYW[V"#,
+    r#" 25I^LRJTIWIYJ[L[NZPX RRRPXPZQ[S[UZWXXUXR RXRYVZW\W^V"#,
+    r#" 20JZJVLSNRPRQSQZR[U[XYZV RWSVRTRSSOZN[L[KZ"#,
+    r#" 23L[LVNRLXLZM[O[QZSXUU RVRPdOfMgLfLdMaP^S\U[XY[V"#,
+    r#" 23LZLVNSPRRRTTTVSXQZN[P\Q^QaPdOfMgLfLdMaP^S\WYZV"#,
+    r#" 40KYTBRCQDPFPHQJRKSMSOQQ RRCQEQGRISJTLTNSPORSTTVTXSZR[Q]Q_Ra RQSSUSWRYQZP\P^Q`RaTb"#,
+    r#"  3NVRBRb"#,
+    r#" 40KYPBRCSDTFTHSJRKQMQOSQ RRCSESGRIQJPLPNQPURQTPVPXQZR[S]S_Ra RSSQUQWRYSZT\T^S`RaPb"#,
+    r#" 24F^IUISJPLONOPPTSVTXTZS[Q RISJQLPNPPQTTVUXUZT[Q[O"#,
+];
 
 /// Roman simplex (`futural.jhf`), ASCII 32 (space) to 126 (`~`), in order.
 pub const FUTURAL: [&str; 95] = [
@@ -209,3 +318,45 @@ pub const MATHLOW: &[(char, &str)] = &[
     ('∠', r#"  4F^[BI[[["#),
     ('∴', r#" 18E_RIQJRKSJRI RIYHZI[JZIY R[YZZ[[\Z[Y"#),
 ];
+
+/// Strokes of a record, in font units. `None` when the record is malformed.
+pub fn parse(data: &str) -> Option<Vec<Vec<Pt>>> {
+    let b = data.as_bytes();
+    let count: usize = std::str::from_utf8(b.get(..3)?).ok()?.trim().parse().ok()?;
+    let body = b.get(3..3 + 2 * count)?;
+    let mut strokes: Vec<Vec<Pt>> = vec![Vec::new()];
+    for pair in body.as_chunks::<2>().0.iter().skip(1) {
+        if pair == b" R" {
+            strokes.push(Vec::new());
+            continue;
+        }
+        let x = pair[0] as f32 - b'R' as f32;
+        let y = pair[1] as f32 - b'R' as f32;
+        strokes.last_mut()?.push(Pt::new(x, y));
+    }
+    strokes.retain(|s| !s.is_empty());
+    Some(strokes)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn records_parse() {
+        for rec in FUTURAL
+            .iter()
+            .chain(&SCRIPTS)
+            .chain(GREEK.iter().chain(MATHLOW).map(|g| &g.1))
+        {
+            assert!(parse(rec).is_some(), "{rec}");
+        }
+        // "1": a flag and a stem, one stroke from (-4,-8) to (1,9).
+        let s = parse(FUTURAL[usize::from(b'1' - b' ')]).unwrap();
+        assert_eq!(s.len(), 1);
+        assert_eq!(s[0][0], Pt::new(-4.0, -8.0));
+        assert_eq!(*s[0].last().unwrap(), Pt::new(1.0, 9.0));
+        assert!(parse("").is_none());
+        assert!(parse(" 9H\\").is_none());
+    }
+}

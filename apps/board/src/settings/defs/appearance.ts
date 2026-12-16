@@ -61,9 +61,9 @@ registerSettings([
   },
   {
     id: "appearance.iconStyle", category: "appearance", order: 50, type: "segmented", label: "Icon style",
-    description: "Rupok: our filled icons that read from the back of the room. The others are thinner line icons.",
+    description: "Rupok: colour icons, one colour per tool, easy to spot from the back of the room. Line: thin black-and-white outlines. Filled: solid black-and-white.",
     keywords: ["icons", "আইকন", "bold", "duotone", "filled", "big", "rupok"],
-    options: [{ value: "rupok", label: "Rupok" }, { value: "linear", label: "Linear" }, { value: "line-duotone", label: "Duotone" }, { value: "broken", label: "Broken" }, { value: "bold", label: "Bold" }],
+    options: [{ value: "rupok", label: "Rupok" }, { value: "linear", label: "Line" }, { value: "bold", label: "Filled" }],
     ...pref("iconStyle"),
   },
   {

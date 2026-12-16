@@ -5,13 +5,20 @@ import { createSignal } from "solid-js";
 import { jsonStore } from "../settings/bind";
 
 /** Settings → AI & agents → Solve this (settings/defs/solve.ts). */
+export type HandStyle = "teacher" | "neat" | "joined" | "cursive";
+
 export const solvePrefs = jsonStore("rupok.solve", {
-  /** "teacher": the teacher's own handwriting where taught; "neat": a standard hand. */
-  style: "teacher" as "teacher" | "neat",
+  /** The board's handwriting, for Solve this, the magic pen and voice text:
+   * "teacher" (the teacher's own where taught), "neat" (print), "joined"
+   * (print with each word's letters linked) or "cursive" (a script hand). */
+  style: "teacher" as HandStyle,
   /** Pen speed multiplier (1 = brisk board writing). */
   speed: 1,
-  /** Show the solution to the teacher first; it goes on the board on "Write it on the board". */
-  preview: true,
+  /** Show the solution to the teacher first; it goes on the board on "Write it on the board".
+   * Off by default: the solution is written straight on the board, line by
+   * line, with one Undo (a check dialog, the chat and the card at once was
+   * too much in class). */
+  preview: false,
   /** In Teach, each Next (clicker, key, swipe) writes the next line. */
   teachStep: true,
   /** Students may use Solve this in Student view. */

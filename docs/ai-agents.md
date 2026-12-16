@@ -533,8 +533,9 @@ tools (`get_lesson_outline`, `add_page`, `add_text`, `add_smart_object`,
 | `show_progress(id?, title?, step?, plan?, percent?, state?, kind?, x?, y?, w?, h?, page?, preview_html?, error?)` | A working card where your result will land, live for the class (not saved). See [AI in action](#show_progress). |
 | `write_handwriting(lines, anchor?, style?, speed?, color?, size?, step_mode?)` | Write lines (text with inline LaTeX) in handwriting, animated stroke by stroke, below the anchor (or below earlier writing: `anchor.group`); one undo step. See [Solve this](#solve-this). |
 | `set_board_theme(page_color?, pattern?, ui?)` | Page colour (white, paper, chalkboard, blackboard, #hex) and pattern; app light/dark. |
-| `start_voice_text(x?, y?, w?, lang?, mode?, style?)` | Live only. Turn on [Voice on the board](#voice-on-the-board): the teacher speaks and the words appear in a box at `x, y`, `w` wide (default: under the last voice text, else mid-page), wrapped inside the page. `lang` `en-US` or `bn-BD`; `mode` `text` (default) or `ask` (the words become a chat prompt); `style` `typed` (default) or `handwriting`. Refused when the board has no speech recognition or voice input is off. |
+| `start_voice_text(x?, y?, w?, lang?, mode?, style?)` | Live only. Turn on [Voice on the board](#voice-on-the-board): the teacher speaks and the words appear in a box at `x, y`, `w` wide (default: under the last voice text, else mid-page), wrapped inside the page. `lang` `en-US` or `bn-BD`; `mode` `text` (default), `ask` (the words become a chat prompt) or `draw` (the magic pen draws what was said); `style` `typed` (default) or `handwriting`. Refused when the board has no speech recognition or voice input is off. |
 | `stop_voice_text(cancel?)` | Live only. Finish: the words become one text item (one undo step) and the result has `text` and `item_id`; `cancel: true` throws them away. |
+| `magic_draw(prompt, about_selection?, fix?, x?, y?, w?, h?)` | Live only. The magic pen draws `prompt` ("a plant cell with labels") on the page in front of the class: outline first, then each part, then the labels, starting within about a second. It draws in the box `x, y, w, h` (default: from `x, y` to the page's edges, or the whole page) and returns when the drawing is done, with the number of lines drawn. Uses the teacher's Claude API key on the board (Claude Haiku, no thinking); each line is its own undo step and the toast's Undo takes back the whole drawing. With `about_selection: true` the pen sees a picture of the teacher's selection and its exact lines: it works on the selection in place ("fill this table with odd numbers") or draws something new in free room beside it (the board's AI ▾ menu: Visualize this, Make a graph, Make a diagram, or the teacher's own words); add `fix: true` for Fix this, which redraws the selection clean in its own place and removes the rough original. Prefer it to a Smart Object for diagrams in class. |
 | `set_page_design(path, page?, all_pages?, color?, pattern?, background_svg?, background_image?, background_fit?, background_opacity?, background_dim?, remove_background?)` | Page design: colour, pattern and a background image (SVG, or base64 PNG/JPEG), for a page or every page. Only `path`: read the design. Live or on a file. |
 | `set_branding(path, scope?, page?, logo_svg?, logo_image?, logo_corner?, logo_x?, logo_y?, logo_width?, logo_opacity?, remove_logo?, school?, teacher?, class?, date?, text_position?, text_align?, hidden?, remove?)` | Logo and header/footer line on every page (`scope: "lesson"`) or one page; text placeholders `{lesson}`, `{page}`, `{pages}`, `{date}`, `{teacher}`, `{school}`, `{subject}`, `{course}`, `{chapter}`. Only `path`: read it. |
 
@@ -769,17 +770,15 @@ chip **Solve what I select** next to the AI chip, then lasso; in the chat,
 stroke by stroke, below the problem.
 
 **What the board sends** in the chat: a picture of the selection, the
-selection as JSON (item ids, bounds), the offline maths recogniser's reading
-(n-best LaTeX with confidences, `crates/rupok-ink/src/math`) and this prompt
-(`apps/board/src/solve/index.ts`, `solvePrompt`):
+selection as JSON (item ids, bounds) and this prompt
+(`apps/board/src/solve/index.ts`, `solvePrompt`); the AI reads the problem
+from the picture:
 
 ```text
 Solve this problem from my board, step by step, for my class.
 
 The picture shows what I selected on page 1 (item ids: …).
-Rupok's offline handwriting recogniser read it as (best guess first; check against the picture):
-1. $2x+3=7$ (confidence 0.75)
-2. $2x+5=7$ (confidence 0.09)
+Read the problem from the picture.
 
 Please:
 1. Work out the solution, then check every step and all the arithmetic before writing anything.
@@ -798,7 +797,7 @@ The teacher checks the solution before the class sees it: when write_handwriting
 `_`, `\sqrt`, Greek, operators, `\text`), `anchor` (`item_ids`, `region`,
 or `x`/`y`; `side`: `below` or `right`; `group`: continue below an earlier
 call's writing and join its group; default: the selection), `style`
-(`teacher` | `neat` | `joined`: neat letters joined within words), `speed` (0.25–4), `color`, `size` (capital height, px),
+(`teacher` | `neat` | `joined`: neat letters joined within words | `cursive`: a script hand; default the teacher's AI handwriting setting), `speed` (0.25–4), `color`, `size` (capital height, px),
 `step_mode` (`all` | `one-line-per-click`). The board synthesises the strokes
 (`rupok_ink::write`: Hershey single-stroke glyphs or the teacher's own,
 smoothed with a Catmull-Rom spline and written in a hand's pen order,
@@ -1070,11 +1069,12 @@ An operation is `{"op": "<name>", …fields}`; the names and fields are the
 `library_move`, `library_rename`, `library_trash`, `get_settings`,
 `set_setting`, `get_dock_layout`, `set_dock_layout`, `list_dock_items`,
 `save_dock_preset`, `apply_dock_preset`, `swap_islands`, `move_island`,
-`show_pages_panel`, `start_voice_text`, `stop_voice_text`). `add_shape` and `add_table` run in the board's engine
+`show_pages_panel`, `start_voice_text`, `stop_voice_text`, `magic_draw`). `add_shape` and `add_table` run in the board's engine
 (`crates/rupok-wasm` `engine/insert.rs`) and are drawn on stroke by stroke;
 `show_progress` runs in the web app; the board ops run in
 `apps/board/src/agentControl.ts`; the voice ops in the board app, which
-owns the microphone (`apps/board/src/voice/board.ts`); the rest in
+owns the microphone (`apps/board/src/voice/board.ts`); `magic_draw` in the
+board app, which calls the model with the teacher's key (`apps/board/src/magicPen/`); the rest in
 `rupok_live::apply` (also on lesson files). The board adds `def`
 (`add_stamp`), `base` (`update_stamp`) and `in_library` (`delete_stamp`)
 from the teacher's device library before running the stamp ops.

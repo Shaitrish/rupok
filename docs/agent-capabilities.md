@@ -177,10 +177,12 @@ changes alike (Auto-approve covers them the same way).
 | Solve this | ✅ | ✅ | `write_handwriting` (the agent is the solver) | – | ✅ |
 | Show the AI working (a live card where the result will land) | ✗ | ✅ | `show_progress` | – | ✅ |
 | To text (ink to text) | ✅ | ✅ | `replace_items_with_text` | ✅ | ✅ |
-| Handwriting maths recognition | ✗ | 🔒 | Teacher only: it reads the pen as it writes; agents read handwriting with `get_page_snapshot`. | | |
 | Teach Rupok my handwriting | ✗ | 🔒 | Teacher only: needs the teacher's own writing (physical input). | | |
 | Voice dictation | ✗ | 🔒 | Teacher only: the microphone. Language and style are settings (below). | | |
 | Voice on the board (speech becomes text or an AI question) | ✗ | ✅ | `start_voice_text`, `stop_voice_text` (the board's own microphone, which the teacher allows) | – | ✅ |
+| Magic pen (a diagram drawn live, layer by layer) | ✗ | ✅ | `magic_draw`, or `start_voice_text` with `mode: "draw"` | – | ✅ |
+| Visualize a selection (Visualize this, Make a graph, Make a diagram, own words) | ✗ | ✅ | `magic_draw` with `about_selection: true` | – | ✅ |
+| Fix this (redraw a rough drawing or handwriting clean, in place) | ✗ | ✅ | `magic_draw` with `about_selection: true, fix: true` | – | ✅ |
 
 ## Class platforms (partner panels)
 
@@ -237,6 +239,7 @@ board and on files; **board** operations run in the board app
 | `show_pages_panel` | board (`pagesPanel.ts`; with `side` it changes a setting, so Class mode still asks) | control |
 | `undo` | board | write |
 | `start_voice_text`, `stop_voice_text` | board (`voice/board.ts`, the microphone) | write |
+| `magic_draw` | board (`magicPen/`, the teacher's Claude key) | write |
 | `library_list`, `get_settings`, `get_dock_layout`, `list_dock_items` | board | read |
 | `library_create_lesson`, `library_move`, `library_rename`, `library_trash`, `set_setting`, `set_dock_layout`, `save_dock_preset`, `apply_dock_preset`, `swap_islands`, `move_island` | board | write |
 | `open_partner_panel`, `close_partner_panel` | board (`partner/`, the class panel; not saved) | control |
@@ -278,6 +281,8 @@ the AI chip's Undo puts it back.
 | `pen.scratchOut` | agent | `set_setting` |
 | `pen.stampQuickMenu` | agent | `set_setting` |
 | `pen.stampSounds` | agent | `set_setting` |
+| `pen.inkSounds` | agent | `set_setting` |
+| `pen.inkVolume` | agent | `set_setting` |
 | `pen.stampFavorites` | teacher only | A personal picker; agents place stamps with `add_stamp`. |
 | `pen.teachHandwriting` | teacher only | Needs the teacher's own handwriting (physical input). |
 | `modes.teachMinimal` | agent | `set_setting` (Teach with only the small controller in the bottom-left corner) |
@@ -289,6 +294,8 @@ the AI chip's Undo puts it back.
 | `modes.floatObjects` | agent | `set_setting` (desktop app) |
 | `modes.editor` | agent | `get_dock_layout`, `set_dock_layout` (this entry is the editor section) |
 | `modes.dockReset` | agent | `apply_dock_preset` with `Default` |
+| `touch.boardSize` | agent | `set_setting` |
+| `touch.setup` | teacher only | The first-run steps need the teacher at the board (physical input). |
 | `touch.fingers` | agent | `set_setting` |
 | `touch.palmEraser` | agent | `set_setting` |
 | `touch.palmSize` | agent | `set_setting` |
@@ -391,7 +398,8 @@ What each button does is in the tables above.
 | `lasso` | `select_items` |
 | `laser` | `point_at` |
 | `text` | `add_text`, `update_text` |
-| `voice` | `start_voice_text`, `stop_voice_text` |
+| `voice` | `start_voice_text`, `stop_voice_text`, `magic_draw` |
+| `magic` | `set_tool` (tool `magic`), `magic_draw` |
 | `shape` | `add_shape`, `add_table` |
 | `stamp` | `add_stamp`, `create_stamp` |
 | `rect` | `add_shape` |

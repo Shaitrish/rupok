@@ -77,6 +77,11 @@ const HOLD_SLOP_PX: f32 = 6.0;
 const WRITING_GAP_MS: f64 = 450.0;
 /// "Writing size" for that guard: the previous stroke's larger side, px.
 const WRITING_PX: f32 = 110.0;
+/// Writing-size ink this recent (ms) and close is a word being written: a
+/// stroke at most [`LETTER_RATIO`] times its size beside it is another
+/// letter, even after a pause to think.
+const WORD_GAP_MS: f64 = 4000.0;
+const LETTER_RATIO: f32 = 2.5;
 /// Scratch-out flash duration, ms.
 const FLASH_MS: f64 = 420.0;
 /// Flash colour (Radix red 9).
@@ -372,12 +377,12 @@ impl<S: InkSink> Engine<S> {
         }
         // Standalone shapes snap on pen-up only in Auto, and never in the
         // middle of handwriting; composites may always fire.
-        let standalone =
-            self.smart.mode == SmartMode::Auto && !self.writing_context(&stroke, started);
         let ctx = Context {
             opts,
             neighbours: self.neighbours(&stroke, started, None),
         };
+        let standalone = self.smart.mode == SmartMode::Auto
+            && !self.writing_context(&stroke, started, &ctx.neighbours);
         let prop = match held {
             Some(_) => None,
             None => Registry::standard().recognize(seen, &ctx, standalone),
@@ -927,21 +932,53 @@ impl<S: InkSink> Engine<S> {
     }
 
     /// Handwriting in progress: the previous stroke was writing-size, ended
-    /// moments ago and sits right next to this one.
-    fn writing_context(&self, s: &StrokeData, started: f64) -> bool {
-        let Some(li) = &self.last_ink else {
-            return false;
+    /// moments ago and sits right next to this one; or, among the `near`
+    /// strokes, a word written in the last few seconds that this stroke is
+    /// another letter of, or whose tops it runs along (a Bangla headline,
+    /// মাত্রা, drawn after its letters).
+    fn writing_context(&self, s: &StrokeData, started: f64, near: &[Neighbour]) -> bool {
+        let b = s.aabb();
+        let gap = |l: [f32; 4]| {
+            (l[0] - b[2])
+                .max(b[0] - l[2])
+                .max(l[1] - b[3])
+                .max(b[1] - l[3])
         };
-        if li.snapped || started - li.ended > WRITING_GAP_MS || li.size_px > WRITING_PX {
+        let (w, h) = (b[2] - b[0], b[3] - b[1]);
+        let side = w.max(h);
+        let zoom = self.camera.zoom.max(1e-4);
+        let reach = (0.5 * side).max(60.0 / zoom);
+        if let Some(li) = &self.last_ink
+            && !li.snapped
+            && started - li.ended <= WRITING_GAP_MS
+            && li.size_px <= WRITING_PX
+            && gap(li.bounds) <= reach
+        {
+            return true;
+        }
+        let mut sizes: Vec<f32> = Vec::new();
+        let mut tops = 0;
+        for n in near {
+            let l = n.bounds;
+            let (nw, nh) = (l[2] - l[0], l[3] - l[1]);
+            if n.shape.is_some()
+                || !(0.0..=WORD_GAP_MS).contains(&n.gap_ms)
+                || nw.max(nh) * zoom > WRITING_PX
+                || gap(l) > reach
+            {
+                continue;
+            }
+            sizes.push(nw.max(nh));
+            let (cx, cy) = ((l[0] + l[2]) / 2.0, (b[1] + b[3]) / 2.0);
+            if h <= 0.15 * w && cx >= b[0] && cx <= b[2] && (cy - l[1]).abs() <= 0.25 * nh {
+                tops += 1;
+            }
+        }
+        if sizes.is_empty() {
             return false;
         }
-        let (b, l) = (s.aabb(), li.bounds);
-        let gap = (l[0] - b[2])
-            .max(b[0] - l[2])
-            .max(l[1] - b[3])
-            .max(b[1] - l[3]);
-        let side = (b[2] - b[0]).max(b[3] - b[1]);
-        gap <= (0.5 * side).max(60.0 / self.camera.zoom)
+        sizes.sort_by(f32::total_cmp);
+        tops >= 2 || side <= LETTER_RATIO * sizes[sizes.len() / 2]
     }
 
     /// Rewrite stroke `id` (just committed from `raw`) as the clean shape.
@@ -1413,81 +1450,6 @@ impl<S: InkSink> Engine<S> {
         Ok(id)
     }
 
-    // ------------------------------------------------- maths preview
-
-    /// The handwriting around the last pen stroke, for the maths live
-    /// preview: plain (unsnapped) pen strokes of writing size, chained by
-    /// closeness, written within two minutes, in writing order.
-    /// `{"ids", "bounds": [x0, y0, x1, y1], "xy": [x, y, …], "counts",
-    /// "color"}` (world units, offsets applied), or `null`.
-    pub fn math_cluster_json(&self) -> String {
-        const MAX: usize = 60;
-        const SMALL_PX: f32 = 220.0;
-        let zoom = self.camera.zoom.max(1e-4);
-        let plain = |it: &Item| -> Option<StrokeData> {
-            let ItemData::Stroke(s) = &it.data else {
-                return None;
-            };
-            let b = s.aabb();
-            let big = (b[2] - b[0]).max(b[3] - b[1]) * zoom > SMALL_PX;
-            (s.tool == "pen" && s.shape.is_none() && !big).then(|| s.clone())
-        };
-        let Some(start) = self.last_pen.as_ref().and_then(|id| self.scene.get(id)) else {
-            return "null".into();
-        };
-        let Some(first) = plain(start) else {
-            return "null".into();
-        };
-        let since = start.created - 120_000.0;
-        let mut picked: Vec<(f64, ItemId, StrokeData)> =
-            vec![(start.created, start.id.clone(), first)];
-        let mut seen: HashSet<ItemId> = HashSet::from([start.id.clone()]);
-        let mut i = 0;
-        while i < picked.len() && picked.len() < MAX {
-            let b = picked[i].2.aabb();
-            let h = (b[3] - b[1]).max(b[2] - b[0]);
-            let pad = (0.9 * h).max(36.0 / zoom);
-            for it in self
-                .scene
-                .query([b[0] - pad, b[1] - pad, b[2] + pad, b[3] + pad])
-            {
-                if seen.contains(&it.id) || it.created < since {
-                    continue;
-                }
-                if let Some(s) = plain(it) {
-                    seen.insert(it.id.clone());
-                    picked.push((it.created, it.id.clone(), s));
-                }
-            }
-            i += 1;
-        }
-        picked.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
-        let mut bounds = [f32::MAX, f32::MAX, f32::MIN, f32::MIN];
-        let (mut xy, mut counts) = (Vec::new(), Vec::new());
-        for (_, _, s) in &picked {
-            let b = s.aabb();
-            bounds = [
-                bounds[0].min(b[0]),
-                bounds[1].min(b[1]),
-                bounds[2].max(b[2]),
-                bounds[3].max(b[3]),
-            ];
-            counts.push(s.points.len());
-            for q in &s.points {
-                xy.push(q.x + s.offset[0]);
-                xy.push(q.y + s.offset[1]);
-            }
-        }
-        serde_json::json!({
-            "ids": picked.iter().map(|p| &p.1).collect::<Vec<_>>(),
-            "bounds": bounds,
-            "xy": xy,
-            "counts": counts,
-            "color": super::css_color(picked[0].2.color),
-        })
-        .to_string()
-    }
-
     // --------------------------------------------------- ink → text
 
     /// The selected ink for handwriting recognition, in writing order:
@@ -1768,6 +1730,39 @@ mod tests {
         assert!(strokes(&e).iter().all(|s| s.shape.is_none()));
         // After a pause it is a shape again.
         draw(&mut e, &circle([900.0, 340.0], 110.0), end + 5000.0);
+        assert_eq!(strokes(&e).last().unwrap().shape.as_deref(), Some("circle"));
+    }
+
+    #[test]
+    fn a_word_being_written_never_snaps() {
+        let mut e = engine(SmartMode::Auto);
+        // Bangla letters' stems hanging from where the headline will go,
+        // evenly spaced: the worst case for a number line…
+        let mut t = 1000.0;
+        for x in [300.0, 360.0, 420.0, 480.0, 540.0] {
+            t = draw(
+                &mut e,
+                &densify(&[[x, 302.0], [x + 1.0, 372.0]], 4.0),
+                t + 300.0,
+            );
+        }
+        // …then the headline (মাত্রা) across their tops after a pause.
+        t = draw(
+            &mut e,
+            &densify(&[[280.0, 300.0], [560.0, 301.0]], 5.0),
+            t + 900.0,
+        );
+        e.deferred_tick(t + DEFER_MS + 10.0);
+        let shapes: Vec<_> = strokes(&e).into_iter().filter_map(|s| s.shape).collect();
+        assert!(shapes.is_empty(), "no line, no number line: {shapes:?}");
+        // A round letter after a pause to think is still writing.
+        t = draw(&mut e, &circle([620.0, 340.0], 55.0), t + 1500.0);
+        assert!(
+            strokes(&e).iter().all(|s| s.shape.is_none()),
+            "the O stays a letter"
+        );
+        // Circling the word a moment later is a drawing: it snaps.
+        draw(&mut e, &circle([420.0, 336.0], 200.0), t + 1000.0);
         assert_eq!(strokes(&e).last().unwrap().shape.as_deref(), Some("circle"));
     }
 
@@ -2280,9 +2275,9 @@ mod tests {
     }
 
     #[test]
-    fn handwriting_cluster_and_latex_replace() {
+    fn latex_replaces_the_selected_ink() {
         let mut e = engine(SmartMode::Auto);
-        // Two small strokes side by side (a "+" and a "1"), and a far one.
+        // A small "+" and a "1".
         let mut t = draw(
             &mut e,
             &densify(&[[300.0, 320.0], [340.0, 320.0]], 3.0),
@@ -2295,20 +2290,11 @@ mod tests {
         );
         t = draw(
             &mut e,
-            &densify(&[[1200.0, 700.0], [1210.0, 740.0]], 3.0),
-            t + 200.0,
-        );
-        let c: serde_json::Value = serde_json::from_str(&e.math_cluster_json()).unwrap();
-        assert_eq!(c["ids"].as_array().unwrap().len(), 1, "only the far stroke");
-        draw(
-            &mut e,
             &densify(&[[360.0, 300.0], [362.0, 340.0]], 3.0),
             t + 200.0,
         );
-        let c: serde_json::Value = serde_json::from_str(&e.math_cluster_json()).unwrap();
-        let ids: Vec<ItemId> = serde_json::from_value(c["ids"].clone()).unwrap();
-        assert_eq!(ids.len(), 3, "the + and the 1, in writing order");
-        assert_eq!(c["counts"].as_array().unwrap().len(), 3);
+        let ids: Vec<ItemId> = e.scene.ordered().iter().map(|i| i.id.clone()).collect();
+        assert_eq!(ids.len(), 3);
         e.select(ids);
         let id = e
             .replace_selection_with_latex("+1", 300.0, 300.0, 80.0, 40.0, t + 1000.0)
@@ -2320,7 +2306,7 @@ mod tests {
         let dom: serde_json::Value = serde_json::from_str(&e.dom_items_json()).unwrap();
         assert_eq!(dom[0]["latex"], true);
         assert!(e.undo());
-        assert_eq!(strokes(&e).len(), 4, "one undo brings the ink back");
+        assert_eq!(strokes(&e).len(), 3, "one undo brings the ink back");
     }
     #[test]
     fn a_small_plus_stays_ink() {

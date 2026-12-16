@@ -22,7 +22,7 @@ pub mod readable;
 
 pub use object::{Diagnostic, LIBS, ObjectBundle, ObjectManifest, Severity};
 pub use package::{CourseRef, Manifest, Package};
-pub use readable::{Content, Outline, ReadableCache};
+pub use readable::{Content, Outline};
 
 pub const MIMETYPE: &str = "application/vnd.rupok.lesson+zip";
 pub const FORMAT_VERSION: u32 = 1;

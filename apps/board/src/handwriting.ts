@@ -272,3 +272,12 @@ export function textPlacement(bounds: [number, number, number, number], text: st
   const y = y0 + (h - lines * size * 1.25) / 2;
   return { x: x0, y, w: Math.max(size, x1 - x0), size: Math.round(size * 10) / 10 };
 }
+
+/** Font size and box for typeset maths over the ink's bounds. */
+export function mathPlacement(bounds: number[], latex: string) {
+  const [x0, y0, x1, y1] = bounds;
+  const h = Math.max(1, y1 - y0);
+  const tall = /\\frac|\^|_|\\sqrt/.test(latex);
+  const size = Math.min(320, Math.max(16, h / (tall ? 1.6 : 1.15)));
+  return { x: x0, y: y0 + Math.max(0, (h - size * 1.3) / 2), w: Math.max(size, x1 - x0), size: Math.round(size * 10) / 10 };
+}

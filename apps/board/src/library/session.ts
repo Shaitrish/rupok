@@ -19,6 +19,7 @@ import type { Controller } from "../controller";
 import { forgetLessonPath, isDesktop, type LessonFile } from "../platform";
 import { mode, setLessonOpened, setSavedRevision, showToast, studentEntry } from "../state";
 import { autosaveLoad } from "../storage";
+import { pageKey, recallPage } from "../lastPage";
 import type { DesktopDriver } from "./desktop";
 import { idbGet, idbPut } from "./idb";
 import { acquire, heldElsewhere, onLockLost, release } from "./lock";
@@ -309,6 +310,8 @@ export async function openLibrary() {
 export async function closeLesson() {
   await flush();
   unbind();
+  // What opens next without the Library (a file, a new board) is the autosave.
+  pageKey("autosave");
 }
 
 /** Ask whether to take a lesson over from another tab. */
@@ -347,7 +350,9 @@ async function openNow(path: string, opts: { quiet?: boolean; lib?: FileLibrary 
         recovered = true;
       }
     }
+    pageKey(path);
     ctl.board.load(bytes);
+    ctl.board.goto_page(recallPage((JSON.parse(ctl.board.pages_json()) as unknown[]).length));
     ctl.fileHandle = null;
     forgetLessonPath();
     setLessonOpened(true);

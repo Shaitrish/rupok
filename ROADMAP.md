@@ -89,7 +89,7 @@ first (see [CONTRIBUTING.md](CONTRIBUTING.md#rfcs)).
 | 💡 | Submissions (students hand in annotated pages) | | |
 | 📋 | Subject tools: ruler, protractor, compass, graphing, periodic table | [subject-tools](docs/roadmap/subject-tools.md) | intermediate |
 | 📋 | Handwriting to text and math | [handwriting-recognition](docs/roadmap/handwriting-recognition.md) | advanced |
-| 🚧 | Offline handwritten maths → LaTeX (no model, no network): $Q symbol classifier, layout, grammar, n-best with confidence, live-preview API and `MathInk` wasm binding done; Smart Ink UI wiring to do | [math-recognition](docs/design/math-recognition.md), `crates/rupok-ink/src/math` | advanced |
+| ✅ | Offline handwritten maths → LaTeX: built, then removed (wrong too often in class); the AI reads handwritten maths from a picture instead | – | advanced |
 | 💡 | MP4 export of a replay | | |
 | 💡 | Plugin API | | |
 | 📋 | Android app and overlay | [android](docs/roadmap/android.md) | advanced |

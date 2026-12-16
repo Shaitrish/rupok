@@ -5,9 +5,8 @@
 
 import { For, Show, createSignal } from "solid-js";
 import { controller } from "../controller";
-import { type InkSample, PROVIDERS, pickProvider, textPlacement } from "../handwriting";
-import { prefs, selectionIds, showToast } from "../state";
-import { fromInk, looksLikeMath, mathPlacement, recognize } from "../mathInk";
+import { type InkSample, PROVIDERS, mathPlacement, pickProvider, textPlacement } from "../handwriting";
+import { selectionIds, showToast } from "../state";
 import { Icon } from "./Icon";
 
 let settingsOpener: ((section?: string) => void) | null = null;
@@ -15,12 +14,6 @@ let settingsOpener: ((section?: string) => void) | null = null;
 export function registerSettingsOpener(f: (section?: string) => void) {
   settingsOpener = f;
 }
-
-/** Offline maths converts straight away from this confidence; below it the
- * AI reader gets a go when there is one. */
-const OFFLINE_SURE = 0.7;
-/** Without an AI reader, the offline reading is used from here. */
-const OFFLINE_MIN = 0.45;
 
 export function ToTextButton() {
   const [busy, setBusy] = createSignal(false);
@@ -44,21 +37,7 @@ export function ToTextButton() {
     if (json === "null") return;
     const ink = JSON.parse(json) as InkSample;
     const ids = selectionIds();
-    // Maths first, offline: no key and no network. Messy maths goes to the
-    // AI reader when there is one.
     const provider = await pickProvider();
-    if (prefs().smartMath) {
-      const { xy, counts } = fromInk(ink.strokes);
-      const best = recognize(xy, counts)[0];
-      if (looksLikeMath(best) && (best.confidence >= OFFLINE_SURE || (!provider && best.confidence >= OFFLINE_MIN))) {
-        const at = mathPlacement(ink.bounds, best.latex);
-        if (controller.board.replace_selection_with_latex(best.latex, at.x, at.y, at.w, at.size)) {
-          controller.sync(true);
-          showToast("Converted to maths, offline. Undo brings the ink back.");
-        }
-        return;
-      }
-    }
     if (!provider) {
       toggleHelp();
       return;

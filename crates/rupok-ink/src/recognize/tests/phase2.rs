@@ -332,6 +332,14 @@ fn a_line_with_even_ticks_becomes_a_number_line() {
     let mut nw = n.clone();
     nw.push(raw(letter("a", 60.0, [520.0, 370.0]), 900.0));
     assert!(deferred(&ticks[4], &ctx(nw)).is_none());
+    // Bangla stems hanging from a headline (মাত্রা) drawn after them: even
+    // stems, but every one hangs below the line, so it stays writing.
+    let stems: Vec<Neighbour> = [300.0, 400.0, 500.0, 600.0, 700.0]
+        .iter()
+        .map(|&x| raw(h(&[[x, 402.0], [x + 1.0, 470.0]], &mut rng), 1500.0))
+        .collect();
+    let matra = h(&[[260.0, 400.0], [740.0, 401.0]], &mut rng);
+    assert!(deferred(&matra, &ctx(stems)).is_none());
 }
 
 // ------------------------------------------------------- tables and venn

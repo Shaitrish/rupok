@@ -68,6 +68,14 @@ export function apiReady(p = apiPrefs.read()): boolean {
 /** The chat runs on the API key (chat.ts routes its frames here). */
 export const apiOn = () => apiPrefs.read().on && apiReady();
 
+/** The provider alone ("Claude"), for the chat header; the model is in its own chip. */
+export function apiProviderName(): string {
+  const p = apiPrefs.read().provider;
+  if (p === "anthropic") return "Claude";
+  if (p === "openai") return "OpenAI";
+  try { return new URL(apiBaseUrl()).host; } catch { return "Your AI"; }
+}
+
 export function apiLabel(): string {
   const p = apiPrefs.read().provider;
   if (p === "anthropic") return CLAUDE_MODELS.find((m) => m.modelId === apiModel())?.name ?? "Claude";
