@@ -306,6 +306,7 @@ the AI chip's Undo puts it back.
 | `pen.stampSounds` | agent | `set_setting` |
 | `pen.inkSounds` | agent | `set_setting` |
 | `pen.inkVolume` | agent | `set_setting` |
+| `pen.inkSoundVoice` | agent | `set_setting` |
 | `pen.stampFavorites` | teacher only | A personal picker; agents place stamps with `add_stamp`. |
 | `pen.teachHandwriting` | teacher only | Needs the teacher's own handwriting (physical input). |
 | `modes.teachMinimal` | agent | `set_setting` (Teach with only the small controller in the bottom-left corner) |
