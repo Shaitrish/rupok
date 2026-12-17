@@ -15,7 +15,7 @@ export const AGENT_SETTINGS: readonly string[] = [
   "appearance.pagesPanel", "appearance.pagesSide", "appearance.pagesPinned",
   // Pen and ink
   "pen.style", "pen.markerOpacity", "pen.pressure", "pen.smoothing", "pen.hand", "pen.eraserMode", "pen.keepInkOnPage",
-  "pen.smartShapes", "pen.scratchOut", "pen.smartRepeat", "pen.stampQuickMenu", "pen.stampSounds", "pen.inkSounds", "pen.inkVolume",
+  "pen.smartShapes", "pen.scratchOut", "pen.smartRepeat", "pen.stampQuickMenu", "pen.stampSounds", "pen.inkSounds", "pen.inkVolume", "pen.inkSoundVoice",
   // Teaching modes: Teach with only the small controller; shapes after drawing
   "modes.teachMinimal", "modes.shapeAfterTeach", "modes.shapeAfterPrepare",
   // What the mini toolbar shows while Rupok floats over other apps (desktop)
