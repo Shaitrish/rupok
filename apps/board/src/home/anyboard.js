@@ -22,7 +22,7 @@ import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger.js";
-import { Timeline, render as inkRender, wobble, smooth, ellipse, seg, rrect, drawPen, writeTone, writeLevel, writeLp, WRITE_IN, WRITE_OUT } from "./ink.js";
+import { Timeline, render as inkRender, wobble, smooth, ellipse, seg, rrect, drawPen, writeVoice } from "./ink.js";
 import { CHALK } from "./scenes.js";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -681,27 +681,19 @@ function makeVoice(shared) {
   function writer() {
     if (w || !ok()) return w;
     const ac = shared.audio, { white } = noiseBuffers(ac);
-    const src = ac.createBufferSource(); src.buffer = white; src.loop = true;
-    const bp = ac.createBiquadFilter(); bp.type = "bandpass";
-    const gain = ac.createGain(); gain.gain.value = 0;
-    const lp = writeLp(ac);
-    src.connect(bp).connect(lp).connect(gain).connect(ac.destination);
-    src.start();
-    w = { src, bp, lp, gain };
+    w = writeVoice(ac, ac.destination, white);
     return w;
   }
   return {
     write(speed, kind) {
       const v = writer();
       if (!v) return;
-      const ac = shared.audio, now = ac.currentTime;
-      const f = writeTone(kind), g = writeLevel(speed);
-      v.bp.frequency.setTargetAtTime(f[0], now, 0.01); v.bp.Q.setTargetAtTime(f[1], now, 0.01);
-      v.gain.gain.setTargetAtTime(g, now, g > v.gain.gain.value ? WRITE_IN : WRITE_OUT);
+      v.kind(kind);
+      v.speed(speed);
     },
     lift() {
       if (!w || !shared.audio) return;
-      w.gain.gain.setTargetAtTime(0, shared.audio.currentTime, WRITE_OUT);
+      w.speed(0);
     },
     swish() {
       if (!ok()) return;
@@ -729,7 +721,7 @@ function makeVoice(shared) {
       o.connect(g).connect(ac.destination); o.start(now); o.stop(now + 0.24);
     },
     stop() {
-      if (w) { try { w.src.stop(); } catch {} try { w.src.disconnect(); w.bp.disconnect(); w.lp.disconnect(); w.gain.disconnect(); } catch {} w = null; }
+      if (w) { try { w.stop(); } catch {} w = null; }
       for (const n of live) { try { n.stop(); } catch {} try { n.disconnect(); } catch {} }
       live.clear();
     },

@@ -19,6 +19,57 @@ export function writeLp(ac) {
   return lp;
 }
 
+// The recorded stylus-on-glass loop, fetched once sound is on. Until it has loaded
+// the filtered noise above stands in.
+let sampleP = null, sample = null;
+const REC_GAIN = 4; // the loop is levelled to -20 LUFS; this sits it with the noise ceiling
+function loadSample(ac) {
+  sampleP ??= fetch("/sfx/write-stylus.mp3").then((r) => r.arrayBuffer()).then((b) => ac.decodeAudioData(b))
+    .then((buf) => (sample = buf)).catch(() => null);
+  return sampleP;
+}
+
+/** A looping writing voice into `dest`; `noise` is the module's noise buffer for the stand-in. */
+export function writeVoice(ac, dest, noise) {
+  loadSample(ac);
+  const gain = ac.createGain();
+  gain.gain.value = 0;
+  gain.connect(dest);
+  let src = null, bp = null, lp = null, rec = false, cur = 0, kind = "chalk";
+  const build = () => {
+    if (src) { try { src.stop(); } catch { /* not started */ } src.disconnect(); bp?.disconnect(); lp?.disconnect(); }
+    rec = !!sample;
+    src = ac.createBufferSource(); src.buffer = sample ?? noise; src.loop = true;
+    if (rec) { bp = lp = null; src.connect(gain); }
+    else {
+      bp = ac.createBiquadFilter(); bp.type = "bandpass"; [bp.frequency.value, bp.Q.value] = writeTone(kind);
+      lp = writeLp(ac); src.connect(bp).connect(lp).connect(gain);
+    }
+    src.start(0, Math.random() * src.buffer.duration);
+  };
+  build();
+  return {
+    kind(k) { kind = k; if (bp) [bp.frequency.value, bp.Q.value] = writeTone(k); },
+    /** Pen speed in ink px/ms; 0 when the pen is up. */
+    speed(sp) {
+      const v = writeLevel(sp) * (sample ? REC_GAIN : 1);
+      if (Math.abs(v - cur) < 1e-3) return;
+      // Each stroke starts fresh, at a random point of the recording, so no two sound alike.
+      if (cur < 1e-3 && v > 0 && (sample || rec)) build();
+      const t = ac.currentTime;
+      // The recording follows the pen tightly: 12 ms in, 35 ms out (the noise stand-in stays softer).
+      gain.gain.cancelScheduledValues(t);
+      gain.gain.setTargetAtTime(v, t, rec ? (v > cur ? 0.012 : 0.035) : v > cur ? WRITE_IN : WRITE_OUT);
+      if (rec) src.playbackRate.setTargetAtTime(0.9 + 0.2 * Math.min(1, sp / 0.8), t, 0.03); // a faster stroke pitches up a touch
+      cur = v;
+    },
+    stop() {
+      try { src.stop(); } catch { /* already stopped */ }
+      src.disconnect(); bp?.disconnect(); lp?.disconnect(); gain.disconnect();
+    },
+  };
+}
+
 function rng(seed) {
   let s = seed >>> 0 || 1;
   return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);

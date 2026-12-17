@@ -33,7 +33,7 @@ import { RectAreaLightUniformsLib } from "three/addons/lights/RectAreaLightUnifo
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger.js";
-import { Timeline, render as inkRender, tip as inkTip, drawPen, wobble, smooth, seg, writeTone, writeLevel, writeLp, WRITE_IN, WRITE_OUT } from "./ink.js";
+import { Timeline, render as inkRender, tip as inkTip, drawPen, wobble, smooth, seg, writeVoice } from "./ink.js";
 import { CHALK, chalkLesson } from "./scenes.js";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -2895,7 +2895,7 @@ function buildC(env3) {
 
 // ------------------------------------------------------------------ sound ---
 function makeAudio(shared) {
-  let ac = null, noise = null, wSrc = null, wBp = null, wGain = null, hOsc = null, hGain = null, cSrc = null, cGain = null;
+  let ac = null, noise = null, wv = null, hOsc = null, hGain = null, cSrc = null, cGain = null;
   const nodes = [];
   const live = () => !!(shared.soundOn && shared.audio);
   function init() {
@@ -2905,16 +2905,7 @@ function makeAudio(shared) {
     noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
     const d = noise.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    wSrc = ac.createBufferSource();
-    wSrc.buffer = noise;
-    wSrc.loop = true;
-    wBp = ac.createBiquadFilter();
-    wBp.type = "bandpass";
-    wGain = ac.createGain();
-    wGain.gain.value = 0;
-    const wLp = writeLp(ac);
-    wSrc.connect(wBp).connect(wLp).connect(wGain).connect(ac.destination);
-    wSrc.start();
+    wv = writeVoice(ac, ac.destination, noise);
     hOsc = ac.createOscillator();
     hOsc.type = "triangle";
     hOsc.frequency.value = 96;
@@ -2942,7 +2933,7 @@ function makeAudio(shared) {
     cGain.gain.value = 0;
     cSrc.connect(cGain).connect(ac.destination);
     cSrc.start();
-    nodes.push(wSrc, wBp, wLp, wGain, hOsc, hLp, hGain, cSrc, cGain);
+    nodes.push(hOsc, hLp, hGain, cSrc, cGain);
     return true;
   }
   const env = (g, v, tc) => g && g.gain.setTargetAtTime(v, ac.currentTime, tc);
@@ -2957,11 +2948,8 @@ function makeAudio(shared) {
   return {
     writing(speed, kind) {
       if (!init()) return;
-      const [f, q] = writeTone(kind);
-      wBp.frequency.setTargetAtTime(f, ac.currentTime, 0.02);
-      wBp.Q.setTargetAtTime(q, ac.currentTime, 0.02);
-      const v = writeLevel(speed);
-      env(wGain, v, v > wGain.gain.value ? WRITE_IN : WRITE_OUT);
+      wv.kind(kind);
+      wv.speed(speed);
     },
     hum(level, rate) {
       if (!init()) return;
@@ -3014,11 +3002,13 @@ function makeAudio(shared) {
     },
     mute() {
       if (!ac) return;
-      env(wGain, 0, 0.05);
+      wv.speed(0);
       env(hGain, 0, 0.05);
       env(cGain, 0, 0.05);
     },
     dispose() {
+      wv?.stop();
+      wv = null;
       for (const n of nodes) {
         try {
           n.stop?.();

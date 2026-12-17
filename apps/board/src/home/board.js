@@ -23,7 +23,7 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger.js";
-import { Timeline, render, tip, drawPen, wobble, smooth, ellipse, seg, rrect, writeTone, writeLevel, writeLp, WRITE_IN, WRITE_OUT } from "./ink.js";
+import { Timeline, render, tip, drawPen, wobble, smooth, ellipse, seg, rrect, writeLevel, writeVoice } from "./ink.js";
 import { CHALK } from "./scenes.js";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -3887,29 +3887,22 @@ export function mount(container, opts = {}) {
   // ------------------------------------------------------------ sound ---
   const snd = { nodes: null };
   const audioOK = () => !!(S.shared.soundOn && S.shared.audio && S.shared.audio.state !== "closed");
-  function voiceKind() {
-    const n = snd.nodes;
-    if (!n) return;
-    [n.bp.frequency.value, n.bp.Q.value] = writeTone(S.theme === "dark" ? "chalk" : "marker");
-  }
+  function voiceKind() { snd.nodes?.wv.kind(S.theme === "dark" ? "chalk" : "marker"); }
   function ensureVoice() {
     if (snd.nodes) return snd.nodes;
     const ac = S.shared.audio, len = ac.sampleRate * 2, buf = ac.createBuffer(1, len, ac.sampleRate), ch = buf.getChannelData(0);
     for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
-    const src = ac.createBufferSource(), bp = ac.createBiquadFilter(), gain = ac.createGain();
-    src.buffer = buf; src.loop = true; bp.type = "bandpass"; gain.gain.value = 0;
-    src.connect(bp).connect(writeLp(ac)).connect(gain); gain.connect(ac.destination); src.start();
-    snd.nodes = { ac, src, bp, gain, buf, cur: 0 };
+    snd.nodes = { ac, buf, wv: writeVoice(ac, ac.destination, buf), cur: 0 };
     voiceKind();
     return snd.nodes;
   }
   function writeGain(speed) {
     const target = writeLevel(speed);
-    if (!audioOK()) { if (snd.nodes?.cur) { snd.nodes.gain.gain.setTargetAtTime(0, snd.nodes.ac.currentTime, 0.06); snd.nodes.cur = 0; } return; }
+    if (!audioOK()) { if (snd.nodes?.cur) { snd.nodes.wv.speed(0); snd.nodes.cur = 0; } return; }
     if (!target && !snd.nodes) return;
     const n = ensureVoice();
     if (Math.abs(target - n.cur) < 0.004) return;
-    n.gain.gain.setTargetAtTime(target, n.ac.currentTime, target > n.cur ? WRITE_IN : WRITE_OUT);
+    n.wv.speed(speed);
     n.cur = target;
   }
   function blip(kind) {
@@ -3935,7 +3928,7 @@ export function mount(container, opts = {}) {
     blips.add(rec);
     src.onended = () => { blips.delete(rec); try { src.disconnect(); g.disconnect(); } catch {} };
   }
-  function silence() { if (snd.nodes) { snd.nodes.gain.gain.setTargetAtTime(0, snd.nodes.ac.currentTime, 0.03); snd.nodes.cur = 0; } }
+  function silence() { if (snd.nodes) { snd.nodes.wv.speed(0); snd.nodes.cur = 0; } }
 
   // ------------------------------------------------------------ theme ---
   function applyTheme(th) {
@@ -4251,7 +4244,7 @@ export function mount(container, opts = {}) {
     S.flip?.kill();
     if (G3.renderer) cleanupGL();
     if (S.mode2d) disposeTiles();
-    if (snd.nodes) { try { snd.nodes.src.stop(); } catch {} snd.nodes.src.disconnect(); snd.nodes.bp.disconnect(); snd.nodes.gain.disconnect(); snd.nodes = null; }
+    if (snd.nodes) { snd.nodes.wv.stop(); snd.nodes = null; }
     blips.forEach(({ src, g }) => { try { src.stop(); } catch {} try { src.disconnect(); g.disconnect(); } catch {} });
     blips.clear();
     // Release the canvases' backing stores now, not whenever the closure is collected.

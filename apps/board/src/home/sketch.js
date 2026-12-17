@@ -20,7 +20,7 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger.js";
-import { Timeline, render, tip, drawPen, wobble, writeTone, writeLevel, writeLp, WRITE_IN, WRITE_OUT } from "./ink.js";
+import { Timeline, render, tip, drawPen, wobble, writeLevel, writeVoice } from "./ink.js";
 import { CHALK } from "./scenes.js";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -606,16 +606,8 @@ function makeVoice(ac) {
   const buf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
   const d = buf.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  const src = ac.createBufferSource();
-  src.buffer = buf; src.loop = true;
-  const bp = ac.createBiquadFilter();
-  bp.type = "bandpass";
-  const g = ac.createGain();
-  g.gain.value = 0;
-  const lp = writeLp(ac);
-  src.connect(bp); bp.connect(lp); lp.connect(g); g.connect(out);
-  src.start();
-  const nodes = [out, src, bp, lp, g];
+  const wv = writeVoice(ac, out, buf);
+  const nodes = [out];
   const burst = (freq, q, dur, peak, rate = 1) => {
     const s = ac.createBufferSource();
     s.buffer = buf;
@@ -631,17 +623,10 @@ function makeVoice(ac) {
   return {
     // Called every frame: schedule automation only on a change, so the event list stays short.
     write(speed, kind) {
-      const t = ac.currentTime;
-      if (kind !== lastKind) {
-        lastKind = kind;
-        const [f, q] = writeTone(kind);
-        bp.frequency.setTargetAtTime(f, t, 0.02);
-        bp.Q.setTargetAtTime(q, t, 0.02);
-      }
+      if (kind !== lastKind) { lastKind = kind; wv.kind(kind); }
       const v = writeLevel(speed);
       if (Math.abs(v - lastV) < 0.004) return;
-      g.gain.cancelScheduledValues(t);
-      g.gain.setTargetAtTime(v, t, v > lastV ? WRITE_IN : WRITE_OUT);
+      wv.speed(speed);
       lastV = v;
     },
     tap(len = 300, dark = true) {
@@ -650,7 +635,7 @@ function makeVoice(ac) {
     },
     tick() { burst(2400 * (1 + (Math.random() - 0.5) * 0.12), 3, 0.04, 0.12); },
     stop() {
-      try { src.stop(); } catch { /* already stopped */ }
+      wv.stop();
       nodes.forEach((n) => n.disconnect());
     },
   };

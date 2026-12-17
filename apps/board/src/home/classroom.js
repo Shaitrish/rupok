@@ -33,7 +33,7 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger.js";
-import { Timeline, render, tip, drawPen, wobble, smooth, ellipse, seg, rrect, writeTone, writeLevel, writeLp, WRITE_IN, WRITE_OUT } from "./ink.js";
+import { Timeline, render, tip, drawPen, wobble, smooth, ellipse, seg, rrect, writeLevel, writeVoice } from "./ink.js";
 import { CHALK, logoForm } from "./scenes.js";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -1887,10 +1887,8 @@ class Sound {
     this.ac = ac; this.white = this.noiseBuffer(ac, false); this.brown = this.noiseBuffer(ac, true);
     const loop = (buf) => { const s = ac.createBufferSource(); s.buffer = buf; s.loop = true; s.start(); this.nodes.push(s); return s; };
     this.master = ac.createGain(); this.master.gain.value = 1; this.master.connect(ac.destination); this.nodes.push(this.master);
-    // Writing voice: white noise → band-pass → low-pass → gain from pen speed.
-    this.wBp = ac.createBiquadFilter(); this.wBp.type = "bandpass"; this.wG = ac.createGain(); this.wG.gain.value = 0;
-    this.wLp = writeLp(ac);
-    loop(this.white).connect(this.wBp); this.wBp.connect(this.wLp); this.wLp.connect(this.wG); this.wG.connect(this.master);
+    // Writing voice: the shared stylus loop (ink.js), gain from pen speed.
+    this.wv = writeVoice(ac, this.master, this.white);
     // Fan hum: brown noise low-passed at 180 Hz with a 4 Hz wobble.
     this.fLp = ac.createBiquadFilter(); this.fLp.type = "lowpass"; this.fLp.frequency.value = 180; this.fG = ac.createGain(); this.fG.gain.value = 0;
     this.fW = ac.createGain(); this.fW.gain.value = 0;
@@ -1900,24 +1898,21 @@ class Sound {
     // Whoosh for the dive: noise → low-pass sweeping 8 kHz → 600 Hz.
     this.dLp = ac.createBiquadFilter(); this.dLp.type = "lowpass"; this.dLp.frequency.value = 8000; this.dG = ac.createGain(); this.dG.gain.value = 0;
     loop(this.white).connect(this.dLp); this.dLp.connect(this.dG); this.dG.connect(this.master);
-    this.nodes.push(this.wBp, this.wLp, this.wG, this.fLp, this.fG, this.fW, this.lfo, this.lfoG, this.dLp, this.dG);
+    this.nodes.push(this.fLp, this.fG, this.fW, this.lfo, this.lfoG, this.dLp, this.dG);
     this.setKind(this.kind);
     this.ready = true;
     return true;
   }
   setKind(kind) {
     this.kind = kind;
-    if (!this.wBp) return;
-    const [f, q] = writeTone(kind);
-    this.wBp.frequency.value = f; this.wBp.Q.value = q;
+    this.wv?.kind(kind);
   }
   /** Pen speed in ink px/ms → gain (soft attack, slow release). */
   write(speed) {
     const g = writeLevel(speed);
     if (!this.on || Math.abs(g - (this._write ?? -1)) < 1e-3 || !this.init()) return;
     this._write = g;
-    const t = this.ac.currentTime;
-    this.wG.gain.setTargetAtTime(g, t, g > this.wG.gain.value ? WRITE_IN : WRITE_OUT);
+    this.wv.speed(speed);
   }
   // Continuous voices are steered only when their target changes (not per frame),
   // so the automation timeline does not grow by an event every frame.
@@ -1967,10 +1962,12 @@ class Sound {
     if (!this.ready) return;
     this._fan = this._whoosh = this._write = undefined;
     const t = this.ac.currentTime;
-    for (const g of [this.wG, this.fG, this.dG, this.lfoG]) g.gain.setTargetAtTime(0, t, 0.05);
+    this.wv.speed(0);
+    for (const g of [this.fG, this.dG, this.lfoG]) g.gain.setTargetAtTime(0, t, 0.05);
   }
   destroy() {
     for (const n of this.nodes) { try { n.stop?.(); } catch {} try { n.disconnect(); } catch {} }
+    this.wv?.stop(); this.wv = null;
     this.nodes = []; this.ready = false;
   }
 }
@@ -2007,6 +2004,9 @@ const CSS = `
 .rk-classroom .cap.on { opacity: 1; visibility: visible; transform: none; transition: opacity .45s ease, transform .6s cubic-bezier(.2,.7,.2,1), visibility 0s; }
 .rk-classroom .cap.l { left: clamp(16px, 6vw, 96px); bottom: clamp(56px, 13svh, 140px); }
 .rk-classroom .cap.r { right: clamp(16px, 6vw, 96px); bottom: clamp(56px, 13svh, 140px); text-align: left; max-width: min(30rem, calc(100vw - 32px)); }
+/* On a landscape screen the hero copy sits at the middle, beside the board (translate, so the entrance
+   transform is untouched). Later captions stay low, over the wall, clear of the board. */
+@media (min-aspect-ratio: 5/4) { .rk-classroom .cap.l.hero { top: 50%; bottom: auto; translate: 0 -50%; } }
 .rk-classroom .cap.c { left: 50%; bottom: clamp(40px, 9svh, 100px); transform: translate(-50%, 10px); text-align: center; }
 .rk-classroom .cap.c.on { transform: translate(-50%, 0); }
 .rk-classroom .cap.hero { pointer-events: auto; max-width: min(46rem, calc(100vw - 32px)); }
