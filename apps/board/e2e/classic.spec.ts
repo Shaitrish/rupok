@@ -46,7 +46,8 @@ test.describe("Classic layout", () => {
     for (const name of ["Select & move", "Pen", "Eraser", "Shapes", "Hand", "Recognise ink", "Stamps", "Undo", "Redo"]) {
       await expect(island(page, "centre").getByRole("button", { name, exact: true })).toBeVisible();
     }
-    for (const name of ["New page", "Previous page", "Next page"]) await expect(island(page, "right").getByRole("button", { name })).toBeVisible();
+    // On the last (here the only) page, the Next arrow is "New page" (v0.2.11: no separate + button).
+    for (const name of ["Previous page", "New page"]) await expect(island(page, "right").getByRole("button", { name, exact: true })).toBeVisible();
     // 56 px targets (44 px or more everywhere).
     const pen = await island(page, "centre").getByRole("button", { name: "Pen", exact: true }).boundingBox();
     expect(pen!.width).toBeGreaterThanOrEqual(52);
@@ -127,7 +128,7 @@ test.describe("Classic layout", () => {
     await page.getByRole("button", { name: "Main menu" }).click();
     const menu = page.getByRole("menu", { name: "Main menu" });
     await expect(menu).toBeVisible();
-    for (const row of ["File", "Import", "Export", "Print", "Settings", "Help", "Mode"]) await expect(menu.locator(`[data-row]`, { hasText: row }).first()).toBeVisible();
+    for (const row of ["File", "Import", "Export", "Settings", "Help", "Mode"]) await expect(menu.locator(`[data-row]`, { hasText: row }).first()).toBeVisible();
     for (const tile of ["new", "open", "save", "save-as"]) await expect(menu.locator(`[data-tile="${tile}"]`)).toBeVisible();
     await menu.locator('[data-row="import"]').click();
     await expect(menu.locator('[data-tile="pdf"]')).toBeVisible();
@@ -150,15 +151,16 @@ test.describe("Classic layout", () => {
     expect(errors).toEqual([]);
   });
 
-  test("the page button opens a thumbnail grid", async ({ page }) => {
+  test("the page button opens the pages panel", async ({ page }) => {
     const errors = trackErrors(page);
     await openClassic(page);
-    await island(page, "right").getByRole("button", { name: "New page" }).click();
-    await island(page, "right").getByRole("button", { name: "New page" }).click();
+    // On the last page the Next arrow adds a page.
+    await island(page, "right").getByRole("button", { name: "New page", exact: true }).click();
+    await island(page, "right").getByRole("button", { name: "New page", exact: true }).click();
     await island(page, "right").locator(".viewer-count").click();
-    const grid = page.getByRole("listbox", { name: "Pages" });
-    await expect(grid.getByRole("option")).toHaveCount(3);
-    await grid.getByRole("option", { name: "Page 1" }).click();
+    const thumbs = page.locator("aside.pages .page-thumb");
+    await expect(thumbs).toHaveCount(3);
+    await page.locator('aside.pages .page-thumb[aria-label="Page 1"]').click();
     await expect(island(page, "right").locator(".viewer-count")).toHaveText("1 / 3");
     expect(errors).toEqual([]);
   });
