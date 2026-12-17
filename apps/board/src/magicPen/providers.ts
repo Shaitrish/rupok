@@ -99,7 +99,9 @@ export function penRoute(): "own" | "cloud" | null {
   const s = penAi.read().source;
   if (s === "own") return ownReady() ? "own" : null;
   if (s === "cloud") return cloudUser() ? "cloud" : null;
-  return cloudUser() ? "cloud" : ownReady() ? "own" : null;
+  // No choice made: a key the teacher already set up wins (until paid Rupok AI
+  // is live, a signed-in Free plan has no AI credits); else Rupok Cloud.
+  return ownReady() ? "own" : cloudUser() ? "cloud" : null;
 }
 
 /** For the settings row, agents and the console. */
