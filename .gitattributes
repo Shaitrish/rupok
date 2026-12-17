@@ -1,0 +1,26 @@
+# GitHub's language bar: count the code people write for the app, not
+# generated files or the rupok.app website.
+
+# Icon sets generated from SVGs
+apps/board/src/icons.generated.ts linguist-generated
+apps/board/src/library/icons.generated.ts linguist-generated
+apps/board/icons/preview/index.html linguist-generated
+
+# Website pages built by apps/board/site/build.mjs
+apps/board/ai-whiteboard/** linguist-generated
+apps/board/bn/** linguist-generated
+apps/board/compare/** linguist-generated
+apps/board/donate/** linguist-generated
+apps/board/download/** linguist-generated
+apps/board/for-teachers/** linguist-generated
+apps/board/online-class-whiteboard/** linguist-generated
+apps/board/open/** linguist-generated
+apps/board/pricing/** linguist-generated
+apps/board/privacy/** linguist-generated
+apps/board/rpk/** linguist-generated
+apps/board/smartboard-software/** linguist-generated
+apps/board/terms/** linguist-generated
+apps/board/touch-screen-whiteboard/** linguist-generated
+
+# The rupok.app home page's 3D scenes: website, not the board app
+apps/board/src/home/** linguist-documentation
