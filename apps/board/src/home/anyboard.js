@@ -744,6 +744,7 @@ const CSS = `
 .rk-anyboard .scrim.on{opacity:1}
 .rk-anyboard .beat{position:absolute;left:clamp(16px,5vw,76px);bottom:13svh;width:min(29rem,calc(100% - 32px));opacity:0;visibility:hidden;transform:translate3d(0,10px,0);transition:opacity .4s ease,transform .5s cubic-bezier(.2,.7,.2,1),visibility 0s linear .4s}
 .rk-anyboard .beat.rk-at-top{top:clamp(72px,11svh,120px);bottom:auto}
+@media (min-width:761px) and (min-aspect-ratio:5/4){.rk-anyboard .beat:not(.rk-at-top){top:50%;bottom:auto;translate:0 -50%}} /* beside the 3D, at the middle */
 .rk-anyboard .beat.on{opacity:1;visibility:visible;transform:none;transition:opacity .4s ease,transform .5s cubic-bezier(.2,.7,.2,1),visibility 0s}
 .rk-anyboard .b-intro{width:min(25rem,36vw)}
 .rk-anyboard .b-hand{width:min(22rem,27vw);bottom:auto;top:50%;transform:translate3d(0,calc(-50% + 10px),0)}

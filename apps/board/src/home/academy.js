@@ -735,6 +735,7 @@ const CSS = `
 .rk-academy .scrim{position:absolute;inset:0;opacity:0;transition:opacity .45s ease;background:linear-gradient(90deg,color-mix(in srgb,var(--bg,#0d0f11) 90%,transparent) 0%,color-mix(in srgb,var(--bg,#0d0f11) 70%,transparent) 28%,color-mix(in srgb,var(--bg,#0d0f11) 25%,transparent) 40%,transparent 50%),linear-gradient(0deg,color-mix(in srgb,var(--bg,#0d0f11) 55%,transparent) 0%,transparent 30%)}
 .rk-academy .scrim.on{opacity:1}
 .rk-academy .beat{position:absolute;left:clamp(16px,5vw,76px);bottom:13svh;width:min(27rem,33vw);opacity:0;visibility:hidden;transform:translate3d(0,10px,0);transition:opacity .4s ease,transform .5s cubic-bezier(.2,.7,.2,1),visibility 0s linear .4s}
+@media (min-width:761px) and (min-aspect-ratio:5/4){.rk-academy .beat{top:50%;bottom:auto;translate:0 -50%}} /* beside the 3D, at the middle */
 .rk-academy .beat.on{opacity:1;visibility:visible;transform:none;transition:opacity .4s ease,transform .5s cubic-bezier(.2,.7,.2,1),visibility 0s}
 .rk-academy h2{margin:0;font-family:var(--font-display,"Cabinet Grotesk","Hind Siliguri",system-ui,sans-serif);font-weight:650;font-size:clamp(34px,4vw,60px);line-height:1.02;letter-spacing:-.035em;font-variation-settings:"opsz" 72;text-wrap:balance}
 .rk-academy h2 .l2{display:block;margin-top:.3em;font-size:.6em;line-height:1.3;letter-spacing:0;color:var(--muted,#8b939e)}
