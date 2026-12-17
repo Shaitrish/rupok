@@ -5,6 +5,7 @@
 // chapter copy live in the modules (see STORYBOARD.md A6).
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger.js";
+import { narrate } from "./narration.js";
 
 gsap.registerPlugin(ScrollTrigger);
 ScrollTrigger.config({ ignoreMobileResize: true });
@@ -49,6 +50,7 @@ const CHAPTERS = [
   { id: "ch-say",    module: "board",                      L: [1100, 1000] },
   { id: "ch-sketch", module: "sketch",                     L: [800, 700] },
   { id: "ch-hand",   module: "anyboard",                   L: [900, 800] },
+  { id: "ch-academy", module: "academy",                   L: [1000, 900] },
   { id: "ch-night",  module: "night",                      L: [1300, 1100] },
   { id: "ch-next",   module: "classroom", act: "tomorrow", L: [660, 560] },
 ];
@@ -175,6 +177,9 @@ for (const b of soundBtns) b.addEventListener("click", () => {
 });
 paintSoundBtn();
 
+// With Sound on, the narrator reads each beat as you scroll (English page).
+if (lang === "en") narrate(shared);
+
 // Language and "Read as a page" links keep the other flags.
 function withParams(mut) { const u = new URL(location.href); mut(u.searchParams); u.hash = ""; return u.pathname + u.search; }
 for (const a of $$("[data-lang-link]")) {
@@ -245,6 +250,7 @@ const MODULES = {
   board: () => import("./board.js"),
   sketch: () => import("./sketch.js"),
   anyboard: () => import("./anyboard.js"),
+  academy: () => import("./academy.js"),
   night: () => import("./night.js"),
 };
 const modCache = new Map();

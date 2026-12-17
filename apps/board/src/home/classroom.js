@@ -113,18 +113,18 @@ function sunAt(min, out) {
 const COPY = {
   heroEyebrow: ["06:58 · Before the first bell", "০৬:৫৮ · প্রথম ঘণ্টার আগে"],
   h1: ["The board that <em>understands</em>.", "যে বোর্ড বোঝে।"],
-  heroLine: ["Rupok is free smartboard software. It draws what you ask for, live, in front of the class. It keeps every stroke, and it runs on any board.", "রূপক একটি ফ্রি স্মার্টবোর্ড সফটওয়্যার। যা চান, ক্লাসের সামনেই এঁকে দেয়। প্রতিটি আঁচড় রেখে দেয়, আর চলে যেকোনো বোর্ডে।"],
+  heroLine: ["Rupok is smartboard software that understands you. Say it and it draws. Write it and it solves. Sketch it and it redraws clean. Live, on any board.", "রূপক একটি ফ্রি স্মার্টবোর্ড সফটওয়্যার। যা চান, ক্লাসের সামনেই এঁকে দেয়। প্রতিটি আঁচড় রেখে দেয়, আর চলে যেকোনো বোর্ডে।"],
   open: ["Open in browser", "ব্রাউজারে খুলুন"],
   download: ["Download", "ডাউনলোড"],
-  hint: ["Write on the board. We'll keep it.", "বোর্ডে লিখে দেখুন। আমরা রেখে দেব।"],
+  hint: ["Write on the board.", "বোর্ডে লিখে দেখুন।"],
   backRow: ["Sized for the back row. Rupok knows the screen's size, so AI writing stays readable from the last bench.", "পেছনের বেঞ্চ থেকেও পড়া যায়। স্ক্রিনের মাপ বুঝে রূপক AI-এর লেখা বড় করে।"],
   small: ["Free · Open source · Any board · Made in Bangladesh", "ফ্রি · ওপেন সোর্স · যেকোনো বোর্ড · বাংলাদেশে তৈরি"],
   honesty: ["Recorded demo. In Rupok, your own AI does this live.", "রেকর্ড করা ডেমো। রূপকে আপনার নিজের AI এটা লাইভ করে।"],
   write: ["Write", "লিখুন"],
   lessonEyebrow: ["08:20 · Physics, Class 9", "০৮:২০ · পদার্থবিজ্ঞান, নবম শ্রেণি"],
-  wipedEyebrow: ["08:25 · Period 1 ends", "০৮:২৫ · ১ম পিরিয়ড শেষ"],
-  wipedH: ["Every period, the board is wiped.", "প্রতি পিরিয়ডে বোর্ড মুছে ফেলা হয়।"],
-  wipedP: ["By the next bell, the best explanation of the day is gone. Whoever was absent missed all of it.", "পরের ঘণ্টা পড়ার আগেই দিনের সেরা ব্যাখ্যাটা হারিয়ে যায়। যে আজ আসেনি, সে পুরোটাই হারাল।"],
+  wipedEyebrow: ["08:24 · Physics, Class 9", "০৮:২৪ · পদার্থবিজ্ঞান, নবম শ্রেণি"],
+  wipedH: ["Other boards save what you write. <em>Rupok understands it.</em>", "অন্য বোর্ড আপনার লেখা সেভ করে। <em>রূপক তা বোঝে।</em>"],
+  wipedP: ["It reads your handwriting, your sketches and your voice, then answers on the board, live: it solves, redraws, labels and explains.", "আপনার হাতের লেখা, স্কেচ আর কণ্ঠ বোঝে, তারপর বোর্ডেই উত্তর দেয়: সমাধান করে, পরিষ্কার করে আঁকে, লেবেল দেয়, বুঝিয়ে দেয়।"],
   keptH: ["Rupok keeps every stroke.", "রূপক প্রতিটি আঁচড় রেখে দেয়।"],
   keptP: ["Every stroke is saved with its timing. Undo the wipe, or replay the whole class at 1× to 8×.", "প্রতিটি আঁচড় সময়সহ সেভ হয়। মোছাটা Undo করুন, অথবা পুরো ক্লাস 1× থেকে 8× গতিতে আবার দেখুন।"],
   keptAlt: ["The lesson, a 2 kg box pushed with 10 N against 4 N of friction, so a = 3 m/s², is written back stroke by stroke.", "পাঠটি, ২ kg-এর বাক্সে ১০ N বল আর ৪ N ঘর্ষণ, তাই a = 3 m/s², আঁচড় ধরে আবার লেখা হয়।"],
@@ -2894,12 +2894,12 @@ export function mount(container, opts = {}) {
         S.heroOn = true; S.heroT = heroT; S.slide = easeIO(st.slideLin); S.bezelLine = line;
       }
       if (p >= 0.2 && p < 0.72) {
-        const kept = p >= 0.6 || st.replayT > 1 || st.rReplay != null;
+        const kept = st.rReplay != null; // reduce-mode Replay button only
         st.inkT = capInk(st.inkT, p < 0.42 ? range(p, 0.2, 0.4) * Ll : Ll, dtms, 10);
         if (reduce && p >= 0.2) st.inkT = Ll;
         if (!kept) {
           S.lessonT = st.inkT > 0.5 ? st.inkT : -1; S.chalkTip = p < 0.42;
-          let w = p >= 0.42 ? range(pu, 0.42, 0.54) : 0;
+          let w = p >= 0.64 ? range(pu, 0.64, 0.71) : 0;
           if (reduce) w = st.rWipe != null ? clamp((now - st.rWipe) / 420) : 0;
           S.wipe = w; F.wipeSt = w > 0 ? wipeAt(w) : null;
         } else {
@@ -2924,24 +2924,24 @@ export function mount(container, opts = {}) {
     F.S = S;
     // Chalk dust: a pure function of the (damped) scroll.
     const W0 = 3.0, airMax = 4.6;
-    const kept = p >= 0.6 || st.replayT > 1;
-    F.chalk.air = pu < 0.42 ? 0 : pu < 0.54 ? range(pu, 0.42, 0.54) * W0 : pu < 0.6 ? W0 + range(pu, 0.54, 0.6) * (airMax - W0) : airMax;
+    const kept = false; // no dust replay: the wipe is only the cut to the next period
+    F.chalk.air = pu < 0.64 ? 0 : range(pu, 0.64, 0.71) * W0;
     F.chalk.landing = kept ? 1 : 0; F.chalk.land = st.replayT;
-    F.chalk.vis = !reduce && p >= 0.41 && p < 0.74 && (st.lessonDone || kept) ? 1 : 0; // no dust before the lesson is whole
+    F.chalk.vis = !reduce && p >= 0.63 && p < 0.74 && (st.lessonDone || kept) ? 1 : 0; // no dust before the lesson is whole
     // The duster: picked up from the ledge, three passes, put back.
-    F.duster = reduce ? 0 : Math.min(sstep(0.4, 0.425, pu), 1 - sstep(0.545, 0.575, pu));
-    if (!F.wipeSt && F.duster > 0) F.wipeSt = wipeAt(pu < 0.5 ? 0 : 1);
+    F.duster = reduce ? 0 : Math.min(sstep(0.62, 0.645, pu), 1 - sstep(0.71, 0.73, pu));
+    if (!F.wipeSt && F.duster > 0) F.wipeSt = wipeAt(pu < 0.68 ? 0 : 1);
     // Copy.
     const heroOn = p < 0.1 && !st.loader;
     if (heroOn) F.caps.add("hero");
     if (heroT >= Lh && p < 0.08 && !st.loader) F.caps.add("backrow");
     if (p >= 0.27 && p < 0.42) F.caps.add("lesson");
-    if (p >= 0.43 && p < 0.6 && !(reduce && st.rReplay != null)) F.caps.add("wiped");
-    if (p >= 0.6 && p < 0.72 || (reduce && p >= 0.43 && p < 0.72 && st.rReplay != null)) F.caps.add("kept");
+    if (p >= 0.43 && p < 0.63 && !(reduce && st.rReplay != null)) F.caps.add("wiped");
+    if (reduce && p >= 0.43 && p < 0.72 && st.rReplay != null) F.caps.add("kept");
     if (p >= 0.73 && p < 0.84) F.caps.add("say");
     F.scrim = heroOn ? "l" : F.caps.has("say") ? "l" : F.caps.size ? "r" : null;
     pin("hint", heroT >= Lh + 2000 && p < 0.08 && !st.loader, 0, PANEL.c.y - PANEL.bh / 2 - 0.09, SZ, "c");
-    pin("speeds", p >= 0.6 && p < 0.72 && !reduce, -PANEL.bw / 2, PANEL.c.y - PANEL.bh / 2, SZ, "tl");
+    pin("speeds", false, -PANEL.bw / 2, PANEL.c.y - PANEL.bh / 2, SZ, "tl");
     R.prompt.classList.toggle("on", p >= 0.9);
     // Clock beats.
     F.beat = p < 0.2 ? BEATS.dawn0 : p < 0.42 ? BEATS.lesson : p < 0.72 ? BEATS.wiped : BEATS.say;
