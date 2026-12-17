@@ -206,12 +206,12 @@ function paintBoard(ctx, W, H, theme) {
 }
 
 // --------------------------------------------------------- the page (C9) ---
-const F_TITLE = '600 56px "Satoshi", "Hind Siliguri", Georgia, serif';
-const F_TITLE_BN = '700 50px "Hind Siliguri", "Satoshi", serif';
-const F_MATH = (px) => `italic 500 ${px}px "Satoshi", Georgia, serif`;
-const F_LAB = (px, w = 600) => `${w} ${px}px "Satoshi", "Hind Siliguri", system-ui, sans-serif`;
-const F_BN = (px) => `700 ${px}px "Hind Siliguri", "Satoshi", system-ui, sans-serif`;
-const FONT_FACES = ['600 56px "Satoshi"', 'italic 500 30px "Satoshi"', '600 18px "Satoshi"', '700 18px "Hind Siliguri"', '700 18px "Hind Siliguri"'];
+const F_TITLE = '600 56px "Jost", "Hind Siliguri", Georgia, serif';
+const F_TITLE_BN = '700 50px "Hind Siliguri", "Jost", serif';
+const F_MATH = (px) => `italic 500 ${px}px "Jost", Georgia, serif`;
+const F_LAB = (px, w = 600) => `${w} ${px}px "Jost", "Hind Siliguri", system-ui, sans-serif`;
+const F_BN = (px) => `700 ${px}px "Hind Siliguri", "Jost", system-ui, sans-serif`;
+const FONT_FACES = ['600 56px "Jost"', 'italic 500 30px "Jost"', '600 18px "Jost"', '700 18px "Hind Siliguri"', '700 18px "Hind Siliguri"'];
 
 // Where the page's parts sit (ink space). The hand demo and the exploded plates use them too.
 const PG = {
@@ -289,7 +289,7 @@ function buildPage(dark, lang = "en") {
   S(seg(px, py + 8, px, oy, 26).filter((_, i) => i % 2 === 0), { w: 1.6, c: "muted" });
   S(seg(px - 8, py, ox, py, 20).filter((_, i) => i % 2 === 0), { w: 1.6, c: "muted" });
   S(ellipse(px, py, 6, 6, { turn: 1 }), { w: 2, c: "sun", fill: "sun" });
-  // Latin maths stays in Satoshi on the Bangla page ("Hind Siliguri"'s zero reads like a "D").
+  // Latin maths stays in Jost on the Bangla page ("Hind Siliguri"'s zero reads like a "D").
   if (bn) { T("শীর্ষে", px + 16, py - 14, { font: F_BN(18), c: "sun" }); T("v = 0", px + 70, py - 14, { font: F_LAB(18, 600), c: "sun" }); }
   else T("v = 0 at the top", px + 16, py - 14, { font: F_LAB(18, 600), c: "sun" });
   T("19.6", ox - 14, py + 6, { font: F_LAB(17, 700), c: "sun", align: "right" });
@@ -649,7 +649,7 @@ function paintLayer(key, c, pal, dark, page, lang = "en") {
     g.fillText(bn ? "আঁচড়, তার সময়সহ" : "Strokes, with their timing", 1124, 800);
     g.fillStyle = mint; g.beginPath(); g.roundRect(1184, 452, 112, 46, 23); g.fill();
     g.fillStyle = pal.onMint; g.font = F_LAB(24, 700); g.fillText("1–8×", 1210, 484);
-    g.fillStyle = ink; g.font = '600 46px "Satoshi", Georgia, serif'; g.fillText(".rpk", 1318, 490);
+    g.fillStyle = ink; g.font = '600 46px "Jost", Georgia, serif'; g.fillText(".rpk", 1318, 490);
   }
 }
 
@@ -732,7 +732,7 @@ function makeVoice(shared) {
 // Every class lives under .rk-anyboard; modifiers carry an rk- prefix so the
 // shell's global utility classes (.top, .on-*, …) can never reach in.
 const CSS = `
-.rk-anyboard{position:relative;color:var(--fg,#eef0f2);font-family:var(--font-body,"Satoshi","Hind Siliguri",system-ui,sans-serif)}
+.rk-anyboard{position:relative;color:var(--fg,#eef0f2);font-family:var(--font-body,"Jost","Hind Siliguri",system-ui,sans-serif)}
 .rk-anyboard .stage{position:sticky;top:0;height:100svh;overflow:hidden;contain:strict;background:var(--bg,#0d0f11);touch-action:pan-y pinch-zoom}
 .rk-anyboard .stage.capture{touch-action:none;cursor:crosshair}
 .rk-anyboard canvas.gl,.rk-anyboard canvas.flat{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -750,7 +750,7 @@ const CSS = `
 .rk-anyboard .b-hand{width:min(22rem,27vw);bottom:auto;top:50%;transform:translate3d(0,calc(-50% + 10px),0)}
 .rk-anyboard .b-hand.on{transform:translate3d(0,-50%,0)}
 .rk-anyboard .b-any{width:min(27rem,34vw)}
-.rk-anyboard h2{margin:0;font-family:var(--font-display,"Cabinet Grotesk","Hind Siliguri",system-ui,sans-serif);font-weight:650;font-size:clamp(34px,4.2vw,62px);line-height:1.02;letter-spacing:-.02em;font-variation-settings:"opsz" 72;text-wrap:balance}
+.rk-anyboard h2{margin:0;font-family:var(--font-display,"Jost","Hind Siliguri",system-ui,sans-serif);font-weight:650;font-size:clamp(34px,4.2vw,62px);line-height:1.02;letter-spacing:-.02em;font-variation-settings:"opsz" 72;text-wrap:balance}
 .rk-anyboard h2 .l2{display:block;margin-top:.3em;font-size:.6em;line-height:1.3;letter-spacing:0;color:var(--muted,#8b939e)}
 .rk-anyboard h2 [lang=bn]{font-family:"Hind Siliguri",var(--font-display,serif);font-weight:700;letter-spacing:0;line-height:1.24}
 .rk-anyboard h2 .l2[lang=bn]{font-weight:600}

@@ -173,9 +173,9 @@ function pill(g, x, y, text, { font, fill = null, fg, stroke = null, h = 34, pad
   g.textBaseline = "alphabetic";
   return w;
 }
-const FF = (w, px) => `${w} ${px}px "Satoshi", "Hind Siliguri", system-ui, sans-serif`;
-const FB = (w, px) => `${w} ${px}px "Hind Siliguri", "Satoshi", system-ui, sans-serif`;
-const FONT_FACES = ['400 20px "Satoshi"', '500 20px "Satoshi"', '600 20px "Satoshi"', '700 20px "Satoshi"', '600 20px "Hind Siliguri"', '700 20px "Hind Siliguri"'];
+const FF = (w, px) => `${w} ${px}px "Jost", "Hind Siliguri", system-ui, sans-serif`;
+const FB = (w, px) => `${w} ${px}px "Hind Siliguri", "Jost", system-ui, sans-serif`;
+const FONT_FACES = ['400 20px "Jost"', '500 20px "Jost"', '600 20px "Jost"', '700 20px "Jost"', '600 20px "Hind Siliguri"', '700 20px "Hind Siliguri"'];
 
 // ------------------------------------------------ the Blank Board (C5) ---
 // Copied verbatim from the common contract so every module paints the same door.
@@ -724,7 +724,7 @@ void main() {
 
 // ------------------------------------------------------------------- css ---
 const CSS = `
-.rk-academy{position:relative;color:var(--fg,#eef0f2);font-family:var(--font-body,"Satoshi","Hind Siliguri",system-ui,sans-serif)}
+.rk-academy{position:relative;color:var(--fg,#eef0f2);font-family:var(--font-body,"Jost","Hind Siliguri",system-ui,sans-serif)}
 .rk-academy .stage{position:sticky;top:0;height:100svh;overflow:hidden;contain:strict;background:var(--bg,#0d0f11);touch-action:pan-y pinch-zoom}
 .rk-academy canvas.gl,.rk-academy canvas.flat,.rk-academy canvas.fb{position:absolute;inset:0;width:100%;height:100%;display:block}
 .rk-academy canvas.gl{opacity:0;transition:opacity .12s linear}
@@ -737,7 +737,7 @@ const CSS = `
 .rk-academy .beat{position:absolute;left:clamp(16px,5vw,76px);bottom:13svh;width:min(27rem,33vw);opacity:0;visibility:hidden;transform:translate3d(0,10px,0);transition:opacity .4s ease,transform .5s cubic-bezier(.2,.7,.2,1),visibility 0s linear .4s}
 @media (min-width:761px) and (min-aspect-ratio:5/4){.rk-academy .beat{top:50%;bottom:auto;translate:0 -50%}} /* beside the 3D, at the middle */
 .rk-academy .beat.on{opacity:1;visibility:visible;transform:none;transition:opacity .4s ease,transform .5s cubic-bezier(.2,.7,.2,1),visibility 0s}
-.rk-academy h2{margin:0;font-family:var(--font-display,"Cabinet Grotesk","Hind Siliguri",system-ui,sans-serif);font-weight:650;font-size:clamp(34px,4vw,60px);line-height:1.02;letter-spacing:-.035em;font-variation-settings:"opsz" 72;text-wrap:balance}
+.rk-academy h2{margin:0;font-family:var(--font-display,"Jost","Hind Siliguri",system-ui,sans-serif);font-weight:650;font-size:clamp(34px,4vw,60px);line-height:1.02;letter-spacing:-.035em;font-variation-settings:"opsz" 72;text-wrap:balance}
 .rk-academy h2 .l2{display:block;margin-top:.3em;font-size:.6em;line-height:1.3;letter-spacing:0;color:var(--muted,#8b939e)}
 .rk-academy h2 [lang=bn]{font-family:"Hind Siliguri",var(--font-display,serif);font-weight:700;letter-spacing:0;line-height:1.24}
 .rk-academy h2 .l2[lang=bn]{font-weight:600}

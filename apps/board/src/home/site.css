@@ -7,8 +7,8 @@
   --mint: #20c997; --mint-ink: #0ca678; --on-mint: #04241b;
   --board: #f6f7f5; --board-hi: rgba(255,255,255,.55); --board-vig: rgba(40,36,30,.07);
   --nav-bg: color-mix(in srgb, var(--bg) 84%, transparent);
-  --font-display: "Cabinet Grotesk", "Hind Siliguri", system-ui, sans-serif;
-  --font-body: "Satoshi", "Hind Siliguri", system-ui, sans-serif;
+  --font-display: "Jost", "Hind Siliguri", system-ui, sans-serif;
+  --font-body: "Jost", "Hind Siliguri", system-ui, sans-serif;
   --nav-h: 56px;
   --seam: 40svh;
   --ease-cut: cubic-bezier(.7, 0, .2, 1);
@@ -28,7 +28,7 @@
   --board: #17191c; --board-hi: rgba(255,244,226,.07); --board-vig: rgba(0,0,0,.28);
   color-scheme: dark;
 }
-:lang(bn) h1, :lang(bn) h2, :lang(bn) h3 { font-family: "Hind Siliguri", "Cabinet Grotesk", system-ui, sans-serif; }
+:lang(bn) h1, :lang(bn) h2, :lang(bn) h3 { font-family: "Hind Siliguri", "Jost", system-ui, sans-serif; }
 
 /* ------------------------------------------------------------------ base */
 *, *::before, *::after { box-sizing: border-box; }
@@ -270,6 +270,8 @@ html:active-view-transition-type(back)::view-transition-new(root) { animation: r
 html:not([lang="bn"]) :is(main, .foot, .menu ol, .logo) [lang="bn"]:not([data-lang-link], a[href^="/bn"]),
 html:not([lang="bn"]) :is(.pre, .foot .lead h2) .bn { display: none !important; }
 
-/* Cabinet Grotesk headlines: tight, no faux italic (the mint word carries the emphasis). */
-:is(h1, h2, h3) { letter-spacing: -0.035em; }
+/* Jost headlines: tight, no faux italic (the mint word carries the emphasis). */
+:is(h1, h2, h3) { letter-spacing: -0.01em; }
+/* Jost at a calm weight in every chapter: plain and smooth, never heavy. */
+main :is(h1, h2) { font-weight: 500 !important; }
 :is(h1, h2, h3) em { font-style: normal; }
