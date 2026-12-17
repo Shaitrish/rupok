@@ -31,9 +31,17 @@ registerSettings([
   },
   {
     id: "pen.inkSounds", category: "pen", group: "Sound", order: 40, type: "toggle", label: "Writing sounds",
-    description: "Hear the board as you write, like a real classroom: chalk scratches, a marker squeaks, a pencil hisses, the duster rubs, and the magic pen sparkles. Louder when you write faster or press harder. Off by default.",
+    description: "Hear the board as you write, like a real classroom: recorded chalk, marker, pencil and pen sounds, and the duster rubbing. Louder when you write faster or press harder, silent the moment the pen lifts. Off by default.",
     keywords: ["sound", "audio", "chalk", "scratch", "effects", "noise", "শব্দ", "চক"],
     ...pref("inkSounds"),
+  },
+  {
+    id: "pen.inkSoundVoice", category: "pen", group: "Sound", order: 42, type: "select", label: "Pen sound",
+    description: "Match the pen: chalk sounds like chalk, a marker like a marker, the pen like a stylus on glass. Or pick one sound for every pen. The duster always rubs.",
+    keywords: ["pen sound", "stylus", "chalk", "marker", "pencil", "sound", "শব্দ", "চক", "কলম"],
+    options: [{ value: "auto", label: "Match the pen" }, { value: "stylus", label: "Stylus on glass" }, { value: "chalk", label: "Chalk" }, { value: "marker", label: "Marker" }, { value: "pencil", label: "Pencil" }],
+    enabled: () => prefs().inkSounds,
+    ...pref("inkSoundVoice"),
   },
   {
     id: "pen.inkVolume", category: "pen", group: "Sound", order: 45, type: "slider", label: "Sound volume",

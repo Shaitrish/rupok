@@ -190,6 +190,8 @@ export interface Prefs {
   /** Board sounds while writing and erasing (inkSound.ts). */
   inkSounds: boolean;
   inkVolume: number;
+  /** Which recording the pens play: "auto" matches each pen (inkSoundRules.ts). */
+  inkSoundVoice: "auto" | "stylus" | "chalk" | "marker" | "pencil";
   /** The teacher's saved dock layouts (Customize dock → Save layout). */
   dockPresets?: import("./modes").DockPreset[];
   /** The Modern docks kept while the Classic layout is on, so switching
@@ -213,7 +215,7 @@ const defaults: Prefs = {
   smartGraphs: true, smartFlowchart: true, smartGates: true, smartNumberLine: true,
   smartGeometry: true, smartTables: true, smartScience: false,
   islandSwap: false, teachMinimal: false, penBrush: "pen", hlBrush: "pen", shapeBrush: "pen", markerOpacity: 0.8,
-  stampFavorites: ["star", "tick", "cross", "thumbs-up", "hundred", "excellent"], stampQuickMenu: true, stampSounds: true, inkSounds: false, inkVolume: 0.6,
+  stampFavorites: ["star", "tick", "cross", "thumbs-up", "hundred", "excellent"], stampQuickMenu: true, stampSounds: true, inkSounds: false, inkVolume: 0.6, inkSoundVoice: "auto",
 };
 
 /** Smart ink families that are on, as the engine's comma-separated list. */
@@ -257,6 +259,7 @@ function loadPrefs(): Prefs {
     saved.stampSounds = saved.stampSounds !== false;
     saved.inkSounds = saved.inkSounds === true;
     if (!(typeof saved.inkVolume === "number" && saved.inkVolume >= 0 && saved.inkVolume <= 1)) saved.inkVolume = 0.6;
+    if (!["auto", "stylus", "chalk", "marker", "pencil"].includes(saved.inkSoundVoice)) saved.inkSoundVoice = "auto";
     if (!["auto", "webgpu", "webgl"].includes(saved.renderer)) saved.renderer = "auto";
     if (!["auto", "100", "75", "50"].includes(saved.renderScale)) saved.renderScale = "auto";
     if (!["off", "small", "medium", "large"].includes(saved.wetLayer)) saved.wetLayer = "medium";

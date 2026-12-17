@@ -22,3 +22,13 @@ test("every pen style has a sound; chalk is the gritty one", () => {
   assert.ok(PROFILES.chalk.crackle! > 0 && PROFILES.chalk.tap! > 0);
   assert.ok(PROFILES.duster.base > PROFILES.pen.base, "the duster is heard more than a quiet pen");
 });
+
+test("each pen plays its own recording; one choice can voice every pen, never the duster", async () => {
+  const { recordingOf } = await import("../src/inkSoundRules.ts");
+  assert.equal(recordingOf("chalk", "auto").file, "chalk");
+  assert.equal(recordingOf("pen", "auto").file, "stylus");
+  assert.equal(recordingOf("highlighter", "auto").file, "marker");
+  assert.equal(recordingOf("marker", "stylus").file, "stylus");
+  assert.equal(recordingOf("duster", "stylus").file, "duster");
+  assert.equal(recordingOf("eraser", "chalk").file, "duster");
+});

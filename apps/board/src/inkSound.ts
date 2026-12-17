@@ -1,10 +1,11 @@
 // Board sounds: chalk scratching a blackboard, a marker's felt squeak, a
-// pencil's hiss, the duster rubbing, and the magic pen writing. Synthesised
-// with Web Audio (no files, works offline), off unless the teacher turns
-// "Writing sounds" on (Settings › Pen & ink).
+// pencil's hiss, the duster rubbing, and the magic pen writing. Off unless
+// the teacher turns "Writing sounds" on (Settings › Pen & ink).
 //
-// Each pen is filtered noise with its own colour; chalk adds a crackle of
-// grains and a tap when it touches the board. Loudness follows speed and
+// Each pen plays a short recorded loop (public/sfx/ink, fetched once sound is
+// on; "Pen sound" can give every pen one of them). Until a loop has loaded, or
+// if it cannot load, the pen is synthesised: filtered noise with its own
+// colour, chalk with a crackle of grains. Chalk and markers tap when they touch. Loudness follows speed and
 // pressure and falls silent the moment the pen stops, so a held pen is
 // quiet. The pointer handlers only set a few audio parameters: nothing here
 // can slow the ink.
@@ -12,7 +13,7 @@
 import { prefs } from "./state";
 import { brushOf } from "./brushes";
 
-import { PROFILES, type SoundKind, kindOfBrush, loudness } from "./inkSoundRules";
+import { PROFILES, type SoundKind, kindOfBrush, loudness, recordingOf, SOUND_VOICES } from "./inkSoundRules";
 
 export { kindOfBrush, type SoundKind };
 
@@ -23,10 +24,23 @@ let master: GainNode | null = null;
 let noise: AudioBuffer | null = null;
 let grains: AudioBuffer | null = null;
 
-interface Voice { kind: SoundKind; src: AudioBufferSourceNode; crackle?: AudioBufferSourceNode; filter: BiquadFilterNode; gain: GainNode; cgain?: GainNode; x: number; y: number; t: number }
+/** `rate` is set when the voice plays a recording (its playback rate at rest). */
+interface Voice { kind: SoundKind; src: AudioBufferSourceNode; crackle?: AudioBufferSourceNode; filter: BiquadFilterNode; gain: GainNode; cgain?: GainNode; x: number; y: number; t: number; rate?: number }
 const voices = new Map<number, Voice>();
 
 export const soundsOn = () => prefs().inkSounds;
+
+// Recorded loops by file name: an AudioBuffer once decoded, null if it failed.
+const recs = new Map<string, AudioBuffer | null>();
+const REC_LEVEL = 0.8; // the loops are levelled to -20 LUFS
+function fetchRecording(a: AudioContext, file: string) {
+  if (recs.has(file)) return;
+  recs.set(file, null);
+  fetch(`${import.meta.env.BASE_URL}sfx/ink/${file}.mp3`)
+    .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.arrayBuffer(); })
+    .then((b) => a.decodeAudioData(b))
+    .then((buf) => { recs.set(file, buf); }, () => { /* stays null: the synthesised pen plays */ });
+}
 
 function audio(): AudioContext | null {
   if (!soundsOn()) return null;
@@ -47,6 +61,8 @@ function audio(): AudioContext | null {
         g[i] = tail * (Math.random() * 2 - 1);
         tail *= 0.93;
       }
+      for (const v of SOUND_VOICES) if (v !== "auto") fetchRecording(ctx, v);
+      for (const f of ["fountain", "ballpoint", "duster"]) fetchRecording(ctx, f);
     }
     if (ctx.state === "suspended") void ctx.resume();
     master!.gain.value = prefs().inkVolume;
@@ -70,6 +86,22 @@ export function down(id: number, kind: SoundKind, x: number, y: number, t: numbe
   if (!a || !master) return;
   up(id);
   const p = PROFILES[kind];
+  const r = recordingOf(kind, prefs().inkSoundVoice);
+  const rec = recs.get(r.file);
+  if (rec) {
+    const filter = a.createBiquadFilter(); // a wide low-pass, so every voice has the same shape
+    filter.type = "lowpass";
+    filter.frequency.value = 16000;
+    const gain = a.createGain();
+    gain.gain.value = 0;
+    const src = loop(a, rec);
+    src.playbackRate.value = r.rate;
+    src.connect(filter).connect(gain).connect(master);
+    src.start(0, Math.random() * rec.duration); // each stroke starts somewhere new in the loop
+    if (p.tap) tap(a, p.tap * p.base);
+    voices.set(id, { kind, src, filter, gain, x, y, t, rate: r.rate });
+    return;
+  }
   const filter = a.createBiquadFilter();
   filter.type = p.type;
   filter.frequency.value = p.f;
@@ -102,7 +134,7 @@ export function move(id: number, x: number, y: number, t: number, pressure: numb
   const speed = Math.hypot(x - v.x, y - v.y) / dt;
   v.x = x; v.y = y; v.t = t;
   const p = PROFILES[v.kind];
-  const amp = p.base * loudness(speed, pressure);
+  const amp = (v.rate ? REC_LEVEL : p.base) * loudness(speed, pressure);
   const now = ctx.currentTime;
   const set = (param: AudioParam | undefined, value: number) => {
     if (!param) return;
@@ -114,7 +146,8 @@ export function move(id: number, x: number, y: number, t: number, pressure: numb
   set(v.gain.gain, amp);
   set(v.cgain?.gain, amp * (p.crackle ?? 0));
   // Faster strokes scratch higher.
-  v.filter.frequency.setTargetAtTime(p.f * (0.85 + 0.3 * Math.min(speed, 1.5) / 1.5), now, 0.03);
+  if (v.rate) v.src.playbackRate.setTargetAtTime(v.rate * (0.92 + 0.16 * Math.min(speed, 1.5) / 1.5), now, 0.03);
+  else v.filter.frequency.setTargetAtTime(p.f * (0.85 + 0.3 * Math.min(speed, 1.5) / 1.5), now, 0.03);
 }
 
 /** The pen lifted. */
