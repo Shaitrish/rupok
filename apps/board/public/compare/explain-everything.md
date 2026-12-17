@@ -13,7 +13,7 @@ Explain Everything, now part of Promethean, records polished video lessons on ta
 |  | Rupok | Explain Everything |
 |---|---|---|
 | Price | ✓ Free, every feature, on every device. No licence keys | ◐ Free plan: 3 projects, 1 slide per project, 3-minute videos. Advanced US$69/year (education); Pro US$7.49/month billed yearly[^1] |
-| Open source | ✓ Yes: AGPL-3.0. The `.rpk` format spec is Apache-2.0 | ✗ No |
+| Open source | ✓ Open core: the app is AGPL-3.0 and the `.rpk` format spec is Apache-2.0. Hosted billing and the cloud AI are closed | ✗ No |
 | Runs on | Chrome, Edge or Safari on Windows, macOS, Linux and ChromeOS. Desktop app for Windows, macOS (beta) and Linux; installers not code-signed yet | iPad, iPhone, Android, Chromebook and a browser app[^1] |
 | Account | ✓ None, for teachers or students | An account to create projects[^1] |
 | AI | ✓ Your own AI (Claude, Codex or OpenCode): chat with it inside Rupok, let it edit the open board live, or connect it over MCP. It makes live Smart Objects; the magic pen draws diagrams live from your words; an AI menu on any selection solves a problem in handwriting, turns handwritten maths into typed maths or redraws a rough sketch clean. HTML from any chatbot works too | ◐ AI activities and an AI Companion on paid plans, on Apple devices with Apple Intelligence[^2][^5] |
@@ -42,7 +42,7 @@ Being honest about this saves you time.
 - **Replay, not video:** students get every stroke in a small file. They can pause, zoom and still use the live Smart Objects, which a video can’t do.
 - **AI from your own assistant**, not tied to an Apple device or a paid Explain Everything plan: chat with Claude, Codex or OpenCode inside Rupok, or paste a Smart Object from ChatGPT.
 - **Built for the classroom board:** fast GPU ink on smartboards and panels in Chrome, Edge or Safari.
-- **Bangla text in lessons**, and open source.
+- **Bangla text in lessons**, and an open-source app.
 
 ## Which one should you pick?
 

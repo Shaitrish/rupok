@@ -13,7 +13,7 @@ In 2026 Microsoft retired the standalone Whiteboard apps, and personal Microsoft
 |  | Rupok | Microsoft Whiteboard |
 |---|---|---|
 | Price | ✓ Free, every feature, on every device. No licence keys | ◐ Included with Microsoft 365 work or school accounts. Personal accounts can’t create or edit boards since 25 Sep 2026[^2] |
-| Open source | ✓ Yes: AGPL-3.0. The `.rpk` format spec is Apache-2.0 | ✗ No |
+| Open source | ✓ Open core: the app is AGPL-3.0 and the `.rpk` format spec is Apache-2.0. Hosted billing and the cloud AI are closed | ✗ No |
 | Runs on | Chrome, Edge or Safari on Windows, macOS, Linux and ChromeOS. Desktop app for Windows, macOS (beta) and Linux; installers not code-signed yet | Web and Microsoft Teams. The standalone Windows, iOS and Android apps retired on 16 Oct 2026[^1][^6] |
 | Account | ✓ None, for teachers or students | Microsoft 365 work or school account[^1][^2] |
 | AI | ✓ Your own AI (Claude, Codex or OpenCode): chat with it inside Rupok, let it edit the open board live, or connect it over MCP. It makes live Smart Objects; the magic pen draws diagrams live from your words; an AI menu on any selection solves a problem in handwriting, turns handwritten maths into typed maths or redraws a rough sketch clean. HTML from any chatbot works too | ◐ Copilot (suggest, categorize, summarize) with a paid Microsoft Copilot licence[^3] |
@@ -39,7 +39,7 @@ Being honest about this saves you time.
 - **AI Smart Objects:** live simulations and quizzes on your slide.
 - **Class replay** students open from a `.rpk` file.
 - **PDF in and out:** import a PDF to teach from, and export your lesson as PDF slides or note-taking handouts.
-- **Open source, with Bangla text in lessons.**
+- **Open-source app, with Bangla text in lessons.**
 
 ## Which one should you pick?
 

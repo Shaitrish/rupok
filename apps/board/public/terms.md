@@ -8,7 +8,7 @@ These terms cover the Rupok app and the optional Rupok Cloud service, provided b
 
 ## The Rupok app
 
-The Rupok app is free, open-source software under the [GNU AGPL-3.0 licence](https://github.com/Shaitrish/rupok/blob/main/LICENSE). The `.rpk` file format, the Smart Object SDK and the AI skills are Apache-2.0. Those licences, not these terms, govern your use of the source code.
+Rupok is open core. The Rupok app is free software under the [GNU Affero General Public License, version 3 or later (AGPL-3.0-or-later)](https://github.com/Shaitrish/rupok/blob/main/LICENSE). The `.rpk` file format specification, the reference reader and writer (`rupok-format`), the Smart Object SDK and the AI skills are under the Apache License 2.0. The code for hosted billing and for the cloud AI service is proprietary and is not published. For published source code, those licences, not these terms, govern your use of it.
 
 ## Rupok Cloud
 

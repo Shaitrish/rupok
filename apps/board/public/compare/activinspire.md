@@ -1,6 +1,6 @@
 # A free ActivInspire alternative for any panel
 
-> A free, open-source alternative to Promethean ActivInspire for any interactive panel. Compare editions, price, platforms, AI and recording. Facts checked November 2026.
+> A free, open-core alternative to Promethean ActivInspire for any interactive panel. Compare editions, price, platforms, AI and recording. Facts checked November 2026.
 
 Canonical: https://rupok.app/compare/activinspire/ · Language: en · Updated: 2026-11-23
 
@@ -13,7 +13,7 @@ ActivInspire is Promethean’s long-running flipchart software, with a free Pers
 |  | Rupok | ActivInspire |
 |---|---|---|
 | Price | ✓ Free, every feature, on every device. No licence keys | ◐ Personal Edition is a free download; Professional comes with some ActivPanels or costs US$1,249 per device (US list price, Jan 2026)[^1][^2] |
-| Open source | ✓ Yes: AGPL-3.0. The `.rpk` format spec is Apache-2.0 | ✗ No |
+| Open source | ✓ Open core: the app is AGPL-3.0 and the `.rpk` format spec is Apache-2.0. Hosted billing and the cloud AI are closed | ✗ No |
 | Runs on | Chrome, Edge or Safari on Windows, macOS, Linux and ChromeOS. Desktop app for Windows, macOS (beta) and Linux; installers not code-signed yet | Windows, macOS and Ubuntu[^1]. No web, ChromeOS or mobile app |
 | AI | ✓ Your own AI (Claude, Codex or OpenCode): chat with it inside Rupok, let it edit the open board live, or connect it over MCP. It makes live Smart Objects; the magic pen draws diagrams live from your words; an AI menu on any selection solves a problem in handwriting, turns handwritten maths into typed maths or redraws a rough sketch clean. HTML from any chatbot works too | ✗ None found[^1] |
 | Replay and recording | ✓ Stroke-by-stroke replay of every page, built in. Replay with audio: coming soon | ◐ Screen and sound recorder in Professional only[^1] |

@@ -168,7 +168,7 @@ const ld = (path, lang) => [
     "@type": "DonateAction",
     "@id": `${SITE}${path}#donate`,
     name: lang === "bn" ? "Rupok-কে অনুদান দিন" : "Donate to Rupok",
-    description: lang === "bn" ? "শিক্ষকদের ফ্রি, ওপেন সোর্স হোয়াইটবোর্ড Rupok-কে সহায়তা করুন।" : "Support Rupok, the free, open-source whiteboard for teachers.",
+    description: lang === "bn" ? "শিক্ষকদের ফ্রি, ওপেন কোর হোয়াইটবোর্ড Rupok-কে সহায়তা করুন।" : "Support Rupok, the free, open-core whiteboard for teachers.",
     recipient: { "@id": `${SITE}/#org` },
     object: { "@id": `${SITE}/#app` },
     target: `${SITE}${path}`,
@@ -219,12 +219,12 @@ const en = {
   title: "Support Rupok: Donate to the Free Whiteboard for Teachers | Rupok",
   ogTitle: "Support Rupok, the free whiteboard for teachers",
   description:
-    "Rupok is free and open source, with no ads or tracking. Donate once by bKash or US bank transfer to pay for signing certificates, servers, test devices and development time, or help by starring, sharing and translating.",
+    "Rupok is free and open core, with no ads or tracking. Donate once by bKash or US bank transfer to pay for signing certificates, servers, test devices and development time, or help by starring, sharing and translating.",
   bodyClass: "donate-page",
   crumbs: [["Donate"]],
   tag: "Support Rupok",
   h1: "Help keep Rupok free for every teacher",
-  lede: "Rupok is free and open source, and it stays free whether or not you donate. Donations pay for what a free app still costs: signing certificates, servers, test devices and the time to build it.",
+  lede: "Rupok is free and open core, and it stays free whether or not you donate. Donations pay for what a free app still costs: signing certificates, servers, test devices and the time to build it.",
   cta: [{ href: "#give", label: "Donate", kind: "mint" }, { href: "#help", label: "Other ways to help", kind: "ghost" }],
   aside: impactHtml(tEn, "en"),
   ld: ld("/donate/", "en"),
@@ -235,11 +235,11 @@ const en = {
       blocks: [{
         html: `<ul class="why">
           <li><b>Free for every teacher</b><span>Every feature, on every device, with no account. No trial, no paid version of the app.</span></li>
-          <li><b>Open source</b><span>The code is on GitHub under the AGPL. Anyone can read it, fix it, or keep it going.</span></li>
+          <li><b>Open core</b><span>The app’s code is on GitHub under the AGPL. Anyone can read it, fix it, or keep it going. Only hosted billing and the cloud AI are closed.</span></li>
           <li><b>Made in Bangladesh</b><span>Built by Shaitrish in Dhaka, for classrooms here and everywhere, with Bangla in mind from day one.</span></li>
           <li><b>No ads, no tracking</b><span>No analytics, no tracking cookies, nothing sold. This page doesn't track you either.</span></li>
         </ul>`,
-        md: "- **Free for every teacher:** every feature, on every device, with no account.\n- **Open source:** the code is on GitHub under the AGPL.\n- **Made in Bangladesh:** built by Shaitrish in Dhaka, with Bangla in mind from day one.\n- **No ads, no tracking:** no analytics, no tracking cookies, nothing sold.",
+        md: "- **Free for every teacher:** every feature, on every device, with no account.\n- **Open core:** the app’s code is on GitHub under the AGPL. Only hosted billing and the cloud AI are closed.\n- **Made in Bangladesh:** built by Shaitrish in Dhaka, with Bangla in mind from day one.\n- **No ads, no tracking:** no analytics, no tracking cookies, nothing sold.",
       }],
     },
     {
@@ -343,12 +343,12 @@ const bn = {
   title: "Rupok-কে সহায়তা করুন: শিক্ষকদের ফ্রি হোয়াইটবোর্ডে অনুদান | Rupok",
   ogTitle: "শিক্ষকদের ফ্রি হোয়াইটবোর্ড Rupok-কে সহায়তা করুন",
   description:
-    "Rupok ফ্রি ও ওপেন সোর্স, কোনো বিজ্ঞাপন বা ট্র্যাকিং নেই। বিকাশ বা মার্কিন ব্যাংক ট্রান্সফারে অনুদান দিয়ে সাইনিং সার্টিফিকেট, সার্ভার, টেস্ট ডিভাইস আর ডেভেলপমেন্টের খরচে সাহায্য করুন, অথবা স্টার, শেয়ার ও অনুবাদ করে পাশে থাকুন।",
+    "Rupok ফ্রি ও ওপেন কোর, কোনো বিজ্ঞাপন বা ট্র্যাকিং নেই। বিকাশ বা মার্কিন ব্যাংক ট্রান্সফারে অনুদান দিয়ে সাইনিং সার্টিফিকেট, সার্ভার, টেস্ট ডিভাইস আর ডেভেলপমেন্টের খরচে সাহায্য করুন, অথবা স্টার, শেয়ার ও অনুবাদ করে পাশে থাকুন।",
   bodyClass: "donate-page",
   crumbs: [["অনুদান"]],
   tag: "Rupok-এর পাশে থাকুন",
   h1: "প্রত্যেক শিক্ষকের জন্য Rupok ফ্রি রাখতে সাহায্য করুন",
-  lede: "Rupok ফ্রি আর ওপেন সোর্স; আপনি অনুদান দিন বা না দিন, ফ্রি-ই থাকবে। ফ্রি অ্যাপেরও খরচ আছে: সাইনিং সার্টিফিকেট, সার্ভার, পরীক্ষার ডিভাইস আর বানানোর সময়। আপনার অনুদান সেই খরচ মেটায়।",
+  lede: "Rupok ফ্রি আর ওপেন কোর; আপনি অনুদান দিন বা না দিন, ফ্রি-ই থাকবে। ফ্রি অ্যাপেরও খরচ আছে: সাইনিং সার্টিফিকেট, সার্ভার, পরীক্ষার ডিভাইস আর বানানোর সময়। আপনার অনুদান সেই খরচ মেটায়।",
   cta: [{ href: "#give", label: "অনুদান দিন", kind: "mint" }, { href: "#help", label: "অন্যভাবে সাহায্য", kind: "ghost" }],
   aside: impactHtml(tBn, "bn"),
   ld: ld("/bn/donate/", "bn"),
@@ -359,11 +359,11 @@ const bn = {
       blocks: [{
         html: `<ul class="why">
           <li><b>সব শিক্ষকের জন্য ফ্রি</b><span>সব ফিচার, সব ডিভাইসে, অ্যাকাউন্ট ছাড়াই। কোনো ট্রায়াল নেই, অ্যাপের পেইড সংস্করণও নেই।</span></li>
-          <li><b>ওপেন সোর্স</b><span>কোড GitHub-এ, AGPL লাইসেন্সে। যে কেউ পড়তে, ঠিক করতে বা এগিয়ে নিতে পারেন।</span></li>
+          <li><b>ওপেন কোর</b><span>অ্যাপের কোড GitHub-এ, AGPL লাইসেন্সে। যে কেউ পড়তে, ঠিক করতে বা এগিয়ে নিতে পারেন। শুধু হোস্টেড বিলিং আর ক্লাউড এআই ক্লোজড।</span></li>
           <li><b>বাংলাদেশে তৈরি</b><span>ঢাকায় Shaitrish বানাচ্ছে, এ দেশের ও সারা বিশ্বের ক্লাসরুমের জন্য, শুরু থেকেই বাংলার কথা মাথায় রেখে।</span></li>
           <li><b>বিজ্ঞাপন নেই, ট্র্যাকিং নেই</b><span>কোনো অ্যানালিটিক্স বা ট্র্যাকিং কুকি নেই, কিছুই বিক্রি হয় না। এই পেজও আপনাকে ট্র্যাক করে না।</span></li>
         </ul>`,
-        md: "- **সব শিক্ষকের জন্য ফ্রি:** সব ফিচার, সব ডিভাইসে, অ্যাকাউন্ট ছাড়াই।\n- **ওপেন সোর্স:** কোড GitHub-এ, AGPL লাইসেন্সে।\n- **বাংলাদেশে তৈরি:** ঢাকায় Shaitrish বানাচ্ছে, শুরু থেকেই বাংলার কথা মাথায় রেখে।\n- **বিজ্ঞাপন নেই, ট্র্যাকিং নেই:** কোনো অ্যানালিটিক্স বা ট্র্যাকিং কুকি নেই।",
+        md: "- **সব শিক্ষকের জন্য ফ্রি:** সব ফিচার, সব ডিভাইসে, অ্যাকাউন্ট ছাড়াই।\n- **ওপেন কোর:** অ্যাপের কোড GitHub-এ, AGPL লাইসেন্সে। শুধু হোস্টেড বিলিং আর ক্লাউড এআই ক্লোজড।\n- **বাংলাদেশে তৈরি:** ঢাকায় Shaitrish বানাচ্ছে, শুরু থেকেই বাংলার কথা মাথায় রেখে।\n- **বিজ্ঞাপন নেই, ট্র্যাকিং নেই:** কোনো অ্যানালিটিক্স বা ট্র্যাকিং কুকি নেই।",
       }],
     },
     {

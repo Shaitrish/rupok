@@ -48,10 +48,10 @@ const smartboard = {
   updated: "2026-12-17",
   title: "Free Smartboard Software for Teachers and Schools, Any Board | Rupok",
   description:
-    "Free, open-source smart board and interactive whiteboard software for any panel, touch screen or projector. Write on PDF slides, draw with an AI magic pen, replay every class. No licence.",
+    "Free, open-core smart board and interactive whiteboard software for any panel, touch screen or projector. Write on PDF slides, draw with an AI magic pen, replay every class. No licence.",
   tag: "Smartboard software",
   h1: "Free smartboard software that works on any board",
-  lede: "Rupok turns any interactive flat panel, smart board or projector into a teaching board: fast pen ink on your slides, live interactive lessons, and a replay of every class. Free and open source, with no licence keys and no account.",
+  lede: "Rupok turns any interactive flat panel, smart board or projector into a teaching board: fast pen ink on your slides, live interactive lessons, and a replay of every class. Free and open core, with no licence keys and no account.",
   crumbs: [["Smartboard software"]],
   cta: [{ href: "/board/", label: "Open the board, it’s free" }, { href: "/compare/", label: "Compare software", kind: "ghost" }],
   fine: "Runs in Chrome, Edge or Safari on the computer connected to your board.",
@@ -113,9 +113,9 @@ const smartboard = {
     },
     {
       id: "open-source",
-      h2: "Open-source smartboard software, so it stays free",
+      h2: "Open-core smartboard software, so it stays free",
       blocks: [
-        "Rupok’s code is open source under the AGPL-3.0, and its `.rpk` lesson format is published under Apache-2.0. Nobody can take the free version away, put features behind a paywall, or lock your lessons into one company’s app. A school can run it on every device forever.",
+        "Rupok is open core: the app is open source under the AGPL-3.0, and its `.rpk` lesson format is published under Apache-2.0. Only hosted billing and the cloud AI are closed. Nobody can take the free app away, put its features behind a paywall, or lock your lessons into one company’s app. A school can run it on every device forever.",
         "Rupok is made by Shaitrish in Bangladesh, and built in the open on [GitHub](https://github.com/Shaitrish/rupok) with a public roadmap.",
       ],
     },
@@ -178,10 +178,10 @@ const smartboard = {
   ],
   faq: [
     { q: "What is the best smartboard software for teachers?", a: "If your school is invested in one brand, its own software (SMART Notebook, ActivInspire) fits that hardware best. If you have mixed boards, want every feature free, or want AI-made interactive lessons and class replay, Rupok is built for that. See the [comparison](/compare/)." },
-    { q: "Is Rupok really free?", a: "Yes. The whole app is free and open source, with no paid edition of the software. A hosted add-on, Rupok Cloud (sync, share links and live classes), is coming with a free plan for every teacher." },
+    { q: "Is Rupok really free?", a: "Yes. The whole app is free and open source, with no paid edition of the software. Rupok is open core: only hosted billing and the cloud AI are closed. A hosted add-on, Rupok Cloud (sync, share links and live classes), is coming with a free plan for every teacher." },
     { q: "Do I need to download smartboard software for my PC?", a: "No download is needed: Rupok runs in Chrome, Edge or Safari. You can install it from the browser menu so it opens in its own window. There is also a desktop app for Windows, Mac and Linux: see [Download](/download/)." },
     { q: "Does it work with SMART, Promethean, BenQ, ViewSonic or Prestigio boards?", a: "Yes. Rupok runs on the computer connected to the board and uses its touch and pen like any browser app, so the brand doesn’t matter." },
-    { q: "Is there free smart board software for schools?", a: "Yes. Rupok is free for any number of devices, with every feature, and open source, so a school can run it on every panel and laptop with no licence keys. See [free smartboard software for schools](#schools)." },
+    { q: "Is there free smart board software for schools?", a: "Yes. Rupok is free for any number of devices, with every feature, and the app is open source, so a school can run it on every panel and laptop with no licence keys. See [free smartboard software for schools](#schools)." },
     { q: "What note software works on any smartboard?", a: "Rupok works as note software on any smartboard or interactive panel: write on blank pages or PDF slides, keep every page, export to PDF and replay the class. It runs in Chrome, Edge or Safari or as a desktop app, whatever the brand of board." },
     { q: "Does Rupok work offline?", a: "Yes, with the [desktop app](/download/) for Windows, Mac and Linux: drawing, slides, smart shapes, replay and PDF export work without internet (the AI features need it). The web version works offline too: after your first visit to [rupok.app/board](/board/), the board starts without internet, and you can install it as an app." },
     { q: "Can I use my PowerPoint slides?", a: "Save the presentation as a PDF (File → Save As → PDF in PowerPoint), then drop the PDF onto the board. Every slide becomes a page you can write on." },
@@ -411,13 +411,13 @@ const teachers = {
   updated: "2026-12-17",
   title: "Digital Whiteboard for Teachers: Notes, Lessons and Replay | Rupok",
   description:
-    "Rupok is a free digital whiteboard and note-taking app for teachers: prepare lessons the night before, teach on the smartboard, and share a replay with students. Open source, with Bangla text.",
+    "Rupok is a free digital whiteboard and note-taking app for teachers: prepare lessons the night before, teach on the smartboard, and share a replay with students. Open core, with Bangla text.",
   tag: "Digital whiteboard for teachers",
   h1: "Plan it, teach it, replay it",
   lede: "Rupok follows a teacher’s day. Prepare slides and live activities at home, teach on the classroom board, and send students the class, stroke by stroke, so nothing you write is wiped away.",
   crumbs: [["For teachers"]],
   cta: [{ href: "/board/", label: "Open the board" }, { href: "/open/", label: "How students open lessons", kind: "ghost" }],
-  fine: "Free and open source. No account.",
+  fine: "Free and open core. No account.",
   aside: ART_TEACHER,
   sections: [
     {

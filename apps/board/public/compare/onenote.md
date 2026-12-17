@@ -13,7 +13,7 @@ Many teachers write on OneNote at the front of the class. OneNote is a superb no
 |  | Rupok | OneNote |
 |---|---|---|
 | Price | ✓ Free, every feature, on every device. No licence keys | ◐ Free to download and use; Ink Replay, Math Assistant and Copilot need Microsoft 365 or Copilot subscriptions[^1][^5] |
-| Open source | ✓ Yes: AGPL-3.0. The `.rpk` format spec is Apache-2.0 | ✗ No |
+| Open source | ✓ Open core: the app is AGPL-3.0 and the `.rpk` format spec is Apache-2.0. Hosted billing and the cloud AI are closed | ✗ No |
 | Runs on | Chrome, Edge or Safari on Windows, macOS, Linux and ChromeOS. Desktop app for Windows, macOS (beta) and Linux; installers not code-signed yet | Windows, Mac, web, iPhone, iPad and Android[^1] |
 | Account | ✓ None, for teachers or students | A Microsoft account (the Windows app can also keep local notebooks)[^1] |
 | AI | ✓ Your own AI (Claude, Codex or OpenCode): chat with it inside Rupok, let it edit the open board live, or connect it over MCP. It makes live Smart Objects; the magic pen draws diagrams live from your words; an AI menu on any selection solves a problem in handwriting, turns handwritten maths into typed maths or redraws a rough sketch clean. HTML from any chatbot works too | ◐ Copilot summarizes, rewrites and answers questions, with a paid subscription[^5] |
@@ -41,7 +41,7 @@ Being honest about this saves you time.
 - **Replay anywhere:** students replay every stroke in any browser. OneNote’s Ink Replay is Windows-only[^2].
 - **No account** for teachers or students.
 - **Fast GPU ink** that stays smooth through a long class.
-- **Open source,** with Bangla text in lessons.
+- **Open-source app,** with Bangla text in lessons.
 
 ## Which one should you pick?
 

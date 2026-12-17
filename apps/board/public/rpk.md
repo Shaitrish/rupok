@@ -4,7 +4,7 @@
 
 Canonical: https://rupok.app/rpk/ · Language: en · Updated: 2026-11-23
 
-An **RPK file** (`.rpk`, short for **Rich Presentation Kit**) is a lesson made with Rupok, the free, open-source whiteboard for teachers. One file holds the slides, everything written on them, live interactive activities and a replay of the class. The format is open, documented and readable by people, scripts and AI.
+An **RPK file** (`.rpk`, short for **Rich Presentation Kit**) is a lesson made with Rupok, the free, open-core whiteboard for teachers. One file holds the slides, everything written on them, live interactive activities and a replay of the class. The format is open, documented and readable by people, scripts and AI.
 
 ## What is an RPK file?
 
@@ -117,7 +117,7 @@ $$1011_2 = 8 + 2 + 1 = 11$$
 
 ### What does RPK stand for?
 
-RPK stands for Rich Presentation Kit. A .rpk file is a lesson made with Rupok, the free, open-source whiteboard for teachers.
+RPK stands for Rich Presentation Kit. A .rpk file is a lesson made with Rupok, the free, open-core whiteboard for teachers.
 
 ### What is an RPK file?
 

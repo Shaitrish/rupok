@@ -1,6 +1,6 @@
 # Rupok ডাউনলোড করুন
 
-> শিক্ষকদের ফ্রি, ওপেন সোর্স হোয়াইটবোর্ড Rupok ডাউনলোড করুন: Windows (.exe, .msi), macOS (.dmg) ও Linux (.deb, AppImage)। ফোন ও ট্যাবলেটে ব্রাউজারেই চলে।
+> শিক্ষকদের ফ্রি, ওপেন কোর হোয়াইটবোর্ড Rupok ডাউনলোড করুন: Windows (.exe, .msi), macOS (.dmg) ও Linux (.deb, AppImage)। ফোন ও ট্যাবলেটে ব্রাউজারেই চলে।
 
 Canonical: https://rupok.app/bn/download/ · Language: bn · Updated: 2026-11-23
 

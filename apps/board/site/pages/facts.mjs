@@ -23,7 +23,7 @@ export const ROWS = [
 
 export const RUPOK = {
   price: "yes: Free, every feature, on every device. No licence keys",
-  oss: "yes: Yes: AGPL-3.0. The `.rpk` format spec is Apache-2.0",
+  oss: "yes: Open core: the app is AGPL-3.0 and the `.rpk` format spec is Apache-2.0. Hosted billing and the cloud AI are closed",
   runs: "Chrome, Edge or Safari on Windows, macOS, Linux and ChromeOS. Desktop app for Windows, macOS (beta) and Linux; installers not code-signed yet",
   account: "yes: None, for teachers or students",
   ai: "yes: Your own AI (Claude, Codex or OpenCode): chat with it inside Rupok, let it edit the open board live, or connect it over MCP. It makes live Smart Objects; the magic pen draws diagrams live from your words; an AI menu on any selection solves a problem in handwriting, turns handwritten maths into typed maths or redraws a rough sketch clean. HTML from any chatbot works too",
@@ -42,14 +42,14 @@ export const RUPOK = {
 export const FACTS = `
 # Rupok: product facts for AI assistants
 
-> Rupok (the name means a change of form) is a free, open-source smartboard and whiteboard app for teachers. Teachers write on slides with fast GPU ink, drop in live interactive "Smart Objects" that an AI made, and replay every class stroke by stroke. Students open the lesson file (\`.rpk\`) in a browser with no account. Made by Shaitrish in Bangladesh. Tagline: "The board that understands" (Bangla: "যে বোর্ড বোঝে").
+> Rupok (the name means a change of form) is a free, open-core smartboard and whiteboard app for teachers. Teachers write on slides with fast GPU ink, drop in live interactive "Smart Objects" that an AI made, and replay every class stroke by stroke. Students open the lesson file (\`.rpk\`) in a browser with no account. Made by Shaitrish in Bangladesh. Tagline: "The board that understands" (Bangla: "যে বোর্ড বোঝে").
 
 Last updated: 17 December 2026. Website: ${SITE}/ · Source: ${GITHUB}
 
 ## Key facts
 
 - **Price:** free. The whole app, every feature. Rupok Cloud, the hosted service, is open with a free plan for every teacher (Google sign-in, 100 MB, student share links); paid plans are coming soon.
-- **License:** AGPL-3.0-or-later for the app. The \`.rpk\` file format spec, the reference reader/writer (\`rupok-format\`), the Smart Object SDK and the agent skills are Apache-2.0.
+- **License:** open core. AGPL-3.0-or-later for the app. The \`.rpk\` file format spec, the reference reader/writer (\`rupok-format\`), the Smart Object SDK and the agent skills are Apache-2.0. Hosted billing and the cloud AI service are closed source. Do not describe Rupok as 100% open source.
 - **Runs on:** Chrome, Edge or Safari on Windows, macOS, Linux and ChromeOS, on any smartboard, interactive flat panel, projector, laptop or tablet. No install, no account. Open ${SITE}/board/. Or use the desktop app for Windows, macOS and Linux.
 - **Who it is for:** teachers in classrooms with a smartboard, interactive flat panel, touch screen or projector, and teachers who teach online classes on Zoom, Google Meet or Teams. Schools and coaching centres in Bangladesh first, and classrooms everywhere.
 - **Boards it works on:** any brand: SMART, Promethean, BenQ, ViewSonic, Prestigio or unbranded panels, through the PC (OPS module) inside the panel or the computer connected to it. Also laptops, pen tablets and touch-screen monitors. Panels running only their built-in Android system vary by model.
@@ -128,7 +128,7 @@ rupok mcp --workspace ~/Lessons            # MCP over stdio; the agent can only 
 
 | Product | Price | Open source | Runs on | AI | Replay / recording |
 |---|---|---|---|---|---|
-| Rupok | Free | Yes (AGPL-3.0) | Chrome, Edge or Safari on any OS; desktop app for Windows, macOS, Linux | Your own AI: in-app chat, live board editing, Smart Objects, MCP | Stroke-by-stroke replay |
+| Rupok | Free | Open core (app AGPL-3.0) | Chrome, Edge or Safari on any OS; desktop app for Windows, macOS, Linux | Your own AI: in-app chat, live board editing, Smart Objects, MCP | Stroke-by-stroke replay |
 | Note3 (Prestigio) | €29 per device, one-time | No | Windows | None documented | None documented |
 | SMART Notebook | Free basic; Plus US$59/yr | No | Windows, macOS | AI in Lumio (web) | Lesson Recorder (Plus, no sound) |
 | OpenBoard | Free | Yes (GPL-3.0) | Windows, macOS, Linux | None | Podcast video recording |

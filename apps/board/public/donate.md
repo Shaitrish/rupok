@@ -1,15 +1,15 @@
 # Help keep Rupok free for every teacher
 
-> Rupok is free and open source, with no ads or tracking. Donate once by bKash or US bank transfer to pay for signing certificates, servers, test devices and development time, or help by starring, sharing and translating.
+> Rupok is free and open core, with no ads or tracking. Donate once by bKash or US bank transfer to pay for signing certificates, servers, test devices and development time, or help by starring, sharing and translating.
 
 Canonical: https://rupok.app/donate/ · Language: en · Updated: 2026-11-23
 
-Rupok is free and open source, and it stays free whether or not you donate. Donations pay for what a free app still costs: signing certificates, servers, test devices and the time to build it.
+Rupok is free and open core, and it stays free whether or not you donate. Donations pay for what a free app still costs: signing certificates, servers, test devices and the time to build it.
 
 ## Why support Rupok
 
 - **Free for every teacher:** every feature, on every device, with no account.
-- **Open source:** the code is on GitHub under the AGPL.
+- **Open core:** the app’s code is on GitHub under the AGPL. Only hosted billing and the cloud AI are closed.
 - **Made in Bangladesh:** built by Shaitrish in Dhaka, with Bangla in mind from day one.
 - **No ads, no tracking:** no analytics, no tracking cookies, nothing sold.
 

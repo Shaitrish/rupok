@@ -4,7 +4,7 @@
 
 Canonical: https://rupok.app/compare/note3/ · Language: en · Updated: 2026-12-17
 
-Note3 is Prestigio’s paid, Windows-only whiteboard software, the updated EasiNote. Rupok is free and open source, runs in Chrome, Edge or Safari on any computer or as a desktop app for Windows, Mac and Linux, and adds AI-made lessons and class replay. Here’s an honest comparison.
+Note3 is Prestigio’s paid, Windows-only whiteboard software, the updated EasiNote. Rupok is free and open core, runs in Chrome, Edge or Safari on any computer or as a desktop app for Windows, Mac and Linux, and adds AI-made lessons and class replay. Here’s an honest comparison.
 
 ## Rupok vs Note3 at a glance
 
@@ -13,7 +13,7 @@ Note3 is Prestigio’s paid, Windows-only whiteboard software, the updated EasiN
 |  | Rupok | Note3 |
 |---|---|---|
 | Price | ✓ Free, every feature, on every device. No licence keys | ✗ Paid, one-time licence per device: €29 on Prestigio’s store (Nov 2026), after a 15-day trial[^1][^3] |
-| Open source | ✓ Yes: AGPL-3.0. The `.rpk` format spec is Apache-2.0 | ✗ No |
+| Open source | ✓ Open core: the app is AGPL-3.0 and the `.rpk` format spec is Apache-2.0. Hosted billing and the cloud AI are closed | ✗ No |
 | Runs on | Chrome, Edge or Safari on Windows, macOS, Linux and ChromeOS. Desktop app for Windows, macOS (beta) and Linux; installers not code-signed yet | Windows only. Prestigio’s Android panels need a connected Windows PC[^1][^2] |
 | Account | ✓ None, for teachers or students | Online activation with a serial number[^4] |
 | AI | ✓ Your own AI (Claude, Codex or OpenCode): chat with it inside Rupok, let it edit the open board live, or connect it over MCP. It makes live Smart Objects; the magic pen draws diagrams live from your words; an AI menu on any selection solves a problem in handwriting, turns handwritten maths into typed maths or redraws a rough sketch clean. HTML from any chatbot works too | ✗ None documented[^2][^4] |
@@ -44,7 +44,7 @@ Being honest about this saves you time.
 - **AI help on the board.** Say “draw a plant cell” and the magic pen draws it live. Select a problem and tap AI → Solve this for a step-by-step solution in handwriting, or Fix this to redraw a rough sketch clean. Or chat with your own Claude, Codex or OpenCode inside Rupok.
 - **Class replay.** Every stroke is saved with its timing. Send the `.rpk` file to the class WhatsApp group; students replay it in their browser.
 - **Bangla.** Bangla text and fonts work in lessons, voice typing works in Bangla, and a Bangla interface is coming. Rupok is made in Bangladesh.
-- **Open source, open format.** Your lessons are never locked in.
+- **Open-source app, open format.** Your lessons are never locked in.
 
 ## Which one should you pick?
 
@@ -66,7 +66,7 @@ You can also use both: export a Note3 lesson to PDF and teach it in Rupok.
 
 ### Is there a free alternative to Note3?
 
-Yes. Rupok is free and open source. It runs in Chrome, Edge or Safari on any computer connected to your smartboard or panel, with no licence key, activation or account.
+Yes. Rupok is free and open core. It runs in Chrome, Edge or Safari on any computer connected to your smartboard or panel, with no licence key, activation or account.
 
 ### Is there a free EasiNote alternative?
 
@@ -86,7 +86,7 @@ Rupok needs Chrome, Edge or Safari with WebGPU or WebGL2. On a panel with a Wind
 
 ### Is Rupok legal to use for free in schools?
 
-Yes. Rupok is open-source software under the AGPL-3.0. Any school can use it on any number of devices at no cost.
+Yes. Rupok is open core: the app is open-source software under the AGPL-3.0. Any school can use it on any number of devices at no cost.
 
 ## Sources
 

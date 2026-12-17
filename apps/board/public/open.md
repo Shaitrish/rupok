@@ -8,7 +8,7 @@ Got a lesson file from your teacher on WhatsApp, Gmail or Google Drive? Drop it 
 
 ## What is an .rpk file?
 
-An **RPK (Rich Presentation Kit) file is a Rupok lesson.** Rupok is a free, open-source whiteboard for teachers, and a `.rpk` file holds one whole class in a single file:
+An **RPK (Rich Presentation Kit) file is a Rupok lesson.** Rupok is a free, open-core whiteboard for teachers, and a `.rpk` file holds one whole class in a single file:
 
 - **Slides:** every page the teacher prepared, including PDF slides.
 - **Ink:** everything written on them with the pen.

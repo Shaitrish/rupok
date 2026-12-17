@@ -1,10 +1,10 @@
 # Jamboard is gone. Here’s a free replacement for teachers.
 
-> Google shut Jamboard down on 31 December 2024. Rupok is a free, open-source whiteboard for teachers: write on slides, add AI-made activities, and bring your old Jams back as PDFs.
+> Google shut Jamboard down on 31 December 2024. Rupok is a free, open-core whiteboard for teachers: write on slides, add AI-made activities, and bring your old Jams back as PDFs.
 
 Canonical: https://rupok.app/compare/jamboard/ · Language: en · Updated: 2026-11-23
 
-Google stopped Jamboard editing on 1 October 2024 and wound the app down on 31 December 2024. Your old Jams became PDFs in Google Drive. Rupok is free and open source: drop those PDFs in and keep teaching on them.
+Google stopped Jamboard editing on 1 October 2024 and wound the app down on 31 December 2024. Your old Jams became PDFs in Google Drive. Rupok is free and open core: drop those PDFs in and keep teaching on them.
 
 ## Rupok vs Jamboard at a glance
 
@@ -32,7 +32,7 @@ Being honest about this saves you time.
 - **Fast pen ink** on any smartboard, panel, projector or laptop with Chrome, Edge or Safari (or the desktop app), including the classroom panel that replaced your Jamboard.
 - **AI Smart Objects:** live simulations and quizzes on the slide.
 - **Class replay:** students replay your lesson from a small `.rpk` file.
-- **Open source,** so it can’t be switched off the way Jamboard was.
+- **Open-source app,** so it can’t be switched off the way Jamboard was.
 
 ## Which one should you pick?
 

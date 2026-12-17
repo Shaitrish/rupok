@@ -1,10 +1,10 @@
 # Free smartboard software that works on any board
 
-> Free, open-source smart board and interactive whiteboard software for any panel, touch screen or projector. Write on PDF slides, draw with an AI magic pen, replay every class. No licence.
+> Free, open-core smart board and interactive whiteboard software for any panel, touch screen or projector. Write on PDF slides, draw with an AI magic pen, replay every class. No licence.
 
 Canonical: https://rupok.app/smartboard-software/ · Language: en · Updated: 2026-12-17
 
-Rupok turns any interactive flat panel, smart board or projector into a teaching board: fast pen ink on your slides, live interactive lessons, and a replay of every class. Free and open source, with no licence keys and no account.
+Rupok turns any interactive flat panel, smart board or projector into a teaching board: fast pen ink on your slides, live interactive lessons, and a replay of every class. Free and open core, with no licence keys and no account.
 
 ## Interactive whiteboard software, minus the licence
 
@@ -46,9 +46,9 @@ Teaching on a touch screen or an interactive flat panel? See [touch screen white
 - Export the lesson as PDF slides, or as handouts with 2 or 3 slides per page and lines for notes.
 - Keep every lesson in the Library, in folders by subject, course and chapter.
 
-## Open-source smartboard software, so it stays free
+## Open-core smartboard software, so it stays free
 
-Rupok’s code is open source under the AGPL-3.0, and its `.rpk` lesson format is published under Apache-2.0. Nobody can take the free version away, put features behind a paywall, or lock your lessons into one company’s app. A school can run it on every device forever.
+Rupok is open core: the app is open source under the AGPL-3.0, and its `.rpk` lesson format is published under Apache-2.0. Only hosted billing and the cloud AI are closed. Nobody can take the free app away, put its features behind a paywall, or lock your lessons into one company’s app. A school can run it on every device forever.
 
 Rupok is made by Shaitrish in Bangladesh, and built in the open on [GitHub](https://github.com/Shaitrish/rupok) with a public roadmap.
 
@@ -99,7 +99,7 @@ If your school is invested in one brand, its own software (SMART Notebook, Activ
 
 ### Is Rupok really free?
 
-Yes. The whole app is free and open source, with no paid edition of the software. A hosted add-on, Rupok Cloud (sync, share links and live classes), is coming with a free plan for every teacher.
+Yes. The whole app is free and open source, with no paid edition of the software. Rupok is open core: only hosted billing and the cloud AI are closed. A hosted add-on, Rupok Cloud (sync, share links and live classes), is coming with a free plan for every teacher.
 
 ### Do I need to download smartboard software for my PC?
 
@@ -111,7 +111,7 @@ Yes. Rupok runs on the computer connected to the board and uses its touch and pe
 
 ### Is there free smart board software for schools?
 
-Yes. Rupok is free for any number of devices, with every feature, and open source, so a school can run it on every panel and laptop with no licence keys. See [free smartboard software for schools](#schools).
+Yes. Rupok is free for any number of devices, with every feature, and the app is open source, so a school can run it on every panel and laptop with no licence keys. See [free smartboard software for schools](#schools).
 
 ### What note software works on any smartboard?
 

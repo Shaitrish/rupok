@@ -1,10 +1,10 @@
-# Rupok vs OpenBoard: two free, open-source whiteboards
+# Rupok vs OpenBoard: two free, open-source whiteboard apps
 
-> Rupok and OpenBoard are both free, open-source whiteboard software for teachers. Compare platforms, AI, replay, recording and languages. Facts checked November 2026.
+> Rupok and OpenBoard are both free whiteboard apps for teachers with open-source code. Compare platforms, AI, replay, recording and languages. Facts checked November 2026.
 
 Canonical: https://rupok.app/compare/openboard/ · Language: en · Updated: 2026-11-23
 
-OpenBoard is a mature, free desktop whiteboard maintained in Geneva. Rupok is a newer free whiteboard that runs in the browser or as a desktop app, with AI-made lessons and stroke-by-stroke replay. Both are open source, so this is about fit, not price.
+OpenBoard is a mature, free desktop whiteboard maintained in Geneva. Rupok is a newer free whiteboard that runs in the browser or as a desktop app, with AI-made lessons and stroke-by-stroke replay. Both apps are open source (Rupok is open core), so this is about fit, not price.
 
 ## Rupok vs OpenBoard at a glance
 
@@ -13,7 +13,7 @@ OpenBoard is a mature, free desktop whiteboard maintained in Geneva. Rupok is a 
 |  | Rupok | OpenBoard |
 |---|---|---|
 | Price | ✓ Free, every feature, on every device. No licence keys | ✓ Free, no registration[^1] |
-| Open source | ✓ Yes: AGPL-3.0. The `.rpk` format spec is Apache-2.0 | ✓ Yes: GPL-3.0[^3] |
+| Open source | ✓ Open core: the app is AGPL-3.0 and the `.rpk` format spec is Apache-2.0. Hosted billing and the cloud AI are closed | ✓ Yes: GPL-3.0[^3] |
 | Runs on | Chrome, Edge or Safari on Windows, macOS, Linux and ChromeOS. Desktop app for Windows, macOS (beta) and Linux; installers not code-signed yet | Windows 10+, macOS 12+ and Debian, plus community Linux packages[^3][^4]. No web, ChromeOS or mobile app |
 | Account | ✓ None, for teachers or students | ✓ None[^1] |
 | AI | ✓ Your own AI (Claude, Codex or OpenCode): chat with it inside Rupok, let it edit the open board live, or connect it over MCP. It makes live Smart Objects; the magic pen draws diagrams live from your words; an AI menu on any selection solves a problem in handwriting, turns handwritten maths into typed maths or redraws a rough sketch clean. HTML from any chatbot works too | ✗ None |
@@ -66,7 +66,7 @@ Both are free, so try both on your board for a week.
 
 ### What is a good OpenBoard alternative?
 
-If you want to stay free and open source, Rupok is the closest: same price (free), plus AI Smart Objects and stroke replay, running in the browser or as a desktop app for Windows, Mac and Linux.
+If you want to stay free with an open-source app, Rupok is the closest: same price (free), an AGPL-3.0 app, plus AI Smart Objects and stroke replay, running in the browser or as a desktop app for Windows, Mac and Linux.
 
 ### Is OpenBoard still maintained?
 
@@ -78,7 +78,7 @@ No. Export the document from OpenBoard as a PDF and drop it into Rupok.
 
 ### Which licence do they use?
 
-OpenBoard is GPL-3.0[^3]. Rupok is AGPL-3.0, and its `.rpk` file format spec is Apache-2.0, so anyone can build compatible tools.
+OpenBoard is GPL-3.0[^3]. Rupok is open core: the app is AGPL-3.0, and its `.rpk` file format spec is Apache-2.0, so anyone can build compatible tools. Rupok’s hosted billing and cloud AI are closed.
 
 ## Sources
 

@@ -90,7 +90,7 @@ const en = {
   crumbs: [["RPK file format"]],
   tag: "File format",
   h1: "RPK file format (Rich Presentation Kit)",
-  lede: "An **RPK file** (`.rpk`, short for **Rich Presentation Kit**) is a lesson made with Rupok, the free, open-source whiteboard for teachers. One file holds the slides, everything written on them, live interactive activities and a replay of the class. The format is open, documented and readable by people, scripts and AI.",
+  lede: "An **RPK file** (`.rpk`, short for **Rich Presentation Kit**) is a lesson made with Rupok, the free, open-core whiteboard for teachers. One file holds the slides, everything written on them, live interactive activities and a replay of the class. The format is open, documented and readable by people, scripts and AI.",
   cta: [{ href: "/open/", label: "Open a .rpk file" }, { href: SPEC, label: "Read the spec", kind: "ghost" }],
   fine: "Free · Opens in the browser · Apache-2.0 specification",
   ld: ld("en", "/rpk/", "RPK file format (Rich Presentation Kit)", "A .rpk (Rich Presentation Kit) file is a Rupok lesson: a ZIP package with the lesson's pages, ink with timing, images, interactive Smart Objects and a readable Markdown outline."),
@@ -190,7 +190,7 @@ const en = {
     },
   ],
   faq: [
-    { q: "What does RPK stand for?", a: "RPK stands for Rich Presentation Kit. A .rpk file is a lesson made with Rupok, the free, open-source whiteboard for teachers." },
+    { q: "What does RPK stand for?", a: "RPK stands for Rich Presentation Kit. A .rpk file is a lesson made with Rupok, the free, open-core whiteboard for teachers." },
     { q: "What is an RPK file?", a: "An RPK file is one whole lesson: its pages, the teacher's handwriting with timing, images, live Smart Objects (simulations, 3D models, quizzes) and a readable outline. It is a ZIP package with an open, documented format." },
     { q: "How do I open an RPK file?", a: "Go to [rupok.app/open](/open/) in Chrome, Edge or Safari and drop the file on the page. It opens free in your browser, with no account and nothing uploaded." },
     { q: "Is there a free RPK file viewer?", a: "Yes. Rupok's student viewer at [rupok.app/open](/open/) is free, runs in the browser on phones and computers, and replays the class stroke by stroke." },
@@ -202,7 +202,7 @@ const en = {
   ],
   final: {
     h2: "Make your own .rpk lessons",
-    p: "Rupok is the free, open-source whiteboard for teachers. Write on slides, drop in live lessons from your AI, and share the whole class as one file.",
+    p: "Rupok is the free, open-core whiteboard for teachers. Write on slides, drop in live lessons from your AI, and share the whole class as one file.",
     cta: [{ href: "/board/", label: "Open the board" }, { href: "/open/", label: "Open a .rpk file", kind: "ghost" }],
   },
 };
@@ -219,7 +219,7 @@ const bn = {
   crumbs: [["আরপিকে ফাইল ফরম্যাট"]],
   tag: "ফাইল ফরম্যাট",
   h1: "আরপিকে (RPK) ফাইল ফরম্যাট",
-  lede: "**RPK ফাইল** (`.rpk`, পুরো নাম **Rich Presentation Kit**) হলো Rupok দিয়ে বানানো একটি লেসন। Rupok শিক্ষকদের জন্য ফ্রি, ওপেন সোর্স হোয়াইটবোর্ড। একটি ফাইলেই থাকে স্লাইড, বোর্ডের সব লেখা, লাইভ অ্যাক্টিভিটি আর পুরো ক্লাসের রিপ্লে। ফরম্যাটটি খোলা ও নথিভুক্ত; মানুষ, প্রোগ্রাম আর এআই, সবাই পড়তে পারে।",
+  lede: "**RPK ফাইল** (`.rpk`, পুরো নাম **Rich Presentation Kit**) হলো Rupok দিয়ে বানানো একটি লেসন। Rupok শিক্ষকদের জন্য ফ্রি, ওপেন কোর হোয়াইটবোর্ড। একটি ফাইলেই থাকে স্লাইড, বোর্ডের সব লেখা, লাইভ অ্যাক্টিভিটি আর পুরো ক্লাসের রিপ্লে। ফরম্যাটটি খোলা ও নথিভুক্ত; মানুষ, প্রোগ্রাম আর এআই, সবাই পড়তে পারে।",
   cta: [{ href: "/bn/open/", label: ".rpk ফাইল খুলুন" }, { href: SPEC, label: "স্পেসিফিকেশন", kind: "ghost" }],
   fine: "ফ্রি · ব্রাউজারেই খোলে · Apache-2.0 স্পেসিফিকেশন",
   ld: ld("bn", "/bn/rpk/", "RPK file format (Rich Presentation Kit)", "RPK (Rich Presentation Kit) ফাইল হলো Rupok-এর লেসন: পাতা, সময়সহ হাতের লেখা, ছবি, ইন্টারঅ্যাক্টিভ স্মার্ট অবজেক্ট আর পড়ার উপযোগী Markdown সারাংশসহ একটি ZIP প্যাকেজ।"),
@@ -297,7 +297,7 @@ const bn = {
   ],
   faqTitle: "আরপিকে ফাইল নিয়ে প্রশ্নোত্তর",
   faq: [
-    { q: "RPK-এর পুরো নাম কী?", a: "RPK মানে Rich Presentation Kit। .rpk ফাইল হলো Rupok দিয়ে বানানো লেসন; Rupok শিক্ষকদের জন্য ফ্রি, ওপেন সোর্স হোয়াইটবোর্ড।" },
+    { q: "RPK-এর পুরো নাম কী?", a: "RPK মানে Rich Presentation Kit। .rpk ফাইল হলো Rupok দিয়ে বানানো লেসন; Rupok শিক্ষকদের জন্য ফ্রি, ওপেন কোর হোয়াইটবোর্ড।" },
     { q: "RPK ফাইল কীভাবে খুলবো?", a: "Chrome, Edge বা Safari-তে [rupok.app/bn/open](/bn/open/) খুলে ফাইলটি ছেড়ে দিন। ফ্রি, অ্যাকাউন্ট লাগে না, কিছু আপলোড হয় না।" },
     { q: "RPK ফাইলকে PDF বানাবো কীভাবে?", a: "ফাইলটি [rupok.app/bn/open](/bn/open/)-এ খুলে Download PDF চাপুন।" },
     { q: "ChatGPT বা Claude কি RPK ফাইল পড়তে পারে?", a: "হ্যাঁ। Rupok-এর নতুন সংস্করণে বানানো প্রতিটি .rpk-এ `README.md`, `content.md` আর `content.json` থাকে, অর্থাৎ পুরো লেসনের সহজপাঠ্য সারাংশ। ফাইলটি আপলোড করে প্রশ্ন করুন।" },
@@ -305,7 +305,7 @@ const bn = {
   ],
   final: {
     h2: "নিজের .rpk লেসন বানান",
-    p: "Rupok শিক্ষকদের জন্য ফ্রি, ওপেন সোর্স হোয়াইটবোর্ড। স্লাইডে লিখুন, এআই-এর বানানো লাইভ লেসন যোগ করুন, আর পুরো ক্লাস একটি ফাইলে পাঠান।",
+    p: "Rupok শিক্ষকদের জন্য ফ্রি, ওপেন কোর হোয়াইটবোর্ড। স্লাইডে লিখুন, এআই-এর বানানো লাইভ লেসন যোগ করুন, আর পুরো ক্লাস একটি ফাইলে পাঠান।",
     cta: [{ href: "/board/", label: "বোর্ড খুলুন" }, { href: "/bn/open/", label: ".rpk ফাইল খুলুন", kind: "ghost" }],
   },
 };

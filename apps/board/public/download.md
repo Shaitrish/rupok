@@ -1,6 +1,6 @@
 # Download Rupok
 
-> Download Rupok, the free, open-source whiteboard for teachers, for Windows (.exe, .msi), macOS (.dmg) and Linux (.deb, AppImage). Phones and tablets use it in the browser.
+> Download Rupok, the free, open-core whiteboard for teachers, for Windows (.exe, .msi), macOS (.dmg) and Linux (.deb, AppImage). Phones and tablets use it in the browser.
 
 Canonical: https://rupok.app/download/ · Language: en · Updated: 2026-11-23
 

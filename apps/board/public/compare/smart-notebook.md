@@ -1,10 +1,10 @@
 # A free SMART Notebook alternative for any board
 
-> A free, open-source alternative to SMART Notebook that works on any brand of smartboard. Compare price, platforms, AI, replay and languages, with sources. Checked November 2026.
+> A free, open-core alternative to SMART Notebook that works on any brand of smartboard. Compare price, platforms, AI, replay and languages, with sources. Checked November 2026.
 
 Canonical: https://rupok.app/compare/smart-notebook/ · Language: en · Updated: 2026-11-23
 
-SMART Notebook is the most established smartboard software, with a free basic version and paid Plus features. Rupok is free with every feature, open source, and works the same on any brand of panel. Here’s where each one wins.
+SMART Notebook is the most established smartboard software, with a free basic version and paid Plus features. Rupok is free with every feature, open core, and works the same on any brand of panel. Here’s where each one wins.
 
 ## Rupok vs SMART Notebook at a glance
 
@@ -13,7 +13,7 @@ SMART Notebook is the most established smartboard software, with a free basic ve
 |  | Rupok | SMART Notebook |
 |---|---|---|
 | Price | ✓ Free, every feature, on every device. No licence keys | ◐ Basic Notebook is free; Notebook Plus with Lumio Standard is US$59/year[^1]. New installs get a 180-day Plus trial[^4] |
-| Open source | ✓ Yes: AGPL-3.0. The `.rpk` format spec is Apache-2.0 | ✗ No |
+| Open source | ✓ Open core: the app is AGPL-3.0 and the `.rpk` format spec is Apache-2.0. Hosted billing and the cloud AI are closed | ✗ No |
 | Runs on | Chrome, Edge or Safari on Windows, macOS, Linux and ChromeOS. Desktop app for Windows, macOS (beta) and Linux; installers not code-signed yet | Windows 10/11 and macOS[^3]. No Linux, iPad or Android app (the iPad app ended in 2020)[^5]. Lumio runs in a browser[^6] |
 | Account | ✓ None, for teachers or students | Online activation for the desktop app[^3] |
 | AI | ✓ Your own AI (Claude, Codex or OpenCode): chat with it inside Rupok, let it edit the open board live, or connect it over MCP. It makes live Smart Objects; the magic pen draws diagrams live from your words; an AI menu on any selection solves a problem in handwriting, turns handwritten maths into typed maths or redraws a rough sketch clean. HTML from any chatbot works too | ◐ Lumio AI Assist generates lessons, quizzes and activities, limited on the free plan[^6][^7]. No AI in desktop Notebook release notes through August 2026[^4] |
@@ -43,7 +43,7 @@ Being honest about this saves you time.
 - **Runs on Linux and ChromeOS too**, in Chrome, Edge or Safari with nothing to install, or as a desktop app for Windows, Mac and Linux.
 - **AI that builds real simulations,** not only quizzes: projectile motion, 3D molecules, circuits. It works with the AI you already use: chat with Claude, Codex or OpenCode inside Rupok, or connect them through MCP.
 - **Class replay students can open.** They replay every stroke from a small `.rpk` file, in the browser, with no account.
-- **Bangla text in lessons**, and an open-source codebase and file format.
+- **Bangla text in lessons**, an open-source app and an open file format.
 
 ## Which one should you pick?
 
@@ -67,7 +67,7 @@ The basic desktop version is free. Notebook Plus with Lumio Standard costs US$59
 
 ### What is the best free alternative to SMART Notebook?
 
-For a free desktop app with a long history, OpenBoard. For a free app that runs in the browser or on the desktop, with AI-made interactive lessons and class replay, Rupok. Both are open source.
+For a free desktop app with a long history, OpenBoard. For a free app that runs in the browser or on the desktop, with AI-made interactive lessons and class replay, Rupok. Both apps are open source (Rupok is open core).
 
 ### Can Rupok open .notebook files?
 

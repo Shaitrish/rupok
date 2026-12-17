@@ -4,7 +4,7 @@
 import { ROWS, RUPOK } from "./facts.mjs";
 
 const VS_ART = (name) => `<div class="art vs" aria-hidden="true">
-            <div class="card-a"><span class="chip">Rupok</span><b>Free · open source</b><span>AI Smart Objects · replay</span></div>
+            <div class="card-a"><span class="chip">Rupok</span><b>Free · open core</b><span>AI Smart Objects · replay</span></div>
             <div class="vs-dot">vs</div>
             <div class="card-b"><span class="chip ghost">${name}</span><b>Facts, not hype</b><span>Checked Nov 2026</span></div>
           </div>`;
@@ -72,7 +72,7 @@ function comparePage(c) {
     disclaimer: `${c.trademark} Rupok is not affiliated with or endorsed by ${c.owner}.`,
     final: {
       h2: "Try it on your board today.",
-      p: "Free, open source, and running in your browser in five seconds.",
+      p: "Free, open core, and running in your browser in five seconds.",
       cta: [{ href: "/board/", label: "Open the board" }, { href: "/compare/", label: "All comparisons", kind: "ghost" }],
     },
   };
@@ -90,7 +90,7 @@ const note3 = comparePage({
   description:
     "Looking for a free alternative to Prestigio Note3 (EasiNote), the note software for smartboards? Compare price, platforms, AI, replay and Bangla support. Facts checked November 2026.",
   h1: "A free Note3 (EasiNote) alternative: Rupok vs Note3",
-  lede: "Note3 is Prestigio’s paid, Windows-only whiteboard software, the updated EasiNote. Rupok is free and open source, runs in Chrome, Edge or Safari on any computer or as a desktop app for Windows, Mac and Linux, and adds AI-made lessons and class replay. Here’s an honest comparison.",
+  lede: "Note3 is Prestigio’s paid, Windows-only whiteboard software, the updated EasiNote. Rupok is free and open core, runs in Chrome, Edge or Safari on any computer or as a desktop app for Windows, Mac and Linux, and adds AI-made lessons and class replay. Here’s an honest comparison.",
   rows: {
     price: "no: Paid, one-time licence per device: €29 on Prestigio’s store (Nov 2026), after a 15-day trial^1^3",
     oss: "no: No",
@@ -120,7 +120,7 @@ const note3 = comparePage({
     "**AI help on the board.** Say “draw a plant cell” and the magic pen draws it live. Select a problem and tap AI → Solve this for a step-by-step solution in handwriting, or Fix this to redraw a rough sketch clean. Or chat with your own Claude, Codex or OpenCode inside Rupok.",
     "**Class replay.** Every stroke is saved with its timing. Send the `.rpk` file to the class WhatsApp group; students replay it in their browser.",
     "**Bangla.** Bangla text and fonts work in lessons, voice typing works in Bangla, and a Bangla interface is coming. Rupok is made in Bangladesh.",
-    "**Open source, open format.** Your lessons are never locked in.",
+    "**Open-source app, open format.** Your lessons are never locked in.",
   ],
   pick: [
     "**Pick Note3** if you teach on Windows, rely on its built-in geometry, physics and chemistry tools or on opening PowerPoint files directly, and are happy to buy a licence for each device.",
@@ -129,12 +129,12 @@ const note3 = comparePage({
   ],
   switchFirst: [{ b: "Export from Note3.", t: "Note3 exports lessons as PDF^4." }],
   faq: [
-    { q: "Is there a free alternative to Note3?", a: "Yes. Rupok is free and open source. It runs in Chrome, Edge or Safari on any computer connected to your smartboard or panel, with no licence key, activation or account." },
+    { q: "Is there a free alternative to Note3?", a: "Yes. Rupok is free and open core. It runs in Chrome, Edge or Safari on any computer connected to your smartboard or panel, with no licence key, activation or account." },
     { q: "Is there a free EasiNote alternative?", a: "Yes. Note3 is the updated EasiNote^1, and Rupok is a free alternative to both: note software for writing on any smartboard or [touch screen](/touch-screen-whiteboard/), with PDF slides, AI and class replay." },
     { q: "Is Note3 the same as EasiNote?", a: "Prestigio describes Note3 as the updated version of EasiNote, launched in July 2024^1. Its files use EasiNote’s `.enb` format^4." },
     { q: "Can Rupok open Note3 (.enb) files?", a: "No. Export the lesson from Note3 as a PDF and drop the PDF into Rupok; every page becomes a slide you can write on." },
     { q: "Does Rupok work on a Prestigio MultiBoard?", a: "Rupok needs Chrome, Edge or Safari with WebGPU or WebGL2. On a panel with a Windows PC module or a connected computer, open rupok.app/board there, or install the Rupok desktop app (Windows, Mac or Linux). Whether a panel’s built-in Android browser is fast enough varies by model, so a PC is the safe choice." },
-    { q: "Is Rupok legal to use for free in schools?", a: "Yes. Rupok is open-source software under the AGPL-3.0. Any school can use it on any number of devices at no cost." },
+    { q: "Is Rupok legal to use for free in schools?", a: "Yes. Rupok is open core: the app is open-source software under the AGPL-3.0. Any school can use it on any number of devices at no cost." },
   ],
   sources: [
     "[Unveiling Note3: the return of EasiNote](https://prestigio-solutions.com/news/unveiling-note3-the-return-of-easinote-transforming-education-and-business-presentations/), Prestigio Solutions, 16 July 2024.",
@@ -152,9 +152,9 @@ const smart = comparePage({
   trademark: "SMART Notebook, SMART Board and Lumio are trademarks of SMART Technologies ULC.",
   title: "Free SMART Notebook Alternative: Rupok vs SMART Notebook (2026)",
   description:
-    "A free, open-source alternative to SMART Notebook that works on any brand of smartboard. Compare price, platforms, AI, replay and languages, with sources. Checked November 2026.",
+    "A free, open-core alternative to SMART Notebook that works on any brand of smartboard. Compare price, platforms, AI, replay and languages, with sources. Checked November 2026.",
   h1: "A free SMART Notebook alternative for any board",
-  lede: "SMART Notebook is the most established smartboard software, with a free basic version and paid Plus features. Rupok is free with every feature, open source, and works the same on any brand of panel. Here’s where each one wins.",
+  lede: "SMART Notebook is the most established smartboard software, with a free basic version and paid Plus features. Rupok is free with every feature, open core, and works the same on any brand of panel. Here’s where each one wins.",
   rows: {
     price: "part: Basic Notebook is free; Notebook Plus with Lumio Standard is US$59/year^1. New installs get a 180-day Plus trial^4",
     oss: "no: No",
@@ -183,7 +183,7 @@ const smart = comparePage({
     "**Runs on Linux and ChromeOS too**, in Chrome, Edge or Safari with nothing to install, or as a desktop app for Windows, Mac and Linux.",
     "**AI that builds real simulations,** not only quizzes: projectile motion, 3D molecules, circuits. It works with the AI you already use: chat with Claude, Codex or OpenCode inside Rupok, or connect them through MCP.",
     "**Class replay students can open.** They replay every stroke from a small `.rpk` file, in the browser, with no account.",
-    "**Bangla text in lessons**, and an open-source codebase and file format.",
+    "**Bangla text in lessons**, an open-source app and an open file format.",
   ],
   pick: [
     "**Pick SMART Notebook** if your school runs SMART Boards, uses Lumio’s student-device games or LMS integrations, or has years of `.notebook` lessons.",
@@ -192,7 +192,7 @@ const smart = comparePage({
   switchFirst: [{ b: "Save your Notebook lesson as a PDF.", t: "Export or print it to PDF from SMART Notebook." }],
   faq: [
     { q: "Is SMART Notebook free?", a: "The basic desktop version is free. Notebook Plus with Lumio Standard costs US$59 a year^1, and full touch on non-SMART displays needs Plus^2. Rupok is free with every feature." },
-    { q: "What is the best free alternative to SMART Notebook?", a: "For a free desktop app with a long history, OpenBoard. For a free app that runs in the browser or on the desktop, with AI-made interactive lessons and class replay, Rupok. Both are open source." },
+    { q: "What is the best free alternative to SMART Notebook?", a: "For a free desktop app with a long history, OpenBoard. For a free app that runs in the browser or on the desktop, with AI-made interactive lessons and class replay, Rupok. Both apps are open source (Rupok is open core)." },
     { q: "Can Rupok open .notebook files?", a: "No. Save the lesson as a PDF from SMART Notebook and drop it into Rupok to write on every page." },
     { q: "Does Rupok work on a SMART Board?", a: "Yes. Rupok runs in Chrome, Edge or Safari on the computer connected to the board, and works with the board’s touch and pen like any browser app." },
   ],
@@ -216,9 +216,9 @@ const openboard = comparePage({
   trademark: "OpenBoard is developed by its community and the Canton of Geneva’s education department.",
   title: "OpenBoard Alternative: Rupok vs OpenBoard, Two Free Whiteboards (2026)",
   description:
-    "Rupok and OpenBoard are both free, open-source whiteboard software for teachers. Compare platforms, AI, replay, recording and languages. Facts checked November 2026.",
-  h1: "Rupok vs OpenBoard: two free, open-source whiteboards",
-  lede: "OpenBoard is a mature, free desktop whiteboard maintained in Geneva. Rupok is a newer free whiteboard that runs in the browser or as a desktop app, with AI-made lessons and stroke-by-stroke replay. Both are open source, so this is about fit, not price.",
+    "Rupok and OpenBoard are both free whiteboard apps for teachers with open-source code. Compare platforms, AI, replay, recording and languages. Facts checked November 2026.",
+  h1: "Rupok vs OpenBoard: two free, open-source whiteboard apps",
+  lede: "OpenBoard is a mature, free desktop whiteboard maintained in Geneva. Rupok is a newer free whiteboard that runs in the browser or as a desktop app, with AI-made lessons and stroke-by-stroke replay. Both apps are open source (Rupok is open core), so this is about fit, not price.",
   rows: {
     price: "yes: Free, no registration^1",
     oss: "yes: Yes: GPL-3.0^3",
@@ -257,10 +257,10 @@ const openboard = comparePage({
   ],
   switchFirst: [{ b: "Export from OpenBoard.", t: "OpenBoard exports documents as PDF^5." }],
   faq: [
-    { q: "What is a good OpenBoard alternative?", a: "If you want to stay free and open source, Rupok is the closest: same price (free), plus AI Smart Objects and stroke replay, running in the browser or as a desktop app for Windows, Mac and Linux." },
+    { q: "What is a good OpenBoard alternative?", a: "If you want to stay free with an open-source app, Rupok is the closest: same price (free), an AGPL-3.0 app, plus AI Smart Objects and stroke replay, running in the browser or as a desktop app for Windows, Mac and Linux." },
     { q: "Is OpenBoard still maintained?", a: "Yes. Version 1.7.7 came out on 30 March 2026, and 1.8 is in development^2." },
     { q: "Can Rupok open .ubz files?", a: "No. Export the document from OpenBoard as a PDF and drop it into Rupok." },
-    { q: "Which licence do they use?", a: "OpenBoard is GPL-3.0^3. Rupok is AGPL-3.0, and its `.rpk` file format spec is Apache-2.0, so anyone can build compatible tools." },
+    { q: "Which licence do they use?", a: "OpenBoard is GPL-3.0^3. Rupok is open core: the app is AGPL-3.0, and its `.rpk` file format spec is Apache-2.0, so anyone can build compatible tools. Rupok’s hosted billing and cloud AI are closed." },
   ],
   sources: [
     "[OpenBoard](https://openboard.ch/), official website (checked 23 Nov 2026).",
@@ -278,9 +278,9 @@ const activinspire = comparePage({
   name: "ActivInspire",
   owner: "Promethean",
   trademark: "ActivInspire, ActivPanel and ActivSuite are trademarks of Promethean Limited.",
-  title: "ActivInspire Alternative: Rupok vs ActivInspire, Free & Open Source",
+  title: "ActivInspire Alternative: Rupok vs ActivInspire, Free & Open Core",
   description:
-    "A free, open-source alternative to Promethean ActivInspire for any interactive panel. Compare editions, price, platforms, AI and recording. Facts checked November 2026.",
+    "A free, open-core alternative to Promethean ActivInspire for any interactive panel. Compare editions, price, platforms, AI and recording. Facts checked November 2026.",
   h1: "A free ActivInspire alternative for any panel",
   lede: "ActivInspire is Promethean’s long-running flipchart software, with a free Personal Edition and a paid Professional Edition. Rupok is free with every feature, runs in the browser, and adds AI-made lessons and class replay.",
   rows: {
@@ -366,7 +366,7 @@ const msWhiteboard = comparePage({
     "**AI Smart Objects:** live simulations and quizzes on your slide.",
     "**Class replay** students open from a `.rpk` file.",
     "**PDF in and out:** import a PDF to teach from, and export your lesson as PDF slides or note-taking handouts.",
-    "**Open source, with Bangla text in lessons.**",
+    "**Open-source app, with Bangla text in lessons.**",
   ],
   pick: [
     "**Pick Microsoft Whiteboard** if your school is on Microsoft 365 and you need live co-editing in Teams meetings.",
@@ -398,9 +398,9 @@ const jamboard = comparePage({
   trademark: "Google and Jamboard are trademarks of Google LLC.",
   title: "Free Jamboard Alternative for Teachers (2026): Rupok",
   description:
-    "Google shut Jamboard down on 31 December 2024. Rupok is a free, open-source whiteboard for teachers: write on slides, add AI-made activities, and bring your old Jams back as PDFs.",
+    "Google shut Jamboard down on 31 December 2024. Rupok is a free, open-core whiteboard for teachers: write on slides, add AI-made activities, and bring your old Jams back as PDFs.",
   h1: "Jamboard is gone. Here’s a free replacement for teachers.",
-  lede: "Google stopped Jamboard editing on 1 October 2024 and wound the app down on 31 December 2024. Your old Jams became PDFs in Google Drive. Rupok is free and open source: drop those PDFs in and keep teaching on them.",
+  lede: "Google stopped Jamboard editing on 1 October 2024 and wound the app down on 31 December 2024. Your old Jams became PDFs in Google Drive. Rupok is free and open core: drop those PDFs in and keep teaching on them.",
   rows: {
     runs: "no: Nowhere: no editing since 1 Oct 2024, and the app wound down on 31 Dec 2024^1",
     board: "no: The 55-inch Jamboard device reached end of life on 1 Oct 2024^2",
@@ -417,7 +417,7 @@ const jamboard = comparePage({
     "**Fast pen ink** on any smartboard, panel, projector or laptop with Chrome, Edge or Safari (or the desktop app), including the classroom panel that replaced your Jamboard.",
     "**AI Smart Objects:** live simulations and quizzes on the slide.",
     "**Class replay:** students replay your lesson from a small `.rpk` file.",
-    "**Open source,** so it can’t be switched off the way Jamboard was.",
+    "**Open-source app,** so it can’t be switched off the way Jamboard was.",
   ],
   pick: [
     "**Pick FigJam, Lucidspark or Miro** if you mainly used Jamboard for students posting sticky notes together.",
@@ -476,7 +476,7 @@ const ee = comparePage({
     "**Replay, not video:** students get every stroke in a small file. They can pause, zoom and still use the live Smart Objects, which a video can’t do.",
     "**AI from your own assistant**, not tied to an Apple device or a paid Explain Everything plan: chat with Claude, Codex or OpenCode inside Rupok, or paste a Smart Object from ChatGPT.",
     "**Built for the classroom board:** fast GPU ink on smartboards and panels in Chrome, Edge or Safari.",
-    "**Bangla text in lessons**, and open source.",
+    "**Bangla text in lessons**, and an open-source app.",
   ],
   pick: [
     "**Pick Explain Everything** if you make narrated video lessons on an iPad, or need collaboration on tablets.",
@@ -534,7 +534,7 @@ const onenote = comparePage({
     "**Replay anywhere:** students replay every stroke in any browser. OneNote’s Ink Replay is Windows-only^2.",
     "**No account** for teachers or students.",
     "**Fast GPU ink** that stays smooth through a long class.",
-    "**Open source,** with Bangla text in lessons.",
+    "**Open-source app,** with Bangla text in lessons.",
   ],
   pick: [
     "**Pick OneNote** for class notebooks, homework distribution and notes across every device in a Microsoft 365 school.",
@@ -563,7 +563,7 @@ const onenote = comparePage({
 
 // -------------------------------------------------------------------- hub
 const HUB_ROWS = [
-  ["**Rupok**", "yes: Free", "yes: AGPL-3.0", "Chrome, Edge or Safari on any OS; Windows, macOS and Linux apps", "yes: Your own AI: chat, live board edits, Smart Objects", "yes: Stroke-by-stroke replay", "part: Text yes; interface soon"],
+  ["**Rupok**", "yes: Free", "yes: Open core (app AGPL-3.0)", "Chrome, Edge or Safari on any OS; Windows, macOS and Linux apps", "yes: Your own AI: chat, live board edits, Smart Objects", "yes: Stroke-by-stroke replay", "part: Text yes; interface soon"],
   ["[Note3](/compare/note3/)", "no: €29 per device", "no: No", "Windows", "no: None documented", "no: None documented", "no: No"],
   ["[SMART Notebook](/compare/smart-notebook/)", "part: Free basic; Plus US$59/yr", "no: No", "Windows, macOS", "part: In Lumio (web)", "part: Lesson Recorder (Plus)", "no: No"],
   ["[OpenBoard](/compare/openboard/)", "yes: Free", "yes: GPL-3.0", "Windows, macOS, Linux", "no: None", "part: Video podcast", "no: No"],
@@ -605,7 +605,7 @@ const hub = {
           links: [
             { href: "/compare/note3/", b: "Rupok vs Note3", t: "A free alternative to Prestigio’s Windows-only EasiNote successor." },
             { href: "/compare/smart-notebook/", b: "Rupok vs SMART Notebook", t: "Every feature free, on any brand of board." },
-            { href: "/compare/openboard/", b: "Rupok vs OpenBoard", t: "Two free, open-source whiteboards, side by side." },
+            { href: "/compare/openboard/", b: "Rupok vs OpenBoard", t: "Two free, open-source whiteboard apps, side by side." },
             { href: "/compare/jamboard/", b: "Jamboard alternative", t: "Jamboard shut down in 2024. Bring your Jams back as PDFs." },
             { href: "/compare/microsoft-whiteboard/", b: "Rupok vs Microsoft Whiteboard", t: "No account needed, after the 2026 app retirement." },
             { href: "/compare/activinspire/", b: "Rupok vs ActivInspire", t: "Free with every feature, in the browser or on the desktop." },
@@ -629,9 +629,9 @@ const hub = {
     },
   ],
   faq: [
-    { q: "What is the best smartboard software?", a: "It depends on your boards and what you teach. SMART Notebook and ActivInspire suit schools invested in SMART or Promethean hardware. OpenBoard is a solid free desktop app. Rupok is free, open source and works on any board, with AI-made interactive lessons and class replay." },
-    { q: "What is the best free smartboard software?", a: "The free options are Rupok and OpenBoard (both open source), plus the free basic editions of SMART Notebook and ActivInspire. Only Rupok and OpenBoard are free with every feature on any brand of board." },
-    { q: "Is there open-source smartboard software?", a: "Yes: Rupok (AGPL-3.0, runs in the browser and as a desktop app) and OpenBoard (GPL-3.0, desktop app)." },
+    { q: "What is the best smartboard software?", a: "It depends on your boards and what you teach. SMART Notebook and ActivInspire suit schools invested in SMART or Promethean hardware. OpenBoard is a solid free desktop app. Rupok is free, open core and works on any board, with AI-made interactive lessons and class replay." },
+    { q: "What is the best free smartboard software?", a: "The free options are Rupok (open core, with an AGPL app) and OpenBoard (open source), plus the free basic editions of SMART Notebook and ActivInspire. Only Rupok and OpenBoard are free with every feature on any brand of board." },
+    { q: "Is there open-source smartboard software?", a: "Yes: Rupok (open core; the app is AGPL-3.0 and runs in the browser and as a desktop app) and OpenBoard (GPL-3.0, desktop app)." },
     { q: "Which whiteboard software supports Bangla?", a: "Rupok supports Bangla text and fonts in lessons today, and its Bangla interface is coming. Note3, SMART Notebook, OpenBoard, ActivInspire and Explain Everything don’t list Bangla among their interface languages. Microsoft 365 apps such as OneNote offer Bangla proofing tools and partial Bangla (India) localization." },
   ],
   final: {

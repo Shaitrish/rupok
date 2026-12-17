@@ -19,7 +19,7 @@ const privacy = {
   crumbs: [["Privacy"]],
   tag: "Privacy",
   h1: "Privacy policy",
-  lede: `Rupok is a free, open-source whiteboard for teachers, made by Shaitrish in Bangladesh. You can use it without an account. We don't show ads, we don't use analytics, and we don't use tracking cookies. Last updated ${UPDATED_ON}.`,
+  lede: `Rupok is a free, open-core whiteboard for teachers, made by Shaitrish in Bangladesh. You can use it without an account. We don't show ads, we don't use analytics, and we don't use tracking cookies. Last updated ${UPDATED_ON}.`,
   sections: [
     {
       id: "summary",
@@ -100,7 +100,7 @@ const privacy = {
       h2: "Security",
       blocks: [
         "All connections use HTTPS. Session tokens are stored hashed. Lessons are stored with Cloudflare (D1 and R2). Smart Objects in lessons run in a locked-down sandbox with no network access.",
-        `Rupok is open source, so anyone can check how it works: [${GITHUB.replace("https://", "")}](${GITHUB}). To report a security problem, see the project's security policy on GitHub.`,
+        `The Rupok app is open source, so anyone can check how it works: [${GITHUB.replace("https://", "")}](${GITHUB}). To report a security problem, see the project's security policy on GitHub.`,
       ],
     },
     {
@@ -129,7 +129,7 @@ const terms = {
       id: "software",
       h2: "The Rupok app",
       blocks: [
-        `The Rupok app is free, open-source software under the [GNU AGPL-3.0 licence](${GITHUB}/blob/main/LICENSE). The \`.rpk\` file format, the Smart Object SDK and the AI skills are Apache-2.0. Those licences, not these terms, govern your use of the source code.`,
+        `Rupok is open core. The Rupok app is free software under the [GNU Affero General Public License, version 3 or later (AGPL-3.0-or-later)](${GITHUB}/blob/main/LICENSE). The \`.rpk\` file format specification, the reference reader and writer (\`rupok-format\`), the Smart Object SDK and the AI skills are under the Apache License 2.0. The code for hosted billing and for the cloud AI service is proprietary and is not published. For published source code, those licences, not these terms, govern your use of it.`,
       ],
     },
     {

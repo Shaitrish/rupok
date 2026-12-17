@@ -4,7 +4,7 @@
 
 Canonical: https://rupok.app/privacy/ · Language: en · Updated: 2026-11-23
 
-Rupok is a free, open-source whiteboard for teachers, made by Shaitrish in Bangladesh. You can use it without an account. We don't show ads, we don't use analytics, and we don't use tracking cookies. Last updated 24 November 2026.
+Rupok is a free, open-core whiteboard for teachers, made by Shaitrish in Bangladesh. You can use it without an account. We don't show ads, we don't use analytics, and we don't use tracking cookies. Last updated 24 November 2026.
 
 ## The short version
 
@@ -55,7 +55,7 @@ To ask about your data, write to privacy@rupok.app.
 
 All connections use HTTPS. Session tokens are stored hashed. Lessons are stored with Cloudflare (D1 and R2). Smart Objects in lessons run in a locked-down sandbox with no network access.
 
-Rupok is open source, so anyone can check how it works: [github.com/Shaitrish/rupok](https://github.com/Shaitrish/rupok). To report a security problem, see the project's security policy on GitHub.
+The Rupok app is open source, so anyone can check how it works: [github.com/Shaitrish/rupok](https://github.com/Shaitrish/rupok). To report a security problem, see the project's security policy on GitHub.
 
 ## Changes and contact
 

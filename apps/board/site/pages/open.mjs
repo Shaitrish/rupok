@@ -47,7 +47,7 @@ const en = {
       split: true,
       h2: "What is an .rpk file?",
       copy: [
-        "An **RPK (Rich Presentation Kit) file is a Rupok lesson.** Rupok is a free, open-source whiteboard for teachers, and a `.rpk` file holds one whole class in a single file:",
+        "An **RPK (Rich Presentation Kit) file is a Rupok lesson.** Rupok is a free, open-core whiteboard for teachers, and a `.rpk` file holds one whole class in a single file:",
         { ticks: [
           "**Slides:** every page the teacher prepared, including PDF slides.",
           "**Ink:** everything written on them with the pen.",
@@ -139,7 +139,7 @@ const en = {
   ],
   final: {
     h2: "Teaching? Make your own .rpk lessons.",
-    p: "Rupok is the free, open-source whiteboard for teachers. Write on slides, drop in live lessons from your AI, and send the whole class as one file.",
+    p: "Rupok is the free, open-core whiteboard for teachers. Write on slides, drop in live lessons from your AI, and send the whole class as one file.",
     cta: [{ href: "/board/", label: "Open the board" }, { href: "/for-teachers/", label: "Rupok for teachers", kind: "ghost" }],
   },
 };
@@ -174,7 +174,7 @@ const bn = {
       split: true,
       h2: ".rpk ফাইল কী?",
       copy: [
-        "**.rpk ফাইল হলো Rupok-এর একটি লেসন।** Rupok শিক্ষকদের জন্য ফ্রি, ওপেন সোর্স হোয়াইটবোর্ড। একটি .rpk ফাইলে পুরো একটি ক্লাস থাকে:",
+        "**.rpk ফাইল হলো Rupok-এর একটি লেসন।** Rupok শিক্ষকদের জন্য ফ্রি, ওপেন কোর হোয়াইটবোর্ড। একটি .rpk ফাইলে পুরো একটি ক্লাস থাকে:",
         { ticks: [
           "**স্লাইড:** শিক্ষক যত পাতা বানিয়েছেন, PDF স্লাইডসহ।",
           "**হাতের লেখা:** কলম দিয়ে বোর্ডে যা লেখা হয়েছে।",
@@ -265,7 +265,7 @@ const bn = {
   ],
   final: {
     h2: "আপনি শিক্ষক? নিজের .rpk লেসন বানান।",
-    p: "Rupok শিক্ষকদের জন্য ফ্রি, ওপেন সোর্স হোয়াইটবোর্ড। স্লাইডে লিখুন, এআই-এর বানানো লাইভ লেসন যোগ করুন, আর পুরো ক্লাস একটি ফাইলে পাঠিয়ে দিন।",
+    p: "Rupok শিক্ষকদের জন্য ফ্রি, ওপেন কোর হোয়াইটবোর্ড। স্লাইডে লিখুন, এআই-এর বানানো লাইভ লেসন যোগ করুন, আর পুরো ক্লাস একটি ফাইলে পাঠিয়ে দিন।",
     cta: [{ href: "/board/", label: "বোর্ড খুলুন" }, { href: "/bn/", label: "Rupok সম্পর্কে জানুন", kind: "ghost" }],
   },
 };

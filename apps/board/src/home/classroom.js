@@ -118,7 +118,7 @@ const COPY = {
   download: ["Download", "ডাউনলোড"],
   hint: ["Write on the board.", "বোর্ডে লিখে দেখুন।"],
   backRow: ["Sized for the back row. Rupok knows the screen's size, so AI writing stays readable from the last bench.", "পেছনের বেঞ্চ থেকেও পড়া যায়। স্ক্রিনের মাপ বুঝে রূপক AI-এর লেখা বড় করে।"],
-  small: ["Free · Open source · Any board · Made in Bangladesh", "ফ্রি · ওপেন সোর্স · যেকোনো বোর্ড · বাংলাদেশে তৈরি"],
+  small: ["Free · Open core · Any board · Made in Bangladesh", "ফ্রি · ওপেন কোর · যেকোনো বোর্ড · বাংলাদেশে তৈরি"],
   honesty: ["Recorded demo. In Rupok, your own AI does this live.", "রেকর্ড করা ডেমো। রূপকে আপনার নিজের AI এটা লাইভ করে।"],
   write: ["Write", "লিখুন"],
   lessonEyebrow: ["08:20 · Physics, Class 9", "০৮:২০ · পদার্থবিজ্ঞান, নবম শ্রেণি"],
@@ -148,7 +148,7 @@ const COPY = {
   dlAll: ["Download for Windows, macOS, Linux", "Windows, macOS, Linux-এর জন্য ডাউনলোড"],
   source: ["Read the source", "সোর্স কোড পড়ুন"],
   schools: ["Schools, universities and platforms: rupok@shaitrish.com", "স্কুল, বিশ্ববিদ্যালয় ও প্ল্যাটফর্ম: rupok@shaitrish.com"],
-  closeSmall: ["Free · Open source · Made by Shaitrish in Bangladesh", "ফ্রি · ওপেন সোর্স · বাংলাদেশে শাইত্রিশের তৈরি"],
+  closeSmall: ["Free · Open core · Made by Shaitrish in Bangladesh", "ফ্রি · ওপেন কোর · বাংলাদেশে শাইত্রিশের তৈরি"],
 };
 // The roadmap, in the order it is drawn. `at` = where its chip is pinned:
 // ink-space point on the panel, or a world point for the 3D pencil objects.
