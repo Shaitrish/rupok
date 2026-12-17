@@ -11,3 +11,7 @@ apps/board/src/wasm/
 apps/board/public/rupoklib/
 __pycache__/
 *.pyc
+
+# Local agent state (Claude Code, Codex)
+.claude/
+.codex/
