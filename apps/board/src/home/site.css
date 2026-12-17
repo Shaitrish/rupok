@@ -1,0 +1,275 @@
+/* Rupok v2 page shell: tokens, nav, the মাত্রা rail, chapter placeholders,
+   footer, page transitions. Modules own everything inside their sections. */
+
+/* ---------------------------------------------------------------- tokens */
+:root {
+  --bg: #f7f6f2; --fg: #15181b; --muted: #5f6670; --line: #dcdad3;
+  --mint: #20c997; --mint-ink: #0ca678; --on-mint: #04241b;
+  --board: #f6f7f5; --board-hi: rgba(255,255,255,.55); --board-vig: rgba(40,36,30,.07);
+  --nav-bg: color-mix(in srgb, var(--bg) 84%, transparent);
+  --font-display: "Geist", "Hind Siliguri", system-ui, sans-serif;
+  --font-body: "Geist", "Hind Siliguri", system-ui, sans-serif;
+  --nav-h: 56px;
+  --seam: 40svh;
+  --ease-cut: cubic-bezier(.7, 0, .2, 1);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d0f11; --fg: #eef0f2; --muted: #8b939e; --line: #2a2f35;
+    --mint: #20c997; --mint-ink: #3ee6b0;
+    --board: #17191c; --board-hi: rgba(255,244,226,.07); --board-vig: rgba(0,0,0,.28);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d0f11; --fg: #eef0f2; --muted: #8b939e; --line: #2a2f35;
+  --mint: #20c997; --mint-ink: #3ee6b0;
+  --board: #17191c; --board-hi: rgba(255,244,226,.07); --board-vig: rgba(0,0,0,.28);
+  color-scheme: dark;
+}
+:lang(bn) h1, :lang(bn) h2, :lang(bn) h3 { font-family: "Hind Siliguri", "Geist", system-ui, sans-serif; }
+
+/* ------------------------------------------------------------------ base */
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: auto; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font: 400 16px/1.55 var(--font-body);
+  overflow-x: clip; -webkit-font-smoothing: antialiased;
+}
+[lang="bn"] { word-break: keep-all; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; border-radius: 6px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.skip { position: fixed; left: 12px; top: -60px; z-index: 300; padding: 10px 14px; border-radius: 10px; background: var(--fg); color: var(--bg); font-weight: 600; text-decoration: none; transition: transform .2s ease; }
+.skip:focus { transform: translateY(72px); }
+
+/* ------------------------------------------------------------------- nav */
+.top {
+  position: fixed; inset: 0 0 auto 0; z-index: 100; height: var(--nav-h);
+  display: flex; align-items: center; gap: 6px; padding: 0 clamp(12px, 2.4vw, 28px);
+  view-transition-name: site-nav;
+  background: linear-gradient(to bottom, var(--nav-bg) 0%, var(--nav-bg) 62%, transparent 100%);
+  transition: background-color .3s ease;
+}
+.logo {
+  display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--fg);
+  font: 650 19px/1 var(--font-display); letter-spacing: -0.01em; margin-right: auto; padding: 6px 4px;
+}
+.logo svg { width: 26px; height: 26px; display: block; view-transition-name: rupok-logo; overflow: visible; }
+.logo .lk { fill: var(--fg); }
+.logo .lm { fill: var(--mint); transition: transform .5s var(--ease-cut); }
+.logo:hover .lm, .logo.cut .lm { transform: translate(3px, 3px); }
+.logo .wm [lang="bn"] { font: 700 15px/1 "Hind Siliguri", serif; color: var(--muted); margin-left: 2px; }
+.top .links { display: flex; align-items: center; gap: 2px; }
+.top .links a, .top button.pill {
+  font: 500 14px/1 var(--font-body); color: var(--fg); text-decoration: none;
+  padding: 9px 11px; border-radius: 999px; border: 1px solid transparent; background: none; cursor: pointer;
+  white-space: nowrap; transition: background-color .2s ease, border-color .2s ease;
+}
+.top .links a:hover, .top button.pill:hover { background: color-mix(in srgb, var(--fg) 7%, transparent); }
+.top button.pill[aria-pressed="true"] { border-color: var(--line); }
+.top button.pill .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; background: var(--board); box-shadow: 0 0 0 1px var(--fg) inset; }
+.top .cta {
+  display: inline-flex; align-items: center; gap: 8px; margin-left: 6px;
+  font: 600 14px/1 var(--font-body); text-decoration: none; white-space: nowrap;
+  padding: 10px 15px; border-radius: 999px; transition: transform .2s ease, background-color .2s ease;
+}
+.top .cta:hover { transform: translateY(-1px); }
+.top .cta.ghost { color: var(--fg); border: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 60%, transparent); }
+.top .cta.primary { color: var(--on-mint); background: var(--mint); }
+.top .cta.primary svg { width: 14px; height: 14px; }
+.menu-btn { display: none; }
+
+/* menu panel (all widths: chapters + the settings; on phones also the links) */
+.menu {
+  position: fixed; z-index: 99; top: calc(var(--nav-h) + 6px); right: clamp(12px, 2.4vw, 28px);
+  width: min(360px, calc(100vw - 24px)); max-height: calc(100svh - var(--nav-h) - 24px); overflow: auto;
+  padding: 14px; border-radius: 18px; background: var(--bg); border: 1px solid var(--line);
+  box-shadow: 0 30px 80px -30px rgba(0,0,0,.45);
+  opacity: 0; visibility: hidden; transform: translateY(-6px);
+  transition: opacity .2s ease, transform .2s ease, visibility 0s linear .2s;
+}
+.menu.open { opacity: 1; visibility: visible; transform: none; transition: opacity .2s ease, transform .2s ease, visibility 0s; }
+.menu h2 { font: 600 11px/1 var(--font-body); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 6px 6px 10px; }
+.menu ol { list-style: none; margin: 0 0 12px; padding: 0; }
+.menu ol a { display: grid; grid-template-columns: 34px 1fr; gap: 6px; align-items: baseline; padding: 9px 8px; border-radius: 10px; text-decoration: none; }
+.menu ol a:hover { background: color-mix(in srgb, var(--fg) 6%, transparent); }
+.menu ol .n { font: 500 13px/1 var(--font-body); color: var(--mint-ink); font-variant-numeric: tabular-nums; }
+.menu ol .t { font: 600 16px/1.25 var(--font-display); }
+.menu ol .t [lang="bn"] { display: block; font: 700 13px/1.4 "Hind Siliguri", serif; color: var(--muted); }
+.menu .row { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 4px 2px; }
+.menu .row a, .menu .row button {
+  font: 500 14px/1 var(--font-body); color: var(--fg); text-decoration: none; cursor: pointer;
+  padding: 10px 13px; border-radius: 999px; border: 1px solid var(--line); background: none;
+}
+.menu .row a.primary { background: var(--mint); color: var(--on-mint); border-color: transparent; font-weight: 600; }
+.menu .phone-only { display: none; }
+
+/* ------------------------------------------------------------- the rail */
+.rail { position: fixed; z-index: 101; inset: 0 0 auto 0; height: 12px; top: calc(var(--nav-h) - 6px); pointer-events: none; }
+.rail svg { width: 100%; height: 12px; display: block; overflow: visible; }
+.rail path { fill: none; stroke: var(--mint); stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; vector-effect: non-scaling-stroke; }
+.rail .base { stroke: color-mix(in srgb, var(--fg) 10%, transparent); stroke-dashoffset: 0; }
+.clock {
+  position: fixed; z-index: 101; top: calc(var(--nav-h) + 4px); right: clamp(12px, 2.4vw, 28px);
+  display: inline-flex; align-items: center; gap: 8px; pointer-events: none;
+  font: 500 12px/1 var(--font-body); color: var(--muted); letter-spacing: .02em;
+  padding: 6px 10px 6px 8px; border-radius: 999px; background: color-mix(in srgb, var(--bg) 78%, transparent); border: 1px solid var(--line);
+  opacity: 0; transform: translateY(-4px); transition: opacity .35s ease, transform .35s ease;
+}
+.clock.on { opacity: 1; transform: none; }
+.clock::before { content: ""; width: 1px; height: 10px; position: absolute; top: -10px; right: 22px; background: var(--line); }
+.clock b { font-weight: 600; color: var(--fg); font-variant-numeric: tabular-nums; }
+.clock svg { width: 13px; height: 13px; }
+.clock .hand { transform-origin: 50% 50%; transition: transform .6s var(--ease-cut); }
+.clock .label { max-width: 32vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ------------------------------------------------------ module sections */
+main { display: block; position: relative; }
+main > .m { position: relative; display: block; min-height: 100svh; }
+main > .m + .m { margin-top: calc(-100svh - var(--seam)); }
+main > .m:nth-of-type(1) { z-index: 20; } main > .m:nth-of-type(2) { z-index: 19; } main > .m:nth-of-type(3) { z-index: 18; }
+main > .m:nth-of-type(4) { z-index: 17; } main > .m:nth-of-type(5) { z-index: 16; } main > .m:nth-of-type(6) { z-index: 15; }
+main > .m:nth-of-type(7) { z-index: 14; }
+html.flat main > .m + .m { margin-top: 0; }
+html:not(.js) main > .m + .m { margin-top: 0; }
+html:not(.js) .clock, html:not(.js) .rail, html:not(.js) [data-menu], html:not(.js) [data-theme-toggle], html:not(.js) [data-sound-toggle] { display: none; }
+
+/* Before a module mounts (and after a far one is destroyed) its section shows
+   the Blank Board: the same frame every hand-off passes through. */
+.pre {
+  position: sticky; top: 0; height: 100svh; overflow: hidden;
+  background:
+    radial-gradient(90vmax 90vmax at 18% -10%, var(--board-hi), transparent 70%),
+    radial-gradient(closest-side, transparent 60%, var(--board-vig)) center / 140% 140% no-repeat,
+    var(--board);
+  display: grid; align-items: end; padding: 0 clamp(16px, 6vw, 96px) clamp(56px, 13svh, 140px);
+}
+.pre .cap { max-width: 34rem; opacity: 0; transition: opacity .4s ease; }
+html:not(.js) .pre .cap, .m.slow .pre .cap { opacity: 1; }
+.pre h1, .pre h2 { margin: 0; font: 650 clamp(36px, 5.2vw, 76px)/1.02 var(--font-display); font-variation-settings: "opsz" 72; letter-spacing: -0.02em; color: var(--fg); }
+.pre h2 { font-size: clamp(30px, 3.8vw, 56px); }
+.pre h1 em, .pre h2 em { font-style: normal; color: var(--mint-ink); }
+.pre .bn { display: block; font: 700 .78em/1.3 "Hind Siliguri", serif; color: var(--muted); margin-top: .2em; letter-spacing: 0; }
+.pre p { margin: 16px 0 0; color: color-mix(in srgb, var(--fg) 84%, transparent); font-size: clamp(15px, 1.15vw, 18px); }
+.pre .wait { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; opacity: 0; transition: opacity .3s ease .6s; }
+.m.loading .pre .wait { opacity: 1; }
+.pre .wait path { fill: none; stroke: var(--mint); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 60 200; animation: rk-wait 1.4s linear infinite; }
+@keyframes rk-wait { to { stroke-dashoffset: -260; } }
+.m.sh-mounted > .pre { display: none; }
+
+/* ------------------------------------------------------------------ faq
+   Generated by site/build.mjs (the <!-- site:faq --> region of index.html). */
+#faq { position: relative; z-index: 30; background: var(--bg); border-top: 1px solid var(--line); padding: clamp(48px, 8vw, 96px) clamp(16px, 6vw, 96px); }
+#faq .wrap { max-width: 820px; margin: 0 auto; }
+#faq .tag { font: 600 13px/1 var(--font-body); letter-spacing: .12em; text-transform: uppercase; color: var(--mint-ink); }
+#faq h2 { margin: 12px 0 32px; font: 650 clamp(30px, 3.6vw, 48px)/1.05 var(--font-display); font-variation-settings: "opsz" 72; letter-spacing: -0.02em; }
+#faq details { border-bottom: 1px solid var(--line); }
+#faq summary { cursor: pointer; padding: 18px 28px 18px 0; position: relative; list-style: none; font: 500 18px/1.4 var(--font-body); }
+#faq summary::-webkit-details-marker { display: none; }
+#faq summary::after { content: "+"; position: absolute; right: 2px; top: 14px; font-size: 24px; color: var(--mint-ink); transition: transform .2s; }
+#faq details[open] summary::after { transform: rotate(45deg); }
+#faq .a { padding: 0 0 20px; color: var(--muted); }
+#faq .a p { margin: 0; }
+#faq a { color: var(--mint-ink); }
+
+/* --------------------------------------------------------------- footer */
+.foot {
+  position: relative; z-index: 30; background: var(--bg); border-top: 1px solid var(--line);
+  padding: clamp(48px, 8vw, 96px) clamp(16px, 6vw, 96px) 40px;
+}
+.foot .lead { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 32px 48px; align-items: end; margin-bottom: 56px; }
+.foot .lead h2 { margin: 0; font: 650 clamp(34px, 4.4vw, 64px)/1.02 var(--font-display); font-variation-settings: "opsz" 72; letter-spacing: -0.02em; }
+.foot .lead h2 em { font-style: normal; color: var(--mint-ink); }
+.foot .lead h2 .bn { display: block; font: 700 .6em/1.35 "Hind Siliguri", serif; color: var(--muted); letter-spacing: 0; margin-top: .25em; }
+.foot .lead p { margin: 0 0 18px; color: var(--muted); max-width: 34rem; }
+.foot .ctas { display: flex; flex-wrap: wrap; gap: 10px; }
+.foot .ctas a { display: inline-flex; align-items: center; gap: 8px; padding: 13px 18px; border-radius: 999px; font: 600 15px/1 var(--font-body); text-decoration: none; border: 1px solid var(--line); transition: transform .2s ease; }
+.foot .ctas a:hover { transform: translateY(-1px); }
+.foot .ctas a.primary { background: var(--mint); color: var(--on-mint); border-color: transparent; }
+.foot .map { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; padding: 32px 0; border-top: 1px solid var(--line); }
+.foot .map h3 { margin: 0 0 12px; font: 600 12px/1 var(--font-body); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.foot .map ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.foot .map a { text-decoration: none; font-size: 15px; }
+.foot .map a:hover { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--mint); }
+.foot .legal { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 32px; padding-top: 24px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+.foot .legal p { margin: 0; max-width: 60rem; }
+
+/* ----------------------------------------------- jump curtain (rail links) */
+.curtain { position: fixed; inset: 0; z-index: 90; background: var(--board); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .18s ease, visibility 0s linear .18s; }
+.curtain.on { opacity: 1; visibility: visible; transition: opacity .18s ease, visibility 0s; }
+
+/* ------------------------------------------------- page transitions (VT) */
+/* The logo cut: the old page leaves along the logo's 45° diagonal, a mint band
+   runs along the cut, the new page follows it in. vmax keeps the edge at 45°. */
+@view-transition { navigation: auto; }
+::view-transition { background: #20c997; }
+@keyframes rk-old-deeper {
+  from { clip-path: polygon(0 0, 200vmax 0, 200vmax 200vmax, 0 200vmax, 0 0); }
+  to   { clip-path: polygon(200vmax 0, 200vmax 0, 200vmax 200vmax, 0 200vmax, 0 200vmax); }
+}
+@keyframes rk-new-deeper {
+  from { clip-path: polygon(0 0, 0 0, 0 0); }
+  to   { clip-path: polygon(0 0, 200vmax 0, 0 200vmax); }
+}
+@keyframes rk-old-back {
+  from { clip-path: polygon(0 0, 200vmax 0, 0 200vmax); }
+  to   { clip-path: polygon(0 0, 0 0, 0 0); }
+}
+@keyframes rk-new-back {
+  from { clip-path: polygon(200vmax 0, 200vmax 0, 200vmax 200vmax, 0 200vmax, 0 200vmax); }
+  to   { clip-path: polygon(0 0, 200vmax 0, 200vmax 200vmax, 0 200vmax, 0 0); }
+}
+::view-transition-old(root) { animation: rk-old-deeper .7s var(--ease-cut) both; }
+::view-transition-new(root) { animation: rk-new-deeper .7s var(--ease-cut) .12s both; }
+html:active-view-transition-type(back)::view-transition-old(root) { animation: rk-old-back .7s var(--ease-cut) .12s both; z-index: 2; }
+html:active-view-transition-type(back)::view-transition-new(root) { animation: rk-new-back .7s var(--ease-cut) both; z-index: 1; }
+::view-transition-group(rupok-logo), ::view-transition-group(board) { animation-duration: .7s; animation-timing-function: var(--ease-cut); }
+::view-transition-group(site-nav) { animation: none; }
+
+/* Fallback for browsers without cross-document view transitions: the same
+   diagonal cut, played by a fixed mint sheet before and after navigation. */
+.wipe { position: fixed; inset: 0; z-index: 400; pointer-events: none; background: #20c997; clip-path: polygon(0 0, 0 0, 0 0); }
+.wipe.cover { animation: rk-wipe-cover .42s var(--ease-cut) both; }
+.wipe.covered { clip-path: polygon(0 0, 200vmax 0, 0 200vmax); }
+.wipe.uncover { animation: rk-wipe-uncover .52s var(--ease-cut) both; }
+@keyframes rk-wipe-cover { from { clip-path: polygon(0 0, 0 0, 0 0); } to { clip-path: polygon(0 0, 200vmax 0, 0 200vmax); } }
+@keyframes rk-wipe-uncover {
+  from { clip-path: polygon(0 0, 200vmax 0, 200vmax 200vmax, 0 200vmax, 0 0); }
+  to   { clip-path: polygon(200vmax 0, 200vmax 0, 200vmax 200vmax, 0 200vmax, 0 200vmax); }
+}
+
+/* ---------------------------------------------------------- responsive */
+@media (max-width: 1080px) {
+  .top .links .opt { display: none; }
+}
+@media (max-width: 760px) {
+  :root { --nav-h: 52px; }
+  .top .links, .top .cta.ghost { display: none; }
+  .top .cta.primary { padding: 9px 13px; font-size: 13px; }
+  .menu-btn { display: inline-flex; }
+  .menu .phone-only { display: flex; }
+  .clock { top: calc(var(--nav-h) + 2px); }
+  .clock .label { display: none; }
+  .foot .lead { grid-template-columns: 1fr; }
+  .foot .map { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 380px) { .logo .wm [lang="bn"] { display: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  .logo .lm, .menu, .clock, .curtain, .skip { transition: none; }
+  .pre .wait path { animation: none; }
+  .wipe { display: none; }
+}
+
+/* ----------------------------------------------------- English page only
+   Chapters carry Bangla twins for ?lang=bn; the English page shows none. */
+html:not([lang="bn"]) :is(main, .foot, .menu ol, .logo) [lang="bn"]:not([data-lang-link], a[href^="/bn"]),
+html:not([lang="bn"]) :is(.pre, .foot .lead h2) .bn { display: none !important; }
+
+/* Geist headlines: tight, no faux italic (the mint word carries the emphasis). */
+:is(h1, h2, h3) { letter-spacing: -0.035em; }
+:is(h1, h2, h3) em { font-style: normal; }
