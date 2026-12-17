@@ -166,8 +166,8 @@ function rng(seed) {
 }
 const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
 const bnNum = (s) => String(s).replace(/\d/g, (d) => BN_DIGITS[d]);
-const F = (w, s) => `${w} ${s}px Geist, "Hind Siliguri", system-ui, sans-serif`;
-const FD = (w, s, italic = false) => `${italic ? "italic " : ""}${w} ${s}px Geist, "Hind Siliguri", Georgia, serif`;
+const F = (w, s) => `${w} ${s}px Satoshi, "Hind Siliguri", system-ui, sans-serif`;
+const FD = (w, s, italic = false) => `${italic ? "italic " : ""}${w} ${s}px Satoshi, "Hind Siliguri", Georgia, serif`;
 const FM = (w, s) => `${w} ${s}px "Hind Siliguri", "Hind Siliguri", system-ui, sans-serif`;
 const mkCanvas = (w, h) => {
   const c = document.createElement("canvas");
@@ -456,7 +456,7 @@ function hDraw(ctx, lay, { color = "#2b2f35", w = 2, seed = 1, amp = 0.016, alph
 
 // ------------------------------------------------------------------ CSS ---
 const CSS = `
-.rk-night{position:relative;color:var(--fg,#eef0f2);font-family:var(--font-body,"Geist","Hind Siliguri",system-ui,sans-serif);--n-bg:var(--bg,#0d0f11);--n-fg:var(--fg,#eef0f2);--n-muted:var(--muted,#8b939e);--n-line:var(--line,#2a2f35);--n-mint:var(--mint,#20c997);--n-mink:var(--mint-ink,#3ee6b0)}
+.rk-night{position:relative;color:var(--fg,#eef0f2);font-family:var(--font-body,"Satoshi","Hind Siliguri",system-ui,sans-serif);--n-bg:var(--bg,#0d0f11);--n-fg:var(--fg,#eef0f2);--n-muted:var(--muted,#8b939e);--n-line:var(--line,#2a2f35);--n-mint:var(--mint,#20c997);--n-mink:var(--mint-ink,#3ee6b0)}
 .rk-night>.nroot{position:relative;height:100%}
 .rk-night>.nroot{position:relative;height:100%}
 .rk-night .stage{position:sticky;top:0;height:100svh;overflow:hidden;contain:strict;background:#07090b;isolation:isolate}
@@ -484,7 +484,7 @@ const CSS = `
 .rk-night .cap.r{left:auto;right:clamp(16px,5vw,72px);text-align:left}
 .rk-night .cap.top{top:clamp(72px,12svh,120px);bottom:auto}
 .rk-night .cap.on{opacity:1;visibility:visible;transform:none;transition:opacity .35s ease,transform .5s cubic-bezier(.2,.7,.2,1),visibility 0s}
-.rk-night .cap h2,.rk-night .cap h3{margin:0 0 .35em;font-family:var(--font-display,"Geist","Hind Siliguri",system-ui,sans-serif);font-weight:650;letter-spacing:-.02em;line-height:1.02;font-variation-settings:"opsz" 72;text-wrap:balance}
+.rk-night .cap h2,.rk-night .cap h3{margin:0 0 .35em;font-family:var(--font-display,"Cabinet Grotesk","Hind Siliguri",system-ui,sans-serif);font-weight:650;letter-spacing:-.02em;line-height:1.02;font-variation-settings:"opsz" 72;text-wrap:balance}
 .rk-night .cap h2{font-size:clamp(2.1rem,4.6vw,3.9rem)}
 .rk-night .cap h3{font-size:clamp(1.7rem,3.2vw,2.7rem)}
 .rk-night .cap .sub{display:block;margin-top:.2em;font-size:.78em;line-height:1.25}
@@ -498,7 +498,7 @@ const CSS = `
 .rk-night [lang=bn]{font-family:"Hind Siliguri",var(--font-body,system-ui),sans-serif}
 .rk-night h2 [lang=bn],.rk-night h3 [lang=bn]{font-family:"Hind Siliguri",serif}
 .rk-night .tabs{display:flex;flex-wrap:wrap;gap:8px;margin:.2em 0 .6em;pointer-events:auto}
-.rk-night .chip,.rk-night .tab{font:600 15px/1.1 var(--font-body,"Geist",system-ui,sans-serif);padding:10px 15px;border-radius:999px;border:1px solid var(--n-line);background:color-mix(in srgb,var(--n-bg) 78%,transparent);color:var(--n-fg);cursor:pointer;pointer-events:auto;transition:background .2s ease,color .2s ease,border-color .2s ease}
+.rk-night .chip,.rk-night .tab{font:600 15px/1.1 var(--font-body,"Satoshi",system-ui,sans-serif);padding:10px 15px;border-radius:999px;border:1px solid var(--n-line);background:color-mix(in srgb,var(--n-bg) 78%,transparent);color:var(--n-fg);cursor:pointer;pointer-events:auto;transition:background .2s ease,color .2s ease,border-color .2s ease}
 .rk-night .chip:hover,.rk-night .tab:hover{border-color:color-mix(in srgb,var(--n-mint) 60%,var(--n-line))}
 .rk-night [aria-pressed=true],.rk-night [aria-selected=true]{background:var(--n-mint);color:#04241b;border-color:transparent}
 .rk-night button:focus-visible,.rk-night input:focus-visible,.rk-night a:focus-visible{outline:2px solid var(--n-mint);outline-offset:2px}
@@ -507,19 +507,19 @@ const CSS = `
 .rk-night .pin{position:absolute;left:0;top:0;transform-origin:0 0;visibility:hidden;opacity:0;transition:opacity .25s ease,visibility 0s linear .25s}
 .rk-night .pin.on{visibility:visible;opacity:1;transition:opacity .25s ease,visibility 0s}
 .rk-night .phone-ui{width:1170px;height:540px}
-.rk-night .pctl{position:absolute;left:30px;right:30px;bottom:24px;display:flex;align-items:center;gap:18px;padding:14px 20px;border-radius:999px;background:rgba(10,12,14,.72);color:#eef0f2;pointer-events:auto;font:600 28px/1 var(--font-body,"Geist",sans-serif)}
+.rk-night .pctl{position:absolute;left:30px;right:30px;bottom:24px;display:flex;align-items:center;gap:18px;padding:14px 20px;border-radius:999px;background:rgba(10,12,14,.72);color:#eef0f2;pointer-events:auto;font:600 28px/1 var(--font-body,"Satoshi",sans-serif)}
 .rk-night .pctl button{font:inherit;color:inherit;background:transparent;border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:10px 18px;cursor:pointer}
 .rk-night .pctl button[aria-pressed=true]{background:#3ee6b0;color:#04241b;border-color:transparent}
 .rk-night .pctl .play{width:64px;height:56px;padding:0;display:grid;place-items:center}
 .rk-night .pctl input[type=range]{flex:1;min-width:120px;accent-color:#3ee6b0;height:40px;cursor:pointer}
 .rk-night .lap-ui{width:1600px;height:900px}
 .rk-night .modes{position:absolute;left:340px;top:12px;display:flex;gap:6px;padding:4px;border-radius:999px;background:rgba(127,135,145,.16);pointer-events:auto}
-.rk-night .modes button{font:600 21px/1 var(--font-body,"Geist",sans-serif);padding:9px 18px;border-radius:999px;border:0;background:transparent;color:inherit;cursor:pointer}
+.rk-night .modes button{font:600 21px/1 var(--font-body,"Satoshi",sans-serif);padding:9px 18px;border-radius:999px;border:0;background:transparent;color:inherit;cursor:pointer}
 .rk-night .lap-ui{color:var(--n-fg)}
 .rk-night .term{position:absolute;left:1012px;top:76px;width:576px;height:812px;display:flex;flex-direction:column;color:#d8dde3;font:400 18.5px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;pointer-events:auto;user-select:text}
 .rk-night .term .th{display:flex;align-items:center;gap:8px;padding:14px 16px 10px;border-bottom:1px solid rgba(255,255,255,.08)}
 .rk-night .term .th [role=tablist]{display:flex;gap:6px}
-.rk-night .term .th button{font:600 17px/1 var(--font-body,"Geist",sans-serif);padding:8px 13px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:transparent;color:#d8dde3;cursor:pointer}
+.rk-night .term .th button{font:600 17px/1 var(--font-body,"Satoshi",sans-serif);padding:8px 13px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:transparent;color:#d8dde3;cursor:pointer}
 .rk-night .term .th button[aria-selected=true],.rk-night .term .th button[aria-pressed=true]{background:#3ee6b0;color:#04241b;border-color:transparent}
 .rk-night .term .th .pp{margin-left:auto}
 .rk-night .term .head{padding:10px 16px 0;color:#8b939e;font-size:16px}
@@ -531,29 +531,29 @@ const CSS = `
 .rk-night .term .ln b{color:#3ee6b0;font-weight:600}
 .rk-night .term .ln i{font-style:normal;color:#8b939e}
 .rk-night .term .ln.ok{color:#8fd9b6}
-.rk-night .term .ft{padding:10px 16px 14px;color:#8b939e;font:500 15px/1.35 var(--font-body,"Geist",sans-serif);border-top:1px solid rgba(255,255,255,.08)}
+.rk-night .term .ft{padding:10px 16px 14px;color:#8b939e;font:500 15px/1.35 var(--font-body,"Satoshi",sans-serif);border-top:1px solid rgba(255,255,255,.08)}
 .rk-night .quiz{width:560px;height:380px;border-radius:26px;padding:26px 28px;box-sizing:border-box;background:color-mix(in srgb,var(--n-bg) 92%,transparent);border:1px solid var(--n-line);box-shadow:0 30px 70px -20px rgba(0,0,0,.6);color:var(--n-fg);pointer-events:auto;backface-visibility:hidden}
-.rk-night .quiz .qk{font:600 18px/1 var(--font-body,"Geist",sans-serif);color:var(--n-mink);letter-spacing:.02em}
-.rk-night .quiz .qq{font:650 54px/1.1 var(--font-display,"Geist",serif);margin:.25em 0 .4em;letter-spacing:-.01em}
+.rk-night .quiz .qk{font:600 18px/1 var(--font-body,"Satoshi",sans-serif);color:var(--n-mink);letter-spacing:.02em}
+.rk-night .quiz .qq{font:650 54px/1.1 var(--font-display,"Cabinet Grotesk",serif);margin:.25em 0 .4em;letter-spacing:-.01em}
 .rk-night .quiz .qq sub{font-size:.55em}
 .rk-night .quiz .qo{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.rk-night .quiz .qo button{font:650 30px/1 var(--font-body,"Geist",sans-serif);padding:16px 0;border-radius:16px;border:1px solid var(--n-line);background:transparent;color:inherit;cursor:pointer}
+.rk-night .quiz .qo button{font:650 30px/1 var(--font-body,"Satoshi",sans-serif);padding:16px 0;border-radius:16px;border:1px solid var(--n-line);background:transparent;color:inherit;cursor:pointer}
 .rk-night .quiz .qo button.right{background:var(--n-mint);color:#04241b;border-color:transparent}
 .rk-night .quiz .qo button.wrong{border-color:#ff8787;color:#ff8787}
-.rk-night .quiz .qr{margin-top:12px;font:500 18px/1.35 var(--font-body,"Geist",sans-serif);color:var(--n-muted);min-height:1.35em}
+.rk-night .quiz .qr{margin-top:12px;font:500 18px/1.35 var(--font-body,"Satoshi",sans-serif);color:var(--n-muted);min-height:1.35em}
 .rk-night .bubbles{position:absolute;inset:0;pointer-events:none}
-.rk-night .bub{position:absolute;left:0;top:0;max-width:300px;padding:10px 15px 11px;border-radius:18px 18px 18px 6px;background:#eef0f2;color:#15181b;font:500 16px/1.3 var(--font-body,"Geist",sans-serif);box-shadow:0 10px 24px -10px rgba(0,0,0,.55),0 1px 0 rgba(255,255,255,.6) inset;white-space:nowrap;will-change:transform,opacity;opacity:0}
+.rk-night .bub{position:absolute;left:0;top:0;max-width:300px;padding:10px 15px 11px;border-radius:18px 18px 18px 6px;background:#eef0f2;color:#15181b;font:500 16px/1.3 var(--font-body,"Satoshi",sans-serif);box-shadow:0 10px 24px -10px rgba(0,0,0,.55),0 1px 0 rgba(255,255,255,.6) inset;white-space:nowrap;will-change:transform,opacity;opacity:0}
 .rk-night .bub[lang=bn]{font-family:"Hind Siliguri",sans-serif;font-weight:700}
-.rk-night .bub small{display:block;margin-top:3px;font:500 11px/1 var(--font-body,"Geist",sans-serif);color:#5f6670}
-.rk-night .peek{position:absolute;left:0;top:0;width:256px;padding:6px;border-radius:12px;background:rgba(12,16,18,.9);border:1px solid rgba(62,230,176,.45);color:#d8dde3;font:600 12px/1.2 var(--font-body,"Geist",sans-serif);pointer-events:none;opacity:0;transition:opacity .15s ease;box-shadow:0 18px 40px -16px rgba(0,0,0,.7)}
+.rk-night .bub small{display:block;margin-top:3px;font:500 11px/1 var(--font-body,"Satoshi",sans-serif);color:#5f6670}
+.rk-night .peek{position:absolute;left:0;top:0;width:256px;padding:6px;border-radius:12px;background:rgba(12,16,18,.9);border:1px solid rgba(62,230,176,.45);color:#d8dde3;font:600 12px/1.2 var(--font-body,"Satoshi",sans-serif);pointer-events:none;opacity:0;transition:opacity .15s ease;box-shadow:0 18px 40px -16px rgba(0,0,0,.7)}
 .rk-night .peek.on{opacity:1}
 .rk-night .peek canvas{display:block;width:244px;height:137px;border-radius:7px}
 .rk-night .peek span{display:block;padding:6px 2px 1px}
 .rk-night .gchat{position:absolute;right:clamp(16px,6vw,96px);top:50%;width:min(340px,calc(100% - 32px));transform:translateY(-50%);border-radius:22px;background:color-mix(in srgb,var(--n-bg) 90%,transparent);border:1px solid var(--n-line);padding:14px 14px 16px;box-shadow:0 30px 70px -24px rgba(0,0,0,.7);opacity:0;visibility:hidden;transition:opacity .35s ease,visibility 0s linear .35s;perspective:900px;pointer-events:none}
 .rk-night .gchat.on{opacity:1;visibility:visible;transition:opacity .35s ease,visibility 0s}
-.rk-night .gchat .gh{display:flex;align-items:center;gap:10px;font:600 15px/1.2 var(--font-body,"Geist",sans-serif);padding:2px 2px 12px;border-bottom:1px solid var(--n-line)}
+.rk-night .gchat .gh{display:flex;align-items:center;gap:10px;font:600 15px/1.2 var(--font-body,"Satoshi",sans-serif);padding:2px 2px 12px;border-bottom:1px solid var(--n-line)}
 .rk-night .gchat .gh i{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#3ee6b0,#1c7ed6);display:block}
-.rk-night .gchat .gm{margin-top:10px;padding:9px 12px;border-radius:14px 14px 14px 5px;background:color-mix(in srgb,var(--n-fg) 9%,transparent);font:500 14px/1.35 var(--font-body,"Geist",sans-serif);width:fit-content;max-width:88%}
+.rk-night .gchat .gm{margin-top:10px;padding:9px 12px;border-radius:14px 14px 14px 5px;background:color-mix(in srgb,var(--n-fg) 9%,transparent);font:500 14px/1.35 var(--font-body,"Satoshi",sans-serif);width:fit-content;max-width:88%}
 .rk-night .gchat .gm.me{margin-left:auto;border-radius:14px 14px 5px 14px;background:color-mix(in srgb,var(--n-mint) 22%,transparent)}
 .rk-night .gchat .file{display:flex;gap:10px;align-items:center}
 .rk-night .gchat .file b{display:block;font-weight:650}
@@ -4863,7 +4863,7 @@ export function mount(container, opts = {}) {
   (async () => {
     try {
       await Promise.race([
-        Promise.all(["600 54px Geist", "italic 600 45px Geist", "500 15px Geist", "600 20px Geist", "800 46px Geist", '700 20px "Hind Siliguri"', "700 20px \"Hind Siliguri\"", "700 40px \"Inter Variable\""].map((f) => document.fonts?.load(f).catch(() => null))),
+        Promise.all(["600 54px Satoshi", "italic 600 45px Satoshi", "500 15px Satoshi", "600 20px Satoshi", "800 46px Satoshi", '700 20px "Hind Siliguri"', "700 20px \"Hind Siliguri\"", "700 40px \"Inter Variable\""].map((f) => document.fonts?.load(f).catch(() => null))),
         new Promise((r) => setTimeout(r, 1500)),
       ]);
     } catch {

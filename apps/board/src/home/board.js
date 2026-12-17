@@ -181,22 +181,22 @@ function chalkTooth() {
 
 // ------------------------------------------------------------ typography ---
 const FONT = {
-  title: '600 46px Geist, "Hind Siliguri", Georgia, serif',
-  titleBn: '700 40px "Hind Siliguri", Geist, serif',
-  sub: '600 22px Geist, "Hind Siliguri", system-ui, sans-serif',
-  label: '600 26px Geist, "Hind Siliguri", system-ui, sans-serif',
+  title: '600 46px Satoshi, "Hind Siliguri", Georgia, serif',
+  titleBn: '700 40px "Hind Siliguri", Satoshi, serif',
+  sub: '600 22px Satoshi, "Hind Siliguri", system-ui, sans-serif',
+  label: '600 26px Satoshi, "Hind Siliguri", system-ui, sans-serif',
   labelBn: '700 21px "Hind Siliguri", "Hind Siliguri", sans-serif',
   labelBnBig: '700 25px "Hind Siliguri", "Hind Siliguri", sans-serif',
-  labelEnSmall: '500 18px Geist, system-ui, sans-serif',
-  small: '500 18px Geist, "Hind Siliguri", system-ui, sans-serif',
-  q: '700 32px "Hind Siliguri", Geist, sans-serif',
-  math: 'italic 600 52px Geist, Georgia, serif',
-  mathS: 'italic 600 30px Geist, Georgia, serif',
+  labelEnSmall: '500 18px Satoshi, system-ui, sans-serif',
+  small: '500 18px Satoshi, "Hind Siliguri", system-ui, sans-serif',
+  q: '700 32px "Hind Siliguri", Satoshi, sans-serif',
+  math: 'italic 600 52px Satoshi, Georgia, serif',
+  mathS: 'italic 600 30px Satoshi, Georgia, serif',
 };
 const scaleFont = (f, k) => (k === 1 ? f : f.replace(/(\d+(?:\.\d+)?)px/, (_, n) => `${Math.round(n * k)}px`));
 async function loadFonts() {
   if (!document.fonts?.load) return;
-  const want = [["600 44px Geist"], ["italic 500 44px Geist"], ["600 22px Geist"], ["400 18px Geist"], ['700 16px "Hind Siliguri"', "অআকখ"], ['700 38px "Hind Siliguri"', "অক"]];
+  const want = [["600 44px Satoshi"], ["italic 500 44px Satoshi"], ["600 22px Satoshi"], ["400 18px Satoshi"], ['700 16px "Hind Siliguri"', "অআকখ"], ['700 38px "Hind Siliguri"', "অক"]];
   await Promise.race([Promise.all(want.map(([f, s]) => document.fonts.load(f, s).catch(() => null))), new Promise((r) => setTimeout(r, 2600))]);
 }
 let MEASURE = null;
@@ -555,7 +555,7 @@ function calloutLabels(tl, items, { center, M }) {
       ctx.globalAlpha = p;
       ctx.fillStyle = pal.board; ctx.beginPath(); ctx.arc(bx, by, 27, 0, TAU); ctx.fill();
       ctx.fillStyle = pal.inkS; ctx.beginPath(); ctx.arc(bx, by, 24, 0, TAU); ctx.fill();
-      ctx.fillStyle = pal.board; ctx.font = "700 28px Geist, system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillText(String(i + 1), bx, by + 10);
+      ctx.fillStyle = pal.board; ctx.font = "700 28px Satoshi, system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillText(String(i + 1), bx, by + 10);
       ctx.beginPath(); ctx.arc(at[0], at[1], 4.5, 0, TAU); ctx.fillStyle = pal.inkS; ctx.fill();
     }, { tag: "label" });
     tl.items.at(-1).type = true;
@@ -568,7 +568,7 @@ function inlineLabel(tl, at, dir, dist, en, bn, lang, { c = "inkS", k = 1 } = {}
   const x = at[0] + dir[0] * dist, y = at[1] + dir[1] * dist;
   const align = dir[0] > 0.5 ? "left" : dir[0] < -0.5 ? "right" : "center";
   const [a, b] = lang === "bn" ? [bn, en] : [en, bn];
-  const fa = scaleFont(lang === "bn" ? FONT.labelBnBig : '600 22px Geist, "Hind Siliguri", sans-serif', k);
+  const fa = scaleFont(lang === "bn" ? FONT.labelBnBig : '600 22px Satoshi, "Hind Siliguri", sans-serif', k);
   const fb = scaleFont(lang === "bn" ? FONT.labelEnSmall : '700 18px "Hind Siliguri", "Hind Siliguri", sans-serif', k);
   const ya = dir[1] < -0.5 ? y - 22 * k : dir[1] > 0.5 ? y + 16 * k : y - 2;
   tl.text(a, x, ya, { font: fa, c, dur: 110, gap: 0, align, tag: "label" });
@@ -981,7 +981,7 @@ function buildSolar(lang, portrait) {
     const dir = portrait ? [sgn, 0] : [0, sgn];
     inlineLabel(tl, q, dir, rr + (en === "Saturn" && !portrait ? 18 : 14) + (portrait ? 8 : 0), en, bn, lang, { k: portrait ? 1.25 : 1 });
   });
-  tl.text(lang === "bn" ? "মাপ অনুযায়ী নয় · Not to scale" : "Not to scale · মাপ অনুযায়ী নয়", portrait ? 860 : 1560, portrait ? 1560 : 860, { font: scaleFont('500 18px Geist, "Hind Siliguri", sans-serif', k), c: "muted", align: "right", dur: 200, tag: "label" });
+  tl.text(lang === "bn" ? "মাপ অনুযায়ী নয় · Not to scale" : "Not to scale · মাপ অনুযায়ী নয়", portrait ? 860 : 1560, portrait ? 1560 : 860, { font: scaleFont('500 18px Satoshi, "Hind Siliguri", sans-serif', k), c: "muted", align: "right", dur: 200, tag: "label" });
   const hit = PLANETS.map(([en, bn, tipText, , rad], i) => ({ id: en, en, bn, tip: tipText, at: T(placed[i].p), test: (x, y) => Math.hypot(x - placed[i].p[0], y - placed[i].p[1]) < rad + 12 }));
   hit.push({ id: "Sun", en: "Sun", bn: "সূর্য", tip: "The star at the centre of the solar system.", at: T([120, 450]), test: (x, y) => Math.hypot(x - C[0], y - C[1]) < 262 });
   return { kind: "solar", tl, hit, inv: T };
@@ -998,8 +998,8 @@ function buildCircuit(lang, portrait) {
   W(seg(520, 250, 670, 250, 10));
   S(tl, TP(seg(490, 436, 550, 436, 6)), 80, { w: 3 * k, tag: "c:cell" });
   S(tl, TP(seg(506, 462, 534, 462, 4)), 70, { w: 7 * k, tag: "c:cell" });
-  tl.text("+", ...T([566, 446]), { font: scaleFont("600 28px Geist, sans-serif", k), dur: 60, tag: "c:cell", align: "center" });
-  tl.text("−", ...T([552, 482]), { font: scaleFont("600 28px Geist, sans-serif", k), dur: 60, tag: "c:cell", align: "center" });
+  tl.text("+", ...T([566, 446]), { font: scaleFont("600 28px Satoshi, sans-serif", k), dur: 60, tag: "c:cell", align: "center" });
+  tl.text("−", ...T([552, 482]), { font: scaleFont("600 28px Satoshi, sans-serif", k), dur: 60, tag: "c:cell", align: "center" });
   // Switch (closed) on the top side.
   for (const x of [670, 740]) S(tl, TP(ellipse(x, 250, 4.5, 4.5, { n: 14, turn: 1 })), 40, { w: 2.2 * k, fill: "ink", tag: "c:switch" });
   S(tl, TP(seg(670, 250, 738, 243, 6)), 90, { w: 3 * k, tag: "c:switch" });
@@ -1076,10 +1076,10 @@ function wrapWords(str, font, maxW, size = 31) {
 }
 /** Superscripts on the board: "Hind Siliguri" has no ⁻ (U+207B), so "m s⁻¹" would fall
  * back to a raised hyphen. Split a line into runs and set superscripts in
- * Geist 600 at 0.6 size, raised, with a true minus. */
+ * Satoshi 600 at 0.6 size, raised, with a true minus. */
 const SUP = { "⁻": "−", "¹": "1", "²": "2", "³": "3" };
 function runsOf(str, font, size) {
-  const sup = `600 ${Math.round(size * 0.6)}px Geist, system-ui, sans-serif`, out = [];
+  const sup = `600 ${Math.round(size * 0.6)}px Satoshi, system-ui, sans-serif`, out = [];
   let cur = "", isSup = false;
   const push = () => { if (cur) out.push({ s: cur, sup: isSup, font: isSup ? sup : font }); cur = ""; };
   for (const ch of str) { const k = ch in SUP; if (k !== isSup) { push(); isSup = k; } cur += k ? SUP[ch] : ch; }
@@ -1146,7 +1146,7 @@ function lassoFx(tl, b, hold, tag) {
   tl.items.at(-1).type = true;
   return { x0: cx - rx, y0: cy - ry, x1: cx + rx, y1: cy + ry };
 }
-// h = ut − ½gt² set in Geist italic 600: a stacked ½ and a superscript 2.
+// h = ut − ½gt² set in Satoshi italic 600: a stacked ½ and a superscript 2.
 function typesetLayout(x, y) {
   const f = FONT.math, sp = measure(f, " ") * 0.85, out = [];
   let cx = x;
@@ -1298,7 +1298,7 @@ function graphPoint(G, t, out) {
   return out;
 }
 const GP = [0, 0];
-const GFONT = '500 18px Geist, "Hind Siliguri", system-ui, sans-serif';
+const GFONT = '500 18px Satoshi, "Hind Siliguri", system-ui, sans-serif';
 function drawAxes(ctx, G, pal, p) {
   const a = clamp(p / 0.45), b = clamp((p - 0.3) / 0.45), c = clamp((p - 0.6) / 0.4);
   ctx.strokeStyle = pal.ink; ctx.lineWidth = 2.4; ctx.lineCap = "round";
@@ -1314,7 +1314,7 @@ function drawAxes(ctx, G, pal, p) {
   ctx.textAlign = "right";
   for (let v = G.ys; v <= G.yMax + 1e-9; v += G.ys) { const y = G.Y(v); ctx.beginPath(); ctx.moveTo(G.ox - 6, y); ctx.lineTo(G.ox + 6, y); ctx.stroke(); ctx.fillText(fmt(v), G.ox - 12, y + 6); }
   ctx.fillText("0", G.ox - 10, G.oy + 24);
-  ctx.fillStyle = pal.ink; ctx.font = "600 19px Geist, system-ui, sans-serif";
+  ctx.fillStyle = pal.ink; ctx.font = "600 19px Satoshi, system-ui, sans-serif";
   ctx.textAlign = "left"; ctx.fillText(G.ht ? "t (s)" : "x (m)", G.ox + G.w + 22, G.oy + 30);
   ctx.textAlign = "center"; ctx.fillText(G.ht ? "h (m)" : "y (m)", G.ox, G.oy - G.h - 46);
   ctx.textAlign = "left"; ctx.globalAlpha = 1;
@@ -1340,7 +1340,7 @@ function drawMarks(ctx, G, pal, p, question) {
     ctx.globalAlpha = a; ctx.strokeStyle = pal.muted; ctx.setLineDash([6, 7]);
     ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, G.oy); ctx.moveTo(px, py); ctx.lineTo(G.ox, py); ctx.stroke(); ctx.setLineDash([]);
     dot(ctx, px, py, 6.5, pal.sun);
-    ctx.fillStyle = pal.ink; ctx.textAlign = "center"; ctx.font = "600 19px Geist, system-ui, sans-serif";
+    ctx.fillStyle = pal.ink; ctx.textAlign = "center"; ctx.font = "600 19px Satoshi, system-ui, sans-serif";
     ctx.fillText("maximum height", px, py - 36);
     ctx.font = GFONT; ctx.fillStyle = pal.muted;
     ctx.fillText(G.ht ? `(${fmt(tp)} s, ${fmt(G.H)} m)` : `(${fmt(G.R / 2)} m, ${fmt(G.H)} m)`, px, py - 14);
@@ -1348,14 +1348,14 @@ function drawMarks(ctx, G, pal, p, question) {
   if (b > 0 && question && G.ht && G.T > 3) {
     graphPoint(G, 3, GP);
     ctx.globalAlpha = b; dot(ctx, GP[0], GP[1], 6.5, pal.coral);
-    ctx.textAlign = "left"; ctx.fillStyle = pal.ink; ctx.font = '600 19px Geist, "Hind Siliguri", system-ui, sans-serif';
+    ctx.textAlign = "left"; ctx.fillStyle = pal.ink; ctx.font = '600 19px Satoshi, "Hind Siliguri", system-ui, sans-serif';
     ctx.fillText("part ঘ", GP[0] + 14, GP[1] - 6);
     ctx.font = GFONT; ctx.fillStyle = pal.muted; ctx.fillText(`(3 s, ${fmt(G.u * 3 - 4.9 * 9)} m)`, GP[0] + 14, GP[1] + 16);
   }
   if (c > 0) {
     const x = G.X(G.xRaw);
     ctx.globalAlpha = c; dot(ctx, x, G.oy, 6, pal.mint);
-    ctx.textAlign = "left"; ctx.fillStyle = pal.ink; ctx.font = "600 19px Geist, system-ui, sans-serif";
+    ctx.textAlign = "left"; ctx.fillStyle = pal.ink; ctx.font = "600 19px Satoshi, system-ui, sans-serif";
     ctx.fillText(G.ht ? `lands at t = ${fmt(G.T)} s` : `R = ${fmt(G.R)} m`, x + 10, G.oy - 14);
   }
   ctx.globalAlpha = 1; ctx.textAlign = "left";
@@ -1486,13 +1486,13 @@ function rulerTex(dark) {
   const g = c.getContext("2d");
   const grd = g.createLinearGradient(0, 0, 160, 0); grd.addColorStop(0, dark ? "#41474e" : "#e3e6e0"); grd.addColorStop(1, dark ? "#33383e" : "#cfd3cc");
   g.fillStyle = grd; g.fillRect(0, 0, 160, 1024);
-  g.fillStyle = dark ? "#eef0f2" : "#1d2125"; g.font = "700 40px Geist, system-ui, sans-serif"; g.textAlign = "left";
+  g.fillStyle = dark ? "#eef0f2" : "#1d2125"; g.font = "700 40px Satoshi, system-ui, sans-serif"; g.textAlign = "left";
   for (let m = 0; m <= 20; m++) {
     const y = 1024 - 8 - (m / 20) * 1000, long = m % 5 === 0;
     g.fillRect(0, y - 2, long ? 64 : 36, 4);
     if (long) g.fillText(String(m), 72, y + (m === 0 ? -6 : m === 20 ? 34 : 14));
   }
-  g.fillStyle = dark ? "#20c997" : "#0ca678"; g.font = "600 30px Geist, system-ui, sans-serif"; g.fillText("m", 108, 60);
+  g.fillStyle = dark ? "#20c997" : "#0ca678"; g.font = "600 30px Satoshi, system-ui, sans-serif"; g.fillText("m", 108, 60);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return (TEX[key] = t);
 }
@@ -1967,7 +1967,7 @@ function paintPen2D(g, x, y, len, { alpha = 1, lift = 0 } = {}) {
 // ------------------------------------------------------------------ CSS ---
 const CSS = `
 .rk-board{position:relative;display:block}
-.rk-board .stage{position:sticky;top:0;height:100svh;overflow:hidden;contain:strict;background:var(--bg,#0d0f11);color:var(--fg,#eef0f2);font-family:var(--font-body,"Geist","Hind Siliguri",system-ui,sans-serif);touch-action:pan-y;-webkit-tap-highlight-color:transparent;--band:120px;--gut:clamp(16px,4vw,56px)}
+.rk-board .stage{position:sticky;top:0;height:100svh;overflow:hidden;contain:strict;background:var(--bg,#0d0f11);color:var(--fg,#eef0f2);font-family:var(--font-body,"Satoshi","Hind Siliguri",system-ui,sans-serif);touch-action:pan-y;-webkit-tap-highlight-color:transparent;--band:120px;--gut:clamp(16px,4vw,56px)}
 .rk-board .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .rk-board .gl{opacity:0;transition:opacity .12s linear}
 .rk-board .gl.on{opacity:1}
@@ -1993,10 +1993,10 @@ const CSS = `
 .rk-board .cap .r{min-width:0;align-self:center}
 .rk-board .cap.solo{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
 .rk-board .kicker{display:block;font:600 11.5px/1.2 var(--font-body,system-ui);letter-spacing:.09em;text-transform:uppercase;color:var(--mint-ink,#3ee6b0);margin:0 0 8px}
-.rk-board .cap h2,.rk-board .cap h3{font-family:var(--font-display,Geist,system-ui,sans-serif);font-weight:650;font-size:clamp(26px,2.5vw,36px);line-height:1.04;letter-spacing:-.02em;font-variation-settings:"opsz" 72;margin:0;text-wrap:balance}
+.rk-board .cap h2,.rk-board .cap h3{font-family:var(--font-display,Satoshi,system-ui,sans-serif);font-weight:650;font-size:clamp(26px,2.5vw,36px);line-height:1.04;letter-spacing:-.02em;font-variation-settings:"opsz" 72;margin:0;text-wrap:balance}
 .rk-board .cap h3{font-weight:620;font-size:clamp(23px,2.1vw,30px)}
 .rk-board .cap .l2{display:block;font-family:"Hind Siliguri",var(--font-display,serif);font-weight:700;font-size:.7em;letter-spacing:0;line-height:1.3;margin-top:.2em;color:color-mix(in srgb,var(--fg,#eef0f2) 80%,transparent)}
-.rk-board .cap .l2:lang(en){font-family:var(--font-display,Geist,serif);font-weight:600}
+.rk-board .cap .l2:lang(en){font-family:var(--font-display,Satoshi,serif);font-weight:600}
 .rk-board .cap p{font:400 clamp(14px,1.05vw,16px)/1.5 var(--font-body,system-ui);margin:0 0 6px;color:color-mix(in srgb,var(--fg,#eef0f2) 88%,transparent);text-wrap:pretty}
 .rk-board .cap p:lang(bn){font-family:"Hind Siliguri",var(--font-body,system-ui);line-height:1.65}
 .rk-board .cap .gloss{font-style:italic;color:var(--muted,#8b939e);font-size:14px}
@@ -2084,7 +2084,7 @@ const CSS = `
 .rk-board .lab3d small{font:700 14.5px/1.3 "Hind Siliguri",sans-serif;color:color-mix(in srgb,var(--fg,#eef0f2) 80%,transparent);display:block}
 .rk-board .num3d{position:absolute;left:0;top:0;width:22px;height:22px;border-radius:50%;background:var(--fg,#eef0f2);color:var(--bg,#0d0f11);font:700 12px/22px var(--font-body,system-ui);text-align:center;box-shadow:0 0 0 2.5px color-mix(in srgb,var(--bg,#0d0f11) 80%,transparent),0 4px 10px rgba(0,0,0,.35)}
 .rk-board .c3dt{position:absolute;left:var(--gut);top:clamp(14px,3.6svh,36px);display:flex;flex-direction:column;gap:4px}
-.rk-board .c3dt b{font:600 clamp(24px,2.5vw,36px)/1.05 var(--font-display,Geist,serif);letter-spacing:-.02em;font-variation-settings:"opsz" 72}
+.rk-board .c3dt b{font:600 clamp(24px,2.5vw,36px)/1.05 var(--font-display,Satoshi,serif);letter-spacing:-.02em;font-variation-settings:"opsz" 72}
 .rk-board .c3dt b:lang(bn){font-family:"Hind Siliguri",serif;font-weight:700;font-size:clamp(21px,2.1vw,30px)}
 .rk-board .c3dt span{font:600 clamp(13px,1.15vw,17px)/1.2 var(--font-body,system-ui);color:var(--muted,#8b939e)}
 .rk-board .cap .row3{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
@@ -3294,7 +3294,7 @@ export function mount(container, opts = {}) {
     ctx.fillStyle = rgba(pal.mint, 0.06); ctx.strokeStyle = rgba(pal.mint, 0.6); ctx.lineWidth = 2;
     ctx.beginPath(); ctx.roundRect?.(st.x0, st.y0, st.x1 - st.x0, st.y1 - st.y0, 18); ctx.fill(); ctx.stroke();
     ctx.strokeStyle = pal.ink; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(st.x0 + 20, gy); ctx.lineTo(st.x1 - 20, gy); ctx.stroke();
-    ctx.strokeStyle = pal.muted; ctx.fillStyle = pal.muted; ctx.lineWidth = 1.5; ctx.font = "500 15px Geist, sans-serif"; ctx.textAlign = "right";
+    ctx.strokeStyle = pal.muted; ctx.fillStyle = pal.muted; ctx.lineWidth = 1.5; ctx.font = "500 15px Satoshi, sans-serif"; ctx.textAlign = "right";
     for (let m = 0; m <= 20; m++) { const y = gy - 12 - m * k, long = m % 5 === 0; ctx.beginPath(); ctx.moveTo(ox - 60, y); ctx.lineTo(ox - 60 + (long ? 16 : 9), y); ctx.stroke(); if (long) ctx.fillText(String(m), ox - 66, y + 5); }
     const bx = (t) => ox + s.u * Math.cos(s.th * DEG) * t * k, by = (t) => gy - 12 - Math.max(0, s.u * Math.sin(s.th * DEG) * t - 4.9 * t * t) * k;
     if (s.step > 0) { ctx.fillStyle = pal.mint; for (let i = 0; i < 64; i++) { const t = (s.t * i) / 63; ctx.beginPath(); ctx.arc(bx(t), by(t), 3, 0, TAU); ctx.fill(); } }

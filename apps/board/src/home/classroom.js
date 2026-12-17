@@ -526,7 +526,7 @@ const paperAtlas = () => cached("paper", async () => {
   // Chart 512 × 768.
   g.fillStyle = "#f4ecd8"; g.fillRect(0, 0, 512, 768);
   g.fillStyle = "#c8452e"; g.fillRect(0, 0, 512, 110);
-  g.fillStyle = "#fff8ea"; g.font = '700 54px "Geist", system-ui, sans-serif'; g.textAlign = "center";
+  g.fillStyle = "#fff8ea"; g.font = '700 54px "Satoshi", system-ui, sans-serif'; g.textAlign = "center";
   g.fillText("Elements", 256, 76);
   const letters = ["H", "He", "Li", "Be", "B", "C", "N", "O", "F", "Ne", "Na"];
   const hues = ["#2f6b4f", "#c8452e", "#1c5d99", "#b07a12", "#2f6b4f", "#c8452e", "#1c5d99", "#b07a12", "#2f6b4f", "#c8452e", "#1c5d99"];
@@ -534,15 +534,15 @@ const paperAtlas = () => cached("paper", async () => {
     const col = i % 3, row = Math.floor(i / 3), x = 30 + col * 156, y = 135 + row * 152;
     g.fillStyle = "rgba(255,255,255,0.7)"; g.fillRect(x, y, 140, 136);
     g.strokeStyle = hues[i]; g.lineWidth = 4; g.strokeRect(x + 2, y + 2, 136, 132);
-    g.fillStyle = hues[i]; g.font = '700 76px "Geist", system-ui, sans-serif'; g.fillText(L, x + 70, y + 96);
+    g.fillStyle = hues[i]; g.font = '700 76px "Satoshi", system-ui, sans-serif'; g.fillText(L, x + 70, y + 96);
   });
   // Routine 512 × 512.
   g.fillStyle = "#fbfaf4"; g.fillRect(512, 0, 512, 512);
-  g.fillStyle = "#1d2125"; g.font = '700 38px "Geist", system-ui, sans-serif'; g.fillText("Class routine", 768, 64);
+  g.fillStyle = "#1d2125"; g.font = '700 38px "Satoshi", system-ui, sans-serif'; g.fillText("Class routine", 768, 64);
   g.strokeStyle = "#5f6670"; g.lineWidth = 2;
   for (let i = 0; i <= 6; i++) { g.beginPath(); g.moveTo(540, 100 + i * 64); g.lineTo(996, 100 + i * 64); g.stroke(); }
   for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(540 + i * 114, 100); g.lineTo(540 + i * 114, 484); g.stroke(); }
-  g.fillStyle = "#3a4048"; g.font = '600 20px "Geist", system-ui, sans-serif';
+  g.fillStyle = "#3a4048"; g.font = '600 20px "Satoshi", system-ui, sans-serif';
   const subj = ["Bangla", "English", "Maths", "Science", "Physics", "ICT"];
   for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) g.fillText(subj[(i + j) % 6], 597 + j * 114, 141 + i * 64);
   // Notice 512 × 512: ruled lines like handwriting.
@@ -916,7 +916,7 @@ async function buildSet(T, tier, disposables) {
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.fillStyle = "#fbfaf6"; g.fillRect(0, 0, 256, 256);
     g.translate(128, 128);
-    g.fillStyle = "#15181b"; g.font = '700 30px "Geist", system-ui, sans-serif'; g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillStyle = "#15181b"; g.font = '700 30px "Satoshi", system-ui, sans-serif'; g.textAlign = "center"; g.textBaseline = "middle";
     for (let i = 1; i <= 12; i++) { const a = (i / 12) * Math.PI * 2; g.fillText(String(i), Math.sin(a) * 98, -Math.cos(a) * 98); }
     for (let i = 0; i < 60; i++) { const a = (i / 60) * Math.PI * 2, r0 = i % 5 ? 118 : 112; g.lineWidth = i % 5 ? 1.5 : 3; g.strokeStyle = "#15181b"; g.beginPath(); g.moveTo(Math.sin(a) * r0, -Math.cos(a) * r0); g.lineTo(Math.sin(a) * 124, -Math.cos(a) * 124); g.stroke(); }
     const hand = (a, len, w, c) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = "round"; g.beginPath(); g.moveTo(-Math.sin(a) * 14, Math.cos(a) * 14); g.lineTo(Math.sin(a) * len, -Math.cos(a) * len); g.stroke(); };
@@ -950,9 +950,9 @@ async function buildSet(T, tier, disposables) {
 
 // --------------------------------------------------------- the panel's ink ---
 const IW = 1600, IH = 900; // ink space
-const LX = (w, s) => `${w} ${s}px "Geist", "Hind Siliguri", system-ui, sans-serif`;
+const LX = (w, s) => `${w} ${s}px "Satoshi", "Hind Siliguri", system-ui, sans-serif`;
 const BNF = (w, s, serif = true) => `${w} ${s}px ${serif ? '"Hind Siliguri", "Hind Siliguri"' : '"Hind Siliguri", "Hind Siliguri"'}, serif`;
-const FACES = ['700 118px "Hind Siliguri"', '600 40px "Geist"', '700 40px "Geist"', '800 46px "Geist"', '700 40px "Hind Siliguri"', '600 72px "Geist"', 'italic 600 72px "Geist"', '600 40px "Inter Variable"'];
+const FACES = ['700 118px "Hind Siliguri"', '600 40px "Satoshi"', '700 40px "Satoshi"', '800 46px "Satoshi"', '700 40px "Hind Siliguri"', '600 72px "Satoshi"', 'italic 600 72px "Satoshi"', '600 40px "Inter Variable"'];
 const loadFonts = () => Promise.race([
   Promise.all(FACES.map((f) => (document.fonts?.load ? document.fonts.load(f).catch(() => null) : null))),
   new Promise((r) => setTimeout(r, 2500)),
@@ -1978,7 +1978,7 @@ const CSS = `
   /* The shell's tokens, with per-theme fallbacks so a bare host page stays legible. */
   --c-bg: var(--bg, #f7f6f2); --c-fg: var(--fg, #15181b); --c-muted: var(--muted, #5f6670); --c-line: var(--line, #dcdad3); --c-mint: var(--mint, #20c997); --c-mint-ink: var(--mint-ink, #0ca678); }
 .rk-classroom[data-theme=dark] { --c-bg: var(--bg, #0d0f11); --c-fg: var(--fg, #eef0f2); --c-muted: var(--muted, #8b939e); --c-line: var(--line, #2a2f35); --c-mint: var(--mint, #20c997); --c-mint-ink: var(--mint-ink, #3ee6b0); }
-.rk-classroom .stage { position: sticky; top: 0; height: 100svh; overflow: hidden; contain: strict; background: var(--c-bg); color: var(--c-fg); font-family: var(--font-body, "Geist", "Hind Siliguri", system-ui, sans-serif); }
+.rk-classroom .stage { position: sticky; top: 0; height: 100svh; overflow: hidden; contain: strict; background: var(--c-bg); color: var(--c-fg); font-family: var(--font-body, "Satoshi", "Hind Siliguri", system-ui, sans-serif); }
 .rk-classroom .stage.writing { touch-action: none; }
 .rk-classroom canvas.gl, .rk-classroom canvas.flat { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .rk-classroom canvas.gl { opacity: 0; transition: opacity .32s linear; }
@@ -2018,8 +2018,8 @@ const CSS = `
 .rk-classroom .cap.close { pointer-events: auto; }
 .rk-classroom .eyebrow { font: 600 13px/1.2 var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--c-mint-ink); margin: 0 0 14px; }
 .rk-classroom .eyebrow:lang(bn), .rk-classroom [lang=bn] .eyebrow { text-transform: none; letter-spacing: 0; font-size: 15px; }
-.rk-classroom h1, .rk-classroom h2, .rk-classroom h3 { font-family: var(--font-display, "Geist", "Hind Siliguri", system-ui, sans-serif); font-weight: 650; letter-spacing: -0.02em; margin: 0; display: flex; flex-direction: column; font-variation-settings: "opsz" 72; }
-.rk-classroom h1 { font-size: clamp(40px, 5.4vw, 80px); line-height: 1.0; }
+.rk-classroom h1, .rk-classroom h2, .rk-classroom h3 { font-family: var(--font-display, "Cabinet Grotesk", "Hind Siliguri", system-ui, sans-serif); font-weight: 650; letter-spacing: -0.02em; margin: 0; display: flex; flex-direction: column; font-variation-settings: "opsz" 72; }
+.rk-classroom h1 { font-size: clamp(40px, 5.4vw, 80px); line-height: 1.0; font-weight: 800; }
 .rk-classroom h2 { font-size: clamp(28px, 3.4vw, 50px); line-height: 1.04; }
 .rk-classroom h3 { font-size: clamp(20px, 1.9vw, 26px); line-height: 1.15; }
 .rk-classroom h1 em, .rk-classroom h2 em { font-style: normal; color: var(--c-mint-ink); }

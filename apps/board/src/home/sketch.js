@@ -72,7 +72,7 @@ const PAL = {
 };
 const palOf = (theme) => (theme === "dark" ? PAL.dark : PAL.light);
 
-const F_LABEL = (s) => `600 ${s}px Geist, "Inter Variable", Inter, system-ui, sans-serif`;
+const F_LABEL = (s) => `600 ${s}px Satoshi, "Inter Variable", Inter, system-ui, sans-serif`;
 const F_BN = (s) => `700 ${s}px "Hind Siliguri", "Hind Siliguri", system-ui, sans-serif`;
 const F_BN_TITLE = (s) => `700 ${s}px "Hind Siliguri", "Hind Siliguri", serif`;
 
@@ -828,7 +828,7 @@ class Page {
   wait(ms) { this.tl.wait(ms); return this; }
 }
 
-/** Per-letter ribbons for a label: scribbled Hershey letters that straighten and settle into Geist. */
+/** Per-letter ribbons for a label: scribbled Hershey letters that straighten and settle into Satoshi. */
 function labelRibbons(pg, str, x, y, size, align, { seed = 1, color = "ink", w = 2.2 } = {}) {
   const font = F_LABEL(size);
   const total = textW(font, str);
@@ -947,7 +947,7 @@ function buildS1(pg, X, lang) {
   };
   // Label sizes in design px (labels grow relative to the drawing on a phone), and where they sit.
   const eff = (24 * X.tk) / X.k, yTick = 470 + eff * 1.25;
-  // On Bangla pages the Bangla line leads ("Hind Siliguri" 24) and the English follows small (Geist 18).
+  // On Bangla pages the Bangla line leads ("Hind Siliguri" 24) and the English follows small (Satoshi 18).
   const enS = bn ? 18 : 24, bnS = bn ? 24 : 21, enC = bn ? "bnInk" : "ink", bnC = bn ? "ink" : "bnInk";
   // "O" sits below and left of the optical centre, clear of the lens glass and of ray 2.
   const oPos = X.portrait ? [878, yTick + eff * 0.1] : [770, yTick];
@@ -2008,7 +2008,7 @@ export function mount(container, opts = {}) {
         }
       }
     }
-    // Labels: Geist for the words, "Hind Siliguri" for the Bangla, as when the drawing landed.
+    // Labels: Satoshi for the words, "Hind Siliguri" for the Bangla, as when the drawing landed.
     g.textAlign = "left";
     const boxes = [];
     const text = (str, x, y, size, align, font, color, clampX = true) => {
@@ -3857,7 +3857,7 @@ void main() {
   { const g = flat.getContext("2d"); g.drawImage(bb, 0, 0, flat.width, flat.height); S.flatKey = `bb|${flat.width}|${flat.height}|${S.theme}`; }
 
   (async () => {
-    const faces = ['600 20px Geist', 'italic 600 20px Geist', '600 20px Geist', '700 20px "Hind Siliguri"', '700 20px "Hind Siliguri"'];
+    const faces = ['600 20px Satoshi', 'italic 600 20px Satoshi', '600 20px Satoshi', '700 20px "Hind Siliguri"', '700 20px "Hind Siliguri"'];
     let late = false;
     try { await Promise.race([Promise.all(faces.map((f) => document.fonts.load(f))), new Promise((r) => setTimeout(() => { late = true; r(); }, 2500))]); } catch { /* fonts optional */ }
     if (!S.alive) return;
@@ -3885,7 +3885,7 @@ void main() {
     window.dispatchEvent(new CustomEvent("rupok:ready", { detail: { module: MOD } }));
     start();
     // Built with fallback metrics (slow font load)? Rebuild once the real faces arrive, so the
-    // per-letter Geist labels and the Bangla headline bars sit where the real fonts put them.
+    // per-letter Satoshi labels and the Bangla headline bars sit where the real fonts put them.
     if (late && document.fonts?.ready) {
       document.fonts.ready.then(() => {
         if (!S.alive || !content || S.flip) return;
