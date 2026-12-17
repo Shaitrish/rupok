@@ -5,86 +5,101 @@
   </picture>
 </p>
 
-<p align="center"><b>The open-source whiteboard for teachers, with your own AI built in.</b><br>
-Write on slides with a pen. Drop in live, interactive lessons your AI made. Replay any class, stroke by stroke.</p>
+<p align="center"><b>The board that understands.</b><br>
+An open-source smartboard and online-class board for teachers. Other boards save what you write; Rupok understands it.<br>
+Select your writing and ask the AI to solve, fix or draw it. The magic pen draws diagrams live, line by line, in front of the class.</p>
 
 <p align="center"><a href="https://rupok.app"><b>rupok.app</b></a> · works in Chrome, Edge and Safari, installable as an app · desktop app for Windows, macOS and Linux</p>
 
-> **Status: early alpha (v0.2.12).** The board works in the browser today at
-> [rupok.app](https://rupok.app): pen and highlighter, slides and PDFs,
-> Smart Ink and maths, Smart Objects with presets, the Library, Teach mode,
-> replay, PDF export and `.rpk` lesson files, plus AI chat with your own
-> Claude, Codex or OpenCode. **Desktop apps for Windows, macOS and Linux**
-> are out (unsigned for now): download them from
+> **Status: early alpha (v0.2.12).** Use it in the browser at
+> [rupok.app](https://rupok.app), or download the desktop apps for Windows,
+> macOS and Linux (unsigned for now) from
 > [Releases](https://github.com/Shaitrish/rupok/releases/latest) or
 > [rupok.app/download](https://rupok.app/download/). What changed is in
-> [CHANGELOG.md](CHANGELOG.md). Much more is in active
-> development. See [ROADMAP.md](ROADMAP.md) for what is done, what is in
-> progress, and what you can help build.
+> [CHANGELOG.md](CHANGELOG.md); what is done, in progress and open for help
+> is in [ROADMAP.md](ROADMAP.md).
 
 ---
 
 ## For teachers
 
-Rupok is a free replacement for paid board apps like Note3, made for
-online and classroom teaching.
+Rupok is free board software for the classroom smartboard and for online
+classes, and a free alternative to paid board apps like Note3.
 
-- **Write naturally.** A GPU ink engine keeps the pen fast and smooth, on an
-  86-inch panel, a laptop or a pen tablet. Palm rejection, pressure,
-  highlighter, shapes and an infinite board. Rub with your thumb or palm to
-  erase, like a board duster.
-- **Made for the smartboard.** Teach mode fills the whole screen (the
-  Windows taskbar too), with an option for just one small controller in the
-  corner. Slide thumbnails slide out from the left or right edge, like Note3.
-  Bold icons you can see from the back of the room.
-- **Live lessons from your AI.** Ask your own AI agent (Claude Code, Codex,
+### It understands what you write
+
+- **Magic pen.** Say or type "draw a plant cell" (or drag a box with the
+  Magic pen tool first). The pen draws it live: the outline, then each part,
+  then the labels, with an illustrator's brushes and colours. Stop it any
+  time; one Undo takes it all back.
+- **AI on your selection.** Select anything and tap **AI ▾**: *Solve this*
+  (the working is written line by line on the board, in handwriting),
+  *Convert to maths* (handwriting becomes typed maths in place), *Fix this*
+  (a rough sketch is redrawn clean in place), *Visualize*, *Make a graph*,
+  *Make a diagram*, or ask in your own words, typed or spoken.
+- **Smart Ink.** Rough shapes, arrows, graphs, flowcharts and logic gates
+  snap into clean ones as you draw.
+- **AI handwriting.** The AI writes in Print, Joined, Cursive or your own
+  handwriting, sized for the back row on a classroom panel and normal size
+  on a laptop.
+- **Live lessons from your AI.** Ask your own AI agent (Claude, Codex,
   OpenCode…) for "a binary counter for Grade 7" or "a quiz on networking".
   It builds a **Smart Object**: a live, interactive diagram, simulation,
-  timeline, quiz or game that sits on your slide. You write on top of it, and
-  your clicker steps through it like slide animations.
-- **Every class is recorded.** Every stroke is timestamped, so you can replay
-  a lesson step by step for students who missed it.
-- **Works offline.** Lessons are single `.rpk` files (RPK: Rich Presentation
-  Kit). Smart Objects run without
-  internet, and common libraries ship inside the app.
-- **Your files stay yours.** Lessons are plain `.rpk` files in a folder you
-  choose. Back them up with any cloud drive app (Google Drive, OneDrive,
-  Dropbox), export them any time, no lock-in.
-- **Readable by people and AI.** Every `.rpk` carries a plain Markdown and
-  JSON outline of the lesson, so ChatGPT, Claude or any script can read it.
-  See [the RPK format](https://rupok.app/rpk/) and the
-  [`read-rpk` skill](skills/read-rpk/SKILL.md).
-- **Rupok Cloud.** Sign in with Google: 100 MB free for every teacher, and
-  share links your students open with no account (live lessons, replay,
-  make a copy). Sync between your laptop and the classroom board is coming.
-- **Live classes with your school system.** A school's class panel
+  quiz or game on your slide instead of a static PDF. Write on top of it, and
+  step through it with your clicker like slide animations.
+- **Voice in English and Bangla.** Dictate text, ask the AI, or tell the
+  magic pen what to draw.
+
+### Made for the board and for online academies
+
+- **Write naturally.** A GPU ink engine keeps the pen fast and smooth on an
+  86-inch panel, a laptop or a pen tablet: palm rejection, pressure,
+  chalk, marker and pencil brushes, optional writing sounds. Rub with your
+  thumb or palm to erase, like a duster.
+- **Teach mode.** Fills the whole screen (the Windows taskbar too), with
+  big icons you can see from the back of the room and slide thumbnails that
+  slide out from either edge.
+- **Online academies.** A school's or coaching centre's class panel
   (Course37 first) docks beside the board: quizzes from the slide, pass the
   pen to a student's phone, students follow your slides.
-- **Safe by design.** Smart Objects run in a locked-down sandbox: no network,
-  no access to your files.
+- **Rupok Cloud.** Sign in with Google: 100 MB free for every teacher, and
+  share links your students open with no account (live lesson, replay, make
+  a copy).
+- **Your files stay yours.** Lessons are single `.rpk` files in a folder you
+  choose, readable by people and any AI (each one carries a Markdown and
+  JSON outline; see [the RPK format](https://rupok.app/rpk/) and the
+  [`read-rpk` skill](skills/read-rpk/SKILL.md)). Works offline. Every class
+  can be replayed stroke by stroke for students who missed it.
+- **Safe by design.** Smart Objects run in a locked-down sandbox: no
+  network, no access to your files.
 
 ### What works today, and what's next
 
 | | Feature |
 |---|---|
-| ✅ | Fast pen ink with pressure, smoothing and palm rejection (engine) |
-| ✅ | Pages, slides and infinite boards; undo/redo; lasso; text and images (engine) |
-| ✅ | `.rpk` lesson files that keep the full class history |
-| ✅ | AI agents create lessons and Smart Objects through the Rupok MCP server |
-| ✅ | Smart Object SDK, examples and an AI skill pack |
-| 🚧 | Board in the browser: toolbar, PDF import, Smart Objects, save/open, replay |
-| ✅ | Desktop app for Windows, macOS (universal `.dmg`) and Linux ([download](https://rupok.app/download/)); draw over any app (overlay, beta) |
-| ✅ | Library, Smart Dock, Settings, gestures and palm eraser, PDF export with handouts (v0.2.0) |
-| ✅ | AI chat inside the app with your own Claude, Codex or OpenCode, and live AI editing of the open lesson (v0.2.0) |
-| ✅ | Thumb and palm duster, Teach mode over the Windows taskbar, Note3-style thumbnails on either side, Rupok icons, one-click "Connect your AI" (v0.2.7) |
-| ✅ | Smart Ink (shapes, graphs, flowcharts, logic gates), offline handwritten maths to LaTeX, "Solve this", voice input in English and Bangla (v0.2.0) |
-| ✅ | Rupok Cloud free plan (100 MB, student share links) and live classes through a school's class panel, Course37 first (v0.2.8) |
-| 📋 | Rupok Cloud sync between devices, paid plans |
-| 📋 | Live broadcast to students, live quizzes, subject tools (ruler, protractor, compass), Bangla interface, Android app |
+| ✅ | Fast pen ink with pressure, smoothing, palm rejection, thumb and palm duster |
+| ✅ | Pages, slides, PDFs and infinite boards; undo/redo; lasso; text, images and tables |
+| ✅ | Board in the browser, plus desktop apps for Windows, macOS and Linux; draw over any app (overlay, beta) |
+| ✅ | Library, Smart Dock, Settings, Teach mode, PDF export with handouts, `.rpk` lessons with full class history |
+| ✅ | AI agents make lessons and Smart Objects through the Rupok MCP server; one-click "Connect your AI" |
+| ✅ | AI chat in the app with your own Claude, Codex or OpenCode, editing the open lesson live |
+| ✅ | Smart Ink, Solve this, voice input in English and Bangla |
+| ✅ | Rupok Cloud free plan (100 MB, student share links); live classes through a school's class panel, Course37 first |
+| ✅ | Magic pen, one AI button for any selection, AI handwriting styles, writing sounds (v0.2.12) |
+| 🚧 | Magic pen with any AI provider (ChatGPT, Gemini, Grok, OpenRouter, local models) or on Rupok Cloud credits, with no key at all |
+| 🚧 | Organisations: invite teachers, per-seat plans, shared storage and AI credits |
+| 🚧 | Self-hosting the whole of Rupok with Docker |
+| 📋 | Sync between devices, live broadcast to students, subject tools (ruler, protractor, compass), Bangla interface, Android app |
 
 The full list, with a plan for every item, is in **[ROADMAP.md](ROADMAP.md)**.
 
 ### Connect your AI
+
+The magic pen, Solve this and the AI button use your Claude API key today
+(Settings → AI). Support for other providers and for Rupok Cloud credits is
+in progress.
+
+To let your AI agent build lessons and drive the board:
 
 Use Claude Desktop, Claude Code, Codex or another AI app with MCP? You don't
 need to install anything else: the Rupok desktop app (v0.2.7 or newer)
@@ -181,10 +196,13 @@ too) and [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow.
 | `crates/rupok-format` | `.rpk` package, Smart Object bundles and validator | Apache-2.0 |
 | `crates/rupok-render` | GPU ink renderer (wgpu) | AGPL-3.0-or-later |
 | `crates/rupok-wasm` | Board engine and wasm-bindgen API | AGPL-3.0-or-later |
+| `crates/rupok-live` | Live agent bridge: operations shared by the MCP server and an open board | AGPL-3.0-or-later |
 | `crates/rupok-cli` | The `rupok` CLI and MCP server | AGPL-3.0-or-later |
 | `bench/` | Performance harness and budgets | AGPL-3.0-or-later |
-| `apps/board` | Board UI (Vite + SolidJS) | AGPL-3.0-or-later |
+| `apps/board` | Board UI (Vite + SolidJS), magic pen in `src/magicPen/` | AGPL-3.0-or-later |
+| `apps/desktop` | Desktop app (Tauri 2) with the built-in AI bridge | AGPL-3.0-or-later |
 | `packages/object-sdk` | Smart Object SDK (`@rupok/object-sdk`) | Apache-2.0 |
+| `packages/partner-sdk` | SDK for school and LMS class panels that dock beside the board | Apache-2.0 |
 | `spec/` | `.rpk` (Rich Presentation Kit) format and Smart Object specs | Apache-2.0 |
 | `skills/` | Skill pack and instructions for AI agents | Apache-2.0 |
 | `examples/objects/` | Example Smart Objects (validated in CI) | AGPL-3.0-or-later |
