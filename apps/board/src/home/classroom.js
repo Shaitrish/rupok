@@ -33,7 +33,7 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger.js";
-import { Timeline, render, tip, drawPen, wobble, smooth, ellipse, seg, rrect } from "./ink.js";
+import { Timeline, render, tip, drawPen, wobble, smooth, ellipse, seg, rrect, writeTone, writeLevel, writeLp, WRITE_IN, WRITE_OUT } from "./ink.js";
 import { CHALK, logoForm } from "./scenes.js";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -1887,9 +1887,10 @@ class Sound {
     this.ac = ac; this.white = this.noiseBuffer(ac, false); this.brown = this.noiseBuffer(ac, true);
     const loop = (buf) => { const s = ac.createBufferSource(); s.buffer = buf; s.loop = true; s.start(); this.nodes.push(s); return s; };
     this.master = ac.createGain(); this.master.gain.value = 1; this.master.connect(ac.destination); this.nodes.push(this.master);
-    // Writing voice: white noise → band-pass → gain from pen speed.
+    // Writing voice: white noise → band-pass → low-pass → gain from pen speed.
     this.wBp = ac.createBiquadFilter(); this.wBp.type = "bandpass"; this.wG = ac.createGain(); this.wG.gain.value = 0;
-    loop(this.white).connect(this.wBp); this.wBp.connect(this.wG); this.wG.connect(this.master);
+    this.wLp = writeLp(ac);
+    loop(this.white).connect(this.wBp); this.wBp.connect(this.wLp); this.wLp.connect(this.wG); this.wG.connect(this.master);
     // Fan hum: brown noise low-passed at 180 Hz with a 4 Hz wobble.
     this.fLp = ac.createBiquadFilter(); this.fLp.type = "lowpass"; this.fLp.frequency.value = 180; this.fG = ac.createGain(); this.fG.gain.value = 0;
     this.fW = ac.createGain(); this.fW.gain.value = 0;
@@ -1899,7 +1900,7 @@ class Sound {
     // Whoosh for the dive: noise → low-pass sweeping 8 kHz → 600 Hz.
     this.dLp = ac.createBiquadFilter(); this.dLp.type = "lowpass"; this.dLp.frequency.value = 8000; this.dG = ac.createGain(); this.dG.gain.value = 0;
     loop(this.white).connect(this.dLp); this.dLp.connect(this.dG); this.dG.connect(this.master);
-    this.nodes.push(this.wBp, this.wG, this.fLp, this.fG, this.fW, this.lfo, this.lfoG, this.dLp, this.dG);
+    this.nodes.push(this.wBp, this.wLp, this.wG, this.fLp, this.fG, this.fW, this.lfo, this.lfoG, this.dLp, this.dG);
     this.setKind(this.kind);
     this.ready = true;
     return true;
@@ -1907,16 +1908,16 @@ class Sound {
   setKind(kind) {
     this.kind = kind;
     if (!this.wBp) return;
-    const [f, q] = kind === "marker" ? [1600, 1.4] : kind === "pencil" ? [4000, 1.2] : [2800, 0.9];
+    const [f, q] = writeTone(kind);
     this.wBp.frequency.value = f; this.wBp.Q.value = q;
   }
-  /** Pen speed in ink px/ms → gain (10 ms attack, 60 ms release). */
+  /** Pen speed in ink px/ms → gain (soft attack, slow release). */
   write(speed) {
-    const g = clamp(speed * 0.5, 0, 0.35);
+    const g = writeLevel(speed);
     if (!this.on || Math.abs(g - (this._write ?? -1)) < 1e-3 || !this.init()) return;
     this._write = g;
     const t = this.ac.currentTime;
-    this.wG.gain.setTargetAtTime(g, t, g > this.wG.gain.value ? 0.01 / 3 : 0.06 / 3);
+    this.wG.gain.setTargetAtTime(g, t, g > this.wG.gain.value ? WRITE_IN : WRITE_OUT);
   }
   // Continuous voices are steered only when their target changes (not per frame),
   // so the automation timeline does not grow by an event every frame.

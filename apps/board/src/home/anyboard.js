@@ -22,7 +22,7 @@ import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger.js";
-import { Timeline, render as inkRender, wobble, smooth, ellipse, seg, rrect, drawPen } from "./ink.js";
+import { Timeline, render as inkRender, wobble, smooth, ellipse, seg, rrect, drawPen, writeTone, writeLevel, writeLp, WRITE_IN, WRITE_OUT } from "./ink.js";
 import { CHALK } from "./scenes.js";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -684,9 +684,10 @@ function makeVoice(shared) {
     const src = ac.createBufferSource(); src.buffer = white; src.loop = true;
     const bp = ac.createBiquadFilter(); bp.type = "bandpass";
     const gain = ac.createGain(); gain.gain.value = 0;
-    src.connect(bp).connect(gain).connect(ac.destination);
+    const lp = writeLp(ac);
+    src.connect(bp).connect(lp).connect(gain).connect(ac.destination);
     src.start();
-    w = { src, bp, gain };
+    w = { src, bp, lp, gain };
     return w;
   }
   return {
@@ -694,13 +695,13 @@ function makeVoice(shared) {
       const v = writer();
       if (!v) return;
       const ac = shared.audio, now = ac.currentTime;
-      const f = kind === "marker" ? [1600, 1.4] : kind === "pencil" ? [4000, 1.2] : [2800, 0.9];
+      const f = writeTone(kind), g = writeLevel(speed);
       v.bp.frequency.setTargetAtTime(f[0], now, 0.01); v.bp.Q.setTargetAtTime(f[1], now, 0.01);
-      v.gain.gain.setTargetAtTime(clamp(speed * 0.5, 0, 0.35), now, 0.0033);
+      v.gain.gain.setTargetAtTime(g, now, g > v.gain.gain.value ? WRITE_IN : WRITE_OUT);
     },
     lift() {
       if (!w || !shared.audio) return;
-      w.gain.gain.setTargetAtTime(0, shared.audio.currentTime, 0.02);
+      w.gain.gain.setTargetAtTime(0, shared.audio.currentTime, WRITE_OUT);
     },
     swish() {
       if (!ok()) return;
@@ -728,7 +729,7 @@ function makeVoice(shared) {
       o.connect(g).connect(ac.destination); o.start(now); o.stop(now + 0.24);
     },
     stop() {
-      if (w) { try { w.src.stop(); } catch {} try { w.src.disconnect(); w.bp.disconnect(); w.gain.disconnect(); } catch {} w = null; }
+      if (w) { try { w.src.stop(); } catch {} try { w.src.disconnect(); w.bp.disconnect(); w.lp.disconnect(); w.gain.disconnect(); } catch {} w = null; }
       for (const n of live) { try { n.stop(); } catch {} try { n.disconnect(); } catch {} }
       live.clear();
     },

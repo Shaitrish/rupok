@@ -20,7 +20,7 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger.js";
-import { Timeline, render, tip, drawPen, wobble } from "./ink.js";
+import { Timeline, render, tip, drawPen, wobble, writeTone, writeLevel, writeLp, WRITE_IN, WRITE_OUT } from "./ink.js";
 import { CHALK } from "./scenes.js";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -612,9 +612,10 @@ function makeVoice(ac) {
   bp.type = "bandpass";
   const g = ac.createGain();
   g.gain.value = 0;
-  src.connect(bp); bp.connect(g); g.connect(out);
+  const lp = writeLp(ac);
+  src.connect(bp); bp.connect(lp); lp.connect(g); g.connect(out);
   src.start();
-  const nodes = [out, src, bp, g];
+  const nodes = [out, src, bp, lp, g];
   const burst = (freq, q, dur, peak, rate = 1) => {
     const s = ac.createBufferSource();
     s.buffer = buf;
@@ -633,21 +634,21 @@ function makeVoice(ac) {
       const t = ac.currentTime;
       if (kind !== lastKind) {
         lastKind = kind;
-        const f = kind === "marker" ? 1600 : kind === "pencil" ? 4000 : 2800, q = kind === "marker" ? 1.4 : kind === "pencil" ? 1.2 : 0.9;
+        const [f, q] = writeTone(kind);
         bp.frequency.setTargetAtTime(f, t, 0.02);
         bp.Q.setTargetAtTime(q, t, 0.02);
       }
-      const v = clamp(speed * 0.5, 0, 0.35);
+      const v = writeLevel(speed);
       if (Math.abs(v - lastV) < 0.004) return;
       g.gain.cancelScheduledValues(t);
-      g.gain.setTargetAtTime(v, t, v > lastV ? 0.01 / 3 : 0.06 / 3);
+      g.gain.setTargetAtTime(v, t, v > lastV ? WRITE_IN : WRITE_OUT);
       lastV = v;
     },
     tap(len = 300, dark = true) {
       const r = 1 + (Math.random() - 0.5) * 0.12;
-      burst(dark ? 2200 * clamp(500 / (len + 200), 0.6, 1.6) : 1300, 1.8, 0.07, 0.22, r);
+      burst(dark ? 1200 * clamp(500 / (len + 200), 0.7, 1.4) : 800, 1.2, 0.08, 0.12, r);
     },
-    tick() { burst(4200 * (1 + (Math.random() - 0.5) * 0.12), 6, 0.035, 0.3); },
+    tick() { burst(2400 * (1 + (Math.random() - 0.5) * 0.12), 3, 0.04, 0.12); },
     stop() {
       try { src.stop(); } catch { /* already stopped */ }
       nodes.forEach((n) => n.disconnect());

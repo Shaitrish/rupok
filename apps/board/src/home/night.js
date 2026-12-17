@@ -33,7 +33,7 @@ import { RectAreaLightUniformsLib } from "three/addons/lights/RectAreaLightUnifo
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger.js";
-import { Timeline, render as inkRender, tip as inkTip, drawPen, wobble, smooth, seg } from "./ink.js";
+import { Timeline, render as inkRender, tip as inkTip, drawPen, wobble, smooth, seg, writeTone, writeLevel, writeLp, WRITE_IN, WRITE_OUT } from "./ink.js";
 import { CHALK, chalkLesson } from "./scenes.js";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -2912,7 +2912,8 @@ function makeAudio(shared) {
     wBp.type = "bandpass";
     wGain = ac.createGain();
     wGain.gain.value = 0;
-    wSrc.connect(wBp).connect(wGain).connect(ac.destination);
+    const wLp = writeLp(ac);
+    wSrc.connect(wBp).connect(wLp).connect(wGain).connect(ac.destination);
     wSrc.start();
     hOsc = ac.createOscillator();
     hOsc.type = "triangle";
@@ -2941,7 +2942,7 @@ function makeAudio(shared) {
     cGain.gain.value = 0;
     cSrc.connect(cGain).connect(ac.destination);
     cSrc.start();
-    nodes.push(wSrc, wBp, wGain, hOsc, hLp, hGain, cSrc, cGain);
+    nodes.push(wSrc, wBp, wLp, wGain, hOsc, hLp, hGain, cSrc, cGain);
     return true;
   }
   const env = (g, v, tc) => g && g.gain.setTargetAtTime(v, ac.currentTime, tc);
@@ -2956,11 +2957,11 @@ function makeAudio(shared) {
   return {
     writing(speed, kind) {
       if (!init()) return;
-      const [f, q] = kind === "chalk" ? [2800, 0.9] : kind === "pencil" ? [4000, 1.2] : [1600, 1.4];
+      const [f, q] = writeTone(kind);
       wBp.frequency.setTargetAtTime(f, ac.currentTime, 0.02);
       wBp.Q.setTargetAtTime(q, ac.currentTime, 0.02);
-      const v = clamp(speed * 0.5, 0, 0.35);
-      env(wGain, v, v > wGain.gain.value ? 0.01 : 0.06);
+      const v = writeLevel(speed);
+      env(wGain, v, v > wGain.gain.value ? WRITE_IN : WRITE_OUT);
     },
     hum(level, rate) {
       if (!init()) return;

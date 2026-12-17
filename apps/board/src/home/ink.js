@@ -4,6 +4,21 @@
 
 export const DPR = Math.min(devicePixelRatio || 1, 2);
 
+// The pen's voice, shared by every chapter: noise band-passed low and wide,
+// then low-passed so no hiss gets through. Soft in, slow out, quiet ceiling.
+/** [band-pass Hz, Q] for chalk, marker or pencil. */
+export const writeTone = (kind) => (kind === "marker" ? [520, 0.7] : kind === "pencil" ? [1000, 0.6] : [760, 0.6]);
+/** Pen speed in ink px/ms → gain. */
+export const writeLevel = (speed) => 0.09 * Math.min(1, Math.sqrt(Math.max(0, speed) / 0.8));
+/** setTargetAtTime constants (s) for rising and falling gain. */
+export const WRITE_IN = 0.03, WRITE_OUT = 0.09;
+/** The low-pass that sits between the band-pass and the gain. */
+export function writeLp(ac) {
+  const lp = ac.createBiquadFilter();
+  lp.type = "lowpass"; lp.frequency.value = 1400; lp.Q.value = 0.5;
+  return lp;
+}
+
 function rng(seed) {
   let s = seed >>> 0 || 1;
   return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
