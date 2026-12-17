@@ -1,6 +1,6 @@
 # SEO keyword map
 
-`Status: live in the repo · researched 23 Nov 2026`
+`Status: live in the repo · researched 23 Nov 2026 · keyword audit 17 Dec 2026`
 
 Which searches each page on rupok.app targets, what the searcher wants, and
 who ranks today. The pages are generated from `apps/board/site/pages/*.mjs`
@@ -21,17 +21,19 @@ site has impressions (see [launch-checklist.md](launch-checklist.md)).
 
 | Cluster | Keywords | Intent | Page |
 |---|---|---|---|
-| Core | best / free smartboard software; smartboard software for teachers; interactive whiteboard software for teachers; smart board software free download for pc | Commercial investigation | [`/smartboard-software/`](https://rupok.app/smartboard-software/) (pillar), `/` |
+| Core | best / free smartboard software; smart board software free; smartboard software for teachers; interactive whiteboard software (for teachers); smart board software free download for pc; free smartboard software for schools (`#schools`); note software for smartboard (`#note-software`) | Commercial investigation | [`/smartboard-software/`](https://rupok.app/smartboard-software/) (pillar), `/` |
+| Touch screens | touch screen whiteboard; whiteboard software for touch screen; interactive flat panel software; interactive panel whiteboard | Commercial | [`/touch-screen-whiteboard/`](https://rupok.app/touch-screen-whiteboard/) + [`/bn/touch-screen-whiteboard/`](https://rupok.app/bn/touch-screen-whiteboard/) |
 | Open source | open source whiteboard software; open source smartboard software | Informational | `/` (title and kicker), `/smartboard-software/#open-source`, GitHub README |
-| AI | AI whiteboard for teachers; AI smartboard software; (AI whiteboard) | Commercial | [`/ai-whiteboard/`](https://rupok.app/ai-whiteboard/) |
+| AI | AI whiteboard (for teachers); AI smartboard software; magic pen; AI solve maths on whiteboard | Commercial | [`/ai-whiteboard/`](https://rupok.app/ai-whiteboard/) |
 | MCP | Claude whiteboard; whiteboard MCP server | Navigational / developer | `/ai-whiteboard/#mcp`, `/llms.txt` |
 | Online teaching | online class whiteboard; whiteboard for online teaching; digital whiteboard for teaching | Informational + commercial | [`/online-class-whiteboard/`](https://rupok.app/online-class-whiteboard/) |
-| Teacher workflow | note taking software for teachers (smartboard); whiteboard app for teachers; record / replay whiteboard lessons | Mixed | [`/for-teachers/`](https://rupok.app/for-teachers/) |
-| Alternatives | free SMART Notebook alternative; Jamboard alternative / replacement; OpenBoard alternative; Note3 (EasiNote) alternative; Microsoft Whiteboard alternative; ActivInspire alternative; Explain Everything alternative; OneNote alternative for teachers | Commercial investigation | [`/compare/`](https://rupok.app/compare/) hub + `/compare/<product>/` |
+| Teacher workflow | digital whiteboard for teachers; note taking software for teachers (smartboard); whiteboard app for teachers; record / replay whiteboard lessons | Mixed | [`/for-teachers/`](https://rupok.app/for-teachers/) |
+| Alternatives | free SMART Notebook alternative; Jamboard alternative / replacement; OpenBoard alternative; Note3 / Prestigio Note3 / EasiNote alternative; Microsoft Whiteboard alternative; ActivInspire alternative; Explain Everything alternative; OneNote alternative for teachers | Commercial investigation | [`/compare/`](https://rupok.app/compare/) hub + `/compare/<product>/` |
 | RPK file | rpk file; open rpk file; what is an rpk file; rpk viewer; rpk file opener; rpk to pdf; rupok file; .rpk | Informational / "how do I open it" | [`/open/`](https://rupok.app/open/) |
 | Bangla | স্মার্ট বোর্ড সফটওয়্যার / স্মার্টবোর্ড সফটওয়্যার; ফ্রি স্মার্টবোর্ড সফটওয়্যার; শিক্ষকদের জন্য সফটওয়্যার; অনলাইন ক্লাসের হোয়াইটবোর্ড; মাল্টিমিডিয়া ক্লাসরুম; RPK ফাইল (secondary; `/bn/open/` owns it) | Mixed | [`/bn/`](https://rupok.app/bn/) |
 | Bangla RPK | rpk ফাইল খুলুন; আরপিকে ফাইল; rpk ফাইল কীভাবে খুলবো; rpk থেকে pdf | Informational | [`/bn/open/`](https://rupok.app/bn/open/) |
-| Bangla Note3 | Note3 বিকল্প; Note3 ফ্রি; EasiNote | Commercial | [`/bn/compare/note3/`](https://rupok.app/bn/compare/note3/) |
+| Bangla Note3 | Note3 বিকল্প; Note3 ফ্রি; EasiNote; Prestigio Note3 | Commercial | [`/bn/compare/note3/`](https://rupok.app/bn/compare/note3/) |
+| Bangla touch | টাচ স্ক্রিন বোর্ড; ইন্টারঅ্যাকটিভ প্যানেল সফটওয়্যার; স্মার্ট বোর্ডের নোট সফটওয়্যার; প্যানেলে লেখার সফটওয়্যার | Commercial | [`/bn/touch-screen-whiteboard/`](https://rupok.app/bn/touch-screen-whiteboard/) |
 
 Decisions from the research:
 
@@ -53,6 +55,34 @@ Decisions from the research:
   priority: the "OneNote alternative for teachers" results are loose.
 - **`/open/` avoids the bare word "rpk"** in titles because of Redpanda's
   `rpk` CLI; it says ".rpk files" and "RPK viewer".
+
+## Keyword audit, 17 December 2026
+
+The founder asked for pages that grab "smartboard software", "note software"
+and the AI-assistant versions of those searches. Each target keyword was
+checked against its page's title, H1, description, headings, body, internal
+links, JSON-LD, Markdown twin and `llms-full.txt`. No new web research was
+done for this pass (no volumes, no rankings): it maps intent to pages.
+
+| Keyword | Page | Gap found | Change |
+|---|---|---|---|
+| smartboard software / smart board software free | `/smartboard-software/` | No v0.2.12 features; claimed offline maths-to-LaTeX (removed in v0.2.12); no "for schools" angle | Title "Free Smartboard Software for Teachers and Schools, Any Board"; description names smart board, interactive whiteboard, touch screen, magic pen; new `#schools` section and FAQ; offline FAQ fixed |
+| note software for smartboard | `/smartboard-software/#note-software`, `/compare/note3/`, `/bn/touch-screen-whiteboard/` | No page used the phrase teachers in Bangladesh use for a panel's writing app | `#note-software` section and FAQ on the pillar; Note3 description says "note software for smartboards"; BN page title says নোট সফটওয়্যার |
+| interactive whiteboard software | `/smartboard-software/` | Only an H2 | Now in the description too (same SERP as the pillar, so no separate page) |
+| touch screen whiteboard / interactive panel | none | No page | New `/touch-screen-whiteboard/` and `/bn/touch-screen-whiteboard/` (hreflang pair): finger writing, palm-wipe erasing, gestures, calibration, screen-size detection, panel setup, Android caveat |
+| digital whiteboard for teachers | `/for-teachers/` (partly `/online-class-whiteboard/`) | Phrase in no title | `/for-teachers/` title "Digital Whiteboard for Teachers: Notes, Lessons and Replay"; tag and FAQ |
+| online class whiteboard | `/online-class-whiteboard/` | No magic pen | Magic pen tip, links to the pillar and touch page |
+| AI whiteboard | `/ai-whiteboard/` | Smart Objects only; no magic pen or AI menu; offline-LaTeX claim | Title "AI Whiteboard for Teachers: Magic Pen, Solve This, Live Lessons"; new `#magic-pen` and `#ai-menu` sections; FAQ for both (FAQPage JSON-LD) |
+| Note3 / EasiNote / Prestigio Note3 alternative | `/compare/note3/`, `/bn/compare/note3/` | "Prestigio" and "EasiNote" not in the titles; offline-maths claim | Titles now "Free Prestigio Note3 & EasiNote Alternative" / "Prestigio Note3 ও EasiNote-এর ফ্রি বিকল্প"; EasiNote FAQ (EN); note-software FAQ (BN) |
+| AI-agent search (GEO) | `llms.txt`, `llms-full.txt`, JSON-LD | `llms.txt` said v0.2.0, Cloud and live classes "coming"; facts said v0.2.6 and offline maths | Rewritten key facts: what Rupok is, who it is for, which boards, free, v0.2.12 features; `facts.mjs` gains who/boards/magic pen/AI menu/touch; `SoftwareApplication.featureList` updated |
+
+Also: nav and footers link the touch page; the home page's magic pen and
+Classic sections link `/ai-whiteboard/` and `/touch-screen-whiteboard/`.
+
+Not done, on purpose: a separate "free smartboard software for schools" page
+(it would compete with the pillar; it is a section instead), a Bangla AI
+whiteboard page and `/bn/online-class-whiteboard/` (wait for Search Console
+demand).
 
 ## Cluster detail
 
@@ -104,6 +134,15 @@ Decisions from the research:
 - **Claude / MCP whiteboard**: claude.com's whiteboard use case, Excalidraw
   and tldraw MCP apps, a paid Whiteboard MCP. No product combines a classroom
   board, AI-generated simulations and an MCP server.
+
+### Touch screens → `/touch-screen-whiteboard/`, `/bn/touch-screen-whiteboard/`
+
+- Intent: a teacher or school has an interactive flat panel or a touch
+  screen and wants software for writing on it. Hardware sellers dominate in
+  Bangladesh; the panel's bundled "note" app (Note3/EasiNote on Prestigio)
+  is licensed per device. Angle: built for hands (finger writes, palm wipes),
+  any brand, free. Not yet researched with a search tool: check Search
+  Console impressions.
 
 ### Online teaching → `/online-class-whiteboard/`
 

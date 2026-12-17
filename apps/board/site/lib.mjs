@@ -137,6 +137,7 @@ const NAV = {
     label: "প্রধান",
     links: [
       ["/bn/", "স্মার্ট বোর্ড সফটওয়্যার"],
+      ["/bn/touch-screen-whiteboard/", "টাচ স্ক্রিন বোর্ড"],
       ["/bn/open/", ".rpk ফাইল খুলুন"],
       ["/bn/compare/note3/", "Note3 বনাম Rupok"],
     ],
@@ -206,8 +207,8 @@ export function footer(page) {
   const bn = page.lang === "bn";
   const a = (href, label, extra = "") => `<a href="${href}"${extra}>${label}</a>`;
   const product = bn
-    ? [a("/board/", "বোর্ড খুলুন"), a("/bn/download/", "ডাউনলোড"), a("/bn/", "স্মার্ট বোর্ড সফটওয়্যার"), a("/bn/open/", ".rpk ফাইল খুলুন"), a("/bn/rpk/", "আরপিকে ফাইল ফরম্যাট"), a("/bn/compare/note3/", "Note3 বনাম Rupok"), a("/bn/pricing/", "দাম"), a("/bn/donate/", "অনুদান দিন")]
-    : [a("/board/", "Open the board"), a("/download/", "Download"), a("/smartboard-software/", "Smartboard software"), a("/ai-whiteboard/", "AI whiteboard"), a("/online-class-whiteboard/", "Online class whiteboard"), a("/for-teachers/", "For teachers"), a("/open/", "Open a .rpk file"), a("/rpk/", "RPK file format"), a("/pricing/", "Pricing"), a("/donate/", "Donate")];
+    ? [a("/board/", "বোর্ড খুলুন"), a("/bn/download/", "ডাউনলোড"), a("/bn/", "স্মার্ট বোর্ড সফটওয়্যার"), a("/bn/touch-screen-whiteboard/", "টাচ স্ক্রিন বোর্ড"), a("/bn/open/", ".rpk ফাইল খুলুন"), a("/bn/rpk/", "আরপিকে ফাইল ফরম্যাট"), a("/bn/compare/note3/", "Note3 বনাম Rupok"), a("/bn/pricing/", "দাম"), a("/bn/donate/", "অনুদান দিন")]
+    : [a("/board/", "Open the board"), a("/download/", "Download"), a("/smartboard-software/", "Smartboard software"), a("/ai-whiteboard/", "AI whiteboard"), a("/touch-screen-whiteboard/", "Touch screen whiteboard"), a("/online-class-whiteboard/", "Online class whiteboard"), a("/for-teachers/", "For teachers"), a("/open/", "Open a .rpk file"), a("/rpk/", "RPK file format"), a("/pricing/", "Pricing"), a("/donate/", "Donate")];
   const compare = [a("/compare/", bn ? "সব তুলনা" : "All comparisons", bn ? ' hreflang="en"' : ""), ...COMPARE_LINKS.map(([h, l]) => a(h, l, bn ? ' hreflang="en"' : ""))];
   const lang = bn
     ? [a("/", "Rupok in English", ' hreflang="en" lang="en"'), a("/open/", "Open a .rpk file", ' hreflang="en" lang="en"'), a("/compare/", "Compare", ' hreflang="en" lang="en"')]
@@ -260,7 +261,8 @@ export const APP = {
     "Stroke-by-stroke class replay",
     "Smart shapes, offline",
     "Magic pen: AI draws diagrams live, stroke by stroke, from your words or your selection",
-    "Handwritten maths to typed maths, rough sketches redrawn clean, with AI",
+    "AI menu on any selection: Solve this in handwriting, Convert to maths (handwritten to typed), Fix this (rough sketches redrawn clean)",
+    "AI handwriting in Print, Joined or Cursive",
     "Writing sounds: chalk, marker, pencil and duster",
     "AI chat and live board editing with your own Claude, Codex or OpenCode",
     "PDF export with handouts",
@@ -269,6 +271,7 @@ export const APP = {
     "MCP server for Claude, Codex and OpenCode",
     "Live classes with a school system: quizzes from the slide, pass the pen to a student's phone, students follow the slides",
     "Classic layout with big toolbar islands and classroom-size icons",
+    "Touch screens and interactive flat panels: finger writing, palm-wipe erasing, configurable gestures, board calibration",
     "Bangla text in lessons",
   ],
   author: { "@id": `${SITE}/#org` },

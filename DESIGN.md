@@ -19,7 +19,7 @@ This document is the source of truth. The tokens live in [`apps/board/src/styles
 
 ## 2. Brand
 
-**Rupok** turns ideas into form. Tagline: **Mind Over Matter**.
+**Rupok** turns ideas into form. Tagline: **The board that understands.** (Bangla: **যে বোর্ড বোঝে।**; replaced “Mind Over Matter” on 17 Dec 2026).
 
 | Asset | File | Use |
 |---|---|---|
@@ -47,7 +47,7 @@ Rules for the mark:
 - Text colour: `#1C2024` on light backgrounds, `#EDEEF0` on dark.
 - Placement: x-height centred on the mark, with 14 units between mark and wordmark.
 
-**The tagline.** `MIND OVER MATTER` is set in Figtree SemiBold, uppercase, at +0.16em tracking. In the lockup it is sized so it matches the wordmark width exactly.
+**The tagline.** “The board that understands.” It is not part of the lockup art; set it in the site’s text font.
 
 Brand assets are regenerated from glyph outlines with fontTools; outside the app the font is not needed.
 

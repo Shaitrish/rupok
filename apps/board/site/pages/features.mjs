@@ -2,7 +2,8 @@
 //   /smartboard-software/      best / free / open-source smartboard & IWB software
 //   /ai-whiteboard/            AI whiteboard for teachers, AI smartboard software, MCP
 //   /online-class-whiteboard/  online class whiteboard, whiteboard for online teaching
-//   /for-teachers/             teacher workflow: plan, teach, replay, share; note-taking
+//   /for-teachers/             digital whiteboard for teachers: plan, teach, replay, share; note-taking
+//   /touch-screen-whiteboard/  touch screen whiteboard, interactive flat panel software (+ /bn/ twin in bn.mjs)
 
 const ART_BOARD = `<div class="art board" aria-hidden="true">
             <div class="panel">
@@ -44,9 +45,10 @@ const ART_TEACHER = `<div class="art teacher" aria-hidden="true">
 const smartboard = {
   path: "/smartboard-software/",
   lang: "en",
-  title: "Free Smartboard Software for Teachers: Open Source, Any Board | Rupok",
+  updated: "2026-12-17",
+  title: "Free Smartboard Software for Teachers and Schools, Any Board | Rupok",
   description:
-    "Rupok is free, open-source smartboard software for any interactive panel, smart board or projector. Write on PDF slides, add AI-made activities, replay every class. No licence.",
+    "Free, open-source smart board and interactive whiteboard software for any panel, touch screen or projector. Write on PDF slides, draw with an AI magic pen, replay every class. No licence.",
   tag: "Smartboard software",
   h1: "Free smartboard software that works on any board",
   lede: "Rupok turns any interactive flat panel, smart board or projector into a teaching board: fast pen ink on your slides, live interactive lessons, and a replay of every class. Free and open source, with no licence keys and no account.",
@@ -65,6 +67,7 @@ const smartboard = {
           { b: "Every feature free", t: "No “Plus” or “Professional” edition. Recording, PDF and AI aren’t locked away." },
           { b: "Nothing to install", t: "Open rupok.app/board in Chrome, Edge or Safari. Works on Windows, macOS, Linux and ChromeOS. Prefer an app? There’s a desktop app for Windows, Mac and Linux." },
         ] },
+        "Teaching on a touch screen or an interactive flat panel? See [touch screen whiteboard software](/touch-screen-whiteboard/) for finger writing, palm erasing and panel setup.",
       ],
     },
     {
@@ -78,7 +81,8 @@ const smartboard = {
             { ticks: [
               "GPU ink that draws a stroke in about a millisecond and stays smooth with 100,000 strokes.",
               "Pressure, palm rejection, highlighter, laser pointer, eraser and lasso. Rub with your palm to erase; swipe to change slides; tap with two fingers to undo.",
-              "Smart shapes, offline: hand-drawn shapes, arrows, graphs, flowcharts, logic gates, number lines and tables snap clean. Handwritten maths turns into typeset LaTeX.",
+              "Smart shapes, offline: hand-drawn shapes, arrows, graphs, flowcharts, logic gates, number lines and tables snap clean, and letters you are still writing are left alone.",
+              "Writing sounds, if you want them: chalk, marker, pencil and the duster, louder when you write faster.",
               "Two layouts. Classic: big buttons in three islands along the bottom, a ☰ menu and a pages bar on the left or right, with two-tone icons you can read from the back of the room. Modern: the Smart Dock you drag anywhere and shrink to a bubble. Keyboard shortcuts on a laptop.",
             ] },
             { h3: "Present" },
@@ -93,6 +97,7 @@ const smartboard = {
             { ticks: [
               "Smart Objects: live simulations, 3D models and quizzes on the slide. Your AI makes them ([see how](/ai-whiteboard/)).",
               "Write on top of a running simulation with the pen.",
+              "Magic pen: say “draw a plant cell” and the AI draws it live, part by part, in front of the class. Select anything and tap **AI** to solve it in handwriting, turn handwritten maths into typed maths, or redraw a rough sketch clean (with your own Claude API key).",
               "Live classes with your school system ([Course37](https://course37.com) today): start a quiz from the slide, pass the pen to a student’s phone, pick a student at random ([more](/online-class-whiteboard/)).",
             ] },
             { h3: "Keep the class" },
@@ -112,6 +117,29 @@ const smartboard = {
       blocks: [
         "Rupok’s code is open source under the AGPL-3.0, and its `.rpk` lesson format is published under Apache-2.0. Nobody can take the free version away, put features behind a paywall, or lock your lessons into one company’s app. A school can run it on every device forever.",
         "Rupok is made by Shaitrish in Bangladesh, and built in the open on [GitHub](https://github.com/Shaitrish/rupok) with a public roadmap.",
+      ],
+    },
+    {
+      id: "schools",
+      band: "mint",
+      h2: "Free smartboard software for schools",
+      lede: "One tool for every room, with nothing to count or renew.",
+      blocks: [
+        { ticks: [
+          "**No licence count.** Put Rupok on every panel, multimedia-classroom PC and teacher laptop. There are no keys, no activation and no per-device price.",
+          "**Mixed hardware is fine.** Panels from different years and brands run the same software, so teachers learn one board.",
+          "**Lessons move with the teacher.** A lesson is one `.rpk` file: prepare it at home, open it on any classroom board, send it to students.",
+          "**Your IT setup stays simple.** A browser link, or the desktop app for Windows, Mac and Linux. Nothing phones home to unlock features.",
+          "**For a whole school or platform:** one invoice, white-label, self-hosting and support. Email [rupok@shaitrish.com](mailto:rupok@shaitrish.com).",
+        ] },
+      ],
+    },
+    {
+      id: "note-software",
+      h2: "Note software for your smart board",
+      blocks: [
+        "Many interactive panels come with a “note” app for writing on the board, such as Prestigio’s Note3 (the updated EasiNote), often licensed per device. Rupok does the same job on any brand: pages that keep everything you write, PDF slides to write on, a pen, highlighter and eraser, and PDF export, free.",
+        "Moving from a panel’s own note software? Export your lessons as PDF and drop them in. See [Rupok vs Note3](/compare/note3/) and [all comparisons](/compare/).",
       ],
     },
     {
@@ -153,7 +181,9 @@ const smartboard = {
     { q: "Is Rupok really free?", a: "Yes. The whole app is free and open source, with no paid edition of the software. A hosted add-on, Rupok Cloud (sync, share links and live classes), is coming with a free plan for every teacher." },
     { q: "Do I need to download smartboard software for my PC?", a: "No download is needed: Rupok runs in Chrome, Edge or Safari. You can install it from the browser menu so it opens in its own window. There is also a desktop app for Windows, Mac and Linux: see [Download](/download/)." },
     { q: "Does it work with SMART, Promethean, BenQ, ViewSonic or Prestigio boards?", a: "Yes. Rupok runs on the computer connected to the board and uses its touch and pen like any browser app, so the brand doesn’t matter." },
-    { q: "Does Rupok work offline?", a: "Yes, with the [desktop app](/download/) for Windows, Mac and Linux: drawing, slides, replay, PDF export and handwritten-maths recognition work without internet (the AI features need it). The web version works offline too: after your first visit to [rupok.app/board](/board/), the board starts without internet, and you can install it as an app." },
+    { q: "Is there free smart board software for schools?", a: "Yes. Rupok is free for any number of devices, with every feature, and open source, so a school can run it on every panel and laptop with no licence keys. See [free smartboard software for schools](#schools)." },
+    { q: "What note software works on any smartboard?", a: "Rupok works as note software on any smartboard or interactive panel: write on blank pages or PDF slides, keep every page, export to PDF and replay the class. It runs in Chrome, Edge or Safari or as a desktop app, whatever the brand of board." },
+    { q: "Does Rupok work offline?", a: "Yes, with the [desktop app](/download/) for Windows, Mac and Linux: drawing, slides, smart shapes, replay and PDF export work without internet (the AI features need it). The web version works offline too: after your first visit to [rupok.app/board](/board/), the board starts without internet, and you can install it as an app." },
     { q: "Can I use my PowerPoint slides?", a: "Save the presentation as a PDF (File → Save As → PDF in PowerPoint), then drop the PDF onto the board. Every slide becomes a page you can write on." },
     { q: "Does Rupok support Bangla?", a: "Yes, for lesson content: Bangla text and fonts work today. A Bangla interface is coming. [বাংলায় পড়ুন](/bn/)." },
   ],
@@ -164,17 +194,47 @@ const smartboard = {
 const ai = {
   path: "/ai-whiteboard/",
   lang: "en",
-  title: "AI Whiteboard for Teachers: Live AI-Made Lessons on Your Board | Rupok",
+  updated: "2026-12-17",
+  title: "AI Whiteboard for Teachers: Magic Pen, Solve This, Live Lessons | Rupok",
   description:
-    "Ask Claude, ChatGPT, Codex or OpenCode for a simulation or quiz and teach it on your smartboard a minute later. Rupok is the free, open-source AI whiteboard for teachers, with an MCP server.",
+    "Rupok is a free AI whiteboard for teachers. Say “draw a plant cell” and the magic pen draws it live; select a problem and the AI solves it in handwriting; drop AI-made simulations on your board.",
   tag: "AI whiteboard",
   h1: "The AI whiteboard for teachers",
-  lede: "Ask your AI for a simulation, a 3D model or a quiz. It lands on your slide as a live Smart Object you can write on with the pen and step through with your clicker. No new panel to buy: Rupok brings AI to the board you already have.",
+  lede: "Say what you need and the magic pen draws it live in front of the class. Select a problem and the AI solves it on the board in handwriting. Ask for a simulation, a 3D model or a quiz and teach it a minute later. No new panel to buy: Rupok brings AI to the board you already have.",
   crumbs: [["AI whiteboard"]],
   cta: [{ href: "/board/", label: "Open the board" }, { href: "#mcp", label: "Connect your AI", kind: "ghost" }],
   fine: "Works with the AI you already use. No Rupok AI credits needed.",
   aside: ART_AI,
   sections: [
+    {
+      id: "magic-pen",
+      h2: "Magic pen: say it, watch it drawn",
+      lede: "New in v0.2.12. The AI draws the way a teacher does, one line at a time, so the class watches the picture being built.",
+      blocks: [
+        { steps: [
+          { b: "Ask.", t: "Say “draw a plant cell”, or pick the Magic pen, drag a box on the page and type or say what you need." },
+          { b: "Watch it drawn.", t: "The outline first, then each part, then the labels, live on the board. Diagrams get an illustrator’s brushes; writing stays in your own pen." },
+          { b: "Keep it or take it back.", t: "Stop it at any time with the Stop button or Esc. One Undo takes the whole drawing back." },
+        ] },
+        { note: "The magic pen uses your own Claude API key (Settings → AI), billed to your Anthropic account." },
+      ],
+    },
+    {
+      id: "ai-menu",
+      band: "mint",
+      h2: "One AI button for anything you select",
+      lede: "Select ink, a shape or a table and tap **AI ▾**.",
+      blocks: [
+        { cards: [
+          { b: "Solve this", t: "A step-by-step solution, written line by line in handwriting below the problem, with one Undo." },
+          { b: "Convert to maths", t: "Handwritten maths becomes typed maths, in its place." },
+          { b: "Fix this", t: "A rough sketch or messy writing is redrawn clean, in its place." },
+          { b: "Visualize, graph, diagram", t: "Turn a selection into a picture, a graph or a diagram beside it." },
+          { b: "Your own words", t: "Typed or spoken: “fill this table with odd numbers” writes into the table’s own cells." },
+          { b: "Your handwriting style", t: "AI writing in Print, Joined, Cursive or My handwriting, sized for the back row on a classroom panel." },
+        ] },
+      ],
+    },
     {
       id: "how",
       h2: "From prompt to lesson in a minute",
@@ -219,8 +279,8 @@ const ai = {
         { ticks: [
           "**Chat inside Rupok** with your own Claude, Codex or OpenCode: pick the model, @mention pages, use /commands, and keep your chat history. In the desktop app there’s no terminal to open.",
           "**Live edits.** Your AI sees the open page, points at things and edits the board while you teach. Every change can be undone.",
-          "**Solve this.** Select a problem and the AI writes a step-by-step solution in handwriting below it. By default you preview it before the class sees it.",
-          "**Handwriting to text.** Handwritten maths becomes LaTeX offline; other handwriting becomes text through Claude, with your own API key.",
+          "**Handwriting to text.** Handwriting becomes text, and handwritten maths typed maths, through Claude with your own API key.",
+          "**Writing sounds.** Turn them on and the class hears the chalk, the marker and the magic pen write. Off by default.",
           "**Voice input** in text boxes, the chat and search, in English or Bangla.",
         ] },
       ],
@@ -254,10 +314,12 @@ const ai = {
     },
   ],
   faq: [
-    { q: "What is an AI whiteboard?", a: "A whiteboard where AI helps make the lesson. In Rupok, an AI writes interactive Smart Objects (simulations, 3D models, quizzes) that run live on your slide while you teach with the pen." },
+    { q: "What is an AI whiteboard?", a: "A whiteboard where AI helps you teach. In Rupok, the magic pen draws diagrams live from your words, an AI menu solves, converts or cleans up whatever you select, and your AI makes interactive Smart Objects (simulations, 3D models, quizzes) that run live on your slide while you teach with the pen." },
+    { q: "What is Rupok’s magic pen?", a: "Say or type what you need, such as “draw a plant cell”, and the AI draws it live on the board: the outline, then each part, then the labels. You can stop it at any time and undo it in one step. It uses your own Claude API key." },
+    { q: "Can the AI solve a maths problem on the board?", a: "Yes. Select the problem and tap **AI ▾ → Solve this**: the solution is written line by line in handwriting below it. **Convert to maths** turns handwritten maths into typed maths in its place." },
     { q: "Do I need to buy an AI smartboard?", a: "No. Rupok runs on the board you already have, in Chrome, Edge or Safari. The AI is the assistant you already use." },
     { q: "Which AI works with Rupok?", a: "Any AI that can write an HTML file: ChatGPT, Claude or Gemini (paste the file onto the board). Claude Code, Codex and OpenCode can build whole lessons through Rupok’s MCP server, chat with you inside Rupok, and edit the open board live." },
-    { q: "Does it cost anything?", a: "Rupok is free. You use your own AI subscription, or a free AI plan. Optional Rupok AI credits are planned for the paid Pro plan." },
+    { q: "Does it cost anything?", a: "Rupok is free. You use your own AI: the magic pen and the AI menu use your Claude API key, billed to your Anthropic account, and Smart Objects can come from any AI plan, free ones included. Optional Rupok AI credits are planned for the paid Pro plan." },
     { q: "Can a Smart Object steal data or go online?", a: "No. Objects run in a sandboxed frame with no access to your files or the rest of the page, and network access is blocked unless the lesson allows a specific site." },
   ],
   final: { h2: "Ask for a lesson. Teach it a minute later.", p: "Open the board, paste in what your AI made, and pick up the pen.", cta: [{ href: "/board/", label: "Open the board" }] },
@@ -316,6 +378,7 @@ const online = {
           "**Share one window, not your whole screen,** so notifications stay private.",
           "**Use the laser pointer** to show where you are without leaving marks.",
           "**Prepare live objects in advance:** ask your AI for the simulation the night before, so class time is for teaching.",
+          "**Draw live with the magic pen:** say “draw the water cycle” and students watch it drawn part by part on the shared screen. On a laptop, AI writing keeps a normal size.",
           "**Keep slides simple:** big text survives video compression on slow connections.",
         ] },
       ],
@@ -336,7 +399,7 @@ const online = {
     { q: "Do I need a pen tablet?", a: "No, but it helps a lot. Rupok supports pen pressure from pen tablets and pen-enabled screens in Chrome, Edge or Safari; touch and mouse work too." },
     { q: "How do students watch the class later?", a: "Send them the `.rpk` lesson file. They open it at rupok.app/open on a phone or computer and press play. No account is needed. With a connected school system such as Course37, they get a class notes link instead." },
     { q: "Can students answer quizzes or write on my board during an online class?", a: "Yes, when your classes run on a school system that connects to Rupok, such as [Course37](https://course37.com). Quizzes start from your slides and the answers come from students’ phones; you can pass the pen to one student at a time and take it back with one tap." },
-    { q: "Is Rupok a digital whiteboard or an interactive whiteboard?", a: "Both: a digital whiteboard you can use on a laptop for online classes, and interactive whiteboard software for a smartboard in a classroom." },
+    { q: "Is Rupok a digital whiteboard or an interactive whiteboard?", a: "Both: a digital whiteboard you can use on a laptop for online classes, and interactive whiteboard software for a [smartboard](/smartboard-software/) or [touch screen](/touch-screen-whiteboard/) in a classroom." },
   ],
   final: { h2: "Teach online with a pen tonight.", p: "Free, in your browser, with nothing for students to install.", cta: [{ href: "/board/", label: "Open the board" }] },
 };
@@ -345,10 +408,11 @@ const online = {
 const teachers = {
   path: "/for-teachers/",
   lang: "en",
-  title: "Whiteboard & Note-Taking App for Teachers: Plan, Teach, Replay | Rupok",
+  updated: "2026-12-17",
+  title: "Digital Whiteboard for Teachers: Notes, Lessons and Replay | Rupok",
   description:
-    "Rupok is a free whiteboard and note-taking app for teachers: prepare lessons the night before, teach on the smartboard, and share a replay with students. Open source, with Bangla text.",
-  tag: "For teachers",
+    "Rupok is a free digital whiteboard and note-taking app for teachers: prepare lessons the night before, teach on the smartboard, and share a replay with students. Open source, with Bangla text.",
+  tag: "Digital whiteboard for teachers",
   h1: "Plan it, teach it, replay it",
   lede: "Rupok follows a teacher’s day. Prepare slides and live activities at home, teach on the classroom board, and send students the class, stroke by stroke, so nothing you write is wiped away.",
   crumbs: [["For teachers"]],
@@ -409,12 +473,89 @@ const teachers = {
     },
   ],
   faq: [
+    { q: "What is the best digital whiteboard for teachers?", a: "One that follows your whole day: preparing at home, teaching at the board, and leaving students something to review. Rupok is a free digital whiteboard that does all three, on a smartboard, a touch screen, a laptop or in an online class. See [how it compares](/compare/)." },
     { q: "Is Rupok a note-taking app for teachers?", a: "It’s a whiteboard first, made for presenting at the board, but it keeps everything: pages, ink, live objects and the timing of every stroke. Many teachers use it as their teaching notebook." },
     { q: "Can students edit my lesson?", a: "No. Students open lessons in Student mode, which is read-only. They can replay it, use the live objects, and save their own copy to their Library." },
     { q: "Where are my lessons saved?", a: "On your device, in the Library: folders by subject, course and chapter. In the browser they’re kept in browser storage (or a folder you pick in Chrome or Edge); in the desktop app they’re plain `.rpk` files in a real folder, which Google Drive or OneDrive can sync. Cloud sync is coming with Rupok Cloud." },
     { q: "Does it work on a laptop without a smartboard?", a: "Yes. Use a mouse, touchscreen or pen tablet, and present through a projector or in an online class." },
   ],
-  final: { h2: "Mind over matter.", p: "Open the board and write your first line in five seconds.", cta: [{ href: "/board/", label: "Open the board" }] },
+  final: { h2: "The board that understands.", p: "Open the board and write your first line in five seconds.", cta: [{ href: "/board/", label: "Open the board" }] },
 };
 
-export const FEATURES = [smartboard, ai, online, teachers];
+// -------------------------------------------------------- touch screen
+const touch = {
+  path: "/touch-screen-whiteboard/",
+  lang: "en",
+  alt: { bn: "/bn/touch-screen-whiteboard/" },
+  updated: "2026-12-17",
+  title: "Touch Screen Whiteboard Software for Interactive Panels | Rupok",
+  description:
+    "Free whiteboard software for touch screens and interactive flat panels. Write with a finger or a pen, wipe with your palm like a duster, big buttons for the classroom. Any brand of panel.",
+  tag: "Touch screens and panels",
+  h1: "Whiteboard software made for touch screens",
+  lede: "Rupok is a free whiteboard for interactive flat panels, touch-screen boards, touch monitors and laptops. Write with your finger or the pen, wipe with your palm to erase, and change slides with a swipe. It runs on the panel’s own PC or the computer connected to it, whatever the brand.",
+  crumbs: [["Touch screen whiteboard"]],
+  cta: [{ href: "/board/", label: "Open the board on your panel" }, { href: "#setup", label: "Set up a panel", kind: "ghost" }],
+  fine: "Free. Chrome, Edge or Safari, or the desktop app for Windows, Mac and Linux.",
+  aside: ART_BOARD,
+  sections: [
+    {
+      id: "touch",
+      h2: "Your hand is the tool",
+      blocks: [
+        { ticks: [
+          "**A finger writes like the pen.** While you write with the pen, touches only move the board, so your resting hand leaves no marks.",
+          "**Wipe to erase.** Press your palm, your bunched fingers or a closed fist on the board and wipe, like a duster. It erases as wide as your hand, and one wipe is one Undo.",
+          "**Taps and swipes you choose.** A two- or three-finger tap can undo, redo, change slide, fit the slide or switch pen and eraser; a swipe changes slides.",
+          "**No accidental zoom.** Pinch zooms only with the Hand tool, so a thumb or palm on the board never zooms it while you write or erase.",
+          "**Calibrated for your board.** Settings → Touch & gestures → Calibrate my board, with a small moving picture beside each gesture showing what it does.",
+        ] },
+      ],
+    },
+    {
+      id: "classroom",
+      band: "mint",
+      h2: "Sized for the classroom, not the desk",
+      blocks: [
+        { cards: [
+          { b: "Big buttons", t: "The Classic layout puts big buttons in three islands along the bottom, with two-tone icons you can read from the back of the room. Move the toolbar to the top to write at the bottom." },
+          { b: "Knows the screen size", t: "Rupok works out how big your screen is. On a classroom panel the AI writes big enough for the back row; on a laptop it keeps a normal size." },
+          { b: "Ready in a minute", t: "Touch screens get a short first-run setup; laptops none." },
+        ] },
+      ],
+    },
+    {
+      id: "setup",
+      h2: "Interactive flat panel software, on any brand",
+      lede: "SMART, Promethean, BenQ, ViewSonic, Prestigio or an unbranded panel: Rupok uses the panel’s touch and pen like any browser app.",
+      blocks: [
+        { steps: [
+          { b: "Use the panel’s PC.", t: "Switch the panel to its built-in PC (OPS module) or to the laptop plugged into it." },
+          { b: "Open the board.", t: "Go to [rupok.app/board](/board/) in Chrome, Edge or Safari, or [download the desktop app](/download/) for Windows, Mac or Linux." },
+          { b: "Run the first-run setup.", t: "Pick how your finger and pen should behave, and calibrate if the palm eraser misfires." },
+          { b: "Teach.", t: "Drop in a PDF, switch to Teach mode and pick up the pen." },
+        ] },
+        { note: "Panels running only their built-in Android system vary by model: Rupok needs a browser with WebGPU or WebGL2. A Windows, Linux or ChromeOS PC is the safe choice." },
+      ],
+    },
+    {
+      id: "ai",
+      band: "sun",
+      h2: "AI on the panel",
+      blocks: [
+        "Say “draw a plant cell” and the magic pen draws it live on the panel, part by part. Select a problem and tap **AI** to solve it in handwriting, or a rough sketch to redraw it clean. With your own Claude API key. [More about the AI whiteboard](/ai-whiteboard/).",
+      ],
+    },
+  ],
+  faq: [
+    { q: "What is the best whiteboard software for a touch screen?", a: "One built for fingers and palms, not a mouse: big buttons, finger writing, palm erasing, and gestures that don’t zoom by accident. Rupok is free and does all of that on any touch screen or interactive panel." },
+    { q: "Can I write with my finger?", a: "Yes. A finger writes like the pen. If you prefer to write only with the pen, set Settings → Touch & gestures → Finger touches to Pan & zoom." },
+    { q: "How do I erase without picking the eraser?", a: "Wipe the board with your palm, bunched fingers or a closed fist, like a duster. Lift your hand and you are back on the pen." },
+    { q: "Does Rupok run on the panel’s built-in Android?", a: "It depends on the model: Rupok needs a browser with WebGPU or WebGL2. On the panel’s Windows PC module or a connected computer it works on any brand." },
+    { q: "Does it work on a touch-screen laptop or monitor?", a: "Yes. Any touch screen that Chrome, Edge or Safari can use works, and the desktop app runs on Windows, Mac and Linux." },
+    { q: "Is it free?", a: "Yes. Every feature, on every panel, with no licence keys. See [free smartboard software](/smartboard-software/)." },
+  ],
+  final: { h2: "Put your hand on the board.", p: "Open Rupok on your panel and write your first line in five seconds.", cta: [{ href: "/board/", label: "Open the board" }] },
+};
+
+export const FEATURES = [smartboard, ai, online, teachers, touch];

@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="brand/rupok-lockup-dark.svg">
-    <img src="brand/rupok-lockup.svg" alt="Rupok — Mind Over Matter" height="96">
+    <img src="brand/rupok-lockup.svg" alt="Rupok — The board that understands" height="96">
   </picture>
 </p>
 

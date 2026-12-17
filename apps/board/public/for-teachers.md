@@ -1,8 +1,8 @@
 # Plan it, teach it, replay it
 
-> Rupok is a free whiteboard and note-taking app for teachers: prepare lessons the night before, teach on the smartboard, and share a replay with students. Open source, with Bangla text.
+> Rupok is a free digital whiteboard and note-taking app for teachers: prepare lessons the night before, teach on the smartboard, and share a replay with students. Open source, with Bangla text.
 
-Canonical: https://rupok.app/for-teachers/ · Language: en · Updated: 2026-11-23
+Canonical: https://rupok.app/for-teachers/ · Language: en · Updated: 2026-12-17
 
 Rupok follows a teacher’s day. Prepare slides and live activities at home, teach on the classroom board, and send students the class, stroke by stroke, so nothing you write is wiped away.
 
@@ -47,6 +47,10 @@ On a chalkboard, the best explanation of the year is gone by the next period. In
 Rupok is made by Shaitrish in Bangladesh. Bangla text and fonts work in lessons today, voice typing works in Bangla, and a full Bangla interface is coming. It runs on the multimedia-classroom PCs and interactive panels schools already have. [বাংলায় পড়ুন →](https://rupok.app/bn/)
 
 ## Questions people ask
+
+### What is the best digital whiteboard for teachers?
+
+One that follows your whole day: preparing at home, teaching at the board, and leaving students something to review. Rupok is a free digital whiteboard that does all three, on a smartboard, a touch screen, a laptop or in an online class. See [how it compares](https://rupok.app/compare/).
 
 ### Is Rupok a note-taking app for teachers?
 

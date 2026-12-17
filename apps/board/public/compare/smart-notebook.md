@@ -16,16 +16,16 @@ SMART Notebook is the most established smartboard software, with a free basic ve
 | Open source | ✓ Yes: AGPL-3.0. The `.rpk` format spec is Apache-2.0 | ✗ No |
 | Runs on | Chrome, Edge or Safari on Windows, macOS, Linux and ChromeOS. Desktop app for Windows, macOS (beta) and Linux; installers not code-signed yet | Windows 10/11 and macOS[^3]. No Linux, iPad or Android app (the iPad app ended in 2020)[^5]. Lumio runs in a browser[^6] |
 | Account | ✓ None, for teachers or students | Online activation for the desktop app[^3] |
-| AI | ✓ Your own AI (Claude, Codex or OpenCode): chat with it inside Rupok, let it edit the open board live, or connect it over MCP. It makes live Smart Objects and writes step-by-step solutions in handwriting (Solve this). HTML from any chatbot works too | ◐ Lumio AI Assist generates lessons, quizzes and activities, limited on the free plan[^6][^7]. No AI in desktop Notebook release notes through August 2026[^4] |
+| AI | ✓ Your own AI (Claude, Codex or OpenCode): chat with it inside Rupok, let it edit the open board live, or connect it over MCP. It makes live Smart Objects; the magic pen draws diagrams live from your words; an AI menu on any selection solves a problem in handwriting, turns handwritten maths into typed maths or redraws a rough sketch clean. HTML from any chatbot works too | ◐ Lumio AI Assist generates lessons, quizzes and activities, limited on the free plan[^6][^7]. No AI in desktop Notebook release notes through August 2026[^4] |
 | Replay and recording | ✓ Stroke-by-stroke replay of every page, built in. Replay with audio: coming soon | ◐ Lesson Recorder (Plus) records on-page actions, without sound[^8] |
 | Interactive content | ✓ AI-made simulations, 3D models and quizzes that run live on the slide, plus a gallery of ready-made presets (physics, chemistry, maths, ICT, history, quiz) | ✓ Game templates, assessments and SMART Blocks in Plus[^2]; Lumio games and widgets[^6] |
 | PDF and slides | ✓ Import a PDF and write on every page; export slides, or handouts with 2 or 3 slides per page and lines for notes | ✓ Imports PDF, and PowerPoint on Windows[^4] |
 | Bangla | ◐ Bangla text and fonts in lessons; Bangla voice typing and settings search. Bangla interface: coming soon | ✗ 38 interface languages on Windows, no Bangla[^3] |
-| Offline | ✓ The desktop app works without internet, including maths recognition (AI features need internet). In the browser, the board starts offline too after the first visit (it is an installable web app) | ✓ Installed desktop app; some features need internet[^3] |
+| Offline | ✓ The desktop app works without internet (AI features need internet). In the browser, the board starts offline too after the first visit (it is an installable web app) | ✓ Installed desktop app; some features need internet[^3] |
 | Smartboards and panels | ✓ Any smartboard, interactive panel, projector or laptop with Chrome, Edge or Safari | ◐ Without Plus, touch on non-SMART displays is limited; Plus works with any brand[^2] |
 | Real-time collaboration | ◐ Live classes through a connected school system ([Course37](https://course37.com) today): quizzes from the slide, the pen passed to a student’s phone, students following the slides. Real-time co-editing: coming soon with Rupok Cloud | ◐ Student-device activities through Lumio[^6] |
 | File format | Open `.rpk` (a ZIP package with a published spec) | `.notebook`; imports ActivInspire `.flipchart` files[^4] |
-| Status (Nov 2026) | Actively developed: early alpha, v0.2.6 released 27 Nov 2026 | Actively developed: Notebook 26 released May 2026[^4] |
+| Status | Actively developed: early alpha, v0.2.12 released 17 Dec 2026 | Actively developed: Notebook 26 released May 2026[^4] |
 
 ## Where SMART Notebook is stronger
 

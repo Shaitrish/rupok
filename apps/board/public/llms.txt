@@ -2,15 +2,20 @@
 
 > Rupok is a free, open-source (AGPL-3.0) smartboard and whiteboard app for teachers. Teachers write on slides with fast GPU ink, drop in live interactive "Smart Objects" that an AI made (simulations, 3D models, quizzes), and replay every class stroke by stroke. It runs in Chrome, Edge or Safari on any smartboard, interactive panel, projector or laptop, with no install and no account. Students open lesson files (`.rpk`, RPK: Rich Presentation Kit) in the browser. Made by Shaitrish in Bangladesh.
 
-Key facts (November 2026):
+Key facts (17 December 2026):
 
-- Price: free, every feature. An optional hosted service, Rupok Cloud (sync, share links, live classes), is coming with a free plan.
+- What it is: free smartboard software, interactive whiteboard software and an AI whiteboard for teachers, in one app. Also a digital whiteboard for online classes and free "note software" for interactive panels (an alternative to the note apps panels ship with, such as Prestigio Note3 / EasiNote).
+- Who it is for: teachers with a smartboard, interactive flat panel, touch screen or projector, and teachers who teach online on Zoom, Google Meet or Teams. Bangladesh first (Bangla text, voice typing in Bangla), and classrooms everywhere.
+- Which boards: any brand (SMART, Promethean, BenQ, ViewSonic, Prestigio, unbranded panels), through the panel's built-in PC (OPS) or a connected computer, plus laptops, touch monitors and pen tablets. Panels running only their built-in Android vary by model (needs WebGPU or WebGL2).
+- Price: free, every feature, any number of devices, no licence keys. A free Rupok Cloud account adds 100 MB, student share links and 30 days of history; paid plans are coming soon.
 - License: AGPL-3.0-or-later for the app; the `.rpk` format spec, the reference reader/writer, the Smart Object SDK and the agent skills are Apache-2.0.
-- Status: early alpha, actively developed (v0.2.0, 23 Nov 2026). Open the app at https://rupok.app/board/ or download the desktop app for Windows, macOS and Linux at https://rupok.app/download/
-- AI: works with the AI you already use. Any chatbot can write a Smart Object as one HTML file to paste onto the board; Claude Code, Codex CLI and OpenCode can build whole lessons through the `rupok mcp` server, chat with the teacher inside Rupok, edit the open board live, and write step-by-step handwritten solutions ("Solve this").
-- Shipped: GPU ink, PDF and image slides, Smart Objects with a presets gallery, stroke replay, Prepare/Teach/Student modes, the student viewer, the Library, PDF export with handouts, Smart Ink shapes and offline handwritten maths to LaTeX, in-app AI chat and live board editing, voice input (English and Bangla), palm eraser and gestures, Bangla text in lessons, the MCP server, desktop apps for Windows, Linux and macOS (unsigned; macOS beta).
-- Coming soon (not shipped): Rupok Cloud (sync, share links, 100 MB free plan, Pro, Coaching and Enterprise plans), a remote Claude connector, live classes and live quizzes, Bangla interface, Bangla handwriting recognition, replay with audio, subject tools (ruler, protractor, compass), an Android app, signed installers.
-- Logo: the logo is a rounded square cut on the diagonal, with the mint half slid away. Tagline: "Mind over matter".
+- Status: early alpha, actively developed (v0.2.12, 17 Dec 2026). Open the app at https://rupok.app/board/ or download the desktop app for Windows, macOS and Linux at https://rupok.app/download/
+- New in v0.2.12: a **magic pen** (say "draw a plant cell" and the AI draws it live, outline, parts, then labels); an **AI menu on any selection** (Solve this writes a step-by-step solution in handwriting, Convert to maths turns handwritten maths into typed maths, Fix this redraws a rough sketch clean, Visualize, graph, diagram, or your own words); AI handwriting in Print, Joined, Cursive or My handwriting; **writing sounds** (chalk, marker, pencil, duster); pinch zoom only with the Hand tool; screen size detected so AI writing is big enough on a classroom panel. The magic pen and AI menu use the teacher's own Claude API key.
+- Touch screens: a finger writes like the pen, a palm or fist wipes like a duster, configurable two- and three-finger taps and swipes, board calibration, big Classic-layout buttons.
+- AI: works with the AI you already use. Any chatbot can write a Smart Object (simulation, 3D model, quiz) as one HTML file to paste onto the board; Claude Code, Codex CLI and OpenCode can build whole lessons through the `rupok mcp` server, chat with the teacher inside Rupok and edit the open board live.
+- Also shipped: GPU ink, PDF and image slides, Smart Objects with a presets gallery, stroke-by-stroke replay, Prepare/Teach/Student modes, the no-account student viewer, the Library, PDF export with handouts, offline Smart Ink shapes, voice input (English and Bangla), live classes with a connected school system (Course37 today: quizzes from the slide, pass the pen to a student's phone), desktop apps for Windows, Linux and macOS (unsigned; macOS beta).
+- Coming soon (not shipped): Rupok Cloud lesson sync and paid plans, a remote Claude connector, live classes without a school system, Bangla interface, Bangla handwriting recognition, replay with audio, subject tools (ruler, protractor, compass), an Android app, signed installers.
+- Logo: the logo is a rounded square cut on the diagonal, with the mint half slid away. Tagline: "The board that understands" (Bangla: "যে বোর্ড বোঝে").
 
 ## Use Rupok from an AI agent (MCP)
 
@@ -41,17 +46,18 @@ A `.rpk` (Rich Presentation Kit) file is a Rupok lesson and a ZIP archive. Unzip
 ## Pages
 
 - [Home](https://rupok.app/index.md): what Rupok is, features, pricing, FAQ
-- [Smartboard software](https://rupok.app/smartboard-software.md): free smartboard and interactive whiteboard software for any board
-- [AI whiteboard](https://rupok.app/ai-whiteboard.md): AI-made Smart Objects, bring-your-own AI, MCP setup, safety
+- [Smartboard software](https://rupok.app/smartboard-software.md): free smartboard and interactive whiteboard software for any board; for schools; note software for smart boards
+- [Touch screen whiteboard](https://rupok.app/touch-screen-whiteboard.md): interactive flat panels and touch screens: finger writing, palm erasing, panel setup
+- [AI whiteboard](https://rupok.app/ai-whiteboard.md): magic pen, AI menu (Solve this, Convert to maths, Fix this), AI-made Smart Objects, MCP setup, safety
 - [Online class whiteboard](https://rupok.app/online-class-whiteboard.md): teaching on Zoom, Meet or Teams; replays instead of recordings
-- [For teachers](https://rupok.app/for-teachers.md): plan, teach, replay and share; note-taking
+- [Digital whiteboard for teachers](https://rupok.app/for-teachers.md): plan, teach, replay and share; note-taking
 - [Open .rpk files](https://rupok.app/open.md): the student viewer; what an .rpk file is; .rpk to PDF
 - [RPK file format (Rich Presentation Kit)](https://rupok.app/rpk.md): what's inside a .rpk, opening it, PDF, and how AI and developers read it
 - [Compare](https://rupok.app/compare.md): feature table vs other whiteboard software
 
 ## Comparisons (facts checked 23 Nov 2026, with sources)
 
-- [Rupok vs Note3](https://rupok.app/compare/note3.md): Prestigio's paid, Windows-only EasiNote successor
+- [Rupok vs Note3](https://rupok.app/compare/note3.md): a free alternative to Prestigio Note3 (EasiNote), the paid, Windows-only note software for smartboards
 - [Rupok vs SMART Notebook](https://rupok.app/compare/smart-notebook.md)
 - [Rupok vs OpenBoard](https://rupok.app/compare/openboard.md): both free and open source
 - [Jamboard alternative](https://rupok.app/compare/jamboard.md): Jamboard was discontinued on 31 Dec 2024
@@ -66,6 +72,7 @@ A `.rpk` (Rich Presentation Kit) file is a Rupok lesson and a ZIP archive. Unzip
 - [.rpk ফাইল খুলুন](https://rupok.app/bn/open.md)
 - [আরপিকে (RPK) ফাইল ফরম্যাট](https://rupok.app/bn/rpk.md)
 - [Note3-এর ফ্রি বিকল্প](https://rupok.app/bn/compare/note3.md)
+- [টাচ স্ক্রিন বোর্ড ও ইন্টারঅ্যাকটিভ প্যানেলের ফ্রি নোট সফটওয়্যার](https://rupok.app/bn/touch-screen-whiteboard.md)
 
 ## Docs
 

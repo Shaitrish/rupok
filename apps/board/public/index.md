@@ -2,7 +2,7 @@
 
 > Rupok is smartboard and whiteboard software for teachers. Write on your slides with fast GPU ink, drop in live lessons your AI made, and replay every class. Works on any board. Create a free account to start.
 
-Canonical: https://rupok.app/ · Language: en · Updated: 2026-11-23
+Canonical: https://rupok.app/ · Language: en · Updated: 2026-12-17
 
 Rupok is smartboard and whiteboard software for teachers. Write on your slides, drop in live lessons your AI made, run live classes with quizzes and a pen you can pass to a student, and replay every class, stroke by stroke. It runs in Chrome, Edge or Safari on any smartboard, interactive panel, laptop or tablet. [Create a free account](https://rupok.app/api/v1/auth/google/start?return_to=%2Fboard%2F) or open it at [rupok.app/board](https://rupok.app/board/).
 
@@ -12,11 +12,11 @@ GPU ink draws a stroke in under a millisecond, even two hours and thousands of s
 
 ## Magic pen: say it, watch it drawn
 
-Say “draw a plant cell”, or drag a box on the page and type what you need. The magic pen draws it live in front of the class: the outline first, then each part, then the labels. Select anything you wrote and tap AI to solve it, turn handwritten maths into typed maths, redraw a rough sketch clean in its place, or fill in a table. Writing stays in your own pen, in print, joined or cursive; turn on writing sounds and the class hears the chalk. Works with your own Claude API key.
+Say “draw a plant cell”, or drag a box on the page and type what you need. The magic pen draws it live in front of the class: the outline first, then each part, then the labels. Select anything you wrote and tap AI to solve it, turn handwritten maths into typed maths, redraw a rough sketch clean in its place, or fill in a table. Writing stays in your own pen, in print, joined or cursive; turn on writing sounds and the class hears the chalk. Works with your own Claude API key. See [the AI whiteboard](https://rupok.app/ai-whiteboard/).
 
 ## Classic layout: feels like the board you already know
 
-Big buttons in three islands along the bottom, a ☰ menu, a pages bar on the left or right, and floating pen and shape panels, with two-tone icons drawn to be read from the back of the room. Move the toolbar to the top to write at the bottom; in Teach it can shrink to one small controller. The Modern layout is one switch away in Settings.
+Big buttons in three islands along the bottom, a ☰ menu, a pages bar on the left or right, and floating pen and shape panels, with two-tone icons drawn to be read from the back of the room. Move the toolbar to the top to write at the bottom; in Teach it can shrink to one small controller. The Modern layout is one switch away in Settings. On a touch screen or interactive panel, see [touch screen whiteboard](https://rupok.app/touch-screen-whiteboard/).
 
 ## AI lessons: ask for a lesson, teach it a minute later
 
@@ -56,6 +56,7 @@ A free account gets you the whole app and 100 MB of Rupok Cloud. Paid plans add 
 ## More
 
 - [Smartboard software](https://rupok.app/smartboard-software/): Free software for any interactive panel or smart board.
+- [Touch screen whiteboard](https://rupok.app/touch-screen-whiteboard/): Finger writing and palm erasing on any interactive panel.
 - [Online class whiteboard](https://rupok.app/online-class-whiteboard/): Teach on Zoom, Meet or Teams; send a replay.
 - [For teachers](https://rupok.app/for-teachers/): Plan, teach, replay, share.
 - [Compare](https://rupok.app/compare/): Rupok vs Note3, SMART Notebook, OpenBoard, Jamboard and more.
@@ -69,15 +70,19 @@ Yes. The whole app is free, with every feature, on every device. A free account 
 
 ### Does it work with my smartboard or interactive panel?
 
-Yes, with any brand: SMART, Promethean, BenQ, ViewSonic, Prestigio and others. Rupok runs in Chrome, Edge or Safari on the computer connected to the board, and uses its touch and pen like any browser app.
+Yes, with any brand: SMART, Promethean, BenQ, ViewSonic, Prestigio and others. Rupok runs in Chrome, Edge or Safari on the computer connected to the board, and uses its touch and pen like any browser app: a finger writes, a palm wipes like a duster. See [touch screen whiteboard](https://rupok.app/touch-screen-whiteboard/).
 
 ### Do I need to install anything?
 
 No. Open [rupok.app/board](https://rupok.app/board/) in Chrome, Edge or Safari. You can install it from the browser menu so it opens in its own window. There is also a desktop app for Windows, Mac and Linux: see [Download](https://rupok.app/download/).
 
+### What can the AI do on the board?
+
+Say “draw a plant cell” and the magic pen draws it live, part by part. Select anything and tap **AI ▾**: Solve this writes a step-by-step solution in handwriting, Convert to maths turns handwritten maths into typed maths, and Fix this redraws a rough sketch clean in its place. These use your own Claude API key. [More about the AI whiteboard](https://rupok.app/ai-whiteboard/).
+
 ### How does the AI part work?
 
-Ask the AI you already use for a simulation, 3D model or quiz as a single HTML file, and paste it onto the board. Or chat with your own Claude, Codex or OpenCode inside Rupok: it can build whole lessons, edit the open board live, and write step-by-step solutions in handwriting that you check first. [More about the AI whiteboard](https://rupok.app/ai-whiteboard/).
+Ask the AI you already use for a simulation, 3D model or quiz as a single HTML file, and paste it onto the board. Or chat with your own Claude, Codex or OpenCode inside Rupok: it can build whole lessons, edit the open board live, and write step-by-step solutions in handwriting. [More about the AI whiteboard](https://rupok.app/ai-whiteboard/).
 
 ### Can I run a live class with Rupok?
 

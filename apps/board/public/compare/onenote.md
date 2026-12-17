@@ -16,14 +16,14 @@ Many teachers write on OneNote at the front of the class. OneNote is a superb no
 | Open source | ✓ Yes: AGPL-3.0. The `.rpk` format spec is Apache-2.0 | ✗ No |
 | Runs on | Chrome, Edge or Safari on Windows, macOS, Linux and ChromeOS. Desktop app for Windows, macOS (beta) and Linux; installers not code-signed yet | Windows, Mac, web, iPhone, iPad and Android[^1] |
 | Account | ✓ None, for teachers or students | A Microsoft account (the Windows app can also keep local notebooks)[^1] |
-| AI | ✓ Your own AI (Claude, Codex or OpenCode): chat with it inside Rupok, let it edit the open board live, or connect it over MCP. It makes live Smart Objects and writes step-by-step solutions in handwriting (Solve this). HTML from any chatbot works too | ◐ Copilot summarizes, rewrites and answers questions, with a paid subscription[^5] |
+| AI | ✓ Your own AI (Claude, Codex or OpenCode): chat with it inside Rupok, let it edit the open board live, or connect it over MCP. It makes live Smart Objects; the magic pen draws diagrams live from your words; an AI menu on any selection solves a problem in handwriting, turns handwritten maths into typed maths or redraws a rough sketch clean. HTML from any chatbot works too | ◐ Copilot summarizes, rewrites and answers questions, with a paid subscription[^5] |
 | Replay and recording | ✓ Stroke-by-stroke replay of every page, built in. Replay with audio: coming soon | ◐ Ink Replay redraws strokes in order, on Windows only[^2] |
 | Interactive content | ✓ AI-made simulations, 3D models and quizzes that run live on the slide, plus a gallery of ready-made presets (physics, chemistry, maths, ICT, history, quiz) | Notes, ink and embedded files |
 | PDF and slides | ✓ Import a PDF and write on every page; export slides, or handouts with 2 or 3 slides per page and lines for notes | ✓ Insert PDF printouts and ink on them; export to PDF[^8] |
 | Bangla | ◐ Bangla text and fonts in lessons; Bangla voice typing and settings search. Bangla interface: coming soon | ◐ Bangla (Bangladesh) gets proofing tools only; Bangla (India) is partly localized[^6] |
-| Offline | ✓ The desktop app works without internet, including maths recognition (AI features need internet). In the browser, the board starts offline too after the first visit (it is an installable web app) | ✓ Native apps work offline and sync later[^9] |
+| Offline | ✓ The desktop app works without internet (AI features need internet). In the browser, the board starts offline too after the first visit (it is an installable web app) | ✓ Native apps work offline and sync later[^9] |
 | Real-time collaboration | ◐ Live classes through a connected school system ([Course37](https://course37.com) today): quizzes from the slide, the pen passed to a student’s phone, students following the slides. Real-time co-editing: coming soon with Rupok Cloud | ✓ Co-editing; Class Notebook gives each student a private section[^3] |
-| Status (Nov 2026) | Actively developed: early alpha, v0.2.6 released 27 Nov 2026 | Actively developed. OneNote for Windows 10 reached end of support on 14 Oct 2025[^4] |
+| Status | Actively developed: early alpha, v0.2.12 released 17 Dec 2026 | Actively developed. OneNote for Windows 10 reached end of support on 14 Oct 2025[^4] |
 
 ## Where OneNote is stronger
 
@@ -32,7 +32,7 @@ Being honest about this saves you time.
 - **Notebooks on every device**, with offline work and sync[^1][^9].
 - **Class Notebook:** private student sections, a read-only content library, a collaboration space, page distribution and feedback, with rosters from Teams or an LMS[^3].
 - **Co-editing** and a huge Microsoft 365 ecosystem; Office 365 A1 is free for eligible schools[^7].
-- **Math Assistant and handwriting search** (Math Assistant needs a qualifying subscription). Rupok reads handwritten maths offline, and Solve this writes worked solutions with your own AI.
+- **Math Assistant and handwriting search** (Math Assistant needs a qualifying subscription). Rupok’s Convert to maths and Solve this read handwritten maths and write worked solutions with your own Claude API key.
 
 ## Where Rupok is stronger
 

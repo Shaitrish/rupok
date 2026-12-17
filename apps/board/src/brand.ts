@@ -9,5 +9,5 @@ export const FILE_EXT = "rpk";
 export const LESSON_MIME = `application/vnd.${APP_SLUG}.lesson+zip`;
 /** Wordmark: `accent` is drawn in the accent colour, followed by `rest`. */
 export const WORDMARK = { accent: "", rest: "rupok" };
-export const TAGLINE = "Mind Over Matter";
+export const TAGLINE = "The board that understands";
 export const SITE_URL = "https://rupok.app";

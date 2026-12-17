@@ -29,6 +29,7 @@ Students open it at [rupok.app/open](https://rupok.app/open/), press play and wa
 - **Share one window, not your whole screen,** so notifications stay private.
 - **Use the laser pointer** to show where you are without leaving marks.
 - **Prepare live objects in advance:** ask your AI for the simulation the night before, so class time is for teaching.
+- **Draw live with the magic pen:** say “draw the water cycle” and students watch it drawn part by part on the shared screen. On a laptop, AI writing keeps a normal size.
 - **Keep slides simple:** big text survives video compression on slow connections.
 
 ## Live classes with your school system
@@ -61,4 +62,4 @@ Yes, when your classes run on a school system that connects to Rupok, such as [C
 
 ### Is Rupok a digital whiteboard or an interactive whiteboard?
 
-Both: a digital whiteboard you can use on a laptop for online classes, and interactive whiteboard software for a smartboard in a classroom.
+Both: a digital whiteboard you can use on a laptop for online classes, and interactive whiteboard software for a [smartboard](https://rupok.app/smartboard-software/) or [touch screen](https://rupok.app/touch-screen-whiteboard/) in a classroom.

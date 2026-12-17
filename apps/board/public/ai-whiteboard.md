@@ -1,10 +1,31 @@
 # The AI whiteboard for teachers
 
-> Ask Claude, ChatGPT, Codex or OpenCode for a simulation or quiz and teach it on your smartboard a minute later. Rupok is the free, open-source AI whiteboard for teachers, with an MCP server.
+> Rupok is a free AI whiteboard for teachers. Say “draw a plant cell” and the magic pen draws it live; select a problem and the AI solves it in handwriting; drop AI-made simulations on your board.
 
-Canonical: https://rupok.app/ai-whiteboard/ · Language: en · Updated: 2026-11-23
+Canonical: https://rupok.app/ai-whiteboard/ · Language: en · Updated: 2026-12-17
 
-Ask your AI for a simulation, a 3D model or a quiz. It lands on your slide as a live Smart Object you can write on with the pen and step through with your clicker. No new panel to buy: Rupok brings AI to the board you already have.
+Say what you need and the magic pen draws it live in front of the class. Select a problem and the AI solves it on the board in handwriting. Ask for a simulation, a 3D model or a quiz and teach it a minute later. No new panel to buy: Rupok brings AI to the board you already have.
+
+## Magic pen: say it, watch it drawn
+
+New in v0.2.12. The AI draws the way a teacher does, one line at a time, so the class watches the picture being built.
+
+1. **Ask.** Say “draw a plant cell”, or pick the Magic pen, drag a box on the page and type or say what you need.
+2. **Watch it drawn.** The outline first, then each part, then the labels, live on the board. Diagrams get an illustrator’s brushes; writing stays in your own pen.
+3. **Keep it or take it back.** Stop it at any time with the Stop button or Esc. One Undo takes the whole drawing back.
+
+*The magic pen uses your own Claude API key (Settings → AI), billed to your Anthropic account.*
+
+## One AI button for anything you select
+
+Select ink, a shape or a table and tap **AI ▾**.
+
+- **Solve this**: A step-by-step solution, written line by line in handwriting below the problem, with one Undo.
+- **Convert to maths**: Handwritten maths becomes typed maths, in its place.
+- **Fix this**: A rough sketch or messy writing is redrawn clean, in its place.
+- **Visualize, graph, diagram**: Turn a selection into a picture, a graph or a diagram beside it.
+- **Your own words**: Typed or spoken: “fill this table with odd numbers” writes into the table’s own cells.
+- **Your handwriting style**: AI writing in Print, Joined, Cursive or My handwriting, sized for the back row on a classroom panel.
 
 ## From prompt to lesson in a minute
 
@@ -37,8 +58,8 @@ Rupok works with your own AI subscription. Nothing is sent to Rupok.
 
 - **Chat inside Rupok** with your own Claude, Codex or OpenCode: pick the model, @mention pages, use /commands, and keep your chat history. In the desktop app there’s no terminal to open.
 - **Live edits.** Your AI sees the open page, points at things and edits the board while you teach. Every change can be undone.
-- **Solve this.** Select a problem and the AI writes a step-by-step solution in handwriting below it. By default you preview it before the class sees it.
-- **Handwriting to text.** Handwritten maths becomes LaTeX offline; other handwriting becomes text through Claude, with your own API key.
+- **Handwriting to text.** Handwriting becomes text, and handwritten maths typed maths, through Claude with your own API key.
+- **Writing sounds.** Turn them on and the class hears the chalk, the marker and the magic pen write. Off by default.
 - **Voice input** in text boxes, the chat and search, in English or Bangla.
 
 ## Connect Claude, Codex or OpenCode (MCP)
@@ -68,7 +89,15 @@ Then ask: *“Make me a 6-slide Rupok lesson on binary numbers for Grade 7, with
 
 ### What is an AI whiteboard?
 
-A whiteboard where AI helps make the lesson. In Rupok, an AI writes interactive Smart Objects (simulations, 3D models, quizzes) that run live on your slide while you teach with the pen.
+A whiteboard where AI helps you teach. In Rupok, the magic pen draws diagrams live from your words, an AI menu solves, converts or cleans up whatever you select, and your AI makes interactive Smart Objects (simulations, 3D models, quizzes) that run live on your slide while you teach with the pen.
+
+### What is Rupok’s magic pen?
+
+Say or type what you need, such as “draw a plant cell”, and the AI draws it live on the board: the outline, then each part, then the labels. You can stop it at any time and undo it in one step. It uses your own Claude API key.
+
+### Can the AI solve a maths problem on the board?
+
+Yes. Select the problem and tap **AI ▾ → Solve this**: the solution is written line by line in handwriting below it. **Convert to maths** turns handwritten maths into typed maths in its place.
 
 ### Do I need to buy an AI smartboard?
 
@@ -80,7 +109,7 @@ Any AI that can write an HTML file: ChatGPT, Claude or Gemini (paste the file on
 
 ### Does it cost anything?
 
-Rupok is free. You use your own AI subscription, or a free AI plan. Optional Rupok AI credits are planned for the paid Pro plan.
+Rupok is free. You use your own AI: the magic pen and the AI menu use your Claude API key, billed to your Anthropic account, and Smart Objects can come from any AI plan, free ones included. Optional Rupok AI credits are planned for the paid Pro plan.
 
 ### Can a Smart Object steal data or go online?
 

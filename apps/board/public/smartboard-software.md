@@ -1,8 +1,8 @@
 # Free smartboard software that works on any board
 
-> Rupok is free, open-source smartboard software for any interactive panel, smart board or projector. Write on PDF slides, add AI-made activities, replay every class. No licence.
+> Free, open-source smart board and interactive whiteboard software for any panel, touch screen or projector. Write on PDF slides, draw with an AI magic pen, replay every class. No licence.
 
-Canonical: https://rupok.app/smartboard-software/ · Language: en · Updated: 2026-11-23
+Canonical: https://rupok.app/smartboard-software/ · Language: en · Updated: 2026-12-17
 
 Rupok turns any interactive flat panel, smart board or projector into a teaching board: fast pen ink on your slides, live interactive lessons, and a replay of every class. Free and open source, with no licence keys and no account.
 
@@ -14,13 +14,16 @@ Most smartboard software is free only on its maker’s own hardware, or keeps th
 - **Every feature free**: No “Plus” or “Professional” edition. Recording, PDF and AI aren’t locked away.
 - **Nothing to install**: Open rupok.app/board in Chrome, Edge or Safari. Works on Windows, macOS, Linux and ChromeOS. Prefer an app? There’s a desktop app for Windows, Mac and Linux.
 
+Teaching on a touch screen or an interactive flat panel? See [touch screen whiteboard software](https://rupok.app/touch-screen-whiteboard/) for finger writing, palm erasing and panel setup.
+
 ## Everything a smartboard lesson needs
 
 ### Write
 
 - GPU ink that draws a stroke in about a millisecond and stays smooth with 100,000 strokes.
 - Pressure, palm rejection, highlighter, laser pointer, eraser and lasso. Rub with your palm to erase; swipe to change slides; tap with two fingers to undo.
-- Smart shapes, offline: hand-drawn shapes, arrows, graphs, flowcharts, logic gates, number lines and tables snap clean. Handwritten maths turns into typeset LaTeX.
+- Smart shapes, offline: hand-drawn shapes, arrows, graphs, flowcharts, logic gates, number lines and tables snap clean, and letters you are still writing are left alone.
+- Writing sounds, if you want them: chalk, marker, pencil and the duster, louder when you write faster.
 - Two layouts. Classic: big buttons in three islands along the bottom, a ☰ menu and a pages bar on the left or right, with two-tone icons you can read from the back of the room. Modern: the Smart Dock you drag anywhere and shrink to a bubble. Keyboard shortcuts on a laptop.
 
 ### Present
@@ -33,6 +36,7 @@ Most smartboard software is free only on its maker’s own hardware, or keeps th
 
 - Smart Objects: live simulations, 3D models and quizzes on the slide. Your AI makes them ([see how](https://rupok.app/ai-whiteboard/)).
 - Write on top of a running simulation with the pen.
+- Magic pen: say “draw a plant cell” and the AI draws it live, part by part, in front of the class. Select anything and tap **AI** to solve it in handwriting, turn handwritten maths into typed maths, or redraw a rough sketch clean (with your own Claude API key).
 - Live classes with your school system ([Course37](https://course37.com) today): start a quiz from the slide, pass the pen to a student’s phone, pick a student at random ([more](https://rupok.app/online-class-whiteboard/)).
 
 ### Keep the class
@@ -47,6 +51,22 @@ Most smartboard software is free only on its maker’s own hardware, or keeps th
 Rupok’s code is open source under the AGPL-3.0, and its `.rpk` lesson format is published under Apache-2.0. Nobody can take the free version away, put features behind a paywall, or lock your lessons into one company’s app. A school can run it on every device forever.
 
 Rupok is made by Shaitrish in Bangladesh, and built in the open on [GitHub](https://github.com/Shaitrish/rupok) with a public roadmap.
+
+## Free smartboard software for schools
+
+One tool for every room, with nothing to count or renew.
+
+- **No licence count.** Put Rupok on every panel, multimedia-classroom PC and teacher laptop. There are no keys, no activation and no per-device price.
+- **Mixed hardware is fine.** Panels from different years and brands run the same software, so teachers learn one board.
+- **Lessons move with the teacher.** A lesson is one `.rpk` file: prepare it at home, open it on any classroom board, send it to students.
+- **Your IT setup stays simple.** A browser link, or the desktop app for Windows, Mac and Linux. Nothing phones home to unlock features.
+- **For a whole school or platform:** one invoice, white-label, self-hosting and support. Email [rupok@shaitrish.com](mailto:rupok@shaitrish.com).
+
+## Note software for your smart board
+
+Many interactive panels come with a “note” app for writing on the board, such as Prestigio’s Note3 (the updated EasiNote), often licensed per device. Rupok does the same job on any brand: pages that keep everything you write, PDF slides to write on, a pen, highlighter and eraser, and PDF export, free.
+
+Moving from a panel’s own note software? Export your lessons as PDF and drop them in. See [Rupok vs Note3](https://rupok.app/compare/note3/) and [all comparisons](https://rupok.app/compare/).
 
 ## Set it up on your board in two minutes
 
@@ -89,9 +109,17 @@ No download is needed: Rupok runs in Chrome, Edge or Safari. You can install it 
 
 Yes. Rupok runs on the computer connected to the board and uses its touch and pen like any browser app, so the brand doesn’t matter.
 
+### Is there free smart board software for schools?
+
+Yes. Rupok is free for any number of devices, with every feature, and open source, so a school can run it on every panel and laptop with no licence keys. See [free smartboard software for schools](#schools).
+
+### What note software works on any smartboard?
+
+Rupok works as note software on any smartboard or interactive panel: write on blank pages or PDF slides, keep every page, export to PDF and replay the class. It runs in Chrome, Edge or Safari or as a desktop app, whatever the brand of board.
+
 ### Does Rupok work offline?
 
-Yes, with the [desktop app](https://rupok.app/download/) for Windows, Mac and Linux: drawing, slides, replay, PDF export and handwritten-maths recognition work without internet (the AI features need it). The web version works offline too: after your first visit to [rupok.app/board](https://rupok.app/board/), the board starts without internet, and you can install it as an app.
+Yes, with the [desktop app](https://rupok.app/download/) for Windows, Mac and Linux: drawing, slides, smart shapes, replay and PDF export work without internet (the AI features need it). The web version works offline too: after your first visit to [rupok.app/board](https://rupok.app/board/), the board starts without internet, and you can install it as an app.
 
 ### Can I use my PowerPoint slides?
 

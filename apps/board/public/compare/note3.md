@@ -1,8 +1,8 @@
-# A free Note3 alternative: Rupok vs Note3
+# A free Note3 (EasiNote) alternative: Rupok vs Note3
 
-> Looking for a free alternative to Prestigio Note3 (EasiNote) whiteboard software? Compare price, platforms, AI, replay and Bangla support. Facts checked November 2026.
+> Looking for a free alternative to Prestigio Note3 (EasiNote), the note software for smartboards? Compare price, platforms, AI, replay and Bangla support. Facts checked November 2026.
 
-Canonical: https://rupok.app/compare/note3/ · Language: en · Updated: 2026-11-23
+Canonical: https://rupok.app/compare/note3/ · Language: en · Updated: 2026-12-17
 
 Note3 is Prestigio’s paid, Windows-only whiteboard software, the updated EasiNote. Rupok is free and open source, runs in Chrome, Edge or Safari on any computer or as a desktop app for Windows, Mac and Linux, and adds AI-made lessons and class replay. Here’s an honest comparison.
 
@@ -16,13 +16,13 @@ Note3 is Prestigio’s paid, Windows-only whiteboard software, the updated EasiN
 | Open source | ✓ Yes: AGPL-3.0. The `.rpk` format spec is Apache-2.0 | ✗ No |
 | Runs on | Chrome, Edge or Safari on Windows, macOS, Linux and ChromeOS. Desktop app for Windows, macOS (beta) and Linux; installers not code-signed yet | Windows only. Prestigio’s Android panels need a connected Windows PC[^1][^2] |
 | Account | ✓ None, for teachers or students | Online activation with a serial number[^4] |
-| AI | ✓ Your own AI (Claude, Codex or OpenCode): chat with it inside Rupok, let it edit the open board live, or connect it over MCP. It makes live Smart Objects and writes step-by-step solutions in handwriting (Solve this). HTML from any chatbot works too | ✗ None documented[^2][^4] |
+| AI | ✓ Your own AI (Claude, Codex or OpenCode): chat with it inside Rupok, let it edit the open board live, or connect it over MCP. It makes live Smart Objects; the magic pen draws diagrams live from your words; an AI menu on any selection solves a problem in handwriting, turns handwritten maths into typed maths or redraws a rough sketch clean. HTML from any chatbot works too | ✗ None documented[^2][^4] |
 | Replay and recording | ✓ Stroke-by-stroke replay of every page, built in. Replay with audio: coming soon | ✗ No stroke replay documented[^4] |
 | Interactive content | ✓ AI-made simulations, 3D models and quizzes that run live on the slide, plus a gallery of ready-made presets (physics, chemistry, maths, ICT, history, quiz) | ✓ Subject tools for maths, physics and chemistry (geometry, circuits, lab apparatus)[^2][^4] |
-| Handwriting and shapes | ✓ Smart shapes, offline: hand-drawn shapes, graphs, flowcharts, logic gates, tables and Venn diagrams snap clean. Handwritten maths to LaTeX, offline. Other handwriting to text with your own Claude API key. Bangla handwriting: coming soon | ✓ Handwriting and formula recognition[^4] |
+| Handwriting and shapes | ✓ Smart shapes, offline: hand-drawn shapes, graphs, flowcharts, logic gates, tables and Venn diagrams snap clean. Handwritten maths to typed maths, and other handwriting to text, with your own Claude API key. Bangla handwriting: coming soon | ✓ Handwriting and formula recognition[^4] |
 | PDF and slides | ✓ Import a PDF and write on every page; export slides, or handouts with 2 or 3 slides per page and lines for notes | ✓ Imports PDF and PowerPoint; exports PDF, PPTX, DOCX and JPG[^4] |
 | Bangla | ◐ Bangla text and fonts in lessons; Bangla voice typing and settings search. Bangla interface: coming soon | ✗ About 29 interface languages in the installer, no Bangla[^4] |
-| Offline | ✓ The desktop app works without internet, including maths recognition (AI features need internet). In the browser, the board starts offline too after the first visit (it is an installable web app) | ✓ Installed Windows app (activation needs internet)[^4] |
+| Offline | ✓ The desktop app works without internet (AI features need internet). In the browser, the board starts offline too after the first visit (it is an installable web app) | ✓ Installed Windows app (activation needs internet)[^4] |
 | Smartboards and panels | ✓ Any smartboard, interactive panel, projector or laptop with Chrome, Edge or Safari | ✓ Panels, PCs, laptops and projectors running Windows[^2] |
 | File format | Open `.rpk` (a ZIP package with a published spec) | `.enb` (the EasiNote format)[^4] |
 
@@ -31,7 +31,7 @@ Note3 is Prestigio’s paid, Windows-only whiteboard software, the updated EasiN
 Being honest about this saves you time.
 
 - **Ready-made STEM tools.** Geometry and 3D shapes, electric circuits, chemistry apparatus and the periodic table are built in[^2][^4]. Rupok’s Smart Ink draws clean graphs and logic gates (and, once switched on in Settings, circuit symbols and benzene rings), and its presets gallery has ready-made physics and chemistry objects, but it has no ruler, protractor, compass, lab apparatus or periodic table yet. For those you ask your AI for a Smart Object.
-- **Handwriting recognition without an AI account**[^4]. Rupok reads handwritten maths offline, but turning other handwriting into text needs your own Claude API key, and it can’t read Bangla handwriting yet.
+- **Handwriting recognition without an AI account**[^4]. In Rupok, turning handwriting into text or typed maths needs your own Claude API key, and it can’t read Bangla handwriting yet.
 - **Opens PowerPoint files directly** and lets you annotate them[^4]. In Rupok you save slides as PDF first.
 - **More export formats:** PPTX, DOCX and JPG as well as PDF[^4]. Rupok exports PDF (slides or handouts).
 - **Document-camera support**[^4].
@@ -41,7 +41,7 @@ Being honest about this saves you time.
 - **Free on every device.** No licence keys and no activation, so you can put it on every panel and laptop in your school.
 - **Not just Windows.** It runs in Chrome, Edge or Safari on Windows, macOS, Linux and ChromeOS, and as a free desktop app for Windows, Mac and Linux.
 - **AI Smart Objects.** Ask Claude or ChatGPT for a simulation or a quiz and it lands on your slide, live, ready to write on.
-- **AI help on the board.** Chat with your own Claude, Codex or OpenCode inside Rupok, or select a problem and tap Solve this: the AI writes a step-by-step solution in handwriting, and you check it before the class sees it.
+- **AI help on the board.** Say “draw a plant cell” and the magic pen draws it live. Select a problem and tap AI → Solve this for a step-by-step solution in handwriting, or Fix this to redraw a rough sketch clean. Or chat with your own Claude, Codex or OpenCode inside Rupok.
 - **Class replay.** Every stroke is saved with its timing. Send the `.rpk` file to the class WhatsApp group; students replay it in their browser.
 - **Bangla.** Bangla text and fonts work in lessons, voice typing works in Bangla, and a Bangla interface is coming. Rupok is made in Bangladesh.
 - **Open source, open format.** Your lessons are never locked in.
@@ -67,6 +67,10 @@ You can also use both: export a Note3 lesson to PDF and teach it in Rupok.
 ### Is there a free alternative to Note3?
 
 Yes. Rupok is free and open source. It runs in Chrome, Edge or Safari on any computer connected to your smartboard or panel, with no licence key, activation or account.
+
+### Is there a free EasiNote alternative?
+
+Yes. Note3 is the updated EasiNote[^1], and Rupok is a free alternative to both: note software for writing on any smartboard or [touch screen](https://rupok.app/touch-screen-whiteboard/), with PDF slides, AI and class replay.
 
 ### Is Note3 the same as EasiNote?
 

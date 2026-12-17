@@ -3,21 +3,21 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://rupok.app/</loc>
-    <lastmod>2026-11-23</lastmod>
+    <lastmod>2026-12-17</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://rupok.app/"/>
     <xhtml:link rel="alternate" hreflang="bn" href="https://rupok.app/bn/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://rupok.app/"/>
   </url>
   <url>
     <loc>https://rupok.app/bn/</loc>
-    <lastmod>2026-11-23</lastmod>
+    <lastmod>2026-12-17</lastmod>
     <xhtml:link rel="alternate" hreflang="bn" href="https://rupok.app/bn/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://rupok.app/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://rupok.app/"/>
   </url>
   <url>
     <loc>https://rupok.app/ai-whiteboard/</loc>
-    <lastmod>2026-11-23</lastmod>
+    <lastmod>2026-12-17</lastmod>
   </url>
   <url>
     <loc>https://rupok.app/board/</loc>
@@ -43,7 +43,7 @@
   </url>
   <url>
     <loc>https://rupok.app/for-teachers/</loc>
-    <lastmod>2026-11-23</lastmod>
+    <lastmod>2026-12-17</lastmod>
   </url>
   <url>
     <loc>https://rupok.app/online-class-whiteboard/</loc>
@@ -76,11 +76,18 @@
   </url>
   <url>
     <loc>https://rupok.app/smartboard-software/</loc>
-    <lastmod>2026-11-23</lastmod>
+    <lastmod>2026-12-17</lastmod>
   </url>
   <url>
     <loc>https://rupok.app/terms/</loc>
     <lastmod>2026-11-23</lastmod>
+  </url>
+  <url>
+    <loc>https://rupok.app/touch-screen-whiteboard/</loc>
+    <lastmod>2026-12-17</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://rupok.app/touch-screen-whiteboard/"/>
+    <xhtml:link rel="alternate" hreflang="bn" href="https://rupok.app/bn/touch-screen-whiteboard/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://rupok.app/touch-screen-whiteboard/"/>
   </url>
   <url>
     <loc>https://rupok.app/bn/donate/</loc>
@@ -118,6 +125,13 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://rupok.app/rpk/"/>
   </url>
   <url>
+    <loc>https://rupok.app/bn/touch-screen-whiteboard/</loc>
+    <lastmod>2026-12-17</lastmod>
+    <xhtml:link rel="alternate" hreflang="bn" href="https://rupok.app/bn/touch-screen-whiteboard/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://rupok.app/touch-screen-whiteboard/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://rupok.app/touch-screen-whiteboard/"/>
+  </url>
+  <url>
     <loc>https://rupok.app/compare/activinspire/</loc>
     <lastmod>2026-11-23</lastmod>
   </url>
@@ -135,7 +149,7 @@
   </url>
   <url>
     <loc>https://rupok.app/compare/note3/</loc>
-    <lastmod>2026-11-23</lastmod>
+    <lastmod>2026-12-17</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://rupok.app/compare/note3/"/>
     <xhtml:link rel="alternate" hreflang="bn" href="https://rupok.app/bn/compare/note3/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://rupok.app/compare/note3/"/>
@@ -154,7 +168,7 @@
   </url>
   <url>
     <loc>https://rupok.app/bn/compare/note3/</loc>
-    <lastmod>2026-11-23</lastmod>
+    <lastmod>2026-12-17</lastmod>
     <xhtml:link rel="alternate" hreflang="bn" href="https://rupok.app/bn/compare/note3/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://rupok.app/compare/note3/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://rupok.app/compare/note3/"/>

@@ -21,6 +21,7 @@ function comparePage(c) {
   return {
     path: `/compare/${c.slug}/`,
     lang: "en",
+    ...(c.updated ? { updated: c.updated } : {}),
     ...(c.alt ? { alt: c.alt } : {}),
     title: c.title,
     description: c.description,
@@ -84,10 +85,11 @@ const note3 = comparePage({
   name: "Note3",
   owner: "Prestigio Solutions",
   trademark: "Note3 and EasiNote are products of their respective owners.",
-  title: "Free Note3 Alternative for Teachers: Rupok vs Note3 (2026)",
+  updated: "2026-12-17",
+  title: "Free Prestigio Note3 & EasiNote Alternative: Rupok vs Note3 (2026)",
   description:
-    "Looking for a free alternative to Prestigio Note3 (EasiNote) whiteboard software? Compare price, platforms, AI, replay and Bangla support. Facts checked November 2026.",
-  h1: "A free Note3 alternative: Rupok vs Note3",
+    "Looking for a free alternative to Prestigio Note3 (EasiNote), the note software for smartboards? Compare price, platforms, AI, replay and Bangla support. Facts checked November 2026.",
+  h1: "A free Note3 (EasiNote) alternative: Rupok vs Note3",
   lede: "Note3 is Prestigio’s paid, Windows-only whiteboard software, the updated EasiNote. Rupok is free and open source, runs in Chrome, Edge or Safari on any computer or as a desktop app for Windows, Mac and Linux, and adds AI-made lessons and class replay. Here’s an honest comparison.",
   rows: {
     price: "no: Paid, one-time licence per device: €29 on Prestigio’s store (Nov 2026), after a 15-day trial^1^3",
@@ -106,7 +108,7 @@ const note3 = comparePage({
   },
   stronger: [
     "**Ready-made STEM tools.** Geometry and 3D shapes, electric circuits, chemistry apparatus and the periodic table are built in^2^4. Rupok’s Smart Ink draws clean graphs and logic gates (and, once switched on in Settings, circuit symbols and benzene rings), and its presets gallery has ready-made physics and chemistry objects, but it has no ruler, protractor, compass, lab apparatus or periodic table yet. For those you ask your AI for a Smart Object.",
-    "**Handwriting recognition without an AI account**^4. Rupok reads handwritten maths offline, but turning other handwriting into text needs your own Claude API key, and it can’t read Bangla handwriting yet.",
+    "**Handwriting recognition without an AI account**^4. In Rupok, turning handwriting into text or typed maths needs your own Claude API key, and it can’t read Bangla handwriting yet.",
     "**Opens PowerPoint files directly** and lets you annotate them^4. In Rupok you save slides as PDF first.",
     "**More export formats:** PPTX, DOCX and JPG as well as PDF^4. Rupok exports PDF (slides or handouts).",
     "**Document-camera support**^4.",
@@ -115,7 +117,7 @@ const note3 = comparePage({
     "**Free on every device.** No licence keys and no activation, so you can put it on every panel and laptop in your school.",
     "**Not just Windows.** It runs in Chrome, Edge or Safari on Windows, macOS, Linux and ChromeOS, and as a free desktop app for Windows, Mac and Linux.",
     "**AI Smart Objects.** Ask Claude or ChatGPT for a simulation or a quiz and it lands on your slide, live, ready to write on.",
-    "**AI help on the board.** Chat with your own Claude, Codex or OpenCode inside Rupok, or select a problem and tap Solve this: the AI writes a step-by-step solution in handwriting, and you check it before the class sees it.",
+    "**AI help on the board.** Say “draw a plant cell” and the magic pen draws it live. Select a problem and tap AI → Solve this for a step-by-step solution in handwriting, or Fix this to redraw a rough sketch clean. Or chat with your own Claude, Codex or OpenCode inside Rupok.",
     "**Class replay.** Every stroke is saved with its timing. Send the `.rpk` file to the class WhatsApp group; students replay it in their browser.",
     "**Bangla.** Bangla text and fonts work in lessons, voice typing works in Bangla, and a Bangla interface is coming. Rupok is made in Bangladesh.",
     "**Open source, open format.** Your lessons are never locked in.",
@@ -128,6 +130,7 @@ const note3 = comparePage({
   switchFirst: [{ b: "Export from Note3.", t: "Note3 exports lessons as PDF^4." }],
   faq: [
     { q: "Is there a free alternative to Note3?", a: "Yes. Rupok is free and open source. It runs in Chrome, Edge or Safari on any computer connected to your smartboard or panel, with no licence key, activation or account." },
+    { q: "Is there a free EasiNote alternative?", a: "Yes. Note3 is the updated EasiNote^1, and Rupok is a free alternative to both: note software for writing on any smartboard or [touch screen](/touch-screen-whiteboard/), with PDF slides, AI and class replay." },
     { q: "Is Note3 the same as EasiNote?", a: "Prestigio describes Note3 as the updated version of EasiNote, launched in July 2024^1. Its files use EasiNote’s `.enb` format^4." },
     { q: "Can Rupok open Note3 (.enb) files?", a: "No. Export the lesson from Note3 as a PDF and drop the PDF into Rupok; every page becomes a slide you can write on." },
     { q: "Does Rupok work on a Prestigio MultiBoard?", a: "Rupok needs Chrome, Edge or Safari with WebGPU or WebGL2. On a panel with a Windows PC module or a connected computer, open rupok.app/board there, or install the Rupok desktop app (Windows, Mac or Linux). Whether a panel’s built-in Android browser is fast enough varies by model, so a PC is the safe choice." },
@@ -242,7 +245,7 @@ const openboard = comparePage({
     "**Nothing to install.** It runs in Chrome, Edge or Safari, so it also works on Chromebooks, Macs and locked-down school PCs. Prefer an app? The free desktop app runs on Windows, Mac and Linux.",
     "**AI Smart Objects.** Live simulations, 3D models and quizzes made by Claude, ChatGPT, Codex or OpenCode, with an MCP server for agents.",
     "**Stroke-by-stroke replay** in a small lesson file, instead of a large video. Students pause, zoom and still use the live objects.",
-    "**Smart shapes and maths, offline:** hand-drawn shapes, graphs, flowcharts and logic gates snap clean, and handwritten maths becomes typeset LaTeX.",
+    "**Smart shapes, offline:** hand-drawn shapes, graphs, flowcharts and logic gates snap clean. With your own Claude API key, handwritten maths becomes typed maths and the magic pen draws diagrams live.",
     "**GPU ink** that stays smooth with 100,000 strokes.",
     "**A student viewer** at [rupok.app/open](/open/): no account, nothing uploaded.",
     "**Bangla text and fonts** in lessons.",
@@ -523,7 +526,7 @@ const onenote = comparePage({
     "**Notebooks on every device**, with offline work and sync^1^9.",
     "**Class Notebook:** private student sections, a read-only content library, a collaboration space, page distribution and feedback, with rosters from Teams or an LMS^3.",
     "**Co-editing** and a huge Microsoft 365 ecosystem; Office 365 A1 is free for eligible schools^7.",
-    "**Math Assistant and handwriting search** (Math Assistant needs a qualifying subscription). Rupok reads handwritten maths offline, and Solve this writes worked solutions with your own AI.",
+    "**Math Assistant and handwriting search** (Math Assistant needs a qualifying subscription). Rupok’s Convert to maths and Solve this read handwritten maths and write worked solutions with your own Claude API key.",
   ],
   rupok: [
     "**Built for presenting:** slide pages, a Teach mode that keeps the slide fitted to the board, and clicker support.",
