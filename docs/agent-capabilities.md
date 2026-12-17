@@ -43,7 +43,7 @@ changes alike (Auto-approve covers them the same way).
 | Smart Dock | ✗ | ✅ position, groups, split dock, sizes, named layouts |
 | Layout (Modern, Classic islands) | ✗ | ✅ switch layouts, rearrange and resize the islands |
 | Solve this, To text, maths, voice | ◐ | ✅ write handwriting, ink to text, Voice on the board (start, stop); recognition and dictation 🔒 (local input) |
-| Cloud and payments | ✗ | ◐ upload, open and read cloud lessons; a view-only link with the teacher's confirmation; account, turning links off, payments 🔒 |
+| Cloud and payments | ✗ | ◐ upload, open and read cloud lessons; a view-only link with the teacher's confirmation; organisation members, invites, roles and caps; seat prices (the owner pays); account, turning links off, payments 🔒 |
 | Class platforms (partner panels) | ✗ | ◐ open and close the class panel; turning a partner on, signing in, letting it add to the board and giving a student the pen 🔒 |
 | Teaching style (slide preferences) | ✗ | ✅ read and update |
 
@@ -170,6 +170,28 @@ changes alike (Auto-approve covers them the same way).
 | Sign in to Rupok Cloud, editor links, turning links off, QR codes | ✗ | 🔒 | Teacher only: the teacher's cloud account, and who may change their lessons. | | |
 | Plans, payments, receipts | ✗ | 🔒 | Teacher only: account and payment actions. | | |
 
+## Organisation (Rupok Cloud teams)
+
+A school or coaching centre on Rupok Cloud (Settings → Rupok Cloud →
+Organisation). These tools are in the board's in-app AI chat (not yet in
+`rupok mcp`); they run against the cloud as the signed-in teacher, so the
+server's roles apply: admins manage teachers,
+only the owner manages admins, seats and ownership. Every change lands in
+the organisation's audit log under the teacher's name.
+
+| Feature | Before | Now | How | File | Live |
+|---|---|---|---|---|---|
+| Status: seats used of paid, plan, shared storage and AI credits | ✗ | ✅ | `org_status` | – | ✅ |
+| Members and open invites | ✗ | ✅ | `org_list_members` (admins); asks **every time**: it sends colleagues' emails to the teacher's AI provider | – | ✅ |
+| Activity (audit log) | ✗ | ✅ | `org_audit` (admins); asks **every time** (it names people) | – | ✅ |
+| Invite teachers (one or many) | ✗ | ✅ | `org_invite` (`emails`, `role`); asks **every time**. The copyable links stay in the panel, not in the chat. | – | ✅ |
+| Cancel an invite | ✗ | ✅ | `org_revoke_invite`; asks first | – | ✅ |
+| Make a member an admin or a teacher | ✗ | ✅ | `org_set_role` (owner); asks **every time** | – | ✅ |
+| Cap a member's shared AI credits | ✗ | ✅ | `org_set_credit_cap`; asks first | – | ✅ |
+| Remove a member | ✗ | ✅ | `org_remove_member`; asks **every time**, even after "Always for this chat" | – | ✅ |
+| Change the number of seats | ✗ | ◐ | `org_change_seats` only opens the panel with the price on screen. The board then shows a confirm button the owner must press (or, in Bangladesh, the payment page they pay on). The agent never gets the quote that confirms the price. | – | ✅ |
+| Make or rename the organisation, verify a joining domain, storage caps, transfer ownership, leave | ✗ | 🔒 | Teacher only: who owns and who may join an account that holds other people's lessons. | | |
+
 ## Solve this, To text, maths, voice
 
 | Feature | Before | Now | How | File | Live |
@@ -239,7 +261,7 @@ board and on files; **board** operations run in the board app
 | `show_pages_panel` | board (`pagesPanel.ts`; with `side` it changes a setting, so Class mode still asks) | control |
 | `undo` | board | write |
 | `start_voice_text`, `stop_voice_text` | board (`voice/board.ts`, the microphone) | write |
-| `magic_draw` | board (`magicPen/`, the teacher's Claude key) | write |
+| `magic_draw` | board (`magicPen/`: Rupok Cloud credits, or the teacher's own key for any provider; the result's `via` says which) | write |
 | `library_list`, `get_settings`, `get_dock_layout`, `list_dock_items` | board | read |
 | `library_create_lesson`, `library_move`, `library_rename`, `library_trash`, `set_setting`, `set_dock_layout`, `save_dock_preset`, `apply_dock_preset`, `swap_islands`, `move_island` | board | write |
 | `open_partner_panel`, `close_partner_panel` | board (`partner/`, the class panel; not saved) | control |
@@ -279,6 +301,7 @@ the AI chip's Undo puts it back.
 | `pen.keepInkOnPage` | agent | `set_setting` |
 | `pen.smartShapes` | agent | `set_setting` |
 | `pen.scratchOut` | agent | `set_setting` |
+| `pen.smartRepeat` | agent | `set_setting` (accepting a faint copy is the teacher's tap; an agent draws with `draw_stroke`) |
 | `pen.stampQuickMenu` | agent | `set_setting` |
 | `pen.stampSounds` | agent | `set_setting` |
 | `pen.inkSounds` | agent | `set_setting` |
@@ -330,6 +353,7 @@ the AI chip's Undo puts it back.
 | `general.cloudAccount` | teacher only | The cloud account (sign in, sign out). |
 | `general.cloudUsage` | teacher only | The cloud account. |
 | `general.cloudPlan` | teacher only | Plans and payments. |
+| `general.cloudOrg` | teacher only | The organisation panel. Agents use the `org_*` tools (see "Organisation"); paying for seats is the owner's click. |
 | `general.cloudReceipts` | teacher only | Payments. |
 | `general.partners` | teacher only | Permissions and accounts: turning a partner on (and its consent), signing in to it, **Can add to the board** and giving a student the pen are the teacher's. Agents open and close the panel with `open_partner_panel` and `close_partner_panel`. |
 | `general.voiceInput` | teacher only | The microphone: a permission. |
@@ -349,6 +373,7 @@ the AI chip's Undo puts it back.
 | `ai.allowEdit` | teacher only | Permission: whether the AI may edit live. |
 | `ai.handwriting` | teacher only | Privacy and AI keys: which service reads handwriting. |
 | `ai.claudeKey` | teacher only | An AI key. |
+| `ai.penAi` | teacher only | AI keys and credits: which service the magic pen uses and bills. An agent draws with `magic_draw` either way and sees which in its `via`. |
 | `ai.chatOpen` | teacher only | Opens the chat for the person; the agent is already in it. |
 | `ai.chatAgent` | teacher only | Security: which program runs on the teacher's computer. |
 | `ai.chatPermissions` | teacher only | Permission: whether board edits need approval. |

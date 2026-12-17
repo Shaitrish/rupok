@@ -11,7 +11,7 @@ import {
 
 type Call = [string, ...unknown[]];
 
-function setup(opts: { config?: Partial<GestureConfig>; role?: FingerRole; mode?: string; canEdit?: boolean } = {}) {
+function setup(opts: { config?: Partial<GestureConfig>; role?: FingerRole; mode?: string; canEdit?: boolean; writing?: boolean } = {}) {
   const calls: Call[] = [];
   const feedback: Feedback[] = [];
   let clock = 0;
@@ -22,6 +22,7 @@ function setup(opts: { config?: Partial<GestureConfig>; role?: FingerRole; mode?
   const config: GestureConfig = { ...DEFAULT_GESTURES, ...opts.config };
   const host: GestureHost = {
     oneFinger: () => state.role as FingerRole,
+    writing: () => !!opts.writing,
     mode: () => state.mode,
     canEdit: () => state.canEdit,
     cancel: (id) => calls.push(["cancel", id]),
@@ -917,4 +918,65 @@ test("big board: a slow, jittery two-finger tap still undoes and the page is put
   swipe.ev("up", 1, 774, 400, 240);
   swipe.ev("up", 2, 774, 520, 245);
   assert.equal(swipe.count("next"), 1);
+});
+
+// Writing tools (pen, shapes, text, magic pen): two fingers neither pan nor
+// zoom there, so the side of a fist or a flat hand erases on its first wipe.
+
+test("writing tool: the side of a fist (two touches) wiping once erases", () => {
+  const g = setup({ writing: true });
+  g.ev("down", 1, 500, 400, 0);
+  g.ev("down", 2, 540, 410, 6);
+  let v: Verdict = "pass";
+  for (let i = 1; i <= 8; i++) {
+    v = g.ev("move", 1, 500 + i * 15, 400, 6 + i * 20);
+    v = g.ev("move", 2, 540 + i * 15, 410, 6 + i * 20);
+  }
+  assert.equal(v, "consume");
+  assert.equal(g.rec.state, "palm");
+  assert.ok(g.count("erase") > 0, "erases on the first pass, no rub needed");
+  assert.deepEqual(g.calls.filter((c) => c[0] === "cancel").map((c) => c[1]).sort(), [1, 2], "no stray ink left");
+});
+
+test("writing tool: a flat hand (four touches) wiping once erases", () => {
+  const g = setup({ writing: true });
+  const xs = [500, 560, 620, 680];
+  xs.forEach((x, k) => g.ev("down", k + 1, x, 400 + k * 10, k * 4));
+  for (let i = 1; i <= 6; i++) xs.forEach((x, k) => g.ev("move", k + 1, x, 400 + k * 10 + i * 12, 20 + i * 20));
+  assert.equal(g.rec.state, "palm");
+  assert.ok(g.count("erase") > 0);
+});
+
+test("writing tool: a writing finger with a resting knuckle never erases", () => {
+  const g = setup({ writing: true });
+  g.ev("down", 1, 500, 400, 0);
+  g.ev("down", 2, 560, 440, 30);
+  for (let i = 1; i <= 15; i++) {
+    g.ev("move", 1, 500 + i * 10, 400 + (i % 2) * 12, 30 + i * 16);
+    g.ev("move", 2, 560 + (i % 2), 440, 30 + i * 16);
+  }
+  assert.notEqual(g.rec.state, "palm");
+  assert.equal(g.count("erase"), 0);
+});
+
+test("writing tool: a thumb-wide touch wiping once erases; a finger writes", () => {
+  const g = setup({ writing: true });
+  g.ev("down", 1, 500, 400, 0, 40);
+  for (let i = 1; i <= 4; i++) g.ev("move", 1, 500 + i * 10, 400, i * 16, 40);
+  assert.equal(g.rec.state, "palm");
+  const f = setup({ writing: true });
+  f.ev("down", 1, 500, 400, 0, 16);
+  for (let i = 1; i <= 10; i++) assert.equal(f.ev("move", 1, 500 + i * 10, 400, i * 16, 16), "pass");
+  assert.equal(f.count("erase"), 0);
+});
+
+test("Hand tool: two fingers together still pan, never erase", () => {
+  const g = setup({ writing: false });
+  g.ev("down", 1, 500, 400, 0);
+  g.ev("down", 2, 540, 410, 6);
+  for (let i = 1; i <= 8; i++) {
+    g.ev("move", 1, 500 + i * 15, 400, 6 + i * 20);
+    g.ev("move", 2, 540 + i * 15, 410, 6 + i * 20);
+  }
+  assert.equal(g.count("erase"), 0);
 });

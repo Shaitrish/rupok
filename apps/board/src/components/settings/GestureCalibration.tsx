@@ -1,10 +1,11 @@
 // Settings → Touch & gestures → "Calibrate my board": what the board reports
-// for a finger, a thumb and a palm, and the button that measures it again.
+// for a finger, the side of a fist and a flat hand, in plain words, and the
+// button that measures it again.
 
 import { Show, createSignal } from "solid-js";
 import { gestures } from "../../gesturePrefs";
 import type { SettingProps } from "../../settings/registry";
-import { Calibration } from "../GestureSettings";
+import { Calibration, describeCalibration } from "../GestureSettings";
 import { Icon } from "../Icon";
 
 export function GestureCalibration(props: SettingProps) {
@@ -17,16 +18,12 @@ export function GestureCalibration(props: SettingProps) {
         <b id={props.labelId}>Calibrate my board</b>
         <Show
           when={cal()}
-          fallback={<span>Not calibrated yet. A palm, or a thumb rubbing back and forth, erases. If yours doesn't, calibrate: it takes ten seconds.</span>}
+          fallback={<span>Not calibrated yet. Wiping with the side of your fist or a flat hand erases while you write. If it doesn't on your board, calibrate: it takes half a minute.</span>}
         >
-          {(c) => (
-            <Show
-              when={c().reportsSize}
-              fallback={<span>Your board does not report touch size, so it can't tell a thumb from a finger. Rub with your palm{c().contacts >= 3 ? ` (it showed as ${c().contacts} touches)` : ""}, or set Finger touches to Pan & zoom and rub fast with one touch.</span>}
-            >
-              <span>A finger is about {c().finger} px{c().thumb ? `, your thumb ${c().thumb} px` : ""} and your palm about {c().palm} px; touches wider than {Math.round(gestures().palmSize)} px erase when they rub.</span>
-            </Show>
-          )}
+          {(c) => {
+            const d = () => describeCalibration(c(), gestures().palmSize);
+            return <span>{d().sees ? `${d().sees} ` : ""}{d().summary}</span>;
+          }}
         </Show>
       </div>
       <button type="button" class="st-btn" onClick={() => setOpen(true)}>

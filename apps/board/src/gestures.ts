@@ -31,20 +31,37 @@
 
 // ------------------------------------------------------------------ config
 
+/** One wiping pose measured by "Calibrate my board" (the side of a fist, a
+ * flat hand), over the whole wipe. */
+export interface WipeReading {
+  /** Most touches at once. */
+  contacts: number;
+  /** Largest contact diameter, CSS px (0: not reported). */
+  size: number;
+  /** Largest distance of a touch from their centre, CSS px. */
+  spread: number;
+  /** The touches moved as one (true for a single touch). */
+  together: boolean;
+}
+
 export interface GestureCalibration {
   /** Median contact diameter of one finger, CSS px (0: not reported). */
   finger: number;
-  /** Largest contact diameter of a palm, CSS px (0: not reported). */
+  /** Largest contact diameter of a palm (the widest wiping pose), CSS px (0: not reported). */
   palm: number;
   /** Median contact diameter of a thumb pressed flat, CSS px (0 or absent: not measured). */
   thumb?: number;
-  /** Most touches the palm produced at once. */
+  /** Most touches a wiping pose produced at once. */
   contacts: number;
-  /** Largest distance of a palm touch from their centre, CSS px. */
+  /** Largest distance of a wiping touch from their centre, CSS px. */
   spread: number;
   reportsSize: boolean;
   /** When it was measured (ms since the epoch). */
   at: number;
+  /** The side of a closed fist wiped across (absent: an older calibration). */
+  fist?: WipeReading;
+  /** A flat open hand wiped across. */
+  hand?: WipeReading;
 }
 
 /** What a tap can do, with the words Settings shows. */
@@ -154,7 +171,7 @@ export function sanitizeGestures(raw: unknown): Partial<GestureConfig> {
   const c = r.calibration as Record<string, unknown> | null | undefined;
   if (c === null) out.calibration = null;
   else if (c && typeof c === "object" && num(c.finger) && num(c.palm)) {
-    out.calibration = {
+    const cal: GestureCalibration = {
       finger: clamp(c.finger as number, 0, 400),
       palm: clamp(c.palm as number, 0, 800),
       ...(num(c.thumb) ? { thumb: clamp(c.thumb as number, 0, 400) } : {}),
@@ -163,8 +180,26 @@ export function sanitizeGestures(raw: unknown): Partial<GestureConfig> {
       reportsSize: c.reportsSize === true,
       at: num(c.at) ? (c.at as number) : 0,
     };
+    for (const k of ["fist", "hand"] as const) {
+      const w = sanitizeWipe(c[k]);
+      if (w) cal[k] = w;
+    }
+    out.calibration = cal;
   }
   return out;
+}
+
+/** A stored wiping pose, or undefined when it isn't one. */
+function sanitizeWipe(raw: unknown): WipeReading | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const w = raw as Record<string, unknown>;
+  if (!num(w.contacts)) return undefined;
+  return {
+    contacts: clamp(Math.round(w.contacts), 0, 20),
+    size: num(w.size) ? clamp(w.size, 0, 800) : 0,
+    spread: num(w.spread) ? clamp(w.spread, 0, 800) : 0,
+    together: w.together === true,
+  };
 }
 
 /** Stored with the config (`v`) since the thumb duster; older ones are migrated. */
@@ -239,6 +274,9 @@ export function thresholds(c: GestureConfig) {
     pairTravel: 60,
     /** How far a bunched cluster moves, as one, before it erases. */
     clusterTravel: 18,
+    /** Writing tools: how far a hand (or a thumb-wide touch) wipes before it
+     * erases, with no rub needed. A swipe needs swipeDistance, so this wins. */
+    wipeTravel: 30,
     /** A contact at least this many times palmSize wide is a fist or a palm:
      * the duster at touch-down. A narrower one (a thumb) must rub first. */
     dusterNow: 2,
@@ -274,20 +312,34 @@ export function thresholds(c: GestureConfig) {
 
 // ------------------------------------------------------------------ calibration
 
-/** Turn the "Calibrate my board" measurements (a finger, then a thumb, then
- * a palm) into settings. `thumb` is optional: 0 or absent, not measured. */
+/** Turn the "Calibrate my board" measurements (a finger, the wiping poses,
+ * a thumb) into settings. `thumb` is optional: 0 or absent, not measured.
+ * `wipes` (the side of a fist, a flat hand) are stored too; the palm the
+ * thresholds use is the widest and busiest of them and `held`. */
 export function calibrate(
   finger: { size: number },
-  palm: { size: number; contacts: number; spread: number },
+  held: { size: number; contacts: number; spread: number },
   now = Date.now(),
   thumb: { size: number } = { size: 0 },
+  wipes: { fist?: WipeReading; hand?: WipeReading } = {},
 ): { patch: Partial<GestureConfig>; reportsSize: boolean; message: string } {
+  const poses = [wipes.fist, wipes.hand].filter((w): w is WipeReading => !!w);
+  const palm = {
+    size: Math.max(held.size, ...poses.map((w) => w.size)),
+    contacts: Math.max(held.contacts, ...poses.map((w) => w.contacts)),
+    spread: Math.max(held.spread, ...poses.map((w) => w.spread)),
+  };
   const f = finger.size > 3 ? Math.round(finger.size) : 0;
   const p = palm.size > 3 ? Math.round(palm.size) : 0;
   const t = thumb.size > 3 ? Math.round(thumb.size) : 0;
   const reportsSize = f > 0 && p > 0 && p >= f * 1.5 && p - f >= 12;
+  const wipe = (w: WipeReading): WipeReading => ({
+    contacts: w.contacts, size: w.size > 3 ? Math.round(w.size) : 0, spread: Math.round(w.spread), together: w.together,
+  });
   const calibration: GestureCalibration = {
     finger: f, palm: p, thumb: t, contacts: palm.contacts, spread: Math.round(palm.spread), reportsSize, at: now,
+    ...(wipes.fist ? { fist: wipe(wipes.fist) } : {}),
+    ...(wipes.hand ? { hand: wipe(wipes.hand) } : {}),
   };
   if (reportsSize) {
     // A thumb the board sees clearly wider than a finger: between the two.
@@ -322,7 +374,7 @@ export function calibrate(
   return {
     reportsSize,
     patch: { palmErase: true, handCluster: true, thumbScrub: true, calibration },
-    message: "Your board does not report touch size, using hand-cluster detection. Your palm showed as one touch, so it can't tell a thumb or palm from a finger: rub quickly back and forth to erase when fingers don't draw (Finger touches: Pan & zoom), or use the Eraser tool (E).",
+    message: `Your board does not report touch size, using hand-cluster detection. Your palm showed as ${palm.contacts === 2 ? "2 touches" : "one touch"}, so it can't tell a thumb or palm from a finger: rub quickly back and forth to erase when fingers don't draw (Finger touches: Pan & zoom), or use the Eraser tool (E).`,
   };
 }
 
@@ -342,6 +394,9 @@ export type Feedback =
 
 export interface GestureHost {
   oneFinger(): FingerRole;
+  /** A writing tool is on (pen, highlighter, shapes, text, magic pen, eraser):
+   * two fingers neither pan nor zoom there, so a hand moving as one wipes. */
+  writing?(): boolean;
   /** "prepare" | "teach" | "view" */
   mode(): string;
   /** The document can be edited (not the student view, not replaying). */
@@ -614,7 +669,7 @@ export class GestureRecognizer {
     // A thumb (wider than a finger, not a palm) that rubs back and forth,
     // alone: the thumb of a grab or a pinch moves in and out too.
     // Also while fingers draw: a written line or letter is finger-sized.
-    if (size === "rub" && this.maxTouches === 1 && this.rubs(tr, p.t, th.thumbReversals, th.thumbTravel)) {
+    if (size === "rub" && this.maxTouches === 1 && (this.rubs(tr, p.t, th.thumbReversals, th.thumbTravel) || (this.host.writing?.() && tr.reach >= th.wipeTravel))) {
       this.enterPalm("size");
       return "consume";
     }
@@ -836,6 +891,7 @@ export class GestureRecognizer {
     const th = thresholds(this.config());
     const n = this.tracks.size;
     if (this.grab) return false;
+    if (n >= 2 && this.host.writing?.() && this.wipeHit()) return true;
     if (n === 2 && this.maxTouches === 2) return this.pairRub(t);
     if (n < th.clusterMin) return false;
     const { spread } = this.centre();
@@ -845,6 +901,17 @@ export class GestureRecognizer {
     let reversed = 0;
     for (const tr of this.tracks.values()) if (tr.reversals.some((r) => t - r <= th.scrubWindow)) reversed++;
     return reversed * 2 >= n && this.together();
+  }
+
+  /** Writing tools: the side of a fist or a flat hand wiping across once, seen
+   * as 2+ touches close together moving the same way. A writing finger with
+   * a resting knuckle is a grab (one moves, one doesn't), never this. */
+  private wipeHit(): boolean {
+    const th = thresholds(this.config());
+    if (this.centre().spread > th.clusterRadius || !this.together()) return false;
+    // Every touch moves: a resting knuckle beside a writing finger doesn't.
+    for (const t of this.tracks.values()) if (Math.hypot(t.x - t.gx, t.y - t.gy) < th.wipeTravel * 0.6) return false;
+    return this.drift().mean >= th.wipeTravel;
   }
 
   /** Two touches close together rubbing back and forth: a palm the board

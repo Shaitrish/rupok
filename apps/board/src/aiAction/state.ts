@@ -66,7 +66,7 @@ export interface Card {
 export const [cards, setCards] = createStore<{ list: Card[] }>({ list: [] });
 
 /** "Claude added a Smart Object · Undo" (class mode). */
-export interface AiToast { id: number; agent: string; label: string; undo?: () => void }
+export interface AiToast { id: number; agent: string; label: string; undo?: () => void; action?: { label: string; run: () => void } }
 export const [aiToast, setAiToast] = createSignal<AiToast | null>(null);
 
 /** A destructive action waiting for the teacher's OK (class mode). */

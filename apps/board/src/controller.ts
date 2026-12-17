@@ -37,6 +37,8 @@ import { brushOf, opacityOf } from "./brushes";
 import { currentStamp, freshStamps, setQuickMenu, stampToPlace } from "./stamps";
 import { resolveStamp, syncLessonStamps } from "./stampLib";
 import { loadMyStamps, placeCustom } from "./customStamps";
+import { repeatAccept, repeatCancel, repeatClear, repeatDown, repeatMove, repeatRevision, repeatTap, repeatUp } from "./smartRepeat";
+import { setPenAsk } from "./magicPen/state";
 
 /** Long-press with the pen (held still this long) opens the stamps menu. */
 const QUICK_MENU_MS = 650;
@@ -431,12 +433,15 @@ export class Controller {
       setCanRedo(this.board.can_redo());
       setTitle(this.board.title());
       this.objects.syncItems(list);
+      // Undo, Redo or an agent changed the page: Smart repeat drops a stale faint copy.
+      repeatRevision();
     }
   }
 
   // ----------------------------------------------------------------- tools
 
   setTool(t: Tool) {
+    repeatClear();
     // Student view: only panning and using Smart Objects.
     if (isView() && t !== "interact" && t !== "voice") t = "hand";
     // Leaving "use objects": take keyboard focus back from any object iframe so
@@ -447,7 +452,10 @@ export class Controller {
       // A just-placed object stays selected in "use objects" so it can be
       // resized right away; the text tool starts fresh.
       this.board.set_tool("lasso");
-      if (t === "text" || t === "stamp" || t === "voice" || t === "magic") this.board.select_json("[]");
+      // The Magic pen with something selected: ask about the selection, in place.
+      const sel = t === "magic" ? this.board.selection_bounds() : [];
+      if (sel.length === 4) setPenAsk({ page: this.board.page_index() + 1, x: sel[0], y: sel[1], w: sel[2] - sel[0], h: sel[3] - sel[1], about: true });
+      else if (t === "text" || t === "stamp" || t === "voice" || t === "magic") this.board.select_json("[]");
     } else {
       this.board.set_tool(t === "shape" ? shapeToolName() : t);
     }
@@ -641,6 +649,8 @@ export class Controller {
       const [x, y] = pos(e);
       this.inking.set(e.pointerId, drawsInk(e, x, y));
       this.board.pointer_down(e.pointerId, x, y, e.pressure, e.timeStamp, e.pointerType, e.button);
+      // Smart repeat follows the stroke (samples only; it looks after pen-up).
+      repeatDown(e.pointerId, x, y, e.timeStamp, this.inking.get(e.pointerId) ?? false, e.pointerType === "touch");
       // Writing sounds (off unless the teacher turns them on).
       if (inkSound.soundsOn()) {
         const k = inkSound.kindForTool(tool(), this.inking.get(e.pointerId) ?? false);
@@ -667,6 +677,7 @@ export class Controller {
       const [tx, ty] = pos(e);
       trailAfterMove(e, this.inking.get(e.pointerId) ?? false, tx, ty);
       inkSound.move(e.pointerId, tx, ty, e.timeStamp, e.pressure);
+      repeatMove(e.pointerId, tx, ty);
       this.hover(e);
     });
     // Raw samples, ahead of the frame: only the native wet-ink layer uses them.
@@ -685,7 +696,15 @@ export class Controller {
       if (this.menuPointers.delete(e.pointerId)) return;
       if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
       released(e);
-      this.board.pointer_up(e.pointerId);
+      const [ux, uy] = pos(e);
+      if (repeatTap(e.pointerId, ux, uy, e.timeStamp)) {
+        // A tap on Smart repeat's faint copy fills it in; the dot it began is dropped.
+        this.board.pointer_cancel(e.pointerId);
+        repeatAccept(this.board);
+      } else {
+        this.board.pointer_up(e.pointerId);
+        repeatUp(e.pointerId);
+      }
     };
     el.addEventListener("pointerup", up);
     el.addEventListener("pointercancel", (e) => {
@@ -693,6 +712,7 @@ export class Controller {
       if (this.menuPointers.delete(e.pointerId)) return;
       released(e);
       this.board.pointer_cancel(e.pointerId);
+      repeatCancel(e.pointerId);
     });
     // The pen held still opens the stamps quick menu: the dot it started is
     // dropped, and the rest of that press belongs to the menu.
@@ -704,6 +724,7 @@ export class Controller {
       this.pointersDown = Math.max(0, this.pointersDown - 1);
       if (this.pointersDown === 0) notePen(false);
       this.board.pointer_cancel(id);
+      repeatCancel(id);
       this.menuPointers.add(id);
     };
     el.addEventListener("contextmenu", (e) => e.preventDefault());

@@ -11,4 +11,6 @@ export const [penBusy, setPenBusy] = createSignal(false);
  * class sees the request was heard. */
 export const [penHome, setPenHome] = createSignal<{ x: number; y: number; page: number } | null>(null);
 /** The magic pen tool's prompt card: where the drawing will go (slide px). */
-export const [penAsk, setPenAsk] = createSignal<{ page: number; x: number; y: number; w: number; h: number } | null>(null);
+/** `about`: the teacher picked the Magic pen with something selected, so the
+ * prompt is about the selection (drawAboutSelection), not a new drawing. */
+export const [penAsk, setPenAsk] = createSignal<{ page: number; x: number; y: number; w: number; h: number; about?: boolean } | null>(null);

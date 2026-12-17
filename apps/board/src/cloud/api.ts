@@ -18,6 +18,8 @@ export interface CloudUser {
   name: string;
   avatar_url: string | null;
   roles?: { teacher?: boolean; student?: boolean };
+  /** They answered "teacher or student?" with teacher themselves (joining a school by its email domain needs it). */
+  teacher_confirmed?: boolean;
   plan?: Plan;
 }
 export interface Me extends CloudUser {
@@ -135,7 +137,7 @@ export class CloudApi {
     return this.base + path;
   }
 
-  async raw(method: string, path: string, body?: BodyInit | null, headers: Record<string, string> = {}, retried = false): Promise<Response> {
+  async raw(method: string, path: string, body?: BodyInit | null, headers: Record<string, string> = {}, retried = false, signal?: AbortSignal): Promise<Response> {
     const h: Record<string, string> = { ...headers };
     if (this.token) h.Authorization = `Bearer ${this.token}`;
     else if (method !== "GET" && method !== "HEAD") {
@@ -144,7 +146,7 @@ export class CloudApi {
     }
     let res: Response;
     try {
-      res = await fetch(this.url(path), { method, body: body ?? undefined, headers: h, credentials: this.token ? "omit" : "same-origin" });
+      res = await fetch(this.url(path), { method, body: body ?? undefined, headers: h, credentials: this.token ? "omit" : "same-origin", signal });
     } catch {
       throw new CloudError(0, "offline", "You're offline.");
     }
@@ -153,7 +155,7 @@ export class CloudApi {
       if (err?.error?.code === "csrf_failed") {
         this.csrf = null;
         await this.session().catch(() => null);
-        return this.raw(method, path, body, headers, true);
+        return this.raw(method, path, body, headers, true, signal);
       }
     }
     if (!res.ok) throw await toError(res);

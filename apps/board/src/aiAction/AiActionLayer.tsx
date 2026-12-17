@@ -160,6 +160,7 @@ function Toast() {
           <span class="aia-toast-dot" aria-hidden="true" />
           <span><b>{t.agent}</b> {t.label}</span>
           <Show when={t.undo}><button class="aia-btn solid" onClick={() => t.undo?.()}>Undo</button></Show>
+          <Show when={t.action}>{(a) => <button class="aia-btn solid" onClick={() => a().run()}>{a().label}</button>}</Show>
           <button class="aia-x" onClick={() => setAiToast(null)} aria-label="Dismiss"><Icon name="close" size={16} /></button>
         </div>
       )}

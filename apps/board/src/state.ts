@@ -155,6 +155,8 @@ export interface Prefs {
   smartLast: Exclude<SmartShapes, "off">;
   /** Scratch out ink to erase it (while smart shapes are on). */
   scratchOut: boolean;
+  /** Smart repeat: a pattern drawn 2–3 times shows a faint continuation a tap fills in (smartRepeat/). */
+  smartRepeat: boolean;
   /** Smart ink families (Settings → Pen & ink → Smart ink). */
   smartGraphs: boolean;
   smartFlowchart: boolean;
@@ -206,12 +208,14 @@ export interface Prefs {
   teachMinimal: boolean;
   /** 3: the Rupok icons were turned on once (they replaced Linear as the default; v0.2.7 stored 2 without switching). */
   iconsRev?: number;
+  /** 1: the Magic pen moved off the dock into the pen's panel (v0.2.13). */
+  magicDockRev?: number;
 }
 const defaults: Prefs = {
-  theme: "system", accent: "mint", iconStyle: "rupok", iconsRev: 3, toolbar: "bottom", density: "comfortable",
+  theme: "system", accent: "mint", iconStyle: "rupok", iconsRev: 3, magicDockRev: 1, toolbar: "bottom", density: "comfortable",
   touchMode: "auto", smoothing: 0.05, pressure: 0.8, showStats: false, forceWebgl: true, showPages: true,
   renderer: "auto", renderScale: "auto", wetLayer: "medium", inkTrail: true, nativeWetInk: false, flatPanels: false,
-  smartShapes: "off", smartLast: "auto", scratchOut: true, hand: "right", eraserMode: "partial", keepInkOnPage: true, pagesPinned: false, pagesSide: "left",
+  smartShapes: "off", smartLast: "auto", scratchOut: true, smartRepeat: false, hand: "right", eraserMode: "partial", keepInkOnPage: true, pagesPinned: false, pagesSide: "left",
   smartGraphs: true, smartFlowchart: true, smartGates: true, smartNumberLine: true,
   smartGeometry: true, smartTables: true, smartScience: false,
   islandSwap: false, teachMinimal: false, penBrush: "pen", hlBrush: "pen", shapeBrush: "pen", markerOpacity: 0.8,
@@ -256,6 +260,7 @@ function loadPrefs(): Prefs {
     if (!Array.isArray(saved.stampFavorites)) saved.stampFavorites = [...defaults.stampFavorites];
     saved.stampFavorites = saved.stampFavorites.filter((v: unknown) => typeof v === "string").slice(0, 8);
     saved.stampQuickMenu = saved.stampQuickMenu !== false;
+    saved.smartRepeat = saved.smartRepeat === true;
     saved.stampSounds = saved.stampSounds !== false;
     saved.inkSounds = saved.inkSounds === true;
     if (!(typeof saved.inkVolume === "number" && saved.inkVolume >= 0 && saved.inkVolume <= 1)) saved.inkVolume = 0.6;
@@ -281,6 +286,22 @@ function loadPrefs(): Prefs {
     // Read the stored prefs, not `saved`: the defaults already carry iconsRev 2,
     // so checking `saved` never switched a board saved by v0.2.6 or before.
     // 3: v0.2.7 stored 2 without switching, so those boards switch now.
+    // The Magic pen sat on the dock next to the pen; it lives in the pen's
+    // panel now, so take it off docks saved before (once).
+    if (stored?.magicDockRev !== 1) {
+      const drop = (d: any) => {
+        if (!d || typeof d !== "object") return;
+        if (Array.isArray(d.pinned)) d.pinned = d.pinned.filter((t: unknown) => t !== "magic");
+        for (const g of [...(Array.isArray(d.groups) ? d.groups : []), ...(Array.isArray(d.split?.groups) ? d.split.groups : [])]) {
+          if (Array.isArray(g?.items)) g.items = g.items.filter((t: unknown) => t !== "magic");
+        }
+      };
+      for (const m of ["prepare", "teach"] as const) {
+        drop(saved.modes?.[m]?.dock);
+        drop(saved.modernDocks?.[m]);
+      }
+      saved.magicDockRev = 1;
+    }
     if (stored?.iconsRev !== 3) {
       saved.iconStyle = "rupok";
       saved.iconsRev = 3;

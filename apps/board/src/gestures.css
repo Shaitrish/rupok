@@ -133,22 +133,102 @@
 .g-detect .btn { flex: none; }
 
 /* ------------------------------------------------------------ calibration */
-.g-cal { position: fixed; inset: 0; z-index: 90; background: var(--canvas); touch-action: none; display: grid; place-items: center; }
-.g-cal-card { width: min(560px, calc(100% - 32px)); text-align: center; display: flex; flex-direction: column; align-items: center; gap: var(--s3); pointer-events: none; }
-.g-cal-card .btn { pointer-events: auto; }
-.g-cal-step { font: 650 12px/16px var(--font); letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent-11); }
-.g-cal-card h2 { margin: 0; font: 700 28px/34px var(--font); letter-spacing: -0.02em; color: var(--text); }
-.g-cal-card p { margin: 0; font: 450 15px/22px var(--font); color: var(--text-2); }
-.g-cal-target { width: 168px; height: 168px; margin: var(--s4) 0; display: grid; place-items: center; }
+/* Sized for a wall board read from a step back: 48px titles, 22px text,
+ * 56px+ buttons. The overlay takes every touch; only buttons and Details
+ * take clicks. */
+.g-cal {
+  position: fixed; inset: 0; z-index: 90; background: var(--canvas); touch-action: none; overflow: auto;
+  display: flex; flex-direction: column; align-items: center; gap: 28px; padding: 32px 16px;
+  color: var(--text); font-family: var(--font);
+}
+/* Centred, but scrolls from the top when taller than the screen. */
+.g-cal > :first-child { margin-top: auto; }
+.g-cal > :last-child { margin-bottom: auto; }
+.g-cal.done { touch-action: auto; }
+.g-cal-card {
+  width: min(900px, 100%); display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; pointer-events: none;
+}
+.g-cal .btn, .g-cal-details { pointer-events: auto; }
+.g-cal-progress { display: flex; align-items: center; gap: 16px; }
+.g-cal-kicker { font: 650 20px/24px var(--font); color: var(--accent-11); }
+.g-cal-dots { display: flex; gap: 8px; }
+.g-cal-dots i { width: 56px; height: 10px; border-radius: 5px; background: var(--gray-a4); }
+.g-cal-dots i.on { background: var(--accent-9); }
+.g-cal-instr { display: flex; align-items: center; justify-content: center; gap: 32px; text-align: left; }
+.g-cal-words { display: flex; flex-direction: column; gap: 12px; max-width: 620px; }
+.g-cal-card h2 { margin: 0; font: 700 48px/54px var(--font); letter-spacing: -0.02em; color: var(--text); text-wrap: balance; }
+.g-cal-card p { margin: 0; font: 450 22px/32px var(--font); color: var(--text-2); }
+.g-cal-card p b { font-weight: 650; color: var(--text); }
+
+/* Pose drawings: ink outline, the part that touches the board in the accent. */
+.g-pose { width: 220px; height: 180px; flex: none; overflow: visible; }
+.g-pose.small { width: 110px; height: 90px; }
+.g-pose .ln { fill: var(--surface-solid); stroke: var(--text); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.g-pose .ln.soft { fill: var(--accent-4); }
+.g-pose .cr { fill: none; stroke: var(--text); stroke-width: 2.5; stroke-linecap: round; }
+.g-pose .fl { fill: var(--surface-solid); }
+.g-pose .ol { fill: none; stroke: var(--text); stroke-width: 3; stroke-linecap: round; }
+.g-pose .on { fill: none; stroke: var(--accent-9); stroke-width: 7; stroke-linecap: round; }
+.g-pose .sf { fill: none; stroke: var(--text-3); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1 8; }
+.g-pose .mv { fill: none; stroke: var(--accent-9); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.g-pose-move { animation: g-cal-wipe 1.6s ease-in-out infinite alternate; }
+.g-pose-rub { animation: g-cal-wipe 0.5s ease-in-out infinite alternate; --wipe: 8px; }
+.g-pose.small .g-pose-move, .g-pose.small .g-pose-rub { animation: none; }
+@keyframes g-cal-wipe { from { transform: translateX(calc(-1 * var(--wipe, 22px))); } to { transform: translateX(var(--wipe, 22px)); } }
+
+/* Step 1: hold one finger in the ring. */
+.g-cal-target { width: 240px; height: 240px; display: grid; place-items: center; }
 .g-cal-target > * { grid-area: 1 / 1; }
-.g-cal-target svg.ring { width: 168px; height: 168px; transform: rotate(-90deg); }
-.g-cal-target .ring-track { fill: var(--g-target-soft); stroke: var(--gray-a4); stroke-width: 8; }
-.g-cal-target .ring-fill { fill: none; stroke: var(--g-target); stroke-width: 8; stroke-linecap: round; transition: stroke-dashoffset 80ms linear; }
+.g-cal-target svg.ring { width: 240px; height: 240px; transform: rotate(-90deg); }
+.g-cal-target .ring-track { fill: var(--g-target-soft); stroke: var(--gray-a4); stroke-width: 10; }
+.g-cal-target .ring-fill { fill: none; stroke: var(--g-target); stroke-width: 10; stroke-linecap: round; transition: stroke-dashoffset 80ms linear; }
 /* Positioned so it paints above the (transformed) ring. */
-.g-cal-target .icon { position: relative; color: var(--accent-11); }
-.g-cal-read { font: 600 13px/18px var(--font); color: var(--text-2); font-variant-numeric: tabular-nums; min-height: 18px; }
-.g-cal-result { padding: var(--s4); border-radius: 14px; background: var(--accent-3); color: var(--text); font: 500 15px/22px var(--font); text-align: left; }
-.g-cal-actions { display: flex; gap: var(--s2); margin-top: var(--s3); }
+.g-cal-target-label { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--accent-11); font: 650 22px/28px var(--font); }
+
+/* Steps 2 and 3: the strip to wipe across; it fills as the hand travels. */
+.g-cal-strip {
+  position: relative; width: 70vw; min-width: min(560px, 100%); height: clamp(160px, 26vh, 280px); flex: none; overflow: hidden;
+  border: 4px dashed var(--accent-9); border-radius: 28px; background: var(--accent-3); display: grid; place-items: center;
+}
+.g-cal-strip.rub { width: min(560px, 100%); min-width: 0; }
+.g-cal-strip.full { border-style: solid; }
+.g-cal-strip-fill { position: absolute; inset: 0 auto 0 0; background: var(--accent-5); transition: width 80ms linear; }
+.g-cal-strip-label { position: relative; display: flex; align-items: center; gap: 20px; font: 700 34px/40px var(--font); color: var(--accent-11); }
+.g-cal-arrow { width: 56px; height: 28px; flex: none; fill: none; stroke: currentColor; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.g-cal-arrow.flip { transform: scaleX(-1); }
+.g-cal-read { font: 600 22px/30px var(--font); color: var(--text-2); font-variant-numeric: tabular-nums; min-height: 30px; text-align: center; }
+.g-cal-read.warn { color: var(--text); }
+
+.g-cal-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 4px; }
+.g-cal .g-cal-btn { height: auto; min-height: 56px; padding: 0 28px; border-radius: 14px; font: 650 20px/24px var(--font); gap: 10px; }
+.g-cal .g-cal-btn.solid { padding: 0 36px; }
+.g-cal .g-cal-btn:not(.solid):not(.soft) { box-shadow: inset 0 0 0 2px var(--gray-a4); }
+
+/* Result: plain words, one row per pose, the report and the px in Details. */
+.g-cal-lead { max-width: 760px; }
+.g-cal-poses { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; width: 100%; }
+.g-cal-pose {
+  flex: 1 1 360px; max-width: 440px; display: flex; align-items: center; gap: 16px; padding: 16px 20px; border-radius: 20px;
+  background: var(--surface-solid); box-shadow: inset 0 0 0 2px var(--gray-a4); text-align: left;
+}
+.g-cal-pose.ok { background: var(--accent-3); box-shadow: inset 0 0 0 2px var(--accent-9); }
+.g-cal-pose > div { display: flex; flex-direction: column; gap: 4px; font: 450 20px/28px var(--font); color: var(--text-2); }
+.g-cal-pose b { font: 700 22px/28px var(--font); color: var(--text); }
+.g-cal-report { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 16px; max-width: 760px; }
+.g-cal-report > span { font: 450 18px/26px var(--font); color: var(--text-2); text-align: left; flex: 1 1 280px; }
+.g-cal-details { width: 100%; text-align: left; font: 450 18px/26px var(--font); color: var(--text-2); }
+.g-cal-details summary { cursor: pointer; min-height: 48px; display: flex; align-items: center; font-weight: 650; color: var(--text); }
+.g-cal-details p { font-size: 18px; line-height: 26px; }
+.g-cal-details pre {
+  margin: 8px 0 0; padding: 12px 16px; border-radius: 12px; background: var(--gray-a3); color: var(--text);
+  font: 450 14px/20px ui-monospace, monospace; white-space: pre-wrap; word-break: break-all; user-select: text;
+}
+@media (max-width: 760px) {
+  .g-cal-instr { flex-direction: column; text-align: center; gap: 12px; }
+  .g-cal-card h2 { font-size: 34px; line-height: 40px; }
+  .g-pose { width: 160px; height: 131px; }
+  .g-cal-strip-label { font-size: 24px; gap: 12px; }
+}
 
 /* ------------------------------------------------------------ large touch targets */
 :root[data-touch-targets="large"] .seg { height: 48px; padding: 3px; border-radius: 12px; }

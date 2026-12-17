@@ -1,0 +1,15 @@
+# Used when this repo is the "board" build context of the self-hosted image
+# (Dockerfile in the Rupok Cloud repo, SELF_HOST.md there).
+.git
+**/target
+**/node_modules
+video
+shots
+apps/board/dist
+apps/board/src/wasm
+apps/board/public/rupoklib
+.env
+.env.*
+.dev.vars*
+*.pem
+*.key

@@ -13,6 +13,8 @@ export interface ToolDef {
   input_schema: { type: "object"; properties: Record<string, unknown>; required?: string[] };
   /** Changes the lesson: ask the teacher first (unless auto-approved). */
   write?: boolean;
+  /** Ask the teacher every time, even reads, even after "Always for this chat" (rosters, invites, roles, removals). */
+  always_ask?: boolean;
 }
 
 const num = (description: string) => ({ type: "number", description });
@@ -87,6 +89,17 @@ export const TOOLS: ToolDef[] = [
   tool("replace_items_with_text", "Turn handwriting into clean typed text: removes the items and puts a text box in their place.", { page, item_ids: ids, text: str("The text"), x: num("Slide px"), y: num("Slide px"), size: num("Font size"), color }, ["item_ids", "text"], true),
   tool("move_items", "Move items by dx, dy, or so their top-left lands at x, y.", { page, item_ids: ids, dx: num("px"), dy: num("px"), x: num("px"), y: num("px") }, ["item_ids"], true),
   tool("delete_items", "Delete items. Never delete the teacher's work without asking first.", { page, item_ids: ids }, ["item_ids"], true),
+  // ------------------------------------------------------------- organisation (Rupok Cloud)
+  // Run against /api/v1/orgs (cloud/orgs.ts runOrgTool), not the board. org_id defaults to the account's main organisation.
+  tool("org_status", "The teacher's school or coaching centre: name, their role, seats used of paid, plan status, shared storage and AI credit pool.", { org_id: str("Organisation id; default their main one") }),
+  { ...tool("org_list_members", "Members (email, role, caps) and open invites. Admins only. The teacher is asked every time: this sends colleagues' emails to you.", { org_id: str("Organisation id") }), always_ask: true },
+  { ...tool("org_audit", "Recent activity in the organisation: invites, joins, removals, role and seat changes, payments. Admins only. The teacher is asked every time.", { org_id: str("Organisation id") }), always_ask: true },
+  { ...tool("org_invite", "Invite teachers by email. Each invite holds a seat for 14 days; they join when they sign in with that email. Only the owner can invite admins. The teacher is asked every time.", { emails: { type: "array", items: { type: "string" }, description: "Email addresses" }, role: { type: "string", enum: ["teacher", "admin"] }, org_id: str("Organisation id") }, ["emails"], true), always_ask: true },
+  tool("org_revoke_invite", "Cancel an open invite (frees its seat).", { email: str("The invited email"), org_id: str("Organisation id") }, ["email"], true),
+  { ...tool("org_set_role", "Owner only: make a member an admin or a teacher. The teacher is asked every time.", { email: str("Member email"), role: { type: "string", enum: ["teacher", "admin"] }, org_id: str("Organisation id") }, ["email", "role"], true), always_ask: true },
+  tool("org_set_credit_cap", "Admins: cap how many shared AI credits a member may use a month (leave credit_cap out to remove the cap).", { email: str("Member email"), credit_cap: int("Credits a month; leave out to remove the cap"), org_id: str("Organisation id") }, ["email"], true),
+  { ...tool("org_remove_member", "Remove a member from the organisation. Their lessons stay theirs; they drop to their own plan. The teacher is asked every time.", { email: str("Member email"), org_id: str("Organisation id") }, ["email"], true), always_ask: true },
+  tool("org_change_seats", "Change the number of paid seats. You can't pay: this shows the price in Settings › Organisation and the owner confirms it there. Tell the teacher the price and wait.", { seats: int("The new number of seats"), org_id: str("Organisation id") }, ["seats"]),
 ];
 
 /** Board op for a tool call. MCP tool names that differ from the op name. */
@@ -97,6 +110,7 @@ export function toOp(name: string, input: Record<string, unknown>): Record<strin
 }
 
 export const isWrite = (name: string) => !!TOOLS.find((t) => t.name === name)?.write;
+export const alwaysAsk = (name: string) => !!TOOLS.find((t) => t.name === name)?.always_ask;
 
 // ------------------------------------------------------------ quiz card
 

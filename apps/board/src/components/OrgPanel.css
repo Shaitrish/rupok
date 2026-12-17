@@ -1,0 +1,36 @@
+/* Organisation panel (OrgPanel.tsx), on top of Billing.css: the same
+ * FigJam-flat look (hairlines, pill buttons, one accent), app tokens only. */
+
+.og .input { height: 40px; padding: 0 var(--s3); border-radius: 10px; border: 0; background: var(--gray-a3); color: var(--text); font: 500 14px/20px var(--font); min-width: 0; }
+.og textarea.input { height: auto; padding: var(--s2) var(--s3); resize: vertical; font: 500 14px/20px var(--font); }
+.og .input:focus-visible { outline: 2px solid var(--accent-9); outline-offset: 1px; }
+.og .btn.og-danger { color: var(--danger); box-shadow: inset 0 0 0 1.5px var(--danger); }
+
+.og-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s2); }
+.og-row > .input { flex: 1 1 200px; }
+.og-label { font: 600 13px/18px var(--font); color: var(--text-2); }
+.og-chip { display: inline-flex; align-items: center; height: 22px; padding: 0 10px; border-radius: 999px; background: var(--accent-3); color: var(--accent-11); font: 700 11px/1 var(--font); letter-spacing: 0.02em; text-transform: uppercase; }
+.og .input.og-num { flex: 0 0 96px; }
+.og .input.og-cap { width: 92px; flex: none; }
+
+.og-invite { display: grid; gap: var(--s2); padding: var(--s4); border-radius: 16px; box-shadow: 0 0 0 1.5px var(--hairline); }
+.og-results { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.og-results li { display: flex; align-items: center; gap: var(--s2); min-width: 0; padding: 6px 0; border-bottom: 1px solid var(--hairline); font: 500 13px/18px var(--font); }
+.og-results li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+.og-results li small { color: var(--accent-11); font-weight: 600; }
+.og-results li.bad small { color: var(--text-3); }
+
+.og-table { display: grid; }
+.og-tr { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s2) var(--s3); padding: var(--s2) 0; border-bottom: 1px solid var(--hairline); min-width: 0; }
+.og-who { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; }
+.og-who b { font: 600 14px/20px var(--font); color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.og-who small { font: 500 12px/17px var(--font); color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.og-acts { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s2); }
+.og-acts .st-select select { min-width: 112px; height: 36px; }
+
+.og-more { border-top: 1px solid var(--hairline); padding-top: var(--s3); display: grid; gap: var(--s3); }
+.og-more > summary { cursor: pointer; font: 700 14px/20px var(--font); color: var(--text); list-style-position: inside; }
+.og-more[open] > summary { margin-bottom: var(--s2); }
+.og-price { margin: 0; font: 600 15px/22px var(--font); color: var(--text-2); }
+.og-price b { font: 800 26px/1 var(--font); letter-spacing: -0.02em; color: var(--text); }
+.og-txt { flex-basis: 100%; display: block; padding: var(--s2) var(--s3); border-radius: 10px; background: var(--gray-a3); font: 500 12px/18px ui-monospace, monospace; color: var(--text); overflow-wrap: anywhere; user-select: all; }

@@ -104,6 +104,7 @@ export default function GestureLayer(props: { onSettings?: (section?: string) =>
         // Auto: a finger writes (the engine holds it back while the pen is in use).
         return prefs().touchMode === "navigate" ? "pan" : "draw";
       },
+      writing: () => !isView() && !["hand", "interact", "lasso"].includes(tool()),
       mode: () => mode(),
       canEdit: () => !isView() && !controller.board.read_only() && controller.board.replay_state().length === 0,
       cancel: (id) => cancelPointer(input, id),

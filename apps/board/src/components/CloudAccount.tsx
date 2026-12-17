@@ -5,7 +5,7 @@ import { Show, createSignal } from "solid-js";
 import { bytes } from "./LibraryIcon";
 import { Icon } from "./Icon";
 import { showToast } from "../state";
-import { cloudMe, cloudOffline, cloudUser, devLogin, signIn, signInDev, signOut } from "../cloud/account";
+import { cloud, cloudMe, cloudOffline, cloudUser, devLogin, refreshUsage, signIn, signInDev, signOut } from "../cloud/account";
 import { explain } from "../cloud/api";
 import { openUpgrade } from "../cloud/billing";
 import "./Billing.css";
@@ -72,6 +72,36 @@ export function CloudSignIn(props: { compact?: boolean }) {
 }
 
 /** Signed in: avatar, name, plan, usage and sign out. Signed out: the button. */
+/**
+ * Asked once: teacher or student? Students are always free and never take
+ * a school's paid seat; a teacher whose school verified its email domain
+ * joins it right away.
+ */
+function RoleQuestion() {
+  const [busy, setBusy] = createSignal(false);
+  const answer = async (teacher: boolean) => {
+    setBusy(true);
+    try {
+      await cloud.json("PATCH", "/me", { roles: teacher ? { teacher: true } : { teacher: false, student: true } });
+      await refreshUsage();
+      if (teacher) void import("../cloud/orgs").then((m) => m.orgChanged());
+    } catch (e) {
+      showToast(explain(e), 5000);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Show when={cloudMe() && !cloudMe()!.teacher_confirmed && !cloudMe()!.roles?.student}>
+      <div class="bl-notice" role="group" aria-label="Teacher or student">
+        Do you teach? · আপনি কি শিক্ষক?
+        <button class="btn solid" disabled={busy()} onClick={() => void answer(true)}>I'm a teacher</button>
+        <button class="btn" disabled={busy()} onClick={() => void answer(false)}>I'm a student</button>
+      </div>
+    </Show>
+  );
+}
+
 export function CloudAccount(props: { compact?: boolean }) {
   return (
     <Show when={cloudUser()} fallback={<CloudSignIn compact={props.compact} />}>
@@ -87,6 +117,7 @@ export function CloudAccount(props: { compact?: boolean }) {
               <Icon name="exit" size={18} />
             </button>
           </div>
+          <RoleQuestion />
           <CloudUsage />
         </div>
       )}

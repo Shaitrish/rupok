@@ -196,12 +196,12 @@ export const DEFAULT_MODES: ModesConfig = {
   prepare: {
     chrome: chrome(["switcher", "title", "pagesToggle", "history", "insert", "replay", "open", "theme", "fullscreen", "settings", "save", "ai", "overflow", "pages", "zoom", "stats", "colors", "sizes"]),
     tools: ["pen", "highlighter", "eraser", "shape", "rect", "ellipse", "line", "arrow", "smartink", "text", "voice", "magic", "stamp", "lasso", "laser", "hand", "interact", "undo", "redo"],
-    dock: { position: "auto", orientation: "auto", minimized: false, pinned: ["shapes", "text", "voice", "magic", "stamp", "lasso"] },
+    dock: { position: "auto", orientation: "auto", minimized: false, pinned: ["shapes", "text", "voice", "stamp", "lasso"] },
   },
   teach: {
     chrome: chrome(["colors", "sizes"]),
     tools: ["pen", "highlighter", "eraser", "shape", "text", "voice", "magic", "stamp", "lasso", "laser", "smartink", "undo", "pager", "exit"],
-    dock: { position: "auto", orientation: "auto", minimized: false, pinned: ["shapes", "text", "voice", "magic", "stamp", "lasso", "smartink", "pager", "exit"] },
+    dock: { position: "auto", orientation: "auto", minimized: false, pinned: ["shapes", "text", "voice", "stamp", "lasso", "smartink", "pager", "exit"] },
   },
   view: {
     chrome: chrome(["switcher", "title", "pagesToggle", "open", "theme", "fullscreen", "overflow", "pages", "zoom"]),
@@ -219,7 +219,7 @@ export const CLASSIC_DOCK: Partial<DockConfig> = {
   size: "l",
   groups: [
     { id: "left", label: "Menu", items: ["menu", "mode", "toolbox", "ai"] },
-    { id: "centre", label: "Tools", items: ["lasso", "pen", "magic", "eraser", "shapes", "hand", "recognize", "stamp", "undo", "redo"] },
+    { id: "centre", label: "Tools", items: ["lasso", "pen", "eraser", "shapes", "hand", "recognize", "stamp", "undo", "redo"] },
     { id: "right", label: "Pages", items: ["pager"] },
   ],
 };

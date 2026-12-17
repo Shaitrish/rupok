@@ -32,6 +32,7 @@ import VoiceLayer from "./voice/VoiceLayer";
 import VoiceBoard from "./voice/VoiceBoard";
 import MagicPenCursor from "./magicPen/MagicPenCursor";
 import MagicPenTool from "./magicPen/MagicPenTool";
+import SmartRepeatGhost from "./smartRepeat/Ghost";
 import { LibraryRoot } from "./components/Library";
 import { UpgradeHost } from "./components/Billing";
 import { openUpgrade, refreshBilling, takeBillingParams } from "./cloud/billing";
@@ -206,6 +207,8 @@ export default function App() {
         {/* The magic pen drawing what the teacher asked for (magicPen/). */}
         <MagicPenTool />
         <MagicPenCursor />
+        {/* Smart repeat: the faint continuation of a pattern, and its Fill chip (smartRepeat/). */}
+        <Show when={ready()}><SmartRepeatGhost /></Show>
       </div>
       <Show when={ready() && embedEntry}>
         {/* The embedded viewer: page arrows, Download PDF, Make a copy (EmbedBar.tsx). */}

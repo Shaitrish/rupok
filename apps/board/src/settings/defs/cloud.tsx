@@ -5,6 +5,7 @@ import { registerSettings } from "../registry";
 import type { SettingProps } from "../registry";
 import { CloudAccount, CloudUsage } from "../../components/CloudAccount";
 import { BillingPanel, ReceiptsList } from "../../components/Billing";
+import { OrgPanel } from "../../components/OrgPanel";
 import { cloudUser } from "../../cloud/account";
 import { libPrefs, setLibPrefs } from "../../library/prefs";
 
@@ -13,6 +14,9 @@ function Account(props: SettingProps) {
 }
 function Plan(props: SettingProps) {
   return <div class="st-embed" role="group" aria-labelledby={props.labelId}><BillingPanel /></div>;
+}
+function Org(props: SettingProps) {
+  return <div class="st-embed" role="group" aria-labelledby={props.labelId}><OrgPanel /></div>;
 }
 function Receipts(props: SettingProps) {
   return <div class="st-embed" role="group" aria-labelledby={props.labelId}><ReceiptsList /></div>;
@@ -41,6 +45,13 @@ registerSettings([
     keywords: ["plan", "pro", "upgrade", "subscription", "billing", "payment", "credits", "ai credits", "trial", "bkash", "nagad", "paddle", "manage subscription", "প্ল্যান", "আপগ্রেড", "বিকাশ", "নগদ", "পেমেন্ট"],
     when: () => !!cloudUser(),
     component: Plan,
+  },
+  {
+    id: "general.cloudOrg", category: "general", group: "Rupok Cloud", order: 213, type: "custom", layout: "block",
+    label: "Organisation", description: "Your school or coaching centre: teachers, seats, shared storage and AI credits.",
+    keywords: ["organisation", "organization", "school", "centre", "team", "members", "invite", "seats", "admin", "audit", "প্রতিষ্ঠান", "স্কুল", "কোচিং", "শিক্ষক", "আমন্ত্রণ", "সিট"],
+    when: () => !!cloudUser(),
+    component: Org,
   },
   {
     id: "general.cloudReceipts", category: "general", group: "Rupok Cloud", order: 214, type: "custom", layout: "block",

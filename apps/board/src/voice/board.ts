@@ -419,8 +419,8 @@ function writeHandwriting(text: string, x: number, y: number, w: number, size: n
 async function drawIt(text: string, b: VoiceBox): Promise<FinishResult> {
   const pen = await import("../magicPen");
   if (!pen.penReady()) {
-    showToast("The magic pen needs a Claude API key: add it in Settings › AI.");
-    return { text, kind: "none", note: "no Claude API key on this board" };
+    showToast(pen.PEN_NEEDS);
+    return { text, kind: "none", note: "no AI for the magic pen: not signed in to Rupok Cloud and no own key (Settings › AI › Magic pen)" };
   }
   void pen.magicDraw(text, pen.penBoxAt(b.x, b.y)).catch((e) => showToast(String(e?.message ?? e)));
   return { text, kind: "drawing" };

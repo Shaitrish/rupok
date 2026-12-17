@@ -1,7 +1,7 @@
 // The magic pen: the teacher says "draw a plant cell" and a pen draws it on
 // the board, outline first, then each part, then the labels, starting about
-// a second later. Built for latency: one fast model call (Claude Haiku, no
-// thinking, no tools, no history) that streams one drawing command per line
+// a second later. Built for latency: one fast model call (no thinking, no
+// tools, no history) that streams one drawing command per line
 // (parse.ts); each line is drawn the moment it is complete, while the model
 // is still writing the next. The engine's draw-on reveal animates every
 // stroke and a pen cursor (MagicPenCursor.tsx) rides its tip.
@@ -10,10 +10,16 @@
 // is put on the board only when the pen has finished the one before: parts
 // and their labels appear in the order they were written. Each line is its
 // own undo step; the toast's Undo takes back the whole drawing.
+//
+// Who runs the model (penText, providers.ts): the teacher's own key for any
+// provider, straight from this device; else Rupok Cloud (POST
+// /api/v1/ai/draw) on their AI credits. Both send the prompts in prompts.ts.
 
 import Anthropic from "@anthropic-ai/sdk";
 import { controller as c } from "../controller";
 import { claudeKey } from "../handwriting";
+import { cloud, cloudUser } from "../cloud/account";
+import { CloudError, explain } from "../cloud/api";
 import { camera, color, hex, pageIndex, pages, showToast, sizes } from "../state";
 import { inkForBoard } from "../dock";
 import { setAiToast } from "../aiAction/state";
@@ -24,50 +30,86 @@ import * as inkSound from "../inkSound";
 import { brushOf } from "../brushes";
 import { type Cmd, HANDS, type Hand, type InkStroke, LineParser, type Pt, arcPoints, placeText, polyline, smooth, strokesOnGrid } from "./parse";
 import { penBusy, setPenBusy, setPenHome, setPenTip } from "./state";
+import { penAi, penModel, penProvider, penRoute, penRouteLabel, streamOpenAi } from "./providers";
+import { DRAW_SYSTEM, MATH_PROMPT, drawText } from "./prompts";
 
-/** Drawing from words (voice, agents): the fastest model, so the pen starts at once. */
-const FAST = "claude-haiku-5-5";
-/** Working from a selection (Fix this, Visualize…): reading a rough sketch or
- * handwritten maths well matters more than half a second. */
-const SHARP = "claude-sonnet-5-5";
+// Models: a fast one for drawing from words (voice, agents), so the pen starts
+// at once; a sharper one that can see for work from a selection (Fix this,
+// Visualize…), where reading a rough sketch matters more than half a second.
+// Presets and the teacher's choice: providers.ts.
 const AGENT = "Magic pen";
 
-const SYSTEM = `You are the magic pen on a classroom whiteboard. The teacher asks for a drawing and you draw it with pen commands. The board draws each line live in front of the class the moment you finish it, so the class watches the drawing grow.
+/** One model call for the pen: a drawing (command lines) or Convert to maths (LaTeX lines). */
+interface PenAsk {
+  task: "draw" | "math";
+  prompt?: string;
+  /** Canvas height on the 1000-wide grid. */
+  height?: number;
+  dark?: boolean;
+  sharp?: boolean;
+  image?: string;
+  text?: string;
+  where?: string;
+  strokes?: string;
+}
 
-Output ONLY command lines, one per line. No prose, no numbering, no markdown, no code fences. Your first line is already drawing.
+/** The model's text, piece by piece as it is written. The own-key path
+ * builds the prompts here; Rupok Cloud builds the very same ones
+ * (prompts.ts, copied to the server) from these fields. */
+async function penText(ask: PenAsk, onText: (t: string) => void, signal?: AbortSignal): Promise<void> {
+  const route = penRoute();
+  if (!route) throw new Error(PEN_NEEDS);
+  if (route === "own") {
+    const math = ask.task === "math", sharp = math || !!ask.sharp;
+    const text = math ? MATH_PROMPT : drawText({ prompt: ask.prompt ?? "", height: ask.height ?? 562, dark: ask.dark, image: !!ask.image, text: ask.text, where: ask.where, strokes: ask.strokes });
+    if (penProvider().id !== "anthropic") return streamOpenAi({ system: math ? undefined : DRAW_SYSTEM, text, image: ask.image, sharp }, onText, signal);
+    const client = new Anthropic({ apiKey: claudeKey(), dangerouslyAllowBrowser: true, maxRetries: 1 });
+    const stream = client.messages.stream(
+      {
+        model: penModel(sharp),
+        max_tokens: math ? 1500 : 4000,
+        // Latency first: no thinking, the drawing streams at once (Sonnet
+        // turns thinking off with between_tools).
+        thinking: sharp ? { type: "between_tools" } : { type: "disabled" },
+        output_config: { effort: "low" },
+        system: math ? undefined : [{ type: "text", text: DRAW_SYSTEM, cache_control: { type: "ephemeral" } }],
+        messages: [{
+          role: "user",
+          content: [
+            ...(ask.image ? [{ type: "image" as const, source: { type: "base64" as const, media_type: "image/png" as const, data: ask.image } }] : []),
+            { type: "text" as const, text },
+          ],
+        }],
+      },
+      { signal },
+    );
+    stream.on("text", onText);
+    await stream.finalMessage();
+    return;
+  }
+  // Rupok Cloud streams the model's text back as plain text; a failure part
+  // way is a last "#!error …" line (a comment the parser already skips).
+  const res = await cloud.raw("POST", "/ai/draw", JSON.stringify(ask), { "Content-Type": "application/json" }, false, signal);
+  const reader = res.body!.getReader();
+  const dec = new TextDecoder();
+  let all = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    const t = dec.decode(value, { stream: true });
+    all += t;
+    onText(t);
+  }
+  const failed = /#!error (.*)\s*$/.exec(all);
+  if (failed) throw new Error(failed[1].trim());
+}
 
-The canvas is 1000 units wide; its height is given with the request. Origin top-left, y grows down. Keep everything inside, 30 units from the edges.
-
-Commands:
-ellipse cx cy rx ry
-circle cx cy r
-rect x y w h            (add "round" for rounded corners)
-line x1 y1 x2 y2
-arrow x1 y1 x2 y2
-curve x,y x,y x,y …     a smooth line through 3-24 points; add "closed" to join the end to the start
-poly x,y x,y x,y …      straight edges with sharp corners; add "closed" to join the end to the start
-arc cx cy r from to     part of a circle, angles in degrees (0 right, 90 down, -90 up): "arc 500 300 120 -90 90" is the right half
-dots x,y x,y …          small dots, at most 12 per line
-label x y "text" -> tx ty   a short label at x,y with a pointer line to the part at tx,ty (add fit=N)
-text x y "words"        a line of writing, left edge at x (or its middle with center, its right end with right), middle of the line at y; add fit=N. At most 45 characters; the next line about 1.5 × size lower
-# words                 a comment naming the next layer (not drawn)
-
-Options at the end of a line: #rrggbb colour, fill=#rrggbbaa (light fills: alpha 30 to 60), w=N line width (2 to 8), brush=pen|ballpoint|fountain|marker|pencil|chalk|brush|neon (the pen style of a line or shape), size=N text or dot size (default 30 for text, 10 for dots), dash; for text and labels also fit=N, center or right, and hand=print|joined|cursive. Leave colour, width and brush out to use the teacher's own pen.
-
-Draw like a good teacher at the board:
-- Order: the biggest outline first, then the parts inside from large to small, then small details, labels last. Before each layer write a # comment naming it.
-- Clean lines: anything straight is line, arrow, rect or poly, never curve. Round parts of standard symbols are arc or ellipse (an AND gate is a poly for its flat back plus an arc for its front). Use curve only for organic shapes.
-- Real shapes and proportions: put each part where it really is. Organic shapes (cells, membranes, organs, leaves, coastlines) are "curve … closed" with 8 to 16 points, not perfect circles. Machines, circuits and charts use rect, line and arrow.
-- Simple, clear textbook-diagram style: 15 to 45 commands in all, no shading, no decoration.
-- Writing never overlaps anything. A character is about 0.5 × size wide (size 30: 15 units a character, so "Place values:" is about 195 units). Give every text and label fit=N, the free width it may use before the next thing; it is shrunk to fit. To put a word or number in the middle of a box, use center with x at the box's middle.
-- Pointer lines are short and run straight to the nearest edge of their part, never across other parts or writing. If a label has no clear room next to its part, leave it out.
-- When there are labels, keep the drawing in the middle (x 220 to 780) and put every label in a side margin, at least 50 units apart vertically, each pointing at its part. The label's x y is where its pointer line starts, right beside the text: x 200 for a label in the left margin (its text is written to the left of that point), x 800 for one in the right margin (text to the right). Labels are 1 to 3 words in the language the teacher used.
-- Drawings: work like an illustrator, not with one pencil. Pick the brush and colour that suit each part, e.g. a cell: the membrane in brush=brush, organelles in brush=marker with light fills, fine detail (ribosomes, ER folds) in brush=pencil, something that glows or matters most in brush=neon. Use 3 to 6 colours that belong together and read on the board, light fills (alpha 30 to 60) to give parts body. Plain diagrams (circuits, flowcharts, graphs, tables) stay clean: one or two colours, brush=pen.
-- Writing: text and labels stay in the teacher's own pen and handwriting: leave colour and hand out. Only a title or heading may have its own look: hand=cursive (elegant) or hand=joined, and a colour.
-- If the request is not something to draw, draw the closest useful diagram.
-- "Fix this": the canvas is exactly the area of the picture, and the rough original has been removed. You also get the original strokes as points on the same grid. Redraw every part of it (all of its lines, wires and labels, not only the biggest shape) cleanly in the same place and size: straight lines, true shapes, the symbol that was meant (a rough AND gate becomes a clean AND gate with its input and output wires), neat writing in the same words. Add nothing new.
-- "On the page": the canvas is the whole page and you are told where the teacher's selection is, with its lines. If the request is about the selection itself (fill it in, label it, mark, complete or correct it), write on it at its own coordinates: inside its cells (centred, with fit= the cell width) or next to its parts. Never redraw what is there. If the request asks for something new, draw it only in the free room given, never over the selection.
-- When the teacher selected something on the board, you get a picture of it: read it carefully (handwriting, maths, a word, a diagram) and do what was asked about it. Never copy the selection out again. A graph has axes with ticks and labels and accurately computed points; a request to explain or note something is a few short text lines, with a small sketch when it helps.`;
+/** A sentence the teacher can act on. */
+const penError = (e: any): string =>
+  e instanceof Anthropic.AuthenticationError ? "Claude did not accept the API key (Settings › AI)."
+  : e instanceof CloudError && e.code === "insufficient_credits" ? "Out of Rupok AI credits. Top up, or use your own AI key in Settings › AI › Magic pen."
+  : e instanceof CloudError ? explain(e)
+  : String(e?.message ?? e);
 
 export interface PenBox { x: number; y: number; w: number; h: number }
 
@@ -96,7 +138,8 @@ let run: Run | null = null;
 /** The magic pen's writing sound is playing. */
 let penVoice = false;
 let raf = 0;
-export const penReady = () => claudeKey().startsWith("sk-ant-");
+export const penReady = () => penRoute() !== null;
+export const PEN_NEEDS = "The magic pen needs Rupok Cloud (sign in) or your own AI key (Settings › AI › Magic pen).";
 
 /** Where to draw: from the tapped point to the page's edges, or the whole
  * page when that leaves too little room. */
@@ -143,7 +186,7 @@ export interface PenContext {
 
 export async function magicDraw(prompt: string, box: PenBox = penBoxAt(), ctx: PenContext = {}): Promise<{ commands: number; page: number; error?: string }> {
   stopMagicPen();
-  if (!penReady()) throw new Error("The magic pen needs a Claude API key: add it in Settings › AI.");
+  if (!penReady()) throw new Error(PEN_NEEDS);
   const before = ctx.before ?? 0;
   const r: Run = {
     ac: new AbortController(), queue: [], box, page: c.board.page_index() + 1, ops: before, before, ink: { ...teacherPen(), ...definedOnly(ctx.ink ?? {}) }, brush: brushOf("pen"), said: "",
@@ -156,45 +199,23 @@ export async function magicDraw(prompt: string, box: PenBox = penBoxAt(), ctx: P
   const parser = new LineParser();
   const bg = pages()[pageIndex()]?.bg_color ?? 0xffffffff;
   const H = Math.round((1000 * box.h) / box.w);
+  const route = penRoute();
   try {
-    const client = new Anthropic({ apiKey: claudeKey(), dangerouslyAllowBrowser: true, maxRetries: 1 });
-    const stream = client.messages.stream(
-      {
-        model: ctx.sharp ? SHARP : FAST,
-        max_tokens: 4000,
-        // Latency first: no thinking, the drawing streams at once (Sonnet
-        // turns thinking off with between_tools).
-        thinking: ctx.sharp ? { type: "between_tools" } : { type: "disabled" },
-        output_config: { effort: "low" },
-        system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }],
-        messages: [{
-          role: "user",
-          content: [
-            ...(ctx.image ? [{ type: "image" as const, source: { type: "base64" as const, media_type: "image/png" as const, data: ctx.image } }] : []),
-            {
-              type: "text" as const,
-              text: [
-                ctx.image ? "The picture is what the teacher selected on the board." : "",
-                ctx.text ? `Typed text in the selection: ${ctx.text.slice(0, 1500)}` : "",
-                ctx.where ?? "",
-                ctx.strokes ? `The original strokes, on the canvas grid:\n${ctx.strokes}` : "",
-                `Canvas: 1000 × ${H}. Board: ${(bg >>> 8) < 0x808080 ? "dark" : "light"}.`,
-                `Draw: ${prompt}`,
-              ].filter(Boolean).join("\n"),
-            },
-          ],
-        }],
-      },
-      { signal: r.ac.signal },
-    );
-    stream.on("text", (d) => { r.said += d; if (run === r) r.queue.push(...parser.feed(d)); });
-    await stream.finalMessage();
+    const ask: PenAsk = {
+      task: "draw", prompt, height: H, dark: (bg >>> 8) < 0x808080, sharp: !!ctx.sharp,
+      image: ctx.image, text: ctx.text, where: ctx.where, strokes: ctx.strokes,
+    };
+    await penText(ask, (d) => { r.said += d; if (run === r) r.queue.push(...parser.feed(d)); }, r.ac.signal);
     r.queue.push(...parser.end());
-    console.info(`[magic pen] ${ctx.sharp ? SHARP : FAST} wrote:\n${r.said}`);
+    console.info(`[magic pen] wrote (${penRouteLabel()}):\n${r.said}`);
   } catch (e: any) {
     if (!r.ac.signal.aborted) {
-      r.error = e instanceof Anthropic.AuthenticationError ? "Claude did not accept the API key (Settings › AI)." : String(e?.message ?? e);
-      showToast(`Magic pen: ${r.error}`);
+      r.error = penError(e);
+      // The teacher's own AI failed (Ollama not running, a bad key…): offer
+      // Rupok Cloud, never switch to it silently (it bills their credits).
+      if (route === "own" && cloudUser())
+        setAiToast({ id: Date.now(), agent: AGENT, label: r.error, action: { label: "Use Rupok Cloud", run: () => { penAi.write({ source: "cloud" }); setAiToast(null); } } });
+      else showToast(`Magic pen: ${r.error}`);
     }
   } finally {
     r.streaming = false;
@@ -404,7 +425,7 @@ export const FIX_PROMPT = "Fix this: redraw it cleanly in the same place.";
  * numbers") or ask for something new: the pen gets the whole page, knows
  * exactly where the selection and its lines are, and where there is room. */
 export async function drawAboutSelection(prompt: string, opts: { fix?: boolean; onPage?: boolean } = {}): Promise<void> {
-  if (!penReady()) throw new Error("The magic pen needs a Claude API key: add it in Settings › AI.");
+  if (!penReady()) throw new Error(PEN_NEEDS);
   const ids: string[] = JSON.parse(c.board.selection_json() || "[]");
   const page = c.board.page_index() + 1;
   let bounds: PenBox | null = null;
@@ -472,7 +493,7 @@ function selectedInk(): { strokes: InkStroke[]; main: { color?: string; width?: 
  * picture and typeset maths takes its place, one undo step. No offline
  * recogniser: fractions, roots and powers need a model that can see. */
 export async function convertToMath(): Promise<void> {
-  if (!penReady()) throw new Error("Convert to maths needs a Claude API key: add it in Settings › AI.");
+  if (!penReady()) throw new Error("Convert to maths needs Rupok Cloud (sign in) or your own AI key (Settings › AI › Magic pen).");
   const ids: string[] = JSON.parse(c.board.selection_json() || "[]");
   if (!ids.length) return;
   const page = c.board.page_index() + 1;
@@ -484,25 +505,13 @@ export async function convertToMath(): Promise<void> {
   setPenBusy(true);
   setPenHome({ x: b.x + b.w / 2, y: b.y + b.h / 2, page });
   try {
-    const client = new Anthropic({ apiKey: claudeKey(), dangerouslyAllowBrowser: true, maxRetries: 1 });
-    const msg = await client.messages.create({
-      model: SHARP,
-      max_tokens: 1500,
-      thinking: { type: "between_tools" },
-      output_config: { effort: "low" },
-      messages: [{
-        role: "user",
-        content: [
-          { type: "image", source: { type: "base64", media_type: "image/png", data: image } },
-          {
-            type: "text",
-            text: "This is handwritten maths from a classroom board. Write it as LaTeX, exactly as written (do not solve or change it). " +
-              "One line of output per written line, no $ signs, no code fences, no words. If it is not maths, write it as plain text on one line.",
-          },
-        ],
-      }],
-    });
-    const out = msg.content.flatMap((x) => (x.type === "text" ? [x.text] : [])).join("").replace(/```[a-z]*|```/g, "").trim();
+    let said = "";
+    try {
+      await penText({ task: "math", image }, (t) => (said += t));
+    } catch (e) {
+      throw new Error(penError(e));
+    }
+    const out = said.replace(/```[a-z]*|```/g, "").trim();
     const lines = out.split("\n").map((l) => l.trim().replace(/^\$+|\$+$/g, "")).filter(Boolean).slice(0, 12);
     if (!lines.length) throw new Error("Claude could not read it. Try selecting just the maths.");
     const tall = lines.some((l) => /\\frac|\\sqrt|\^|_/.test(l));
@@ -532,14 +541,14 @@ export async function onMagicDrawOp(op: any): Promise<any> {
   if (op.about_selection === true) {
     if (c.board.selection_json() === "[]") throw new Error("nothing is selected: ask the teacher to lasso what to draw about, or leave out about_selection");
     await drawAboutSelection(prompt.slice(0, 500), op.fix === true ? { fix: true } : { onPage: true });
-    return { page: c.board.page_index() + 1, note: "Drawn beside the selection with the magic pen; the teacher can undo it from the toast." };
+    return { page: c.board.page_index() + 1, via: penRouteLabel(), note: "Drawn beside the selection with the magic pen; the teacher can undo it from the toast." };
   }
   const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
   const [x, y, w, h] = [num(op.x), num(op.y), num(op.w), num(op.h)];
   const box = x !== undefined && y !== undefined && w && h && w > 0 && h > 0 ? { x, y, w, h } : penBoxAt(x, y);
   const r = await magicDraw(prompt.slice(0, 500), box);
   if (r.error) throw new Error(r.error);
-  return { drawn: r.commands, page: r.page, box, note: "Drawn live with the magic pen; the teacher can undo it from the toast." };
+  return { drawn: r.commands, page: r.page, box, via: penRouteLabel(), note: "Drawn live with the magic pen; the teacher can undo it from the toast." };
 }
 
 /** Test hook (e2e). */

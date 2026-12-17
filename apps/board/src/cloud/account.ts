@@ -58,6 +58,9 @@ export async function refreshCloud(): Promise<void> {
     setCloudUser(s.user);
     if (s.user) await refreshUsage();
     else setCloudMe(null);
+    // Back from an organisation invite link (?org_invite=…): join once signed in.
+    if (s.user && location.search.includes("org_invite="))
+      void Promise.all([import("./orgs"), import("../state")]).then(([o, st]) => o.takeInviteParam(st.showToast));
   } catch {
     setCloudOffline(true);
     setCloudUser(null);

@@ -101,6 +101,12 @@ registerSettings([
     demo: penDemo(key), ...pref(key),
   })),
   {
+    id: "pen.smartRepeat", category: "pen", group: "Smart ink", order: 210, type: "toggle", label: "Smart repeat",
+    description: "Draw the same thing two or three times (waves on a line, tick marks, circles in a row, lines across a box) and a faint copy shows how it carries on. Tap it, or Fill, to draw it; keep writing and it fades. Your ink never changes by itself. Off by default.",
+    keywords: ["repeat", "pattern", "continue", "autocomplete", "columns", "ticks", "wave", "পুনরাবৃত্তি", "প্যাটার্ন"],
+    ...pref("smartRepeat"),
+  },
+  {
     id: "pen.teachHandwriting", category: "pen", group: "Smart ink", order: 220, type: "action",
     label: "Teach Rupok my handwriting",
     description: "Write each digit, letter and sign once so your maths is read better (Solve this also writes in your hand). Kept on this device.",

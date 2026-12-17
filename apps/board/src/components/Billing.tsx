@@ -36,7 +36,7 @@ const CENTRE_POINTS = ["Pro for 5 teachers", "10 GB per teacher", "An admin view
 const SOURCE: Record<string, string> = { trial: "free trial", sslcommerz: "prepaid", paddle: "subscription", org: "through your school", invoice: "invoice", manual: "" };
 
 /** A labelled meter: used of limit. `limit` 0 hides the bar. */
-function Meter(props: { label: string; used: number; limit: number; text: string; warn?: boolean }) {
+export function Meter(props: { label: string; used: number; limit: number; text: string; warn?: boolean }) {
   const pct = () => (props.limit > 0 ? Math.min(100, (props.used / props.limit) * 100) : 0);
   return (
     <div class="bl-meter" classList={{ warn: props.warn ?? pct() >= 90 }}>
@@ -138,7 +138,7 @@ export function BillingPanel() {
           <For each={s().orgs}>
             {(o) => (
               <p class="bl-muted">
-                {o.role === "admin" ? "You manage" : "You're a teacher at"} <b>{o.name}</b> ({o.members} of {o.seats} seats used).
+                {o.role === "teacher" ? "You're a teacher at" : "You manage"} <b>{o.name}</b> ({o.members} of {o.seats} seats used).
               </p>
             )}
           </For>

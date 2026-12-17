@@ -12,7 +12,7 @@ import { APP_SLUG } from "./brand";
 import { claudeKey, keyVersion, setClaudeKey, setKeyVersion } from "./handwriting";
 import { live, liveHasChat } from "./live";
 import { jsonStore } from "./settings/bind";
-import { isWrite, quizCardOp, toOp } from "./apiTools";
+import { alwaysAsk, isWrite, quizCardOp, toOp } from "./apiTools";
 import type { CtxEntry } from "./chatContext";
 
 export type ApiProvider = "anthropic" | "openai" | "custom";
@@ -223,6 +223,7 @@ function toolOut(r: any): ToolOut {
 
 async function runTool(name: string, input: any): Promise<ToolOut> {
   if (name === "read_object_spec") return { text: (await import("../../../spec/smart-object.md?raw")).default };
+  if (name.startsWith("org_")) return toolOut(await (await import("./cloud/orgs")).runOrgTool(name, input ?? {}));
   const op = name === "add_quiz_card" ? await quizCardOp(input) : toOp(name, input ?? {});
   return toolOut(await live.runOp(op, apiLabel()));
 }
@@ -231,7 +232,9 @@ async function call(id: string, name: string, input: any, signal: AbortSignal): 
   const write = isWrite(name);
   const title = `rupok: ${name}`;
   update({ sessionUpdate: "tool_call", toolCallId: id, title, status: "pending", kind: write ? "edit" : "read", rawInput: input });
-  if (write && !alwaysAllow) {
+  // always_ask tools (organisation rosters, invites, roles, removals) ask every time, reads included:
+  // they send other people's emails to the AI provider or change who is in a school.
+  if ((write && !alwaysAllow) || alwaysAsk(name)) {
     const o = await ask(id, name, input, signal);
     if (o === "always") alwaysAllow = true;
     if (o !== "allow" && o !== "always") {

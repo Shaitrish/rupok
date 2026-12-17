@@ -3,6 +3,7 @@
 import { allowEdit, live } from "../../live";
 import { ClaudeKeyField, ConnectAiSection, HandwritingStatus } from "../../components/settings/AiSettings";
 import { registerSettings } from "../registry";
+import { PenAiSection } from "../../magicPen/PenAiSettings";
 
 registerSettings([
   {
@@ -30,5 +31,11 @@ registerSettings([
     description: "Optional. Reads English, বাংলা and maths with Claude on your own Anthropic account, and runs the AI chat when you pick API key there. Kept only on this device, never in lessons or exported settings.",
     keywords: ["api key", "anthropic", "sk-ant", "Bangla", "Bengali", "বাংলা", "math", "handwriting provider"],
     component: ClaudeKeyField,
+  },
+  {
+    id: "ai.penAi", category: "ai", group: "Magic pen", order: 200, type: "section", label: "Magic pen AI",
+    description: "Which AI draws for the magic pen: Rupok Cloud on your AI credits, or your own key for Claude, ChatGPT, Gemini, Grok, OpenRouter, Groq, DeepSeek, Mistral or a server on this computer.",
+    keywords: ["magic pen", "draw", "diagram", "api key", "provider", "OpenAI", "ChatGPT", "Gemini", "Grok", "OpenRouter", "Groq", "DeepSeek", "Mistral", "Ollama", "LM Studio", "credits", "ম্যাজিক পেন"],
+    component: PenAiSection,
   },
 ]);

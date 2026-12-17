@@ -74,7 +74,7 @@ function Place() {
   );
 }
 
-function Ask(props: { a: { page: number; x: number; y: number; w: number; h: number } }) {
+function Ask(props: { a: { page: number; x: number; y: number; w: number; h: number; about?: boolean } }) {
   const [text, setText] = createSignal("");
   let input!: HTMLInputElement;
   onMount(() => input.focus());
@@ -90,7 +90,8 @@ function Ask(props: { a: { page: number; x: number; y: number; w: number; h: num
     setPenAsk(null);
     try {
       const m = await import("./index");
-      await m.magicDraw(prompt, { x: a.x, y: a.y, w: a.w, h: a.h });
+      if (a.about) await m.drawAboutSelection(prompt);
+      else await m.magicDraw(prompt, { x: a.x, y: a.y, w: a.w, h: a.h });
     } catch (e: any) {
       showToast(`Magic pen: ${e?.message ?? e}`);
     }
@@ -108,7 +109,7 @@ function Ask(props: { a: { page: number; x: number; y: number; w: number; h: num
         <input
           ref={input}
           type="text"
-          placeholder="What should the pen draw?"
+          placeholder={props.a.about ? "What should the pen do with this?" : "What should the pen draw?"}
           aria-label="What should the magic pen draw"
           value={text()}
           onInput={(e) => setText(e.currentTarget.value)}
