@@ -76,6 +76,12 @@ let tier = q.get("tier");
 if (!TIERS.includes(tier)) tier = store.get("rupok.v2.tier");
 if (!TIERS.includes(tier)) tier = detectTier();
 if (tier !== "none" && !hasWebGL2()) tier = "none";
+// Render the 3D no denser than 1.5× (1.25× below "high"): on a high-DPI laptop it would
+// otherwise draw up to four times the pixels for a hardly visible gain.
+{
+  const real = window.devicePixelRatio || 1;
+  if (real > 1.25) Object.defineProperty(window, "devicePixelRatio", { configurable: true, get: () => Math.min(real, tier === "high" ? 1.5 : 1.25) });
+}
 
 // ----------------------------------------------------------- shared state ---
 let theme = doc.dataset.theme || (mm("(prefers-color-scheme: dark)").matches ? "dark" : "light");
@@ -361,6 +367,29 @@ whenActive().then(() => {
   const warmAll = () => idle(() => { for (const name of Object.keys(MODULES)) loadModule(name).catch(() => {}); }, { timeout: 4000 });
   if (document.readyState === "complete") warmAll(); else addEventListener("load", warmAll, { once: true });
   addEventListener("scroll", () => { if (recs.some((r) => r.wanted && !r.inst && !r.loading && !r.failed)) reconcile(); }, { passive: true });
+  // While the reader pauses, build the next chapter, so arriving at it does not stall the scroll.
+  let idleT = 0;
+  addEventListener("scroll", () => { clearTimeout(idleT); idleT = setTimeout(premount, 300); }, { passive: true });
+  function premount() {
+    const mid = innerHeight / 2, cur = recs.find((r) => { const b = r.sec.getBoundingClientRect(); return b.top <= mid && b.bottom >= mid; });
+    const next = cur && recs[cur.i + 1];
+    if (cur?.inst && next && !next.inst && !next.loading && !next.failed) { next.wanted = true; reconcile(); }
+  }
+  // "high" picked by the device check but the GPU can't keep up: after ~2 s of scrolling with
+  // frames slower than 24 ms, drop to "mid" for this visit and rebuild what is on screen.
+  if (tier === "high" && !q.get("tier") && !store.get("rupok.v2.tier")) {
+    const dts = [];
+    let last = 0, moved = 0;
+    addEventListener("scroll", () => { moved = performance.now(); }, { passive: true });
+    const tick = (now) => {
+      if (last && now - moved < 200) dts.push(now - last);
+      last = now;
+      if (dts.length < 120) { requestAnimationFrame(tick); return; }
+      dts.sort((a, b) => a - b);
+      if (dts[60] > 24) { tier = "mid"; for (const r of recs) if (r.inst) destroyRec(r); reconcile(); }
+    };
+    requestAnimationFrame(tick);
+  }
   if (location.hash) requestAnimationFrame(() => jumpTo(location.hash.slice(1), true));
 });
 

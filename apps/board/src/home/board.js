@@ -25,6 +25,7 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger.js";
 import { Timeline, render, tip, drawPen, wobble, smooth, ellipse, seg, rrect, writeLevel, writeVoice } from "./ink.js";
 import { CHALK } from "./scenes.js";
+import { drawToolbar, TOOLBAR_ASPECT } from "./toolbar.js";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -1984,6 +1985,10 @@ const CSS = `
 .rk-board .layers2d canvas{position:absolute;inset:0;width:100%;height:100%}
 .rk-board .scrim{position:absolute;left:0;right:0;bottom:0;height:min(34svh,calc(var(--band) + 40px));pointer-events:none;opacity:0;transition:opacity .45s ease;background:linear-gradient(to top,color-mix(in srgb,var(--bg,#0d0f11) 72%,transparent),color-mix(in srgb,var(--bg,#0d0f11) 30%,transparent) 70%,transparent)}
 .rk-board .scrim.on{opacity:1}
+/* Inside the board: the app's Classic toolbar along the bottom of the board, above the captions (toolbar.js). */
+.rk-board .stage canvas.tbar{inset:auto 0 var(--band) 0;height:auto;aspect-ratio:24/1;opacity:0;pointer-events:none}
+.rk-board.m2d .stage canvas.tbar{left:5vw;right:auto;width:calc(100% - 10vw);bottom:calc(var(--band) + 2svh)}
+.rk-board .stage.portrait canvas.tbar{display:none}
 .rk-board .copy{position:absolute;inset:0;pointer-events:none}
 .rk-board .sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
 /* Captions are a lower third in the band under the board: copy and art never share pixels. */
@@ -2177,6 +2182,7 @@ function templateHTML(lang) {
   <div class="layers2d" aria-hidden="true"><div class="box"></div></div>
   <canvas class="pen" aria-hidden="true"></canvas>
   <div class="scrim" aria-hidden="true"></div>
+  <canvas class="tbar" aria-hidden="true"></canvas>
   <div class="copy">
     ${cap("say", 0.05, 0.22, `<div class="l">${kick(T.k03)}${headingHTML("h2", T_EN.h03, T_BN.h03, lang)}</div><div class="r">${p(T.p03)}${demo}${alt("The magic pen draws a labelled plant cell: wall, membrane, vacuole, nucleus, chloroplasts, mitochondria, ER, Golgi, ribosomes and more.")}</div>`)}
     ${cap("smart", 0.3, 0.4, `<div class="l">${headingHTML("h3", "A Smart Object", "স্মার্ট অবজেক্ট", lang)}</div><div class="r">${p(T.d3)}<p class="mute row3"${L}>${esc(T.drag)} <button class="b-lab3" aria-pressed="false">Hide labels</button></p>${alt("A 3D cross-section of the plant cell stands up from the drawing: wall, membrane, nucleus, vacuole, chloroplasts, mitochondria, ER, Golgi and ribosomes.")}</div>`)}
@@ -2452,7 +2458,7 @@ export function mount(container, opts = {}) {
   container.appendChild(stageEl);
   const $ = (q) => stageEl.querySelector(q), $$ = (q) => [...stageEl.querySelectorAll(q)];
   const el = {
-    gl: $(".gl"), flat: $(".flat"), pen: $(".pen"), sheen: $(".sheen"), layers: $(".layers2d"), lbox: $(".layers2d .box"), scrim: $(".scrim"),
+    gl: $(".gl"), flat: $(".flat"), tbar: $(".tbar"), pen: $(".pen"), sheen: $(".sheen"), layers: $(".layers2d"), lbox: $(".layers2d .box"), scrim: $(".scrim"),
     caps: $$(".cap"), menu: $(".aimenu"), menuSay: $(".aimenu .say2"), menuBtns: $$(".aimenu button"), tip: $(".tip"), tipB: $(".tip b"), tipT: $(".tip .tt"), vlab: $(".vlab"), rlab: $(".rlab"), pins: $(".pins"), leads: $(".leads"),
     chip: $(".chip-prompt"), c3dt: $(".c3dt"), lab3: $(".b-lab3"), try: $(".try"), tryOpen: $(".tryopen"), legend: $(".legend"), stop: $(".b-stop"), presetBtns: $$(".try [data-preset]"), say: $(".say"), sayIn: $(".say input"), reply: $(".reply"), lab: $(".b-lab"),
     paused: $(".paused"), styles: $(".styles"), styleBtns: $$(".styles [data-style]"), note: $(".styles .note"),
@@ -2486,6 +2492,7 @@ export function mount(container, opts = {}) {
     S.dprCap = S.tier === "low" ? 1.25 : mq("(pointer: coarse)") ? 1.5 : 2;
     const portrait = S.H > S.W * 1.05, changed = portrait !== S.portrait || !S.lay;
     S.portrait = portrait;
+    stageEl.classList.toggle("portrait", portrait);
     if (changed) S.lay = layoutFor(portrait);
     return changed;
   }
@@ -2816,9 +2823,10 @@ export function mount(container, opts = {}) {
   function fitRect(j, r, kind, out) {
     const W = S.W, H = S.H, top = S.portrait ? 54 : Math.max(18, H * 0.04), side = S.portrait ? 12 : W * 0.03, bm = kind === "cell3d" ? (S.portrait ? 250 : bandMin("cap")) : bandMin(kind);
     const lw = S.lay.W, lh = S.lay.H, rw = (r[2] - r[0]) / 100, rh = (r[3] - r[1]) / 100;
-    const s = Math.min((W - 2 * side) / rw, (H - top - bm) / rh);
+    const tb = S.portrait ? 0 : W * TOOLBAR_ASPECT; // the Classic toolbar sits on top of the band
+    const s = Math.min((W - 2 * side) / rw, (H - top - bm - tb) / rh);
     const fill = S.portrait && kind !== "cell3d", band = fill ? Math.max(bm, H - top - rh * s - 6) : bm;
-    const sy = fill ? top + (rh * s) / 2 : top + (H - top - band) / 2;
+    const sy = fill ? top + (rh * s) / 2 : top + (H - top - band - tb) / 2;
     pageCenter(j, PC);
     out.x = PC.x + ((r[0] + r[2]) / 2 - lw / 2) / 100;
     out.y = PC.y + (lh / 2 - (r[1] + r[3]) / 2) / 100 + (sy - H / 2) / s;
@@ -3733,7 +3741,25 @@ export function mount(container, opts = {}) {
       ? `<li><b>${bnNum(it.n)}</b><span lang="bn">${esc(it.bn)}<small lang="en" style="font-family:var(--font-body)">${esc(it.en)}</small></span></li>`
       : `<li><b>${it.n}</b><span>${esc(it.en)}<small lang="bn">${esc(it.bn)}</small></span></li>`).join("");
   }
+  /** The Classic toolbar (toolbar.js): repainted for its size and theme; on with the board, off in the doors. */
+  function updateToolbar(P) {
+    const c = el.tbar;
+    if (S.portrait) return;
+    const d = Math.min(devicePixelRatio || 1, 2), w = Math.round((c.clientWidth || S.W) * d), h = Math.ceil(w * TOOLBAR_ASPECT);
+    const pg = clamp(Math.round(pageC(P)), 0, 2) + 1; // the board's three pages
+    const sig = `${w}|${S.theme}|${pg}`;
+    if (c._sig !== sig) {
+      c._sig = sig; c.width = w; c.height = h;
+      const g = c.getContext("2d");
+      g.clearRect(0, 0, w, h);
+      drawToolbar(g, 0, 0, w, h, S.theme === "dark", { page: `${S.lang === "bn" ? bnNum(pg) : pg} / ${S.lang === "bn" ? "৩" : "3"}` });
+    }
+    const op = (1 - clamp(S.cover, 0, 1)) * sstep(0.05, 0.07, P) * (1 - sstep(0.935, 0.95, P) * (S.last ? 0 : 1));
+    const o = op.toFixed(3);
+    if (c._o !== o) { c._o = o; c.style.opacity = o; }
+  }
   function updateUI(P, now, moved) {
+    updateToolbar(P);
     if (S.mode2d) S.band = bandMin(bandKind(P));
     if (Math.abs(S.band - S.bandPx) > 0.5) { S.bandPx = S.band; stageEl.style.setProperty("--band", S.band.toFixed(1) + "px"); if (S.mode2d) { S.fit = null; S.dirty = true; } }
     let cap = null;

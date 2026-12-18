@@ -24,6 +24,7 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger.js";
 import { Timeline, render as inkRender, wobble, smooth, ellipse, seg, rrect, drawPen, writeVoice } from "./ink.js";
 import { CHALK } from "./scenes.js";
+import { toolbarPlane, drawToolbar, toolbarHit, TOOLBAR_ASPECT } from "./toolbar.js";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -122,6 +123,12 @@ const TOOLS = [
   { key: "duster", en: "Duster", bn: "ডাস্টার" },
 ];
 
+// The board app's Classic toolbar on the glass (toolbar.js): the visitor picks the pen,
+// highlighter, laser or eraser (the duster) right on the board, as in the app.
+const TB_ITEMS = ["select", "pen", "highlighter", "eraser", "laser", "shapes", "hand", "magicPen", "undo", "redo"];
+const TB_OF = { pen: "pen", hl: "highlighter", laser: "laser", duster: "eraser" };
+const TOOL_OF = { pen: "pen", highlighter: "hl", laser: "laser", eraser: "duster" };
+const tbOpts = (tool) => ({ items: TB_ITEMS, active: TB_OF[tool] ?? "pen" });
 const CLOCK = { time: "12:30", label: "Tiffin break", labelBn: "টিফিনের বিরতি", chapter: "06" };
 
 // --------------------------------------------------------------- helpers ---
@@ -803,6 +810,9 @@ const CSS = `
 .rk-anyboard .labels.rk-pins .lcard{display:block;position:absolute;left:16px;right:16px;bottom:max(18px,3svh);padding:13px 15px 14px;border-radius:14px;border:1px solid var(--line,#2a2f35);background:color-mix(in srgb,var(--bg,#0d0f11) 90%,transparent);font:400 14px/1.5 var(--font-body,system-ui);color:var(--muted,#8b939e)}
 .rk-anyboard .lcard b{display:block;margin-bottom:3px;color:var(--fg,#eef0f2);font-weight:650;font-size:16px}
 .rk-anyboard .lcard i{font-style:normal;font-weight:600;font-size:11.5px;letter-spacing:.1em;color:var(--mint-ink,#3ee6b0);margin-right:8px}
+/* With a mouse the board's own Classic toolbar is the picker; this pill stays for the keyboard (shown on focus) and for touch, where the board's buttons are too small to tap. */
+@media (pointer:fine) and (min-width:761px){.rk-anyboard .tools:not(:focus-within) button,.rk-anyboard .tools:not(:focus-within) .sep{position:absolute;width:1px;height:1px;min-height:0;padding:0;overflow:hidden;clip-path:inset(50%)}
+.rk-anyboard .tools:not(:focus-within){padding:0;border-color:transparent;background:none;box-shadow:none}}
 .rk-anyboard .tools{position:absolute;left:var(--tools-x,50%);bottom:max(16px,3.2svh);display:flex;gap:4px;padding:5px;border-radius:999px;background:color-mix(in srgb,var(--bg,#0d0f11) 86%,transparent);border:1px solid var(--line,#2a2f35);box-shadow:0 18px 40px -18px rgba(0,0,0,.55);transform:translate3d(-50%,14px,0);opacity:0;visibility:hidden;transition:opacity .3s,transform .4s cubic-bezier(.2,.7,.2,1),visibility 0s linear .3s}
 .rk-anyboard .tools.on{pointer-events:auto;opacity:1;visibility:visible;transform:translate3d(-50%,0,0);transition:opacity .3s,transform .4s cubic-bezier(.2,.7,.2,1),visibility 0s}
 .rk-anyboard .tools button,.rk-anyboard .shells button{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 15px;border:0;border-radius:999px;background:transparent;color:var(--fg,#eef0f2);font:600 14px/1 var(--font-body,system-ui);cursor:pointer;white-space:nowrap;transition:background-color .2s,color .2s}
@@ -1609,12 +1619,15 @@ export function mount(container, opts = {}) {
   function setTool(key, explicit) {
     st.tool = key;
     st.toolExplicit = explicit && key != null;
+    st.forceRender = true;
     dom.toolBtns.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tool === key)));
     dom.tools.classList.toggle("rk-picked", !!st.toolExplicit);
     if (key !== "laser") { laser.lift(); }
     wake();
   }
   setTool(st.tool, false);
+  /** The tool the board's toolbar shows: the demo's while it plays, else the visitor's. */
+  const shownTool = () => (demo.phase === "run" && demo.actor.tool ? demo.actor.tool : st.tool);
 
   // --------------------------------------------------------------- input ---
   const ptrs = new Map();
@@ -1648,6 +1661,16 @@ export function mount(container, opts = {}) {
     if (st.mode === "gl" && pickLayer && labelsOn() && !handOn()) { pickLayer(e, true); return; }
     if (!canInput()) return;
     const touch = e.pointerType === "touch";
+    // The Classic toolbar along the bottom of the glass: pick a tool there, as in the app.
+    if ((e.pointerType !== "mouse" || e.button === 0) && toInk(e.clientX, e.clientY, P2) && P2.y > INK_H * (1 - (INK_W / INK_H) * TOOLBAR_ASPECT)) {
+      const id = toolbarHit(P2.x / INK_W, 1 - (INK_H - P2.y) / (INK_W * TOOLBAR_ASPECT), tbOpts(st.tool));
+      if (id) {
+        e.preventDefault();
+        if (id === "undo") { demoTake(); undo(); }
+        else if (TOOL_OF[id]) { demoTake(); setTool(TOOL_OF[id], true); }
+        return;
+      }
+    }
     // On a phone or panel the page keeps scrolling until a tool is tapped. On a laptop with a
     // touch screen the stage already captures touch (fine primary pointer), so the finger writes.
     if (touch && coarse && !st.toolExplicit) return;
@@ -2355,6 +2378,11 @@ export function mount(container, opts = {}) {
     const screen = new THREE.Mesh(keep(new THREE.PlaneGeometry(SW, SH)), screenMat);
     screen.position.z = SCREEN_Z;
     pivot.add(screen);
+    // The Classic toolbar on the glass, over the page and under the exploding layers.
+    const tbar = toolbarPlane(THREE, { width: SW, dark: ink.dark, opts: tbOpts(st.tool), anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) });
+    tbar.mesh.position.set(0, -SH / 2, SCREEN_Z + 0.0005);
+    pivot.add(tbar.mesh);
+    keep({ dispose: () => tbar.dispose() });
 
     // ----------------------------------------------------- the layers ---
     const LW = high ? 1024 : tier === "mid" ? 768 : 512, LH = Math.round((LW * 9) / 16);
@@ -3433,6 +3461,8 @@ export function mount(container, opts = {}) {
       SU.uReveal.value = reduce ? (st.cutBeat >= 1 && (last || st.cutBeat < 6) ? 1 : 0) : first ? 1 : sstep(S0 + 0.004, S0 + 0.05, p);
       SU.uClear.value = last ? 0 : reduce ? (st.cutBeat >= 6 ? 1 : 0) : sstep(0.9, DIVE_END - 0.02, p);
       SU.uCover.value = cov;
+      // The toolbar: with the page, off while the layers part and while the page is one tile of the wall.
+      tbar.set({ dark: ink.dark, ...tbOpts(shownTool()), alpha: SU.uReveal.value * (1 - SU.uClear.value) * (1 - cov) * (1 - sstep(0.02, 0.2, e)) * (1 - sstep(0.515, 0.54, p) * (1 - sstep(0.69, 0.72, p))) });
       // Diving into the tablet: its chamfer glint must not bloom into the next chapter's blank board.
       tablet.material.envMapIntensity = last ? 1 : 1 - 0.9 * sstep(0.9, DIVE_END - 0.01, p);
       SU.uProj.value = a1;
@@ -3913,6 +3943,8 @@ export function mount(container, opts = {}) {
             ink.compose(g, c.width, c.height, laser); g.restore();
           }
         } else ink.compose(g, c.width, c.height, laser);
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        drawToolbar(g, 0, 0, c.width, c.height, ink.dark, { ...tbOpts(shownTool()), alpha: reveal * (1 - clear) });
         // The demo's hand: the pen (or pointer) at its tip, or the palm's contact.
         const A = demo.actor;
         if (demo.phase === "run" && (A.vis || A.palm)) {

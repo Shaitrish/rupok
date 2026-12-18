@@ -33,8 +33,10 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger.js";
+import { detectPlatform, bakedRelease, latestRelease, MAIN_ASSET } from "../release";
 import { Timeline, render, tip, drawPen, wobble, smooth, ellipse, seg, rrect, writeLevel, writeVoice } from "./ink.js";
 import { CHALK, logoForm } from "./scenes.js";
+import { drawToolbar } from "./toolbar.js";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -146,6 +148,10 @@ const COPY = {
   yourNone: ["The opening line, replayed. Write on the board at the top of the page and your own strokes come back here.", "শুরুর লাইনটি, আবার। পেজের শুরুতে বোর্ডে লিখলে আপনার নিজের আঁচড় এখানে ফিরে আসবে।"],
   replayLine: ["Replay the line", "লাইনটি আবার দেখুন"],
   dlAll: ["Download for Windows, macOS, Linux", "Windows, macOS, Linux-এর জন্য ডাউনলোড"],
+  dlWindows: ["Download for Windows", "Windows-এর জন্য ডাউনলোড"],
+  dlMac: ["Download for Mac", "Mac-এর জন্য ডাউনলোড"],
+  dlLinux: ["Download for Linux", "Linux-এর জন্য ডাউনলোড"],
+  dlOther: ["Windows, Mac and Linux", "Windows, Mac ও Linux"],
   source: ["Read the source", "সোর্স কোড পড়ুন"],
   schools: ["Schools, universities and platforms: rupok@shaitrish.com", "স্কুল, বিশ্ববিদ্যালয় ও প্ল্যাটফর্ম: rupok@shaitrish.com"],
   closeSmall: ["Free · Open core · Made by Shaitrish in Bangladesh", "ফ্রি · ওপেন কোর · বাংলাদেশে শাইত্রিশের তৈরি"],
@@ -1484,6 +1490,8 @@ class Painter {
       gg.save(); renderFresh(gg, TL.hero, S.closeT, glowPal, 400); gg.restore(); glowing = true;
     }
     if (S.logoT >= 0) { this.ink(); render(g, TL.logo, S.logoT, pal); }
+    // The board app's Classic toolbar along the bottom of the panel (toolbar.js).
+    if (S.tbar > 0.004) { g.setTransform(1, 0, 0, 1, 0, 0); drawToolbar(g, 0, 0, W, H, S.theme === "dark", { alpha: S.tbar }); }
     this.out = { pen, glowing };
   }
 }
@@ -2110,10 +2118,20 @@ function buildDOM(container, { act, lang, reduce, sourceUrl, theme }) {
   const R = { root, style, stage, gl, l2d, poster, p2d, flat, cut, scrim: { l: scrimL, r: scrimR, b: scrimB }, copy, ui, caps: {}, pins: {} };
   const cap = (name, side, nodes) => { const c = el("div", { class: `cap ${side}`, "data-beat": name }); c.append(...nodes); copy.append(c); R.caps[name] = c; return c; };
   const btn = (k, href, cls = "btn") => el("a", { class: cls, href }, T(k));
+  // The call to action: this computer's installer (direct link, the latest release once known), or
+  // the browser board on a phone or tablet.
+  const os = detectPlatform(), kind = MAIN_ASSET[os];
+  const ctaRow = () => {
+    const row = el("div", { class: "row" });
+    if (!kind) { row.append(btn("open", "/board/", "btn primary"), btn("dlOther", "/download/")); return row; }
+    const dl = btn({ windows: "dlWindows", mac: "dlMac", linux: "dlLinux" }[os], bakedRelease().assets[kind]?.url ?? "/download/", "btn primary");
+    latestRelease().then((r) => { const u = r?.assets[kind]?.url; if (u) dl.href = u; }).catch(() => {});
+    row.append(dl, btn("open", "/board/"));
+    return row;
+  };
 
   if (act === "dawn") {
-    const row = el("div", { class: "row" });
-    row.append(btn("open", "/board/", "btn primary"), btn("download", "/download/"));
+    const row = ctaRow();
     R.play = el("button", { class: "btn", type: "button", hidden: reduce ? null : "" }, `▶ ${T("play")}`);
     if (reduce) row.append(R.play);
     const h1 = el("h1", {}, `<span class="he">${COPY.h1[0]}</span><span class="hb" lang="bn">${COPY.h1[1]}</span>`);
@@ -2165,8 +2183,7 @@ function buildDOM(container, { act, lang, reduce, sourceUrl, theme }) {
       R.yoursP.textContent = T(has ? "yourStrokes" : "yourNone");
       if (R.replayYours) R.replayYours.textContent = `▶ ${T(has ? "replayYours" : "replayLine")}`;
     };
-    const row = el("div", { class: "row" });
-    row.append(btn("open", "/board/", "btn primary"), btn("dlAll", "/download/"));
+    const row = ctaRow();
     const links = el("div", { class: "links" });
     links.append(el("a", { href: sourceUrl }, T("source")), el("a", { href: "mailto:rupok@shaitrish.com" }, T("schools")));
     cap("close", "l close", [head("h2", "closeH"), P("closeLine"), row, links, el("p", { class: "small" }, T("closeSmall"))]);
@@ -2820,7 +2837,7 @@ export function mount(container, opts = {}) {
   const capInk = (cur, target, dtms, rate = 4) => cur + clamp(target - cur, -rate * dtms, rate * dtms);
   const panelWorld = (x, y, out) => out.set((x / IW - 0.5) * PANEL.sw, PANEL.c.y + (0.5 - y / IH) * PANEL.sh, SZ);
   // One board-state object, reset every frame (no allocation in the tick).
-  const S_DEFAULT = { cover: false, coverPen: 0, promptType: 1, promptTime: 0, penGlow: 1, heroOn: false, heroT: 0, slide: 0, bezelLine: -1, lessonT: -1, wipe: 0, replayT: -1, haze: 0, chalkTip: false, prompt: 0, centerPen: 0, pencilT: -1, pencilAlpha: 1, hover: null, hoverLift: 0, replayVisitor: -1, closeT: -1, logoT: -1 };
+  const S_DEFAULT = { tbar: 0, cover: false, coverPen: 0, promptType: 1, promptTime: 0, penGlow: 1, heroOn: false, heroT: 0, slide: 0, bezelLine: -1, lessonT: -1, wipe: 0, replayT: -1, haze: 0, chalkTip: false, prompt: 0, centerPen: 0, pencilT: -1, pencilAlpha: 1, hover: null, hoverLift: 0, replayVisitor: -1, closeT: -1, logoT: -1 };
   const S_ = {};
   const baseS = () => { Object.assign(S_, S_DEFAULT); S_.theme = st.flip > 0.5 && st.flipping ? st.flipTo : theme; S_.visitor = shared.strokes; S_.flat2dDuster = mode === "2d"; return S_; };
   const F = { eye: new THREE.Vector3(), look: new THREE.Vector3(), hfov: 60, snap: false, rest: 0, min: 418, fan: 0, S: null, chalk: { air: 0, land: -1, landing: 0, vis: 0 }, duster: 0, wipeSt: null, caps: new Set(), scrim: null, pins: {}, reflect: 1, grain: 1, expoMix: 0, whoosh: 0, pencil: [0, 0, 0], pencilFade: 1, swing: 0, seamOut: 0, seamIn: false, beat: null, breathe: false };
@@ -2921,6 +2938,8 @@ export function mount(container, opts = {}) {
         S.penGlow = 1 - sstep(0.94, 1, dv);
       }
     }
+    // The toolbar comes on with the panel, steps aside for the page turn's pages bar, and fades on the dive.
+    S.tbar = S.cover ? 0 : clamp(wakeF) * F.reflect * (S.slide > 0 && S.slide < 1 ? 1 - Math.sin(S.slide * Math.PI) : 1);
     F.S = S;
     // Chalk dust: a pure function of the (damped) scroll.
     const W0 = 3.0, airMax = 4.6;
@@ -3008,6 +3027,7 @@ export function mount(container, opts = {}) {
         S.closeT = st.closeT; S.logoT = st.logoT;
       } else { st.closeT = 0; st.logoT = 0; }
     }
+    S.tbar = S.cover ? 0 : F.reflect;
     F.S = S;
     // 3D pencil items 6–8.
     for (let j = 0; j < 3; j++) { const a = 0.18 + (5 + j) * IT; F.pencil[j] = reduce ? (p >= 0.18 ? 1 : 0) : range(p, a, a + IT - 0.004); }
@@ -3113,7 +3133,7 @@ export function mount(container, opts = {}) {
     return false;
   }
 
-  const BK = ["theme", "cover", "coverPen", "promptType", "promptTime", "penGlow", "heroOn", "heroT", "slide", "bezelLine", "lessonT", "wipe", "replayT", "haze", "chalkTip", "prompt", "centerPen", "pencilT", "pencilAlpha", "hover", "hoverLift", "replayVisitor", "closeT", "logoT", "flat2dDuster"];
+  const BK = ["tbar", "theme", "cover", "coverPen", "promptType", "promptTime", "penGlow", "heroOn", "heroT", "slide", "bezelLine", "lessonT", "wipe", "replayT", "haze", "chalkTip", "prompt", "centerPen", "pencilT", "pencilAlpha", "hover", "hoverLift", "replayVisitor", "closeT", "logoT", "flat2dDuster"];
   function boardKey(S) {
     let k = String(st.visitorVer);
     for (const f of BK) { const v = S[f]; k += "|" + (typeof v === "number" ? Math.round(v * 100) / 100 : v); }

@@ -28,6 +28,7 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger.js";
 import { Timeline, render as inkRender, wobble, smooth, ellipse } from "./ink.js";
 import { CHALK } from "./scenes.js";
+import { toolbarPlane, drawToolbar } from "./toolbar.js";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -101,6 +102,10 @@ const COPY = {
     bn: "ধূসর PDF ও PPTX পাতার স্তূপ শিক্ষকের বোর্ডে লাইভ প্রক্ষেপক সিমুলেশন হয়ে যায়। শিক্ষার্থীদের ফোনে একই স্লাইড, কুইজের উত্তর বোর্ডে জমা হয়, একজন শিক্ষার্থী কলম পায়। বোর্ডের পাশে Course37-এর ক্লাস প্যানেল: জয়েন লিংক আর শিক্ষার্থীদের তালিকা।",
   },
 };
+// The Classic toolbar along the bottom of the live slide (toolbar.js), a little
+// smaller than the app's so the islands clear the slide's cards.
+const TB = { scale: 0.88 };
+const tbAlpha = (bs) => sstep(0.55, 1, bs.wipe) * (1 - bs.door);
 const CLOCK = { time: "16:30", label: "Online batch", labelBn: "অনলাইন ব্যাচ", chapter: "07" };
 
 const QUIZ = {
@@ -1263,6 +1268,11 @@ export function mount(container, opts = {}) {
     glass.position.z = SCREEN_Z + 0.0015;
     glass.renderOrder = 2;
     boardG.add(glass);
+    // The Classic toolbar on the screen, under the glass (not on the phones' copy of the slide).
+    const tbar = toolbarPlane(THREE, { width: SW, dark: theme === "dark", opts: TB, anisotropy: maxAniso });
+    tbar.mesh.position.set(0, -SH / 2, SCREEN_Z + 0.0007);
+    boardG.add(tbar.mesh);
+    trash.push({ dispose: () => tbar.dispose() });
     // A webcam on the top bezel: this board teaches online.
     const cam = new THREE.Mesh(keep(new RoundedBoxGeometry(0.11, 0.034, 0.05, 3, 0.012)), keep(new THREE.MeshPhysicalMaterial({ color: "#16181b", roughness: 0.3, metalness: 0.4, clearcoat: 1, envMap: ENV })));
     cam.position.set(0, BEZEL[1] / 2 + 0.019, 0.006);
@@ -1591,6 +1601,7 @@ export function mount(container, opts = {}) {
       const moving = chase(dt) > 1e-4;
       applyCamera();
       const bs = beatState(p, S0, DIVE_END, first, last, klass.list);
+      tbar.set({ dark, alpha: tbAlpha(bs) });
 
       // ------------------------------------------------ the slide ---
       const liveVis = bs.wipe > 0 && bs.door < 1;
@@ -1883,6 +1894,7 @@ export function mount(container, opts = {}) {
       g.beginPath(); g.ellipse(cx, by + bh + bh * 0.55, bw * 0.55, bh * 0.06, 0, 0, 7); g.fill();
       rr(g, bx - bw * 0.018, by - bw * 0.018, bw * 1.036, bh + bw * 0.036, bw * 0.02); g.fillStyle = "#1b1e22"; g.fill();
       g.drawImage(slide.canvas, bx, by, bw, bh);
+      if (tbAlpha(bs) > 0) drawToolbar(g, bx, by, bw, bh, dark, { ...TB, alpha: tbAlpha(bs) });
       // The stack and the pen (beat 1).
       if (p < B.pen1 + 0.01 && p > S0) {
         for (let i = 0; i < 7; i++) {
