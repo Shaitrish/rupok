@@ -5,6 +5,60 @@ notes come after each list. Downloads are on
 [rupok.app/download](https://rupok.app/download/) and on
 [GitHub Releases](https://github.com/Shaitrish/rupok/releases).
 
+## v0.2.13 (18 December 2026)
+
+### For teachers
+
+- **Erase with your hand while you write:** with the pen, highlighter,
+  shapes, text or the magic pen, wipe once with the side of your fist, your
+  thumb or a flat hand and it erases, like a board duster. No rubbing back
+  and forth, and no switching to the eraser. A knuckle resting beside your
+  writing finger never erases.
+- **Calibrate my board, made for a wall:** big text and three plain steps:
+  touch with one finger, wipe with the side of your fist, wipe with your
+  flat hand. The result says in plain words what your board sees and what
+  will erase, and "Copy board report" copies the details to send us.
+- **Magic pen with any AI:** use your own key for Claude, ChatGPT, Gemini,
+  Grok, OpenRouter, Groq, DeepSeek, Mistral, or a model on your own computer
+  (Ollama, LM Studio): Settings → AI → Magic pen. The key stays on your
+  device. A key you already set up keeps working.
+- **Magic pen on your selection:** select something, then pick Magic pen:
+  "What should the pen do with this?" opens right on it.
+- **Magic pen moved into the pen's menu:** it is no longer a separate
+  button next to the pen on the toolbar. Find it in the pen's menu and in
+  Tools.
+- **Smart repeat:** draw the same mark two or three times on a line or in a
+  box (waves, column dividers, tick marks) and a faint continuation appears;
+  tap it to fill it in, or keep writing and it fades. Off by default:
+  Settings → Pen & ink.
+- **Organisations in Rupok Cloud:** a school or coaching centre invites its
+  teachers by email or a link, sets roles (owner, admin, teacher), sees its
+  seats, shares storage and AI credits, and has a log of who did what.
+  Students never take a seat. A school can let everyone on its own email
+  domain join, once it proves the domain is its own.
+- **Pen sound:** pick the sound of your pen (chalk, marker, pencil, stylus)
+  in Settings → Pen & ink → Sound.
+
+### For developers
+
+- Gestures: in writing tools (`GestureHost.writing`), two or more touches
+  close together moving as one, or one thumb-wide touch, erase after
+  `wipeTravel` (30 px) with no rub; every touch must move, so a resting
+  knuckle never counts. Tests in `apps/board/test/gestures.test.ts`.
+- Calibration: `GestureCalibration.fist` / `.hand` (`WipeReading`), and
+  `describeCalibration()` for the plain-words status.
+- Magic pen providers: `apps/board/src/magicPen/providers.ts` (Anthropic and
+  OpenAI-compatible streaming, https only except localhost); one prompt source
+  in `prompts.ts`. Setting `ai.penAi`.
+- Smart repeat: `apps/board/src/smartRepeat/` (detector on stroke geometry
+  after pen-up, never while writing), setting `pen.smartRepeat`.
+- Rupok Cloud: organisations, invites, roles, DNS-verified domain join and
+  seats; `POST /api/v1/ai/draw` streams the magic pen's lines. Hosted billing
+  stays in the private server; the open-core boundary is in
+  [docs/roadmap/open-core.md](docs/roadmap/open-core.md).
+- `.gitattributes` marks generated icons, built site pages and the website's
+  3D scenes, so GitHub's language bar counts the app's code.
+
 ## v0.2.12 (17 December 2026)
 
 ### For teachers

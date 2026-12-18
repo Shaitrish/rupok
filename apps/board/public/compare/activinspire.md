@@ -22,7 +22,7 @@ ActivInspire is Promethean’s long-running flipchart software, with a free Pers
 | Bangla | ◐ Bangla text and fonts in lessons; Bangla voice typing and settings search. Bangla interface: coming soon | ✗ About 33 interface languages, no Bangla[^1] |
 | Smartboards and panels | ✓ Any smartboard, interactive panel, projector or laptop with Chrome, Edge or Safari | ✓ Works with a wide range of interactive whiteboards and panels[^1] |
 | File format | Open `.rpk` (a ZIP package with a published spec) | `.flipchart`; imports SMART Notebook files[^1]; exports `.iwb`[^6] |
-| Status | Actively developed: early alpha, v0.2.12 released 17 Dec 2026 | Still offered. Latest build we could verify: 3.5.18 (Jan 2025)[^3]. Promethean’s newest software is ActivSuite (launched Jan 2025)[^4] |
+| Status | Actively developed: early alpha, v0.2.13 released 18 Dec 2026 | Still offered. Latest build we could verify: 3.5.18 (Jan 2025)[^3]. Promethean’s newest software is ActivSuite (launched Jan 2025)[^4] |
 
 ## Where ActivInspire is stronger
 

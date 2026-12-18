@@ -209,7 +209,7 @@ const ai = {
     {
       id: "magic-pen",
       h2: "Magic pen: say it, watch it drawn",
-      lede: "New in v0.2.12. The AI draws the way a teacher does, one line at a time, so the class watches the picture being built.",
+      lede: "New in v0.2.12, and since v0.2.13 with any AI you choose. The AI draws the way a teacher does, one line at a time, so the class watches the picture being built.",
       blocks: [
         { steps: [
           { b: "Ask.", t: "Say “draw a plant cell”, or pick the Magic pen, drag a box on the page and type or say what you need." },

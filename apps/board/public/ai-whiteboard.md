@@ -8,7 +8,7 @@ Say what you need and the magic pen draws it live in front of the class. Select 
 
 ## Magic pen: say it, watch it drawn
 
-New in v0.2.12. The AI draws the way a teacher does, one line at a time, so the class watches the picture being built.
+New in v0.2.12, and since v0.2.13 with any AI you choose. The AI draws the way a teacher does, one line at a time, so the class watches the picture being built.
 
 1. **Ask.** Say “draw a plant cell”, or pick the Magic pen, drag a box on the page and type or say what you need.
 2. **Watch it drawn.** The outline first, then each part, then the labels, live on the board. Diagrams get an illustrator’s brushes; writing stays in your own pen.

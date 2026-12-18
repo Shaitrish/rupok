@@ -11,7 +11,7 @@ Select your writing and ask the AI to solve, fix or draw it. The magic pen draws
 
 <p align="center"><a href="https://rupok.app"><b>rupok.app</b></a> · works in Chrome, Edge and Safari, installable as an app · desktop app for Windows, macOS and Linux</p>
 
-> **Status: early alpha (v0.2.12).** Use it in the browser at
+> **Status: early alpha (v0.2.13).** Use it in the browser at
 > [rupok.app](https://rupok.app), or download the desktop apps for Windows,
 > macOS and Linux (unsigned for now) from
 > [Releases](https://github.com/Shaitrish/rupok/releases/latest) or
@@ -47,6 +47,9 @@ classes, and a free alternative to paid board apps like Note3.
   It builds a **Smart Object**: a live, interactive diagram, simulation,
   quiz or game on your slide instead of a static PDF. Write on top of it, and
   step through it with your clicker like slide animations.
+- **Smart repeat.** Draw the same mark two or three times on a line or in a
+  box (waves, dividers, ticks) and a faint continuation appears; one tap
+  fills it in. Off by default.
 - **Voice in English and Bangla.** Dictate text, ask the AI, or tell the
   magic pen what to draw.
 
@@ -54,8 +57,9 @@ classes, and a free alternative to paid board apps like Note3.
 
 - **Write naturally.** A GPU ink engine keeps the pen fast and smooth on an
   86-inch panel, a laptop or a pen tablet: palm rejection, pressure,
-  chalk, marker and pencil brushes, optional writing sounds. Rub with your
-  thumb or palm to erase, like a duster.
+  chalk, marker and pencil brushes, optional writing sounds. Wipe once with
+  the side of your fist or a flat hand to erase, like a duster, even while
+  the pen is on.
 - **Teach mode.** Fills the whole screen (the Windows taskbar too), with
   big icons you can see from the back of the room and slide thumbnails that
   slide out from either edge.
@@ -64,7 +68,8 @@ classes, and a free alternative to paid board apps like Note3.
   pen to a student's phone, students follow your slides.
 - **Rupok Cloud.** Sign in with Google: 100 MB free for every teacher, and
   share links your students open with no account (live lesson, replay, make
-  a copy).
+  a copy). Schools and coaching centres can invite their teachers into one
+  organisation with shared storage and seats.
 - **Your files stay yours.** Lessons are single `.rpk` files in a folder you
   choose, readable by people and any AI (each one carries a Markdown and
   JSON outline; see [the RPK format](https://rupok.app/rpk/) and the
@@ -86,8 +91,10 @@ classes, and a free alternative to paid board apps like Note3.
 | ✅ | Smart Ink, Solve this, voice input in English and Bangla |
 | ✅ | Rupok Cloud free plan (100 MB, student share links); live classes through a school's class panel, Course37 first |
 | ✅ | Magic pen, one AI button for any selection, AI handwriting styles, writing sounds (v0.2.12) |
-| 🚧 | Magic pen with any AI provider (ChatGPT, Gemini, Grok, OpenRouter, local models) or on Rupok Cloud credits, with no key at all |
-| 🚧 | Organisations: invite teachers, per-seat plans, shared storage and AI credits |
+| ✅ | Magic pen and the AI menu with any AI: Claude, ChatGPT, Gemini, Grok, OpenRouter, Groq, DeepSeek, Mistral or a local model (v0.2.13) |
+| ✅ | Hand eraser: one wipe with the side of a fist or a flat hand; a clearer board calibration; Smart repeat (v0.2.13) |
+| ✅ | Organisations in Rupok Cloud: invite teachers, roles, seats, shared storage and AI credits, audit log (v0.2.13) |
+| 🚧 | Rupok Cloud AI credits, so the magic pen works with no key at all (with paid plans) |
 | 🚧 | Self-hosting the whole of Rupok with Docker |
 | 📋 | Sync between devices, live broadcast to students, subject tools (ruler, protractor, compass), Bangla interface, Android app |
 
@@ -95,9 +102,11 @@ The full list, with a plan for every item, is in **[ROADMAP.md](ROADMAP.md)**.
 
 ### Connect your AI
 
-The magic pen, Solve this and the AI button use your Claude API key today
-(Settings → AI). Support for other providers and for Rupok Cloud credits is
-in progress.
+The magic pen, Solve this and the AI button use your own key for any AI:
+Claude, ChatGPT, Gemini, Grok, OpenRouter, Groq, DeepSeek, Mistral, or a
+model on your computer with Ollama or LM Studio (Settings → AI → Magic pen).
+The key stays on your device. Rupok Cloud AI credits, with no key at all,
+come with the paid plans.
 
 To let your AI agent build lessons and drive the board:
 
