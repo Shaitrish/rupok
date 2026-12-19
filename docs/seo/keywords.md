@@ -220,7 +220,7 @@ every six months: prices, editions and platforms change.
 
 ## Listings and outreach targets
 
-See [launch-checklist.md](launch-checklist.md#3-get-listed) for the list
+See [launch-checklist.md](launch-checklist.md#4-get-listed) for the list
 (AlternativeTo pages per competitor, SourceForge, Capterra/GetApp, G2,
 Product Hunt, file-extension sites, MCP directories, teacher bloggers and
 Bangladeshi channels).

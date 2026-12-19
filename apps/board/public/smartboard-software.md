@@ -111,7 +111,7 @@ Yes. Rupok runs on the computer connected to the board and uses its touch and pe
 
 ### Is there free smart board software for schools?
 
-Yes. Rupok is free for any number of devices, with every feature, and the app is open source, so a school can run it on every panel and laptop with no licence keys. See [free smartboard software for schools](#schools).
+Yes. Rupok is free for any number of devices, with every feature, and it is open core: the app itself is open source under the AGPL-3.0, so a school can run it on every panel and laptop with no licence keys. See [free smartboard software for schools](#free-smartboard-software-for-schools).
 
 ### What note software works on any smartboard?
 
