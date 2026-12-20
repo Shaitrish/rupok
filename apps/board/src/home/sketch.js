@@ -2510,7 +2510,12 @@ vec3 rkInvNeutral(vec3 c) {
     scene.add(alt);
     S.mode3d = true;
     updateCamera(1 / 60, true);
-    try { await renderer.compileAsync(scene, camera); } catch { /* compile lazily */ }
+    try {
+      if (G.composer) renderer.setRenderTarget(G.composer.readBuffer); // three picks the shader variant from the target
+      const compiling = renderer.compileAsync(scene, camera);
+      renderer.setRenderTarget(null);
+      await compiling;
+    } catch { renderer.setRenderTarget(null); /* compile lazily */ }
     scene.remove(alt);
     alt.geometry.dispose();
     if (!S.alive) return true;

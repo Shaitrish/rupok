@@ -1,4 +1,4 @@
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import solid from "vite-plugin-solid";
 import { fileURLToPath } from "node:url";
 import { readFileSync } from "node:fs";
@@ -28,11 +28,39 @@ function buildId(): string {
   return branch && branch !== "main" && branch !== "HEAD" ? `${branch}@${commit}` : commit;
 }
 
+// The home page opens on the classroom scene, which site.js imports on demand.
+// Preload it (and three.js) so it downloads beside site.js, not after it.
+function preloadHero(): Plugin {
+  return {
+    name: "rupok-preload-hero",
+    apply: "build",
+    transformIndexHtml: {
+      order: "post",
+      handler(html, { path, bundle }) {
+        if (path !== "/index.html" || !bundle) return;
+        const files = new Set<string>();
+        const walk = (file: string) => {
+          const chunk = bundle[file];
+          if (files.has(file) || chunk?.type !== "chunk") return;
+          files.add(file);
+          chunk.imports.forEach(walk);
+        };
+        for (const c of Object.values(bundle)) {
+          if (c.type === "chunk" && c.facadeModuleId?.endsWith("/src/home/classroom.js")) walk(c.fileName);
+        }
+        return [...files]
+          .filter((f) => !html.includes(f)) // already linked by Vite
+          .map((f) => ({ tag: "link", attrs: { rel: "modulepreload", crossorigin: true, href: `/${f}` }, injectTo: "head" as const }));
+      },
+    },
+  };
+}
+
 export default defineConfig({
   // Served from the domain root: "/" is the website, "/board/" is the app.
   base: "/",
   define: { __RUPOK_BUILD__: JSON.stringify(buildId()) },
-  plugins: [solid(), rupokPwa()], // rupokPwa: sw.js + version.json (pwa/plugin.ts)
+  plugins: [solid(), rupokPwa(), preloadHero()], // rupokPwa: sw.js + version.json (pwa/plugin.ts)
   server: {
     port: 3737,
     host: "127.0.0.1",
