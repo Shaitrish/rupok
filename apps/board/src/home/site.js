@@ -365,7 +365,7 @@ whenActive().then(() => {
   // the page is idle, so no chapter waits on the network when it is reached.
   const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1200));
   const warmAll = () => idle(() => { for (const name of Object.keys(MODULES)) loadModule(name).catch(() => {}); }, { timeout: 4000 });
-  if (document.readyState === "complete") warmAll(); else addEventListener("load", warmAll, { once: true });
+  addEventListener("rupok:ready", warmAll, { once: true });
   addEventListener("scroll", () => { if (recs.some((r) => r.wanted && !r.inst && !r.loading && !r.failed)) reconcile(); }, { passive: true });
   // While the reader pauses, build the next chapter, so arriving at it does not stall the scroll.
   let idleT = 0;

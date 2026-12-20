@@ -2755,7 +2755,10 @@ export function mount(container, opts = {}) {
       G3.bloom.threshold = S.theme === "dark" ? 1.0 : 1.25;
     }
     resizeGL();
-    await r.compileAsync(scene, G3.camera);
+    if (G3.composer) r.setRenderTarget(G3.composer.readBuffer); // three picks the shader variant from the target
+    const compiling = r.compileAsync(scene, G3.camera);
+    r.setRenderTarget(null);
+    await compiling;
     for (const t of S.tiles) { r.initTexture(t.tex); r.initTexture(t.wtex); }
   }
   function setBase(th) {

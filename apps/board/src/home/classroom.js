@@ -65,7 +65,11 @@ function rng(seed) {
 }
 const ss = { get(k) { try { return sessionStorage.getItem(k); } catch { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); } catch {} } };
 const ls = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
-const idle = () => new Promise((res) => (window.requestIdleCallback ? requestIdleCallback(() => res(), { timeout: 120 }) : setTimeout(res, 0)));
+// Hands the main thread back once a slice has used its 10 ms. Not requestIdleCallback: while
+// the loader animates the browser is never idle, so ~70 chunks each waited out the timeout.
+let sliceEnd = 0;
+const nextTurn = globalThis.scheduler?.postTask ? (f) => scheduler.postTask(f) : (f) => setTimeout(f, 0);
+const idle = () => performance.now() < sliceEnd ? null : new Promise((res) => nextTurn(() => { sliceEnd = performance.now() + 10; res(); }));
 const mm = (q) => { try { return matchMedia(q).matches; } catch { return false; } };
 
 function detectTier() {
@@ -353,6 +357,16 @@ function valueNoise(seed) {
     const v = (X, Y) => V[P[(P[X & 255] + Y) & 511]];
     return lerp(lerp(v(X0, Y0), v(X1, Y0), xf), lerp(v(X0, Y1), v(X1, Y1), xf), yf);
   };
+}
+
+/** Resolves once the GPU has run everything queued so far (or the context is lost). */
+async function gpuDone(gl) {
+  const s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+  if (!s) return;
+  gl.flush();
+  // Not clientWaitSync: even with no timeout it waits for the GPU process to answer.
+  while (!gl.isContextLost() && gl.getSyncParameter(s, gl.SYNC_STATUS) !== gl.SIGNALED) await new Promise((r) => setTimeout(r, 4));
+  gl.deleteSync(s);
 }
 
 /** Fills RGBA pixels with fn(x, y) → [r, g, b, a], in idle-sized row chunks. */
@@ -2572,6 +2586,7 @@ export function mount(container, opts = {}) {
     scene = new THREE.Scene();
     camera = new THREE.PerspectiveCamera(50, 1, 0.03, 40);
     scene.fog = null; // a 9 m room shows no fog; depth comes from light and the long lens
+    const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy()); // asked now: later it would block on the queued GPU work
     pmrem = new THREE.PMREMGenerator(renderer);
     const roomEnv = new RoomEnvironment();
     envRT = pmrem.fromScene(roomEnv, 0.04);
@@ -2597,7 +2612,7 @@ export function mount(container, opts = {}) {
     // The screen.
     // Mipmapped and anisotropic: the writing stays clean when the panel is seen
     // small or at an angle (the side marks), not stair-stepped.
-    boardTex = new THREE.CanvasTexture(painter.c); boardTex.colorSpace = THREE.SRGBColorSpace; boardTex.generateMipmaps = true; boardTex.minFilter = THREE.LinearMipmapLinearFilter; boardTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    boardTex = new THREE.CanvasTexture(painter.c); boardTex.colorSpace = THREE.SRGBColorSpace; boardTex.generateMipmaps = true; boardTex.minFilter = THREE.LinearMipmapLinearFilter; boardTex.anisotropy = aniso;
     glowTex = new THREE.CanvasTexture(painter.glow); glowTex.colorSpace = THREE.SRGBColorSpace; glowTex.generateMipmaps = false; glowTex.minFilter = THREE.LinearFilter;
     const gc = mkCanvas(256, 256); await pixels(gc, (x, y, o) => { const h = Math.imul((x * 73856093) ^ (y * 19349663), 0x85ebca6b) >>> 0; o[0] = o[1] = o[2] = (h % 1000) / 1000 * 255; o[3] = 255; });
     if (dead || !renderer) return;
@@ -2646,11 +2661,30 @@ export function mount(container, opts = {}) {
       composer.addPass(grainPass);
       if (gov.i >= 3 && gov.rises === 0 && ls.get(QKEY) === "3") { /* settled low last time: keep bloom */ }
     }
+    await gpuDone(renderer.getContext()); // the reflections above: sizing and compiling would block on them
+    if (dead || !renderer) return;
     resizeGL();
     // First frame: compute (no draw, so nothing compiles synchronously), compile
     // in parallel, upload, render, then fade in.
     mode = "gl";
     computeAndApply(performance.now(), 0, true, true);
+    // Compile for the target the room is drawn into (three picks the shader variant from it),
+    // in parallel and before the first draw, so that no draw compiles on the main thread.
+    const compile = (what = scene) => {
+      if (composer) renderer.setRenderTarget(composer.readBuffer);
+      const done = renderer.compileAsync(what, camera);
+      renderer.setRenderTarget(null);
+      return done;
+    };
+    const glow = new THREE.Scene(), quad = new THREE.PlaneGeometry();
+    quad.deleteAttribute("normal"); // as the passes' own triangle: normals would be another variant
+    if (bloom) for (const m of [bloom.materialHighPassFilter, ...bloom.separableBlurMaterials, bloom.compositeMaterial, bloom.blendMaterial]) glow.add(new THREE.Mesh(quad, m));
+    await Promise.all([compile(), compile(glow)]);
+    if (dead || !renderer) return;
+    // Upload the room's textures, and let the GPU catch up without holding the main thread.
+    for (const m of Object.values(set.M)) for (const t of [m.map, m.roughnessMap, m.alphaMap, m.bumpMap]) if (t) renderer.initTexture(t);
+    await gpuDone(renderer.getContext());
+    if (dead || !renderer) return;
     // The glass reflects this room, not a studio: render the room once from in
     // front of the panel (screen and air hidden) and give it to the screen only.
     if (tier !== "low" && !DBG.has("noenv")) {
@@ -2668,7 +2702,7 @@ export function mount(container, opts = {}) {
         if (renderer.shadowMap.enabled) renderer.shadowMap.needsUpdate = true;
       } catch (e) { console.warn("[classroom] screen env", e); }
     }
-    await renderer.compileAsync(scene, camera);
+    await compile(); // the glass, with its reflection
     if (dead || !renderer) return;
     for (const t of [boardTex, glowTex, set.M.floor.map, set.M.wall.map, set.M.desk.map]) if (t) renderer.initTexture(t);
     renderFrame();
@@ -2739,9 +2773,16 @@ export function mount(container, opts = {}) {
 
   // ------------------------------------------------------------- loader ---
   function startLoader() {
-    st.loader = { t0: performance.now(), ready: false, out: -1, done: false };
+    st.loader = { t0: performance.now(), ready: false, out: -1, done: false, x: 0.5, y: 0.5 };
     setFlat(true);
     R.flat.style.transition = "none";
+    // The headline and its buttons are plain HTML: readable and clickable while the room is built.
+    // The mark sits in the space they leave: right of them, or above them on a tall screen.
+    if (st.p < 0.1) {
+      R.caps.hero.classList.add("on"); capsOn.add("hero");
+      measureCopy();
+      if (W / H >= 1.25) st.loader.x = (1 + lens.copyRight) / 2; else st.loader.y = lens.copyTop / 2;
+    }
   }
   function drawLoader(now) {
     const L = st.loader, g = flatCtx, w = R.flat.width, h = R.flat.height;
@@ -2774,7 +2815,7 @@ export function mount(container, opts = {}) {
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.fillStyle = theme === "dark" ? "#0e1012" : "#f7f6f2"; g.fillRect(0, 0, w, h);
     const s = (Math.min(w, h) / 64) * 0.16 * scale, pal = palOf(theme);
-    g.translate(w / 2 - 32 * s, h / 2 - 32 * s); g.scale(s, s);
+    g.translate(w * st.loader.x - 32 * s, h * st.loader.y - 32 * s); g.scale(s, s);
     g.lineJoin = "round"; g.lineWidth = 4;
     g.fillStyle = g.strokeStyle = theme === "dark" ? "#eef0f2" : "#15181b";
     const dark = new Path2D("M12 18A6 6 0 0 1 18 12H44L12 44Z"), mint = new Path2D("M52 20V46A6 6 0 0 1 46 52H20Z");
@@ -2951,7 +2992,7 @@ export function mount(container, opts = {}) {
     F.duster = reduce ? 0 : Math.min(sstep(0.62, 0.645, pu), 1 - sstep(0.71, 0.73, pu));
     if (!F.wipeSt && F.duster > 0) F.wipeSt = wipeAt(pu < 0.68 ? 0 : 1);
     // Copy.
-    const heroOn = p < 0.1 && !st.loader;
+    const heroOn = p < 0.1;
     if (heroOn) F.caps.add("hero");
     if (heroT >= Lh && p < 0.08 && !st.loader) F.caps.add("backrow");
     if (p >= 0.27 && p < 0.42) F.caps.add("lesson");
