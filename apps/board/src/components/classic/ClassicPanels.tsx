@@ -23,7 +23,8 @@ import {
 } from "../../state";
 import { FILE_EXT } from "../../brand";
 import { Icon } from "../Icon";
-import { MarkerOpacity } from "../InkOptions";
+import { isDarkColor } from "../../inkColor";
+import { MarkerOpacity, SizeSlider } from "../InkOptions";
 import { ShapesPicker } from "../ShapesPicker";
 import { currentShape, shapeLabel, openShapesPicker } from "../../shapes";
 import { openExport } from "../ExportDialog";
@@ -96,22 +97,11 @@ function Thickness(props: { value: number; min: number; max: number; color: numb
     <div class="cl-thick">
       <div class="cl-thick-head">
         <span class="cl-label">Size</span>
-        <output class="cl-value">{Math.round(props.value)} px</output>
+        <output class="cl-value">{Math.round(props.value * 10) / 10} px</output>
       </div>
       <div class="cl-thick-row">
-        <input
-          class="slider cl-slider"
-          type="range"
-          min={props.min}
-          max={props.max}
-          step="1"
-          value={props.value}
-          aria-label="Size"
-          aria-valuetext={`${Math.round(props.value)} pixels`}
-          style={{ "--p": `${((props.value - props.min) / (props.max - props.min)) * 100}%` }}
-          onInput={(e) => props.onChange(Number(e.currentTarget.value))}
-        />
-        <svg class="cl-sample" viewBox="0 0 104 52" width="104" height="52" aria-hidden="true">
+        <SizeSlider value={props.value} min={props.min} max={props.max} onChange={props.onChange} />
+        <svg class="cl-sample" style={{ background: isDarkColor(props.color) ? "#fff" : "#17191c" }} viewBox="0 0 104 52" width="104" height="52" aria-hidden="true">
           <line x1={w() / 2 + 14} y1="26" x2={90 - w() / 2} y2="26" stroke={hex(props.color)} stroke-opacity={props.alpha ?? 1} stroke-width={w()} stroke-linecap="round" />
         </svg>
       </div>

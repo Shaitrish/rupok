@@ -14,6 +14,7 @@
 //! the teacher's answer. Frames: docs/ai-agents.md § "`chat`".
 
 pub mod agents;
+mod pen;
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -140,10 +141,18 @@ enum Cmd {
     NewSession,
     SetMode(String),
     SetModel(String),
-    SetConfig { id: String, value: Value },
+    SetConfig {
+        id: String,
+        value: Value,
+    },
     ListSessions,
     LoadSession(String),
-    Permission { id: u64, option: Option<String> },
+    Permission {
+        id: u64,
+        option: Option<String>,
+    },
+    /// A magic pen frame (`pen`, `pen_warm`, `pen_cancel`), for `pen.rs`.
+    Pen(Value),
 }
 
 struct Running {
@@ -199,6 +208,8 @@ impl Hub {
             "t": "hello",
             "agents": self.agents,
             "current": current,
+            // This relay can run the magic pen on the agent (`pen` frames).
+            "pen": true,
             "default": agents::pick(&self.agents, self.cfg.default_agent.as_deref()).map(|a| a.id.clone()),
         }));
         self.send(self.status.clone());
@@ -306,6 +317,14 @@ impl Hub {
                 }
                 if let (Some(r), Some(sid)) = (&self.current, f["session"].as_str()) {
                     let _ = r.tx.send(Cmd::LoadSession(sid.to_string()));
+                }
+            }
+            t @ ("pen" | "pen_warm" | "pen_cancel") => {
+                if self.current.is_none() && t != "pen_cancel" {
+                    self.start(None, me);
+                }
+                if let Some(r) = &self.current {
+                    let _ = r.tx.send(Cmd::Pen(f));
                 }
             }
             "permission_reply" => {
@@ -619,6 +638,9 @@ async fn run_agent(
     // The agent's latest slash commands, repeated in every status so a board
     // that (re)opens the panel later still has them.
     let commands = Arc::new(Mutex::new(Value::Null));
+    // The magic pen's own sessions: kept out of the chat (`pen.rs`).
+    let pens = pen::Pens::default();
+    let (pens_in, pens_perm) = (pens.clone(), pens.clone());
     let cmds_in = commands.clone();
     let o1 = out.clone();
     let o2 = out.clone();
@@ -631,6 +653,9 @@ async fn run_agent(
         .on_receive_notification(
             async move |n: SessionNotification, _cx| {
                 let update = serde_json::to_value(&n.update).unwrap_or(Value::Null);
+                if pens_in.update(&n.session_id.to_string(), &update, &o1) {
+                    return Ok(());
+                }
                 if update["sessionUpdate"] == "available_commands_update" {
                     *cmds_in.lock().unwrap_or_else(|p| p.into_inner()) = update["availableCommands"].clone();
                 }
@@ -641,6 +666,10 @@ async fn run_agent(
         )
         .on_receive_request(
             async move |req: RequestPermissionRequest, responder: Responder<RequestPermissionResponse>, _cx| {
+                // The pen only writes: whatever tool it asks for is refused.
+                if pens_perm.ask(&req.session_id.to_string()).is_some() {
+                    return responder.respond(cast(json!({"outcome": {"outcome": "cancelled"}}))?);
+                }
                 let id = next_perm.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                 p2.lock().unwrap_or_else(|p| p.into_inner()).insert(id, responder);
                 o2.frame(json!({
@@ -702,6 +731,15 @@ async fn run_agent(
             let mut sess = new_session(&cx).await?;
             out.status("ready", meta(&sess, json!({})));
 
+            let (pen_tx, pen_rx) = mpsc::unbounded_channel::<Value>();
+            let pen_agent = pen::PenAgent {
+                info: info.clone(),
+                cwd: cfg.cwd.clone(),
+                caps: pcaps,
+                can_close: caps["sessionCapabilities"]["close"].is_object(),
+            };
+            tokio::spawn(pen::run(cx.clone(), pen_agent, pens, pen_rx, out.clone()));
+
             // One prompt at a time; commands keep flowing while it runs.
             let (done_tx, mut done_rx) = mpsc::unbounded_channel::<(String, Result<Value, String>)>();
             let mut busy = false;
@@ -724,6 +762,9 @@ async fn run_agent(
                     cmd = rx.recv() => match cmd {
                         None => break,
                         Some(Cmd::Prompt(b)) => queued.push(b),
+                        Some(Cmd::Pen(f)) => {
+                            let _ = pen_tx.send(f);
+                        }
                         Some(Cmd::Cancel) => {
                             queued.clear();
                             cancel_permissions(&perms);

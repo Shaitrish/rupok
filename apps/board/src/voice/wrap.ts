@@ -10,6 +10,8 @@
 // `wrapText` is pure (the measure function is passed in) and unit-tested in
 // apps/board/test/voice-board.test.ts.
 
+import { textFont } from "../handFont.ts";
+
 /** Width of a string in the units of the box. */
 export type Measure = (s: string) => number;
 
@@ -109,15 +111,15 @@ function boardFamily(): string {
 }
 
 /** The CSS font of a board text item at `size` world units. */
-export const boardFont = (size: number) => `500 ${size}px ${boardFamily()}`;
+export const boardFont = (size: number, hand = false) => textFont({ size, hand }, boardFamily());
 
 /** A measure for board text at font size `size` (world units). The browser
  * shapes the canvas text like the DOM text (Bangla included). */
-export function boardMeasure(size: number): Measure {
+export function boardMeasure(size: number, hand = false): Measure {
   ctx ??= document.createElement("canvas").getContext("2d");
   const c = ctx;
   if (!c) return (s) => s.length * size * 0.55;
-  const font = boardFont(size);
+  const font = boardFont(size, hand);
   return (s) => {
     c.font = font;
     return c.measureText(s).width;
@@ -125,9 +127,9 @@ export function boardMeasure(size: number): Measure {
 }
 
 /** Make sure the board font is loaded before measuring `text` with it. */
-export async function loadBoardFont(size: number, text: string): Promise<void> {
+export async function loadBoardFont(size: number, text: string, hand = false): Promise<void> {
   try {
-    await document.fonts.load(boardFont(size), text || "A");
+    await document.fonts.load(boardFont(size, hand), text || "A");
   } catch { /* measure with what there is */ }
 }
 

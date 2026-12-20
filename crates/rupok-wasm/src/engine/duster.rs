@@ -23,7 +23,7 @@ pub enum EraserMode {
     /// Every stroke the eraser touches, whole.
     Stroke,
     /// Whole strokes, and the text, pictures and objects the eraser tool
-    /// goes over. The palm duster still erases ink only.
+    /// goes over. The palm duster still takes only ink and text an AI wrote.
     Everything,
 }
 
@@ -89,6 +89,16 @@ impl<S: InkSink> Engine<S> {
             return 0;
         }
         let mut n = 0;
+        // Text an AI wrote goes whole, in the same undo step as the ink.
+        for id in self.ai_text_hits(a, b, r) {
+            self.scene.remove(&id);
+            let cut = self.cut.get_or_insert_with(Cut::default);
+            cut.removed.push(id);
+            cut.touched += 1;
+            self.dirty = true;
+            self.revision += 1;
+            n += 1;
+        }
         for id in self.scene.erase_hits(a, b, r) {
             let Some(item) = self.scene.get(&id) else {
                 continue;

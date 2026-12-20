@@ -5,6 +5,69 @@ notes come after each list. Downloads are on
 [rupok.app/download](https://rupok.app/download/) and on
 [GitHub Releases](https://github.com/Shaitrish/rupok/releases).
 
+## v0.2.14 (20 December 2026)
+
+### For teachers
+
+- **Scratch out to erase is gone:** with Smart shapes on, a quick zig-zag
+  over your writing could erase it. Now it always stays as ink. To erase, use
+  the eraser or your hand.
+- **A smoother pen size slider:** a bigger handle that follows your finger, a
+  track that shows thin to thick, and much more room for the thin sizes you
+  write with. The sample line now shows on every colour, white included.
+- **Tap the pen again to close its menu:** it always closes now, also after
+  you pick a pen type and when you press slowly on a smartboard. The same
+  goes for the highlighter, eraser and stamps.
+- **Wiping with the side of your fist works on boards that report it as a
+  pen,** and "Calibrate my board" recognises it in its second step.
+- **The duster and eraser wipe what the AI wrote,** typed words included, not
+  only ink. Text and pictures you added yourself stay.
+- **Magic pen with the AI assistant you connected:** Claude, ChatGPT or Gemini
+  on your own subscription draws too, no API key needed. Settings → AI →
+  Magic pen → My AI assistant.
+- **Put the magic pen away, or stop it, at any time:** the ask card has a ×,
+  and while it works a small pill has Stop and a × that hides it and lets it
+  go on. You can write while it draws.
+- **Solve this is much faster:** the magic pen's AI solves it and writes each
+  line as it thinks of it, in your own letter size, without opening the chat.
+  When the page is full below, it goes on beside the solution.
+- **Neater magic pen drawings:** writing stays small and keeps off every line,
+  curve and word; drawings keep to the clear part of the page, or take a new
+  page when it is full. Graphs are worked out by the board, so curves and
+  axes are exact.
+- **Bangla in a handwritten style:** what the AI writes in Bangla, labels and
+  solutions, now looks hand-lettered beside its English and maths, instead of
+  typed. Text you type yourself stays as it was.
+- **Clearer calibration pictures:** "Calibrate my board" shows proper hands,
+  with the part that touches the board marked.
+- **No more text you did not ask for:** an arc in a corner becomes a neat
+  angle mark without the degrees, and two crossing lines no longer turn into
+  a graph. Turn graphs on in Settings → Pen & ink if you want them.
+- **Tidy shape:** select a rough box, circle, triangle, line or arrow and tap
+  Tidy shape to make it neat. A box drawn in four lines works too.
+
+### For developers
+
+- `Board.tidy_selection()` and the live op/MCP tool `tidy_shapes(item_ids?)`.
+- `chat` channel: `pen`, `pen_warm`, `pen_cancel`, `pen_text`, `pen_done`
+  (`crates/rupok-cli/src/chat/pen.rs`): the magic pen in its own agent
+  session, beside the chat. Relays that have it say `pen: true` in `hello`.
+- Magic pen commands `axes`, `plot` and `mark` (`magicPen/graph.ts`); writing
+  is placed by `settle()` (`magicPen/parse.ts`). `prompts.ts` changed: the
+  copy in rupok-cloud has to be deployed with it.
+- Text items have an optional `hand` key (spec/rupok-format.md), and `add_text`
+  a `hand` parameter: the Atma Light face, for Bangla the pen strokes have no
+  letters for. Older versions show such text in the usual face.
+- `write_handwriting` with Bangla lines writes those as `hand` text on the
+  board (`writeMixed` in `aiAction/solveStream.ts`).
+- `smartGraphs` is off by default, and turned off once on existing boards.
+- Removed the `pen.scratchOut` setting, `recognize::is_scratch_out` and
+  `SmartInk::scratch`. `Board.set_smart_ink(mode)` takes one argument, so
+  rebuild the wasm package (`npm run wasm` in `apps/board`).
+- `SizeSlider` (`InkOptions.tsx`) with the scale in `sizeCurve.ts`, shared by
+  the Classic panels and the Smart Dock. The Classic islands no longer rebuild
+  their buttons on every settings change (`places` in `Dock.tsx`).
+
 ## v0.2.13 (18 December 2026)
 
 ### For teachers

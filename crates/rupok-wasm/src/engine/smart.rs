@@ -1,22 +1,21 @@
 //! Smart Ink in the engine: shape snapping when the pen lifts (Auto) or after
 //! a short hold while it is still down (Hold to snap), the two-stroke arrow,
-//! scratch-out to erase, resizing shape strokes from their stored geometry,
+//! resizing shape strokes from their stored geometry,
 //! and the ink → text replacement used by handwriting conversion.
 //!
 //! Undo model: the hand-drawn stroke is committed first and the snap is a
 //! second change that rewrites it in place (same id, `z` and `created`), so
-//! the first undo brings back the ink exactly as drawn. A scratch-out is one
-//! change that removes what it covered (the scribble itself is never kept).
+//! the first undo brings back the ink exactly as drawn.
 
 use std::collections::{HashMap, HashSet};
 
 use rupok_core::{
     BoxGeom, Edits, Item, ItemData, ItemId, NewItem, ShapeGeom, StrokeData, TextData,
 };
+use rupok_ink::StrokePoint;
 use rupok_ink::recognize::{
     self, Context, Neighbour, Options, Proposal, Registry, ShapeKind, family,
 };
-use rupok_ink::{Brush, StrokePoint};
 
 use super::{Engine, Gesture, InkSink, WetStroke};
 use crate::shapes;
@@ -46,8 +45,6 @@ impl SmartMode {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SmartInk {
     pub mode: SmartMode,
-    /// Scratch-out to erase (only while smart shapes are on).
-    pub scratch: bool,
     /// Enabled template families ([`family`] bits).
     pub families: u32,
 }
@@ -56,7 +53,6 @@ impl Default for SmartInk {
     fn default() -> Self {
         Self {
             mode: SmartMode::Off,
-            scratch: true,
             families: family::DEFAULT,
         }
     }
@@ -82,13 +78,6 @@ const WRITING_PX: f32 = 110.0;
 /// letter, even after a pause to think.
 const WORD_GAP_MS: f64 = 4000.0;
 const LETTER_RATIO: f32 = 2.5;
-/// Scratch-out flash duration, ms.
-const FLASH_MS: f64 = 420.0;
-/// Flash colour (Radix red 9).
-const FLASH_COLOR: u32 = 0xe5484dff;
-/// Share of a stroke's bounds a scratch-out must cover to erase it.
-const SCRATCH_COVER: f32 = 0.6;
-
 /// Hold-to-snap state of an ink gesture.
 pub(super) struct Hold {
     /// Where (world) and when (wall clock) the pen last moved noticeably.
@@ -125,16 +114,23 @@ pub(super) struct LastInk {
     raw: Option<(ItemId, StrokeData)>,
 }
 
-/// A fading flash in the wet layer.
-pub(super) struct Flash {
-    strokes: Vec<WetStroke>,
-    start: f64,
-}
-
 /// A stroke that is a line shape, not moved since it snapped.
 fn stroke_is_line(it: Option<&Item>) -> bool {
     matches!(it, Some(Item { data: ItemData::Stroke(s), .. })
         if s.shape.as_deref() == Some("line") && s.offset == [0.0, 0.0])
+}
+
+/// Stroke `raw` as the clean shape `geom`: its style, replayed over its time.
+fn clean(raw: &StrokeData, name: &str, geom: ShapeGeom) -> Option<StrokeData> {
+    let duration = raw.points.last().map(|q| q.dt).unwrap_or(0);
+    let pts = shapes::geom_points(&geom, raw.width, median_pressure(&raw.points))?;
+    Some(StrokeData {
+        points: shapes::with_timing(pts, duration),
+        offset: [0.0, 0.0],
+        shape: Some(name.into()),
+        geom: Some(geom),
+        ..raw.clone()
+    })
 }
 
 fn median_pressure(pts: &[StrokePoint]) -> f32 {
@@ -368,13 +364,6 @@ impl<S: InkSink> Engine<S> {
             return;
         }
         let opts = self.opts(false);
-        if held.is_none() && self.smart.scratch && recognize::is_scratch_out(seen, opts) {
-            let covered = self.scratch_covered(&stroke);
-            if !covered.is_empty() {
-                self.scratch_erase(&stroke, covered, now_ms);
-                return;
-            }
-        }
         // Standalone shapes snap on pen-up only in Auto, and never in the
         // middle of handwriting; composites may always fire.
         let ctx = Context {
@@ -657,6 +646,7 @@ impl<S: InkSink> Engine<S> {
             let w = 0.62 * size * chars + 0.4 * size;
             e.add.push(NewItem {
                 data: ItemData::Text(TextData {
+                    hand: false,
                     latex: false,
                     geom: BoxGeom {
                         x: f64::from(l.at[0]) - 0.55 * size * chars / 2.0 - 0.1 * size,
@@ -983,18 +973,133 @@ impl<S: InkSink> Engine<S> {
 
     /// Rewrite stroke `id` (just committed from `raw`) as the clean shape.
     fn snap_stroke(&mut self, id: &str, raw: &StrokeData, name: &str, geom: ShapeGeom) -> bool {
-        let duration = raw.points.last().map(|q| q.dt).unwrap_or(0);
-        let Some(pts) = shapes::geom_points(&geom, raw.width, median_pressure(&raw.points)) else {
-            return false;
+        match clean(raw, name, geom) {
+            Some(data) => self.replace_stroke(id, data, &[]),
+            None => false,
+        }
+    }
+
+    /// Tidy shapes (the selection toolbar): every selected stroke that reads
+    /// as a shape becomes the clean one, and strokes that close a shape
+    /// together (a box in four lines) become that shape. Works with Smart
+    /// Ink off, and never adds axes, tables or text. One undo step. Returns
+    /// how many shapes it made; 0 changes nothing.
+    pub fn tidy_selection(&mut self) -> usize {
+        if self.read_only {
+            return 0;
+        }
+        let opts = Options {
+            px_per_unit: self.camera.zoom,
+            deliberate: true,
+            families: family::DEFAULT,
         };
-        let data = StrokeData {
-            points: shapes::with_timing(pts, duration),
-            offset: [0.0, 0.0],
-            shape: Some(name.into()),
-            geom: Some(geom),
-            ..raw.clone()
+        // In world units; clean shapes stay out, but for lines, which may
+        // be the sides of a box.
+        let mut left: Vec<(ItemId, StrokeData)> = self
+            .selection
+            .iter()
+            .filter_map(|id| match &self.scene.get(id)?.data {
+                ItemData::Stroke(s) if matches!(s.shape.as_deref(), None | Some("line")) => {
+                    let [ox, oy] = s.offset;
+                    let points = s.points.iter().map(|q| StrokePoint {
+                        x: q.x + ox,
+                        y: q.y + oy,
+                        ..*q
+                    });
+                    let world = StrokeData {
+                        points: points.collect(),
+                        offset: [0.0, 0.0],
+                        ..s.clone()
+                    };
+                    Some((id.clone(), world))
+                }
+                _ => None,
+            })
+            .collect();
+        let size = |s: &StrokeData| {
+            let b = s.aabb();
+            (b[2] - b[0]).hypot(b[3] - b[1])
         };
-        self.replace_stroke(id, data, &[])
+        let mut made: Vec<(Vec<ItemId>, StrokeData)> = Vec::new();
+        let keep = |r: recognize::Recognized, ids: Vec<ItemId>, raw: &StrokeData| {
+            let (name, geom) = shapes::from_recognized(&r);
+            clean(raw, name, geom).map(|d| (ids, d))
+        };
+        // Closed shapes drawn in one stroke.
+        left.retain(|(id, s)| {
+            let found = recognize::recognize(&s.points, opts)
+                .filter(|r| !matches!(r.kind, ShapeKind::Line | ShapeKind::Arrow))
+                .and_then(|r| keep(r, vec![id.clone()], s));
+            let none = found.is_none();
+            made.extend(found);
+            none
+        });
+        // Closed shapes drawn side by side: follow the strokes end to end.
+        // ponytail: greedy, nearest end first; fine for a handful of sides.
+        let mut open: Vec<(ItemId, StrokeData)> = Vec::new();
+        while !left.is_empty() {
+            let (first, mut path) = left.remove(0);
+            let alone = path.clone();
+            let mut used = vec![(first, alone)];
+            while let Some((i, flip)) = path.points.last().and_then(|end| {
+                let gap = |q: &StrokePoint| (q.x - end.x).hypot(q.y - end.y);
+                left.iter()
+                    .enumerate()
+                    .filter_map(|(i, (_, s))| {
+                        let (a, b) = (gap(s.points.first()?), gap(s.points.last()?));
+                        let near = a.min(b);
+                        (near <= 0.25 * size(s)).then_some((i, b < a, near))
+                    })
+                    .min_by(|x, y| x.2.total_cmp(&y.2))
+                    .map(|(i, flip, _)| (i, flip))
+            }) {
+                let (id, s) = left.remove(i);
+                let mut pts = s.points.clone();
+                if flip {
+                    pts.reverse();
+                }
+                path.points.extend(pts);
+                used.push((id, s));
+            }
+            let found = (used.len() > 1)
+                .then(|| recognize::recognize(&path.points, opts))
+                .flatten()
+                .filter(|r| !matches!(r.kind, ShapeKind::Line | ShapeKind::Arrow))
+                .and_then(|r| {
+                    let ids = used.iter().map(|(id, _)| id.clone()).collect();
+                    keep(r, ids, &used[0].1)
+                });
+            match found {
+                Some(f) => made.push(f),
+                None => open.extend(used),
+            }
+        }
+        // What is left: plain lines and arrows.
+        made.extend(
+            open.iter()
+                .filter(|(_, s)| s.shape.is_none())
+                .filter_map(|(id, s)| {
+                    keep(recognize::recognize(&s.points, opts)?, vec![id.clone()], s)
+                }),
+        );
+        // Writing selected with a drawing (a label in a box) stays writing.
+        let biggest = made.iter().map(|(_, d)| size(d)).fold(0.0, f32::max);
+        made.retain(|(_, d)| size(d) >= 0.25 * biggest);
+        if made.is_empty() {
+            return 0;
+        }
+        let mut e = Edits::default();
+        for (ids, data) in &made {
+            e.strokes.push((ids[0].clone(), data.clone()));
+            e.remove.extend_from_slice(&ids[1..]);
+        }
+        let page = self.page.clone();
+        if self.lesson.apply_edits(&page, &e).is_err() {
+            return 0;
+        }
+        let changed: Vec<ItemId> = e.strokes.iter().map(|(id, _)| id.clone()).collect();
+        self.refresh(&changed, &e.remove);
+        made.len()
     }
 
     /// One change: rewrite a stroke in place and remove other strokes; the
@@ -1024,103 +1129,6 @@ impl<S: InkSink> Engine<S> {
         });
         self.bump();
         true
-    }
-
-    /// Ink a scratch-out covers: strokes its path touches whose bounds lie
-    /// mostly (≥ 60 %) inside its own (slightly padded) bounds.
-    fn scratch_covered(&self, s: &StrokeData) -> Vec<ItemId> {
-        let b = s.aabb();
-        let pad = 0.12 * (b[2] - b[0]).max(b[3] - b[1]);
-        let zone = [b[0] - pad, b[1] - pad, b[2] + pad, b[3] + pad];
-        let r = (s.width * 0.5).max(2.0 / self.camera.zoom);
-        let mut hits: HashSet<ItemId> = HashSet::new();
-        for w in s.points.windows(2) {
-            hits.extend(self.scene.erase_hits([w[0].x, w[0].y], [w[1].x, w[1].y], r));
-        }
-        let mut covered: Vec<ItemId> = hits
-            .into_iter()
-            .filter(|id| {
-                let Some(it) = self.scene.get(id) else {
-                    return false;
-                };
-                let ib = it.data.aabb();
-                let (w, h) = ((ib[2] - ib[0]).max(1e-3), (ib[3] - ib[1]).max(1e-3));
-                let ix = (ib[2].min(zone[2]) - ib[0].max(zone[0])).max(0.0);
-                let iy = (ib[3].min(zone[3]) - ib[1].max(zone[1])).max(0.0);
-                ix * iy >= SCRATCH_COVER * w * h
-            })
-            .collect();
-        // Merged ink erases as one unit, as with the eraser.
-        if covered
-            .iter()
-            .any(|h| self.scene.get(h).is_some_and(|i| i.group.is_some()))
-        {
-            covered = self
-                .expand_groups(&covered)
-                .into_iter()
-                .filter(|id| {
-                    self.scene
-                        .get(id)
-                        .is_some_and(|i| matches!(i.data, ItemData::Stroke(_)))
-                })
-                .collect();
-        }
-        covered.sort();
-        covered
-    }
-
-    fn scratch_erase(&mut self, scratch: &StrokeData, covered: Vec<ItemId>, now_ms: f64) {
-        let wet = |s: &StrokeData, opacity: f32| WetStroke {
-            points: s
-                .points
-                .iter()
-                .map(|q| StrokePoint {
-                    x: q.x + s.offset[0],
-                    y: q.y + s.offset[1],
-                    ..*q
-                })
-                .collect(),
-            width: s.width,
-            color: FLASH_COLOR,
-            opacity,
-            brush: Brush::Pen,
-        };
-        let mut strokes = vec![wet(scratch, 0.55)];
-        for id in &covered {
-            if let Some(Item {
-                data: ItemData::Stroke(s),
-                ..
-            }) = self.scene.get(id)
-            {
-                strokes.push(wet(s, 0.7));
-            }
-        }
-        self.flashes.push(Flash {
-            strokes,
-            start: now_ms,
-        });
-        for id in &covered {
-            self.scene.remove(id);
-            self.sink.remove_stroke(id);
-        }
-        let _ = self.lesson.remove_items(&self.page.clone(), &covered);
-        self.selection.retain(|s| !covered.contains(s));
-        self.last_ink = None;
-        self.bump();
-    }
-
-    /// Push the live flashes (fading out) and drop finished ones.
-    pub(super) fn flash_wet(&mut self, now_ms: f64, wet: &mut Vec<WetStroke>) {
-        self.flashes.retain(|f| now_ms - f.start < FLASH_MS);
-        for f in &self.flashes {
-            let k = (1.0 - (now_ms - f.start) / FLASH_MS).clamp(0.0, 1.0) as f32;
-            for s in &f.strokes {
-                wet.push(WetStroke {
-                    opacity: s.opacity * k,
-                    ..s.clone()
-                });
-            }
-        }
     }
 
     // ------------------------------------------------------------- resize
@@ -1576,6 +1584,7 @@ impl<S: InkSink> Engine<S> {
         let size = size.clamp(4.0, 2000.0);
         let lines = text.lines().count().max(1) as f64;
         let data = ItemData::Text(TextData {
+            hand: false,
             latex,
             geom: BoxGeom {
                 x,
@@ -1605,13 +1614,13 @@ mod tests {
     use super::super::tests::MockSink;
     use super::super::{PointerKind, ToolKind};
     use super::*;
+    use rupok_ink::Brush;
 
     fn engine(mode: SmartMode) -> Engine<MockSink> {
         let mut e = Engine::new(MockSink::default(), "Smart", 0.0);
         e.set_view(1600.0, 900.0);
         e.set_smart_ink(SmartInk {
             mode,
-            scratch: true,
             families: family::ALL,
         });
         e
@@ -1689,6 +1698,41 @@ mod tests {
         assert_eq!((s[0].shape.clone(), s[0].geom.clone()), (None, None));
         assert!(e.undo());
         assert!(strokes(&e).is_empty());
+    }
+
+    #[test]
+    fn tidy_makes_the_selected_drawing_neat_in_one_undo_step() {
+        let mut e = engine(SmartMode::Off);
+        let corners = [
+            [300.0, 300.0],
+            [704.0, 306.0],
+            [698.0, 602.0],
+            [304.0, 597.0],
+        ];
+        // A box in four strokes (one of them drawn backwards), a rough
+        // circle, and a small "o" inside the box.
+        for (i, (a, b)) in [(0, 1), (2, 1), (2, 3), (3, 0)].into_iter().enumerate() {
+            let side = densify(&[corners[a], corners[b]], 8.0);
+            draw(&mut e, &side, 1000.0 + 2000.0 * i as f64);
+        }
+        draw(&mut e, &circle([1000.0, 400.0], 120.0), 10_000.0);
+        draw(&mut e, &circle([500.0, 450.0], 20.0), 12_000.0);
+        assert_eq!(strokes(&e).len(), 6);
+        assert!(strokes(&e).iter().all(|s| s.shape.is_none()));
+        let all = e.scene.ordered().iter().map(|i| i.id.clone()).collect();
+        e.select(all);
+        assert_eq!(e.tidy_selection(), 2);
+        let mut names: Vec<_> = strokes(&e).into_iter().map(|s| s.shape).collect();
+        names.sort();
+        assert_eq!(
+            names,
+            [None, Some("circle".to_string()), Some("rect".to_string())],
+            "the small o stays writing"
+        );
+        assert!(texts(&e).is_empty(), "and no text is added");
+        assert!(e.undo());
+        assert_eq!(strokes(&e).len(), 6, "one undo brings the drawing back");
+        assert!(strokes(&e).iter().all(|s| s.shape.is_none()));
     }
 
     #[test]
@@ -1827,66 +1871,18 @@ mod tests {
     }
 
     #[test]
-    fn scratch_out_erases_what_it_covers_in_one_undo_step() {
-        let mut e = engine(SmartMode::Auto);
-        // A "word" and a far-away stroke.
-        let end = draw(
-            &mut e,
-            &densify(
-                &[
-                    [300.0, 300.0],
-                    [340.0, 320.0],
-                    [380.0, 295.0],
-                    [420.0, 318.0],
-                    [460.0, 300.0],
-                ],
-                4.0,
-            ),
-            1000.0,
-        );
-        let end = draw(
-            &mut e,
-            &densify(&[[900.0, 600.0], [960.0, 640.0]], 4.0),
-            end + 1000.0,
-        );
-        assert_eq!(strokes(&e).len(), 2);
-        let up = draw(
-            &mut e,
-            &zigzag([380.0, 308.0], 200.0, 40.0, 8),
-            end + 1000.0,
-        );
-        let s = strokes(&e);
-        assert_eq!(s.len(), 1, "the word is gone, the scribble is not kept");
-        assert!(s[0].points[0].x > 800.0);
-        assert!(!e.flashes.is_empty() && e.has_animation(), "a brief flash");
-        e.tick(up + 1000.0);
-        assert!(e.flashes.is_empty());
-        assert!(e.undo());
-        assert_eq!(strokes(&e).len(), 2);
-        // Over empty board a zig-zag is just ink; with scratch-out off too.
-        draw(
-            &mut e,
-            &zigzag([1200.0, 300.0], 200.0, 40.0, 8),
-            end + 9000.0,
-        );
-        assert_eq!(strokes(&e).len(), 3);
-        let mut e = engine(SmartMode::Auto);
-        e.set_smart_ink(SmartInk {
-            mode: SmartMode::Auto,
-            scratch: false,
-            families: family::ALL,
-        });
-        let end = draw(
-            &mut e,
-            &densify(&[[300.0, 300.0], [460.0, 300.0]], 4.0),
-            1000.0,
-        );
-        draw(
-            &mut e,
-            &zigzag([380.0, 300.0], 200.0, 40.0, 8),
-            end + 1000.0,
-        );
-        assert_eq!(strokes(&e).len(), 2);
+    fn a_zigzag_over_writing_is_ink_and_never_erases() {
+        for mode in [SmartMode::Off, SmartMode::Auto, SmartMode::Hold] {
+            let mut e = engine(mode);
+            let written = densify(&[[300.0, 300.0], [460.0, 300.0]], 4.0);
+            let end = draw(&mut e, &written, 1000.0);
+            draw(
+                &mut e,
+                &zigzag([380.0, 300.0], 200.0, 40.0, 8),
+                end + 1000.0,
+            );
+            assert_eq!(strokes(&e).len(), 2, "{mode:?}");
+        }
     }
 
     #[test]
@@ -2163,7 +2159,6 @@ mod tests {
         e.set_tool(ToolKind::Pen);
         e.set_smart_ink(SmartInk {
             mode: SmartMode::Auto,
-            scratch: true,
             families: family::ALL,
         });
         // An arrow from near the top box's bottom to near the other's top.

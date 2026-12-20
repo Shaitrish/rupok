@@ -1398,6 +1398,9 @@ fn write_item_data(m: &mut impl FieldsMut, data: &ItemData) -> loro::LoroResult<
             if t.latex {
                 m.insert("latex", true)?;
             }
+            if t.hand {
+                m.insert("hand", true)?;
+            }
             if let Some(st) = t.stamp.as_deref().filter(|b| valid_name(b)) {
                 m.insert("stamp", st)?;
             }
@@ -1576,6 +1579,7 @@ fn read_item(id: &str, m: &impl Fields) -> Result<Item> {
             })
         }
         "text" => ItemData::Text(TextData {
+            hand: matches!(value_of(m, "hand"), Some(LoroValue::Bool(true))),
             latex: matches!(value_of(m, "latex"), Some(LoroValue::Bool(true))),
             stamp: str_of(m, "stamp").filter(|b| valid_name(b)),
             geom: read_geom(m),
@@ -1818,8 +1822,9 @@ mod tests {
             panic!()
         };
         assert_eq!(b.brush.as_deref(), Some("dashed"));
-        // Stamps: text items with a `stamp` key.
+        // Text items with the `stamp` and `hand` keys.
         let t = TextData {
+            hand: true,
             latex: false,
             geom: BoxGeom {
                 x: 1.0,
@@ -1843,6 +1848,7 @@ mod tests {
         let mut l = Lesson::new("t", 0.0);
         let p = l.page_id_at(0).unwrap();
         let t = |latex| TextData {
+            hand: false,
             latex,
             geom: BoxGeom {
                 x: 0.0,
@@ -1880,6 +1886,7 @@ mod tests {
             .add_item(&p, &ItemData::Stroke(shape_stroke()), 2.0)
             .unwrap();
         let text = ItemData::Text(TextData {
+            hand: false,
             latex: false,
             geom: BoxGeom {
                 x: 0.0,
@@ -2131,6 +2138,7 @@ mod tests {
 
     fn text_item(x: f64) -> ItemData {
         ItemData::Text(TextData {
+            hand: false,
             latex: false,
             geom: BoxGeom {
                 x,
@@ -2780,6 +2788,7 @@ mod stamp_def_tests {
 
     fn text(s: &str) -> ItemData {
         ItemData::Text(TextData {
+            hand: false,
             geom: BoxGeom {
                 x: 0.0,
                 y: 0.0,

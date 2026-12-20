@@ -21,6 +21,8 @@ export interface DomItem {
   text?: string; size?: number; color?: string; asset?: string;
   /** A text item whose text is LaTeX maths. */
   latex?: boolean;
+  /** A text item in the handwritten face (handFont.ts). */
+  hand?: boolean;
   /** An image item that is the poster of a video, audio clip or web embed
    * (spec/rupok-format.md "Media items"); `asset` is the poster. */
   media?: MediaInfo;
@@ -153,8 +155,6 @@ export interface Prefs {
   smartShapes: SmartShapes;
   /** The on-mode the toolbar toggle switches back to. */
   smartLast: Exclude<SmartShapes, "off">;
-  /** Scratch out ink to erase it (while smart shapes are on). */
-  scratchOut: boolean;
   /** Smart repeat: a pattern drawn 2–3 times shows a faint continuation a tap fills in (smartRepeat/). */
   smartRepeat: boolean;
   /** Smart ink families (Settings → Pen & ink → Smart ink). */
@@ -215,8 +215,8 @@ const defaults: Prefs = {
   theme: "system", accent: "mint", iconStyle: "rupok", iconsRev: 3, magicDockRev: 1, toolbar: "bottom", density: "comfortable",
   touchMode: "auto", smoothing: 0.05, pressure: 0.8, showStats: false, forceWebgl: true, showPages: true,
   renderer: "auto", renderScale: "auto", wetLayer: "medium", inkTrail: true, nativeWetInk: false, flatPanels: false,
-  smartShapes: "off", smartLast: "auto", scratchOut: true, smartRepeat: false, hand: "right", eraserMode: "partial", keepInkOnPage: true, pagesPinned: false, pagesSide: "left",
-  smartGraphs: true, smartFlowchart: true, smartGates: true, smartNumberLine: true,
+  smartShapes: "off", smartLast: "auto", smartRepeat: false, hand: "right", eraserMode: "partial", keepInkOnPage: true, pagesPinned: false, pagesSide: "left",
+  smartGraphs: false, smartFlowchart: true, smartGates: true, smartNumberLine: true,
   smartGeometry: true, smartTables: true, smartScience: false,
   islandSwap: false, teachMinimal: false, penBrush: "pen", hlBrush: "pen", shapeBrush: "pen", markerOpacity: 0.8,
   stampFavorites: ["star", "tick", "cross", "thumbs-up", "hundred", "excellent"], stampQuickMenu: true, stampSounds: true, inkSounds: false, inkVolume: 0.6, inkSoundVoice: "auto",
@@ -244,6 +244,12 @@ function loadPrefs(): Prefs {
     if (stored.defaultsV !== 2) {
       if (stored.smoothing === 0.25) saved.smoothing = defaults.smoothing;
       saved.defaultsV = 2;
+    }
+    // Graphs are asked for now: two crossing lines turned into axes by
+    // themselves. Boards that had it on turn it off, once.
+    if (stored.smartV !== 1) {
+      saved.smartGraphs = false;
+      (saved as any).smartV = 1;
     }
     // Offline maths recognition was removed; drop its old pref.
     delete (saved as any).smartMath;

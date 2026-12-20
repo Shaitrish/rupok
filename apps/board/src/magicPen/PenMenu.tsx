@@ -38,6 +38,12 @@ export function PenMenuButton() {
     setOpen(false);
     void import("./index").then((m) => m.convertToMath()).catch((e) => showToast(`Convert to maths: ${e?.message ?? e}`));
   };
+  const stop = () => void import("./index").then((m) => m.stopMagicPen());
+  const toggle = () => {
+    if (penBusy()) return stop();
+    setOpen(!open());
+    if (open()) void import("./index").then((m) => m.warmPen());
+  };
   const solveIt = () => {
     setOpen(false);
     void import("../solve").then((m) => m.solve()).catch(() => showToast("Solve this needs the AI assistant"));
@@ -47,15 +53,15 @@ export function PenMenuButton() {
       <div class="pen-menu">
         <button
           class="btn totext"
-          title="AI: solve, fix or visualize what you selected"
+          title={penBusy() ? "Stop the AI" : "AI: solve, fix or visualize what you selected"}
           aria-haspopup="menu"
           aria-expanded={open()}
-          disabled={busy()}
-          onClick={() => setOpen(!open())}
+          disabled={busy() && !penBusy()}
+          onClick={toggle}
         >
-          <Icon name="smartink" size={18} />
-          <span>{busy() ? "Working…" : "AI"}</span>
-          <Icon name="down" size={14} />
+          <Icon name={penBusy() ? "close" : "smartink"} size={18} />
+          <span>{penBusy() ? "Stop" : busy() ? "Working…" : "AI"}</span>
+          <Show when={!busy()}><Icon name="down" size={14} /></Show>
         </button>
         <Show when={open()}>
           <div class="pen-pop surface" role="menu" onPointerDown={(e) => e.stopPropagation()}>

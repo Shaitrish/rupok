@@ -344,6 +344,7 @@ fn run(ctx: &mut BoardCtx<'_>, op: &Op, msg: &str, now: f64) -> Result<Outcome> 
             w,
             size,
             color,
+            hand,
         } => {
             check_text(text)?;
             if let Some(s) = size {
@@ -387,6 +388,7 @@ fn run(ctx: &mut BoardCtx<'_>, op: &Op, msg: &str, now: f64) -> Result<Outcome> 
             };
             warnings.extend(placement_warning(&geom, info.frame));
             let data = ItemData::Text(TextData {
+                hand: *hand,
                 latex: false,
                 geom,
                 text: fit.text.clone(),
@@ -422,6 +424,7 @@ fn run(ctx: &mut BoardCtx<'_>, op: &Op, msg: &str, now: f64) -> Result<Outcome> 
                     None,
                 );
                 let data = ItemData::Text(TextData {
+                    hand: *hand,
                     latex: false,
                     geom: BoxGeom {
                         x: f.x,
@@ -842,6 +845,7 @@ fn run(ctx: &mut BoardCtx<'_>, op: &Op, msg: &str, now: f64) -> Result<Outcome> 
                 rot: 0.0,
             };
             let data = ItemData::Text(TextData {
+                hand: false,
                 latex: false,
                 geom,
                 text: text.clone(),
@@ -1577,6 +1581,7 @@ mod tests {
             w: None,
             size: Some(48.0),
             color: None,
+            hand: false,
         }
     }
 
@@ -1603,6 +1608,7 @@ ohms, I the current in amperes and V the voltage in volts. Doubling V doubles I.
                 w: None,
                 size: Some(96.0),
                 color: None,
+                hand: false,
             })
             .unwrap();
         let id = out.result["item_id"].as_str().unwrap().to_string();
@@ -1641,6 +1647,7 @@ ohms, I the current in amperes and V the voltage in volts. Doubling V doubles I.
                 w: None,
                 size: None,
                 color: None,
+                hand: false,
             })
             .unwrap();
         assert_eq!(out.result["size"].as_f64(), Some(size));

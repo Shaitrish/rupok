@@ -118,6 +118,7 @@ pub fn op_add_text(p: &AddTextParams) -> Op {
         w: p.w,
         size: p.size,
         color: p.color.clone(),
+        hand: p.hand,
     }
 }
 
@@ -1017,6 +1018,7 @@ mod tests {
             w: None,
             size: Some(40.0),
             color: None,
+            hand: false,
         });
         assert_eq!(op.name(), "add_text");
         let v = serde_json::to_value(&op).unwrap();

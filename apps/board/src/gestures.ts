@@ -21,6 +21,11 @@
 // fast back and forth while fingers don't draw. Fingers that close or open
 // (a grab, a pinch) are never the duster: they pan, zoom and move.
 //
+// Some boards (IR frames on Windows) send a fist not as a touch but as a pen:
+// with the eraser end flagged, or like any pen. The eraser end is always the
+// duster; a plain pen only once the calibration has learned how the hand
+// differs from the teacher's own pen (PenHand). A pen is never guessed at.
+//
 // Touches the engine already has (a finger that started drawing or panning)
 // are taken back with a cancel, and the camera returns to where the gesture
 // began, so a recognised gesture leaves no stray ink or pan behind.
@@ -42,6 +47,26 @@ export interface WipeReading {
   spread: number;
   /** The touches moved as one (true for a single touch). */
   together: boolean;
+  /** The board sent (part of) the hand as a pen: its eraser end, or plain. */
+  pen?: "eraser" | "pen";
+}
+
+/** How a hand the board sends as a plain pen is told from a real pen:
+ * `any`, the teacher's own pen arrives as touch (or there is none), so every
+ * pen is a hand; `size`, a pen contact at least `min` CSS px wide is. */
+export type PenHand = { by: "any" } | { by: "size"; min: number };
+
+/**
+ * Work out PenHand from the calibration. `hand`: the contact sizes of the
+ * wiping poses that came as a plain pen; `pen`: the teacher's own pen as the
+ * board sends it, null when they use none, undefined when not measured.
+ * Null when the two look alike: the hand then writes, like the pen.
+ */
+export function learnPenHand(hand: number[], pen: { type: "pen" | "touch"; size: number } | null | undefined): PenHand | null {
+  if (!hand.length || pen === undefined) return null;
+  if (pen === null || pen.type === "touch") return { by: "any" };
+  const h = Math.min(...hand), p = Math.max(1, pen.size);
+  return h >= p * 1.6 && h - p >= 8 ? { by: "size", min: Math.round(Math.sqrt(h * p)) } : null;
 }
 
 export interface GestureCalibration {
@@ -62,6 +87,8 @@ export interface GestureCalibration {
   fist?: WipeReading;
   /** A flat open hand wiped across. */
   hand?: WipeReading;
+  /** Which pens are really a hand (absent: only the eraser end). */
+  penHand?: PenHand;
 }
 
 /** What a tap can do, with the words Settings shows. */
@@ -184,6 +211,9 @@ export function sanitizeGestures(raw: unknown): Partial<GestureConfig> {
       const w = sanitizeWipe(c[k]);
       if (w) cal[k] = w;
     }
+    const ph = c.penHand as Record<string, unknown> | undefined;
+    if (ph?.by === "any") cal.penHand = { by: "any" };
+    else if (ph?.by === "size" && num(ph.min)) cal.penHand = { by: "size", min: clamp(ph.min, 4, 800) };
     out.calibration = cal;
   }
   return out;
@@ -199,6 +229,7 @@ function sanitizeWipe(raw: unknown): WipeReading | undefined {
     size: num(w.size) ? clamp(w.size, 0, 800) : 0,
     spread: num(w.spread) ? clamp(w.spread, 0, 800) : 0,
     together: w.together === true,
+    ...(w.pen === "eraser" || w.pen === "pen" ? { pen: w.pen } : {}),
   };
 }
 
@@ -321,7 +352,7 @@ export function calibrate(
   held: { size: number; contacts: number; spread: number },
   now = Date.now(),
   thumb: { size: number } = { size: 0 },
-  wipes: { fist?: WipeReading; hand?: WipeReading } = {},
+  wipes: { fist?: WipeReading; hand?: WipeReading; penHand?: PenHand | null } = {},
 ): { patch: Partial<GestureConfig>; reportsSize: boolean; message: string } {
   const poses = [wipes.fist, wipes.hand].filter((w): w is WipeReading => !!w);
   const palm = {
@@ -335,11 +366,13 @@ export function calibrate(
   const reportsSize = f > 0 && p > 0 && p >= f * 1.5 && p - f >= 12;
   const wipe = (w: WipeReading): WipeReading => ({
     contacts: w.contacts, size: w.size > 3 ? Math.round(w.size) : 0, spread: Math.round(w.spread), together: w.together,
+    ...(w.pen ? { pen: w.pen } : {}),
   });
   const calibration: GestureCalibration = {
     finger: f, palm: p, thumb: t, contacts: palm.contacts, spread: Math.round(palm.spread), reportsSize, at: now,
     ...(wipes.fist ? { fist: wipe(wipes.fist) } : {}),
     ...(wipes.hand ? { hand: wipe(wipes.hand) } : {}),
+    ...(wipes.penHand ? { penHand: wipes.penHand } : {}),
   };
   if (reportsSize) {
     // A thumb the board sees clearly wider than a finger: between the two.
@@ -429,6 +462,8 @@ export interface GPointer {
   h: number;
   /** The engine sees this event unless it is consumed. */
   board: boolean;
+  /** A pen's eraser end (how some boards send a fist). */
+  eraser?: boolean;
 }
 
 export type Verdict = "pass" | "consume";
@@ -451,6 +486,8 @@ interface Track {
   ex: number; ey: number;
   size: number;
   maxSize: number;
+  /** A hand the board sends as a pen: the duster, whatever its size. */
+  hand: boolean;
   /** The engine has seen its pointerdown. */
   passed: boolean;
   /** Ours: the engine never sees (or no longer sees) this pointer. */
@@ -519,7 +556,17 @@ export class GestureRecognizer {
   }
 
   handle(kind: "down" | "move" | "up" | "cancel", p: GPointer): Verdict {
-    if (p.type === "pen") return this.pen(kind, p);
+    if (p.type === "pen" && !this.tracks.has(p.id)) {
+      // Frames may settle on "eraser" (or the hand's size) a moment after it lands.
+      const late = kind === "move" && this.pens.has(p.id);
+      if (!(kind === "down" || late) || !this.penIsHand(p)) return this.pen(kind, p);
+      if (late) {
+        this.pens.delete(p.id);
+        this.host.cancel(p.id); // the ink it began
+      }
+      return this.down(p, true);
+    }
+    if (p.type === "pen") p = { ...p, type: "touch" };
     if (p.type !== "touch") return "pass";
     if (kind === "down") return this.down(p);
     if (kind === "move") return this.move(p);
@@ -557,6 +604,15 @@ export class GestureRecognizer {
     return "pass";
   }
 
+  /** A pen that is really a hand: the eraser end, or what the calibration learned. */
+  private penIsHand(p: GPointer): boolean {
+    if (!this.host.canEdit()) return false;
+    if (p.eraser) return true;
+    const cfg = this.config();
+    const h = cfg.palmErase ? cfg.calibration?.penHand : undefined;
+    return !!h && (h.by === "any" || this.sizeOf(p) >= h.min);
+  }
+
   private penBusy(t: number): boolean {
     const th = thresholds(this.config());
     if (this.pens.size && t - this.lastPenEvent > th.penStaleMs) {
@@ -569,13 +625,13 @@ export class GestureRecognizer {
 
   // ----------------------------------------------------------- touch
 
-  private down(p: GPointer): Verdict {
+  private down(p: GPointer, hand = false): Verdict {
     const cfg = this.config();
     if (this.tracks.size === 0) this.startSession(p);
     const size = this.sizeOf(p);
     const tr: Track = {
       id: p.id, x0: p.x, y0: p.y, t0: p.t, x: p.x, y: p.y, t: p.t, gx: p.x, gy: p.y, sx: 0, sy: 0, ex: p.x, ey: p.y,
-      size, maxSize: size, passed: false, claimed: false, travel: 0, reach: 0, tm: Infinity, path: [p.x, p.y],
+      size, maxSize: size, hand, passed: false, claimed: false, travel: 0, reach: 0, tm: Infinity, path: [p.x, p.y],
       ax: { ext: p.x, dir: 0 }, ay: { ext: p.y, dir: 0 }, reversals: [],
     };
     this.tracks.set(p.id, tr);
@@ -591,6 +647,8 @@ export class GestureRecognizer {
         return "consume";
       }
     }
+    // The rest of a flat hand whose first contact looked like a pen.
+    if (hand && this.phase === "blocked") this.phase = "pending";
     switch (this.phase) {
       case "palm": {
         tr.claimed = true;
@@ -608,7 +666,7 @@ export class GestureRecognizer {
         break;
     }
     // A fist or a palm: the duster shows at touch-down, under the hand.
-    if (this.palmAllowed(p.t) && this.sizeClass(tr) === "now") {
+    if (this.palmAllowed(p.t, tr) && this.sizeClass(tr) === "now") {
       this.enterPalm("size");
       return "consume";
     }
@@ -773,13 +831,14 @@ export class GestureRecognizer {
 
   // ----------------------------------------------------------- palm
 
-  private palmAllowed(t: number): boolean {
+  private palmAllowed(t: number, tr?: Track): boolean {
     const cfg = this.config();
-    return cfg.palmErase && this.host.canEdit() && !this.penBusy(t);
+    return (cfg.palmErase || !!tr?.hand) && this.host.canEdit() && !this.penBusy(t);
   }
 
   /** At least palmSize wide (palm rejection while writing: no finger comparison). */
   private palmSized(tr: Track): boolean {
+    if (tr.hand) return true;
     const cfg = this.config();
     const size = Math.max(tr.size, tr.maxSize * 0.85);
     if (!size || size < cfg.palmSize) return false;
@@ -790,6 +849,7 @@ export class GestureRecognizer {
    * soon as it moves; "rub" (a thumb-sized touch) erases once it rubs back
    * and forth; null is a finger (or the board reports no size). */
   private sizeClass(tr: Track): "now" | "rub" | null {
+    if (tr.hand) return "now";
     if (!this.palmSized(tr)) return null;
     const cfg = this.config();
     const size = Math.max(tr.size, tr.maxSize * 0.85);
@@ -816,7 +876,7 @@ export class GestureRecognizer {
    * lifted (the writing hand, maybe). Once the writing pause is over and it
    * rubs on purpose, it is the duster after all. */
   private rescued(tr: Track, t: number): boolean {
-    if (this.tracks.size !== 1 || !this.palmAllowed(t) || !this.palmSized(tr)) return false;
+    if (this.tracks.size !== 1 || !this.palmAllowed(t, tr) || !this.palmSized(tr)) return false;
     const th = thresholds(this.config());
     if (!this.rubs(tr, t, th.scrubReversals, th.thumbTravel, this.lastPenUp + th.penGraceMs)) return false;
     // Erase from here on, not where the hand rested while writing.
@@ -968,6 +1028,8 @@ export class GestureRecognizer {
     } else {
       const s = tr ? tr.size || tr.maxSize : Math.max(0, ...[...this.tracks.values()].map((t) => t.size || t.maxSize));
       r = s / 2;
+      // A hand sent as a pen rarely has a size: a duster's width.
+      if (tr ? tr.hand : [...this.tracks.values()].some((t) => t.hand)) r = Math.max(r, 44);
     }
     return clamp(r * cfg.eraserScale, th.minRadius, th.maxRadius);
   }
@@ -1212,8 +1274,13 @@ export function attachGestures(root: HTMLElement, input: HTMLElement, rec: Gestu
     const v = rec.handle(kind, {
       id: e.pointerId, type: e.pointerType, x: e.clientX - r.left, y: e.clientY - r.top, t: e.timeStamp,
       w: e.width, h: e.height, board: e.target === input,
+      eraser: e.pointerType === "pen" && (e.button === 5 || (e.buttons & 32) !== 0),
     });
     if (v === "consume") {
+      // A touch is captured by the browser; a hand sent as a pen is not.
+      if (kind === "down" && e.pointerType === "pen") {
+        try { (e.target as Element).setPointerCapture(e.pointerId); } catch { /* gone */ }
+      }
       e.stopImmediatePropagation();
       e.preventDefault();
     }

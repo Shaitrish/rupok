@@ -815,6 +815,7 @@ fn student_view_refuses_every_new_write_and_board_ops_are_not_document_ops() {
         json!({"op": "get_settings"}),
         json!({"op": "set_dock_layout", "layout": {}}),
         json!({"op": "celebrate"}),
+        json!({"op": "tidy_shapes"}),
     ] {
         let o: Op = serde_json::from_value(op.clone()).unwrap();
         assert!(o.board_only(), "{op}");

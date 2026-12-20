@@ -42,7 +42,7 @@ Select handwritten ink and convert it to clean text or typeset maths, on-device 
 Not yet: the on-device ONNX models, the KaTeX math Smart Object
 (`replace_selection_with_object`), Windows Ink and Android backends, a
 candidate picker, and the MCP fallback tool. Shape recognition (Smart
-shapes, scratch-out) shipped alongside; see `crates/rupok-ink/src/recognize.rs`.
+shapes) shipped alongside; see `crates/rupok-ink/src/recognize.rs`.
 
 ## Goal
 

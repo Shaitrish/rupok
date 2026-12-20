@@ -610,7 +610,7 @@ export default function Dock(props: { onSettings?: (section?: string) => void })
     const on = () => tool() === p.id;
     const options = p.id === "pen" || p.id === "highlighter" || p.id === "eraser" || p.id === "stamp";
     let btn!: HTMLButtonElement;
-    const lp = longPress(() => options && setPop({ kind: p.id as Pop["kind"], anchor: btn }));
+    const lp = longPress(() => options && toggle(p.id as Pop["kind"], btn));
     return (
       <button
         ref={btn}
@@ -1140,7 +1140,11 @@ export default function Dock(props: { onSettings?: (section?: string) => void })
   // it (finger or mouse; never the pen) and snaps it to the nearest spot,
   // a tap folds it to a pill, a double tap moves every island to the other
   // edge. Replay and text editing take the place of the island with the pen.
-  const places = () => (islands() ? islandPlaces(islands()!, prefs().islandSwap) : []);
+  // Compared by value, like `isles`: new places rebuild the buttons, and an
+  // open panel would lose the button it belongs to.
+  const places = createMemo(() => (islands() ? islandPlaces(islands()!, prefs().islandSwap) : []), undefined, {
+    equals: (a, b) => JSON.stringify(a) === JSON.stringify(b),
+  });
   /** Save island places or folds in the mode's dock (validated). */
   const saveIslands = (groups: DockGroup[]) => {
     const m = mode();

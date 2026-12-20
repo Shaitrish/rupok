@@ -4,6 +4,7 @@
 // tolerate it missing or stale). Theme-independent: the page is drawn in its
 // own colours, so the same file looks right in light and dark.
 
+import { textFont } from "../handFont";
 import { BOARD_COLORS } from "../state";
 
 const W = 480;
@@ -13,7 +14,7 @@ const MAX_POINTS = 64;
 type Rect = [number, number, number, number];
 type PreviewItem =
   | { kind: "stroke"; color: string; width: number; opacity: number; pts: number[] }
-  | { kind: "text"; rect: Rect; text: string; size: number; color: string }
+  | { kind: "text"; rect: Rect; text: string; size: number; color: string; hand?: boolean }
   | { kind: "image"; rect: Rect; asset: string }
   | { kind: "object"; rect: Rect; title: string };
 interface Preview {
@@ -164,7 +165,7 @@ export async function renderCover(src: PreviewSource, json = coverKey(src)): Pro
     } else if (it.kind === "text") {
       const [x, y, w] = it.rect;
       ctx.fillStyle = it.color;
-      ctx.font = `500 ${it.size}px "Inter Variable", Inter, "Hind Siliguri", sans-serif`;
+      ctx.font = textFont(it, '"Inter Variable", Inter, "Hind Siliguri", sans-serif');
       ctx.textBaseline = "top";
       const lh = it.size * 1.25;
       it.text.split("\n").forEach((line, i) => ctx.fillText(line, x, y + i * lh, Math.max(w, it.size)));

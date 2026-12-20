@@ -36,7 +36,7 @@ export const RUPOK = {
   board: "yes: Any smartboard, interactive panel, projector or laptop with Chrome, Edge or Safari",
   collab: "part: Live classes through a connected school system ([Course37](https://course37.com) today): quizzes from the slide, the pen passed to a student’s phone, students following the slides. Real-time co-editing: coming soon with Rupok Cloud",
   format: "Open `.rpk` (a ZIP package with a published spec)",
-  status: "Actively developed: early alpha, v0.2.13 released 18 Dec 2026",
+  status: "Actively developed: early alpha, v0.2.14 released 20 Dec 2026",
 };
 
 export const FACTS = `
@@ -53,7 +53,7 @@ Last updated: 17 December 2026. Website: ${SITE}/ · Source: ${GITHUB}
 - **Runs on:** Chrome, Edge or Safari on Windows, macOS, Linux and ChromeOS, on any smartboard, interactive flat panel, projector, laptop or tablet. No install, no account. Open ${SITE}/board/. Or use the desktop app for Windows, macOS and Linux.
 - **Who it is for:** teachers in classrooms with a smartboard, interactive flat panel, touch screen or projector, and teachers who teach online classes on Zoom, Google Meet or Teams. Schools and coaching centres in Bangladesh first, and classrooms everywhere.
 - **Boards it works on:** any brand: SMART, Promethean, BenQ, ViewSonic, Prestigio or unbranded panels, through the PC (OPS module) inside the panel or the computer connected to it. Also laptops, pen tablets and touch-screen monitors. Panels running only their built-in Android system vary by model.
-- **Status:** early alpha, actively developed. Latest release v0.2.13, 18 December 2026.
+- **Status:** early alpha, actively developed. Latest release v0.2.14, 20 December 2026.
 - **Maker:** Shaitrish (https://shaitrish.com), Bangladesh.
 - **Logo:** a rounded square cut on the diagonal, with the mint half slid away: a form changing.
 
@@ -69,13 +69,15 @@ Last updated: 17 December 2026. Website: ${SITE}/ · Source: ${GITHUB}
 - **Replay:** every stroke is stored with its timing; replay any page at 1–8× speed.
 - **Modes:** Prepare (build the lesson), Teach (fitted slide, minimal chrome), Student (read-only viewer).
 - **Desktop app:** Windows and Linux (since v0.1.0) and macOS (universal, beta, v0.2.0), with \`.rpk\` file association and drawing over any app (overlay, beta; untested on real Macs). Installers are not code-signed yet. Download: ${SITE}/download/
-- **Smart Ink, offline:** hand-drawn circles, rectangles, triangles, polygons, stars, lines and arrows snap clean; scratch out to erase; hold to snap. Graphs (axes, curve fitting, "Make it live"), flowcharts with sticky connectors, logic gates, number lines, angle marks, tables and Venn diagrams; circuit symbols and benzene (off by default).
+- **Smart Ink, offline:** hand-drawn circles, rectangles, triangles, polygons, stars, lines and arrows snap clean; hold to snap. Graphs (axes, curve fitting, "Make it live"), flowcharts with sticky connectors, logic gates, number lines, angle marks, tables and Venn diagrams; circuit symbols and benzene (off by default).
 - **Magic pen (v0.2.12):** say "draw a plant cell", or drag a box on the page and type or say what you need; the AI draws it live in front of the class, outline first, then each part, then the labels. Stop at any time; one Undo takes it back. Needs the teacher's own AI key (see below).
 - **Magic pen with any AI (v0.2.13):** the magic pen and the AI menu work with the teacher's own key for Claude, ChatGPT/OpenAI, Gemini, Grok, OpenRouter, Groq, DeepSeek, Mistral or a model on the same computer (Ollama, LM Studio). The key stays on the device. Rupok Cloud AI credits, with no key, come with paid plans.
 - **AI menu on any selection (v0.2.12):** select ink, shapes or a table and tap AI: Solve this (a step-by-step solution written in handwriting below the problem), Convert to maths (handwritten maths becomes typed maths in its place), Fix this (a rough sketch or messy writing is redrawn clean in its place), Visualize this, Make a graph, Make a diagram, or the teacher's own words, typed or spoken. Uses the teacher's own Claude API key.
 - **AI handwriting styles:** Print, Joined, Cursive or My handwriting, used by Solve this, the magic pen and voice text.
 - **Writing sounds:** chalk, marker, pencil, pen and duster sounds that follow how fast and hard you write. Off by default.
 - **Touch screens and panels:** a finger writes like the pen; wipe with the palm or a closed fist to erase like a duster; two- and three-finger taps and swipes you can set (undo, next slide…); pinch zooms only with the Hand tool, so a resting hand never zooms the board; calibration for your board; the screen size is detected so AI writing is big enough for the back row on a classroom panel.
+- **Magic pen on an AI subscription (v0.2.14):** the magic pen and "Solve this" also work through the AI assistant the teacher connected (Claude, ChatGPT or Gemini), with no API key. Graphs are computed by the board, so curves and axes are exact, and Bangla is written in a handwritten style.
+- **Tidy shape (v0.2.14):** select a rough box, circle, triangle, line or arrow and one tap makes it neat.
 - **Hand eraser and calibration (v0.2.13):** with any writing tool, one wipe with the side of a fist, a thumb or a flat hand erases, no rubbing needed. "Calibrate my board" measures the real wipe in three big steps and explains the result in plain words.
 - **Smart repeat (v0.2.13):** after a teacher draws the same mark two or three times on a line or in a box (waves, dividers, ticks), a faint continuation appears and one tap fills it in. Off by default.
 - **Organisations (v0.2.13):** schools and coaching centres invite teachers by email or a link, set roles (owner, admin, teacher), see seats, share storage and AI credits, and keep an audit log. Students never take a seat.

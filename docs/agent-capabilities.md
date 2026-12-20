@@ -85,6 +85,7 @@ changes alike (Auto-approve covers them the same way).
 | Shapes, lines, arrows, diagrams | ✅ | ✅ | `add_shape` | – | ✅ |
 | Tables | ✅ | ✅ | `add_table` | – | ✅ |
 | Shape fill, dashed outline | ◐ at creation | ✅ | `restyle_items` (fill, dashed) | ✅ | ✅ |
+| Tidy shape (a rough drawing becomes the clean shape) | ✗ | ✅ | `tidy_shapes` | – | ✅ |
 | Add text | ✅ | ✅ | `add_text` | ✅ | ✅ |
 | Edit text, size, colour, position | ✗ | ✅ | `update_text`, `restyle_items` (text_size, color) | ✅ | ✅ |
 | Ink to text | ✅ | ✅ | `replace_items_with_text`, `replace_strokes_with_text` | ✅ | ✅ |
@@ -261,7 +262,8 @@ board and on files; **board** operations run in the board app
 | `show_pages_panel` | board (`pagesPanel.ts`; with `side` it changes a setting, so Class mode still asks) | control |
 | `undo` | board | write |
 | `start_voice_text`, `stop_voice_text` | board (`voice/board.ts`, the microphone) | write |
-| `magic_draw` | board (`magicPen/`: Rupok Cloud credits, or the teacher's own key for any provider; the result's `via` says which) | write |
+| `tidy_shapes` | board | write |
+| `magic_draw` | board (`magicPen/`: the connected assistant's subscription, Rupok Cloud credits, or the teacher's own key for any provider; the result's `via` says which) | write |
 | `library_list`, `get_settings`, `get_dock_layout`, `list_dock_items` | board | read |
 | `library_create_lesson`, `library_move`, `library_rename`, `library_trash`, `set_setting`, `set_dock_layout`, `save_dock_preset`, `apply_dock_preset`, `swap_islands`, `move_island` | board | write |
 | `open_partner_panel`, `close_partner_panel` | board (`partner/`, the class panel; not saved) | control |
@@ -300,7 +302,6 @@ the AI chip's Undo puts it back.
 | `pen.eraserMode` | agent | `set_setting` |
 | `pen.keepInkOnPage` | agent | `set_setting` |
 | `pen.smartShapes` | agent | `set_setting` |
-| `pen.scratchOut` | agent | `set_setting` |
 | `pen.smartRepeat` | agent | `set_setting` (accepting a faint copy is the teacher's tap; an agent draws with `draw_stroke`) |
 | `pen.stampQuickMenu` | agent | `set_setting` |
 | `pen.stampSounds` | agent | `set_setting` |

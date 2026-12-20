@@ -51,7 +51,7 @@ slide pixels in the 1920 × 1080 frame.
   education site, or an mp4/webm/mp3/m4a/ogg/wav file from the workspace,
   stored in the lesson), `add_3d_model(path, page, file, title?, …)` (a `.glb`;
   becomes a 3D viewer Smart Object that works offline)
-- `add_text(path, page, text, x, y, w?, size?, color?)`,
+- `add_text(path, page, text, x, y, w?, size?, color?, hand?)`,
   `delete_item(path, page, item_id)`,
   `replace_strokes_with_text(path, page, stroke_ids, text, size?, color?)`
   (handwriting to text; replay still shows the ink before it became text),

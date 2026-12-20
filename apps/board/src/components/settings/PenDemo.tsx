@@ -111,7 +111,7 @@ const SNAPS: Record<string, Snap> = {
   smartGeometry: {
     rough: ["M21 49 L85 47", "M22 48 L57 12", "M41 48 Q41 39 34 34"],
     clean: ["M22 48 H86", "M22 48 L58 12", "M40 48 A18 18 0 0 0 34.7 35.3"],
-    text: [[54, 42, "45°"]], end: [34, 34],
+    end: [34, 34],
   },
   smartTables: {
     rough: ["M7 13 L44 12 L45 48 L6 47 Z", "M7 25 L44 26 M6 36 L45 37 M25 12 L26 48", "M62 18 C72 18 75 28 73 34 C70 43 56 44 52 35 C48 26 54 18 63 19", "M78 17 C89 18 92 30 88 38 C84 45 72 45 68 37 C64 28 69 17 79 18"],
@@ -182,16 +182,6 @@ function KeepOnPage() {
   );
 }
 
-/** Scratch out: a zig-zag over a word erases both. */
-function Scratch() {
-  return (
-    <>
-      <path class="gd-ink pd-word-ink" d="M16 38 Q20 24 26 36 Q30 46 34 34 Q38 22 44 36 L48 28 Q54 24 56 34 Q58 42 64 32 L70 26 L72 40 Q76 30 82 34" pathLength="100" />
-      <path class="gd-ink pd-scribble" d="M14 32 L30 26 L18 40 L44 24 L30 42 L62 24 L46 42 L76 26 L64 40 L84 32" pathLength="100" />
-    </>
-  );
-}
-
 /** Pen style or marker opacity: the dock's brush sketch (brushes.ts), drawn into a canvas. */
 function Brush(props: { marker?: boolean }) {
   let cv!: HTMLCanvasElement;
@@ -245,7 +235,7 @@ function StampSound() {
 }
 
 const DRAW: Record<string, Component> = {
-  pressure: Pressure, smoothing: Smoothing, hand: Hand, eraser: Eraser, keepInk: KeepOnPage, scratch: Scratch,
+  pressure: Pressure, smoothing: Smoothing, hand: Hand, eraser: Eraser, keepInk: KeepOnPage,
   stampMenu: StampMenu, stampSound: StampSound,
 };
 
@@ -255,7 +245,6 @@ function PenDemo(props: { kind: string }) {
   const state = () =>
     snap ? snapOf(k, prefs())
     : k === "eraser" ? prefs().eraserMode
-    : k === "scratch" ? (prefs().smartShapes !== "off" && prefs().scratchOut ? "on" : "off")
     : "";
   return (
     // Drawn afresh when the value changes, so every part restarts in step.

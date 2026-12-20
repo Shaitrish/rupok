@@ -512,6 +512,9 @@ enum ExportItem<'a> {
         /// `text` is LaTeX maths.
         #[serde(skip_serializing_if = "std::ops::Not::not")]
         latex: bool,
+        /// Drawn in the handwritten face.
+        #[serde(skip_serializing_if = "std::ops::Not::not")]
+        hand: bool,
         /// A classroom stamp, drawn instead of `text`.
         #[serde(skip_serializing_if = "Option::is_none")]
         stamp: Option<&'a str>,
@@ -639,6 +642,7 @@ pub fn page_export_json(lesson: &Lesson, pkg: &Package, index: usize, strokes: b
                 size: t.size,
                 color: t.color,
                 latex: t.latex,
+                hand: t.hand,
                 stamp: t.stamp.as_deref(),
                 rot: t.geom.rot,
             },
@@ -994,6 +998,7 @@ mod tests {
                 &[
                     rupok_core::NewItem {
                         data: ItemData::Text(rupok_core::TextData {
+                            hand: false,
                             latex: false,
                             geom: BoxGeom {
                                 x: 1.0,

@@ -719,6 +719,7 @@ fn add(
         };
         let w = if b.pill { pill_width(&t, h) } else { h };
         ItemData::Text(TextData {
+            hand: false,
             geom: place(w, h)?,
             text: t,
             size: (h * 0.7).round(),
@@ -802,6 +803,7 @@ fn add(
                 .and_then(|c| parse_color(c).ok())
                 .unwrap_or_else(|| default_ink(info.bg_color));
             ItemData::Text(TextData {
+                hand: false,
                 geom: place(w, h)?,
                 text: fallback,
                 size: (h * 0.7).round(),

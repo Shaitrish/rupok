@@ -232,6 +232,11 @@ page's right edge. `write_handwriting` fits the same way: an explicit spot is
 pulled inside, letters shrink until the block fits, else it continues on a new
 page, scaled to fit.
 
+`add_text` with `hand: true` shows the text in a handwritten face (Atma Light),
+for Bangla that belongs beside handwriting: the pen strokes have no Bangla
+letters. On an open board `write_handwriting` does this by itself for lines in
+Bangla, line by line with the stroke-written ones.
+
 ### Class mode
 
 On by default in Teach (*Class mode*: In Teach / Always / Off):
@@ -535,7 +540,7 @@ tools (`get_lesson_outline`, `add_page`, `add_text`, `add_smart_object`,
 | `set_board_theme(page_color?, pattern?, ui?)` | Page colour (white, paper, chalkboard, blackboard, #hex) and pattern; app light/dark. |
 | `start_voice_text(x?, y?, w?, lang?, mode?, style?)` | Live only. Turn on [Voice on the board](#voice-on-the-board): the teacher speaks and the words appear in a box at `x, y`, `w` wide (default: under the last voice text, else mid-page), wrapped inside the page. `lang` `en-US` or `bn-BD`; `mode` `text` (default), `ask` (the words become a chat prompt) or `draw` (the magic pen draws what was said); `style` `typed` (default) or `handwriting`. Refused when the board has no speech recognition or voice input is off. |
 | `stop_voice_text(cancel?)` | Live only. Finish: the words become one text item (one undo step) and the result has `text` and `item_id`; `cancel: true` throws them away. |
-| `magic_draw(prompt, about_selection?, fix?, x?, y?, w?, h?)` | Live only. The magic pen draws `prompt` ("a plant cell with labels") on the page in front of the class: outline first, then each part, then the labels, starting within about a second. It draws in the box `x, y, w, h` (default: from `x, y` to the page's edges, or the whole page) and returns when the drawing is done, with the number of lines drawn. Uses the AI the teacher picked in Settings › AI › Magic pen: Rupok Cloud on their AI credits (the default when signed in), or their own key for Claude, ChatGPT, Gemini, Grok, OpenRouter, Groq, DeepSeek, Mistral or a local server (a fast model, no thinking; out of credits, or a model that can't read pictures for `about_selection`, is an error saying so; the result's `via` names the AI); each line is its own undo step and the toast's Undo takes back the whole drawing. With `about_selection: true` the pen sees a picture of the teacher's selection and its exact lines: it works on the selection in place ("fill this table with odd numbers") or draws something new in free room beside it (the board's AI ▾ menu: Visualize this, Make a graph, Make a diagram, or the teacher's own words); add `fix: true` for Fix this, which redraws the selection clean in its own place and removes the rough original. Prefer it to a Smart Object for diagrams in class. |
+| `magic_draw(prompt, about_selection?, fix?, x?, y?, w?, h?)` | Live only. The magic pen draws `prompt` ("a plant cell with labels") on the page in front of the class: outline first, then each part, then the labels, starting within about a second. It draws in the box `x, y, w, h` (default: from `x, y` to the page's edges or the first thing in the way, else the clear part of the page, else a new page) and returns when the drawing is done, with the number of lines drawn. Uses the AI the teacher picked in Settings › AI › Magic pen: the AI assistant they connected (its own subscription, no key), Rupok Cloud on their AI credits, or their own key for Claude, ChatGPT, Gemini, Grok, OpenRouter, Groq, DeepSeek, Mistral or a local server (a fast model, no thinking; out of credits, or a model that can't read pictures for `about_selection`, is an error saying so; the result's `via` names the AI); each line is its own undo step and the toast's Undo takes back the whole drawing. With `about_selection: true` the pen sees a picture of the teacher's selection and its exact lines: it works on the selection in place ("fill this table with odd numbers") or draws something new in free room beside it (the board's AI ▾ menu: Visualize this, Make a graph, Make a diagram, or the teacher's own words); add `fix: true` for Fix this, which redraws the selection clean in its own place and removes the rough original. Prefer it to a Smart Object for diagrams in class. |
 | `set_page_design(path, page?, all_pages?, color?, pattern?, background_svg?, background_image?, background_fit?, background_opacity?, background_dim?, remove_background?)` | Page design: colour, pattern and a background image (SVG, or base64 PNG/JPEG), for a page or every page. Only `path`: read the design. Live or on a file. |
 | `set_branding(path, scope?, page?, logo_svg?, logo_image?, logo_corner?, logo_x?, logo_y?, logo_width?, logo_opacity?, remove_logo?, school?, teacher?, class?, date?, text_position?, text_align?, hidden?, remove?)` | Logo and header/footer line on every page (`scope: "lesson"`) or one page; text placeholders `{lesson}`, `{page}`, `{pages}`, `{date}`, `{teacher}`, `{school}`, `{subject}`, `{course}`, `{chapter}`. Only `path`: read it. |
 
@@ -563,7 +568,7 @@ edit a lesson file with the same code. Board tools need a paired board.
 |---|---|---|---|
 | Pages | `list_pages`, `move_pages(pages, to)`, `delete_pages(pages)`, `duplicate_pages(pages)`, `set_page_title(page?, title)` | ✅ | ✅ |
 | Select and arrange | `select_items(item_ids)` (live), `move_items(item_ids, dx/dy or x/y)`, `align_items(item_ids, align?, distribute?, relative_to?)`, `group_items`, `ungroup_items`, `bring_to_front`, `send_to_back`, `delete_items` | ✅ | ✅ |
-| Ink and style | `draw_stroke(points or strokes, color?, width?, brush?, opacity?, tool?)`, `restyle_items(item_ids, color?, width?, brush?, fill?, opacity?, dashed?, text_size?)`, `scale_items(item_ids, factor)`, `update_text(item_id, text?, size?, color?, x?, y?, w?)` | ✅ | ✅ |
+| Ink and style | `draw_stroke(points or strokes, color?, width?, brush?, opacity?, tool?)`, `restyle_items(item_ids, color?, width?, brush?, fill?, opacity?, dashed?, text_size?)`, `scale_items(item_ids, factor)`, `tidy_shapes(item_ids?)` (live: rough strokes become the clean shape; default the teacher's selection), `update_text(item_id, text?, size?, color?, x?, y?, w?)` | ✅ | ✅ |
 | Stamps | `list_stamps`, `add_stamp(stamp, x?, y?, size?, color?, text?)`, `create_stamp`, `update_stamp`, `delete_stamp` (see [Custom stamps](#custom-stamps)) | ✅ | ✅ |
 | Modes and view | `set_mode(prepare \| teach \| student)`, `zoom_to(zoom?, x?, y?)`, `fit_page`, `start_replay(page?, speed?)`, `stop_replay`, `celebrate(kind?)`, `set_tool(tool, color?, width?, brush?)`, `undo_last_change`, `show_pages_panel(open?, side?)` (the page thumbnails on the left or right edge, as the teacher's edge tab does) | – | ✅ |
 | Export | `export_pdf(pages?, layout?, ink?, print_friendly?, save_as?, download?)`: the board makes the PDF, the server saves it in the workspace | – | ✅ |
@@ -768,6 +773,13 @@ the board and taps **Solve this** in the selection toolbar (in Teach, the
 chip **Solve what I select** next to the AI chip, then lasso; in the chat,
 `/solve`). The AI writes the solution on the board **in handwriting**,
 stroke by stroke, below the problem.
+
+When the magic pen has an AI (the connected assistant, Rupok Cloud or the
+teacher's key), it solves the problem itself: one call with the picture
+(`SOLVE_SYSTEM` in `magicPen/prompts.ts`), each line written as it arrives,
+no chat. With "check before the class sees it" on, the lines wait in the
+preview card instead. The rest of this section is the way through the chat,
+used when the pen has no AI and for agents that call `write_handwriting`.
 
 **What the board sends** in the chat: a picture of the selection, the
 selection as JSON (item ids, bounds) and this prompt
@@ -1135,6 +1147,11 @@ sends `session/pair {code}`. A wrong code gets `session/error {code:
 | board → server | `load_session` | `session`, `agent?`: resume a chat (`session/load`); the server sends `loading`, the replayed `update`s, then `loaded` |
 | server → board | `notice` | `error`: something the teacher should see (a model switch failed…) |
 | board → server | `stop` | stop the agent process |
+| board → server | `pen_warm` | `model?`: get the magic pen's session ready (offered when `hello` has `pen: true`) |
+| board → server | `pen` | `id`, `text`, `image?` (base64 PNG), `model?`: one ask for the magic pen, in its own session beside the chat, without tools; a new ask replaces the one before |
+| server → board | `pen_text` | `id`, `text`: the next piece of the answer |
+| server → board | `pen_done` | `id`, and `stop_reason` or `code` with `error` |
+| board → server | `pen_cancel` | `id`: stop that ask |
 
 The relay forwards ACP JSON as-is, so new session update kinds reach the
 board without a protocol change; a board ignores kinds it does not know.

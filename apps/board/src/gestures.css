@@ -160,21 +160,17 @@
 .g-cal-card p { margin: 0; font: 450 22px/32px var(--font); color: var(--text-2); }
 .g-cal-card p b { font-weight: 650; color: var(--text); }
 
-/* Pose drawings: ink outline, the part that touches the board in the accent. */
-.g-pose { width: 220px; height: 180px; flex: none; overflow: visible; }
+/* Pose pictures: a hand on the lane it wipes, the touching part in the accent. */
+.g-pose { width: 264px; height: 216px; flex: none; overflow: visible; }
 .g-pose.small { width: 110px; height: 90px; }
-.g-pose .ln { fill: var(--surface-solid); stroke: var(--text); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.g-pose .ln.soft { fill: var(--accent-4); }
-.g-pose .cr { fill: none; stroke: var(--text); stroke-width: 2.5; stroke-linecap: round; }
-.g-pose .fl { fill: var(--surface-solid); }
-.g-pose .ol { fill: none; stroke: var(--text); stroke-width: 3; stroke-linecap: round; }
-.g-pose .on { fill: none; stroke: var(--accent-9); stroke-width: 7; stroke-linecap: round; }
-.g-pose .sf { fill: none; stroke: var(--text-3); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1 8; }
-.g-pose .mv { fill: none; stroke: var(--accent-9); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.g-pose .lane { fill: var(--accent-4); }
+.g-pose .on { fill: var(--accent-9); }
+.g-pose .edge { fill: var(--accent-9); stroke: var(--accent-9); stroke-width: 2.6; stroke-linejoin: round; }
+.g-pose .mv { fill: none; stroke: var(--accent-9); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
 .g-pose-move { animation: g-cal-wipe 1.6s ease-in-out infinite alternate; }
-.g-pose-rub { animation: g-cal-wipe 0.5s ease-in-out infinite alternate; --wipe: 8px; }
+.g-pose-rub { animation: g-cal-wipe 0.5s ease-in-out infinite alternate; --wipe: 7px; }
 .g-pose.small .g-pose-move, .g-pose.small .g-pose-rub { animation: none; }
-@keyframes g-cal-wipe { from { transform: translateX(calc(-1 * var(--wipe, 22px))); } to { transform: translateX(var(--wipe, 22px)); } }
+@keyframes g-cal-wipe { from { transform: translateX(calc(-1 * var(--wipe, 14px))); } to { transform: translateX(var(--wipe, 14px)); } }
 
 /* Step 1: hold one finger in the ring. */
 .g-cal-target { width: 240px; height: 240px; display: grid; place-items: center; }

@@ -4,7 +4,8 @@
 
 import { For, Show, createEffect, onCleanup } from "solid-js";
 import { camera, pageIndex } from "../state";
-import { penBusy, penHome, penTip } from "./state";
+import { Icon } from "../components/Icon";
+import { penBusy, penDoing, penHidden, penHome, penTip, setPenHidden } from "./state";
 import "./magicPen.css";
 
 export default function MagicPenCursor() {
@@ -19,17 +20,20 @@ export default function MagicPenCursor() {
   });
   const at = () => {
     const p = penHome();
-    if (!p || p.page !== pageIndex() + 1) return null;
+    if (!p || penHidden() || p.page !== pageIndex() + 1) return null;
     const [cx, cy, z] = camera();
     return { x: (p.x - cx) * z, y: (p.y - cy) * z };
   };
   return (
     <>
-    {/* While it works, the teacher can always stop it: here, or with Esc. */}
-    <Show when={penBusy()}>
-      <button class="mp-stop surface" onClick={stop} title="Stop the magic pen  ·  Esc">
-        <span class="mp-stop-dot" aria-hidden="true" />Magic pen is drawing<span class="mp-stop-btn"><span class="mp-stop-sq" aria-hidden="true" />Stop</span>
-      </button>
+    {/* While it works, the teacher can always stop it (here, or with Esc), or
+        put this away and let it work. */}
+    <Show when={penBusy() && !penHidden()}>
+      <div class="mp-stop surface" role="status">
+        <span class="mp-stop-dot" aria-hidden="true" />{penDoing()}…
+        <button type="button" class="mp-stop-btn" onClick={stop} title="Stop the magic pen  ·  Esc"><span class="mp-stop-sq" aria-hidden="true" />Stop</button>
+        <button type="button" class="mp-stop-x" onClick={() => setPenHidden(true)} title="Hide this; the pen keeps working" aria-label="Hide"><Icon name="close" size={16} /></button>
+      </div>
     </Show>
     <Show when={at()}>
       {(p) => (

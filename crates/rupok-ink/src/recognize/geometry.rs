@@ -3,7 +3,7 @@
 //! right-angle mark, and a line drawn near another snaps exactly parallel
 //! or perpendicular to it when within a few degrees.
 
-use super::registry::{Context, Label, Neighbour, Proposal, Recognizer};
+use super::registry::{Context, Neighbour, Proposal, Recognizer};
 use super::{
     DEG, Geometry, P, PI, Recognized, ShapeKind, angle, as_segment, corners, dist, family, max_dev,
     path_len, resample, seg_dist, wrap_half_pi, wrap_pi,
@@ -124,8 +124,8 @@ fn along(d: P, u: P, tol: f32) -> bool {
     l > 1e-6 && ((d[0] * u[0] + d[1] * u[1]) / l).clamp(-1.0, 1.0).acos() <= tol
 }
 
-/// An arc in the corner between two edges becomes an angle mark labelled
-/// with the angle in degrees.
+/// An arc in the corner between two edges becomes an angle mark. No degrees
+/// beside it: the teacher writes the size, or asks the class for it.
 pub struct AngleMark;
 
 impl Recognizer for AngleMark {
@@ -179,11 +179,7 @@ impl Recognizer for AngleMark {
             {
                 return None;
             }
-            let deg = (sweep.abs() / DEG).round();
-            let size = (0.4 * r).clamp(14.0 / px, 26.0 / px);
-            let bis = a0 + sweep / 2.0;
-            let lr = r + 0.9 * size;
-            let mut prop = Proposal::new(
+            Some(Proposal::new(
                 Recognized {
                     kind: ShapeKind::Angle,
                     geometry: Geometry::template(
@@ -198,13 +194,7 @@ impl Recognizer for AngleMark {
                 },
                 Vec::new(),
                 self.name(),
-            );
-            prop.labels = vec![Label {
-                text: format!("{deg}°"),
-                at: [k.v[0] + lr * bis.cos(), k.v[1] + lr * bis.sin()],
-                size,
-            }];
-            Some(prop)
+            ))
         })
     }
 }

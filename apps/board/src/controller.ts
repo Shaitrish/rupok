@@ -186,7 +186,7 @@ export class Controller {
     this.board.set_touch_mode(p.touchMode);
     this.board.set_smoothing(p.smoothing);
     this.board.set_pressure_gamma(p.pressure);
-    this.board.set_smart_ink(p.smartShapes, p.scratchOut);
+    this.board.set_smart_ink(p.smartShapes);
     this.board.set_smart_families(smartFamilies(p));
     this.board.set_eraser_mode(p.eraserMode);
     this.board.set_clip_ink(p.keepInkOnPage);

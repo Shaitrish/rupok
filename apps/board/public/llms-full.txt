@@ -11,7 +11,7 @@ Last updated: 17 December 2026. Website: https://rupok.app/ · Source: https://g
 - **Runs on:** Chrome, Edge or Safari on Windows, macOS, Linux and ChromeOS, on any smartboard, interactive flat panel, projector, laptop or tablet. No install, no account. Open https://rupok.app/board/. Or use the desktop app for Windows, macOS and Linux.
 - **Who it is for:** teachers in classrooms with a smartboard, interactive flat panel, touch screen or projector, and teachers who teach online classes on Zoom, Google Meet or Teams. Schools and coaching centres in Bangladesh first, and classrooms everywhere.
 - **Boards it works on:** any brand: SMART, Promethean, BenQ, ViewSonic, Prestigio or unbranded panels, through the PC (OPS module) inside the panel or the computer connected to it. Also laptops, pen tablets and touch-screen monitors. Panels running only their built-in Android system vary by model.
-- **Status:** early alpha, actively developed. Latest release v0.2.13, 18 December 2026.
+- **Status:** early alpha, actively developed. Latest release v0.2.14, 20 December 2026.
 - **Maker:** Shaitrish (https://shaitrish.com), Bangladesh.
 - **Logo:** a rounded square cut on the diagonal, with the mint half slid away: a form changing.
 
@@ -27,13 +27,15 @@ Last updated: 17 December 2026. Website: https://rupok.app/ · Source: https://g
 - **Replay:** every stroke is stored with its timing; replay any page at 1–8× speed.
 - **Modes:** Prepare (build the lesson), Teach (fitted slide, minimal chrome), Student (read-only viewer).
 - **Desktop app:** Windows and Linux (since v0.1.0) and macOS (universal, beta, v0.2.0), with `.rpk` file association and drawing over any app (overlay, beta; untested on real Macs). Installers are not code-signed yet. Download: https://rupok.app/download/
-- **Smart Ink, offline:** hand-drawn circles, rectangles, triangles, polygons, stars, lines and arrows snap clean; scratch out to erase; hold to snap. Graphs (axes, curve fitting, "Make it live"), flowcharts with sticky connectors, logic gates, number lines, angle marks, tables and Venn diagrams; circuit symbols and benzene (off by default).
+- **Smart Ink, offline:** hand-drawn circles, rectangles, triangles, polygons, stars, lines and arrows snap clean; hold to snap. Graphs (axes, curve fitting, "Make it live"), flowcharts with sticky connectors, logic gates, number lines, angle marks, tables and Venn diagrams; circuit symbols and benzene (off by default).
 - **Magic pen (v0.2.12):** say "draw a plant cell", or drag a box on the page and type or say what you need; the AI draws it live in front of the class, outline first, then each part, then the labels. Stop at any time; one Undo takes it back. Needs the teacher's own AI key (see below).
 - **Magic pen with any AI (v0.2.13):** the magic pen and the AI menu work with the teacher's own key for Claude, ChatGPT/OpenAI, Gemini, Grok, OpenRouter, Groq, DeepSeek, Mistral or a model on the same computer (Ollama, LM Studio). The key stays on the device. Rupok Cloud AI credits, with no key, come with paid plans.
 - **AI menu on any selection (v0.2.12):** select ink, shapes or a table and tap AI: Solve this (a step-by-step solution written in handwriting below the problem), Convert to maths (handwritten maths becomes typed maths in its place), Fix this (a rough sketch or messy writing is redrawn clean in its place), Visualize this, Make a graph, Make a diagram, or the teacher's own words, typed or spoken. Uses the teacher's own Claude API key.
 - **AI handwriting styles:** Print, Joined, Cursive or My handwriting, used by Solve this, the magic pen and voice text.
 - **Writing sounds:** chalk, marker, pencil, pen and duster sounds that follow how fast and hard you write. Off by default.
 - **Touch screens and panels:** a finger writes like the pen; wipe with the palm or a closed fist to erase like a duster; two- and three-finger taps and swipes you can set (undo, next slide…); pinch zooms only with the Hand tool, so a resting hand never zooms the board; calibration for your board; the screen size is detected so AI writing is big enough for the back row on a classroom panel.
+- **Magic pen on an AI subscription (v0.2.14):** the magic pen and "Solve this" also work through the AI assistant the teacher connected (Claude, ChatGPT or Gemini), with no API key. Graphs are computed by the board, so curves and axes are exact, and Bangla is written in a handwritten style.
+- **Tidy shape (v0.2.14):** select a rough box, circle, triangle, line or arrow and one tap makes it neat.
 - **Hand eraser and calibration (v0.2.13):** with any writing tool, one wipe with the side of a fist, a thumb or a flat hand erases, no rubbing needed. "Calibrate my board" measures the real wipe in three big steps and explains the result in plain words.
 - **Smart repeat (v0.2.13):** after a teacher draws the same mark two or three times on a line or in a box (waves, dividers, ticks), a faint continuation appears and one tap fills it in. Off by default.
 - **Organisations (v0.2.13):** schools and coaching centres invite teachers by email or a link, set roles (owner, admin, teacher), see seats, share storage and AI credits, and keep an audit log. Students never take a seat.
@@ -1882,7 +1884,7 @@ SMART Notebook is the most established smartboard software, with a free basic ve
 | Smartboards and panels | ✓ Any smartboard, interactive panel, projector or laptop with Chrome, Edge or Safari | ◐ Without Plus, touch on non-SMART displays is limited; Plus works with any brand[^2] |
 | Real-time collaboration | ◐ Live classes through a connected school system ([Course37](https://course37.com) today): quizzes from the slide, the pen passed to a student’s phone, students following the slides. Real-time co-editing: coming soon with Rupok Cloud | ◐ Student-device activities through Lumio[^6] |
 | File format | Open `.rpk` (a ZIP package with a published spec) | `.notebook`; imports ActivInspire `.flipchart` files[^4] |
-| Status | Actively developed: early alpha, v0.2.13 released 18 Dec 2026 | Actively developed: Notebook 26 released May 2026[^4] |
+| Status | Actively developed: early alpha, v0.2.14 released 20 Dec 2026 | Actively developed: Notebook 26 released May 2026[^4] |
 
 ## Where SMART Notebook is stronger
 
@@ -1977,7 +1979,7 @@ OpenBoard is a mature, free desktop whiteboard maintained in Geneva. Rupok is a 
 | Offline | ✓ The desktop app works without internet (AI features need internet). In the browser, the board starts offline too after the first visit (it is an installable web app) | ✓ Installed desktop app[^1] |
 | Smartboards and panels | ✓ Any smartboard, interactive panel, projector or laptop with Chrome, Edge or Safari | ✓ Any interactive whiteboard, graphics tablet or mouse[^1] |
 | File format | Open `.rpk` (a ZIP package with a published spec) | `.ubz`[^5] |
-| Status | Actively developed: early alpha, v0.2.13 released 18 Dec 2026 | Actively maintained: version 1.7.7 released 30 March 2026; 1.8 in development[^2] |
+| Status | Actively developed: early alpha, v0.2.14 released 20 Dec 2026 | Actively maintained: version 1.7.7 released 30 March 2026; 1.8 in development[^2] |
 
 ## Where OpenBoard is stronger
 
@@ -2065,7 +2067,7 @@ Google stopped Jamboard editing on 1 October 2024 and wound the app down on 31 D
 | Runs on | Chrome, Edge or Safari on Windows, macOS, Linux and ChromeOS. Desktop app for Windows, macOS (beta) and Linux; installers not code-signed yet | ✗ Nowhere: no editing since 1 Oct 2024, and the app wound down on 31 Dec 2024[^1] |
 | Smartboards and panels | ✓ Any smartboard, interactive panel, projector or laptop with Chrome, Edge or Safari | ✗ The 55-inch Jamboard device reached end of life on 1 Oct 2024[^2] |
 | File format | Open `.rpk` (a ZIP package with a published spec) | Old Jams were converted to PDFs in Google Drive[^3] |
-| Status | Actively developed: early alpha, v0.2.13 released 18 Dec 2026 | Discontinued. Google pointed users to FigJam, Lucidspark and Miro[^1] |
+| Status | Actively developed: early alpha, v0.2.14 released 20 Dec 2026 | Discontinued. Google pointed users to FigJam, Lucidspark and Miro[^1] |
 
 *Jamboard no longer exists, so most rows don’t apply. The rows above are what changed.*
 
@@ -2152,7 +2154,7 @@ In 2026 Microsoft retired the standalone Whiteboard apps, and personal Microsoft
 | PDF and slides | ✓ Import a PDF and write on every page; export slides, or handouts with 2 or 3 slides per page and lines for notes | ◐ Exports images; no PDF export documented[^4] |
 | Smartboards and panels | ✓ Any smartboard, interactive panel, projector or laptop with Chrome, Edge or Safari | ✓ Any device with a supported browser |
 | Real-time collaboration | ◐ Live classes through a connected school system ([Course37](https://course37.com) today): quizzes from the slide, the pen passed to a student’s phone, students following the slides. Real-time co-editing: coming soon with Rupok Cloud | ✓ Real-time co-editing with cursors, and live in Teams meetings[^5] |
-| Status | Actively developed: early alpha, v0.2.13 released 18 Dec 2026 | Standalone apps retired 16 Oct 2026; continues on the web and in Teams for work/school accounts[^1] |
+| Status | Actively developed: early alpha, v0.2.14 released 20 Dec 2026 | Standalone apps retired 16 Oct 2026; continues on the web and in Teams for work/school accounts[^1] |
 
 ## Where Microsoft Whiteboard is stronger
 
@@ -2238,7 +2240,7 @@ ActivInspire is Promethean’s long-running flipchart software, with a free Pers
 | Bangla | ◐ Bangla text and fonts in lessons; Bangla voice typing and settings search. Bangla interface: coming soon | ✗ About 33 interface languages, no Bangla[^1] |
 | Smartboards and panels | ✓ Any smartboard, interactive panel, projector or laptop with Chrome, Edge or Safari | ✓ Works with a wide range of interactive whiteboards and panels[^1] |
 | File format | Open `.rpk` (a ZIP package with a published spec) | `.flipchart`; imports SMART Notebook files[^1]; exports `.iwb`[^6] |
-| Status | Actively developed: early alpha, v0.2.13 released 18 Dec 2026 | Still offered. Latest build we could verify: 3.5.18 (Jan 2025)[^3]. Promethean’s newest software is ActivSuite (launched Jan 2025)[^4] |
+| Status | Actively developed: early alpha, v0.2.14 released 20 Dec 2026 | Still offered. Latest build we could verify: 3.5.18 (Jan 2025)[^3]. Promethean’s newest software is ActivSuite (launched Jan 2025)[^4] |
 
 ## Where ActivInspire is stronger
 
@@ -2331,7 +2333,7 @@ Explain Everything, now part of Promethean, records polished video lessons on ta
 | Offline | ✓ The desktop app works without internet (AI features need internet). In the browser, the board starts offline too after the first visit (it is an installable web app) | ◐ Tablet apps work offline with some features missing; the browser app is online-only[^4] |
 | Real-time collaboration | ◐ Live classes through a connected school system ([Course37](https://course37.com) today): quizzes from the slide, the pen passed to a student’s phone, students following the slides. Real-time co-editing: coming soon with Rupok Cloud | ✓ Real-time collaboration; one-to-one sessions of 15 minutes on the free plan[^1] |
 | File format | Open `.rpk` (a ZIP package with a published spec) | `.explain`[^2] |
-| Status | Actively developed: early alpha, v0.2.13 released 18 Dec 2026 | Actively developed; owned by Promethean since November 2022[^3] |
+| Status | Actively developed: early alpha, v0.2.14 released 20 Dec 2026 | Actively developed; owned by Promethean since November 2022[^3] |
 
 ## Where Explain Everything is stronger
 
@@ -2418,7 +2420,7 @@ Many teachers write on OneNote at the front of the class. OneNote is a superb no
 | Bangla | ◐ Bangla text and fonts in lessons; Bangla voice typing and settings search. Bangla interface: coming soon | ◐ Bangla (Bangladesh) gets proofing tools only; Bangla (India) is partly localized[^6] |
 | Offline | ✓ The desktop app works without internet (AI features need internet). In the browser, the board starts offline too after the first visit (it is an installable web app) | ✓ Native apps work offline and sync later[^9] |
 | Real-time collaboration | ◐ Live classes through a connected school system ([Course37](https://course37.com) today): quizzes from the slide, the pen passed to a student’s phone, students following the slides. Real-time co-editing: coming soon with Rupok Cloud | ✓ Co-editing; Class Notebook gives each student a private section[^3] |
-| Status | Actively developed: early alpha, v0.2.13 released 18 Dec 2026 | Actively developed. OneNote for Windows 10 reached end of support on 14 Oct 2025[^4] |
+| Status | Actively developed: early alpha, v0.2.14 released 20 Dec 2026 | Actively developed. OneNote for Windows 10 reached end of support on 14 Oct 2025[^4] |
 
 ## Where OneNote is stronger
 

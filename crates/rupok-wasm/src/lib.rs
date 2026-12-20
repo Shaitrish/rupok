@@ -469,13 +469,11 @@ mod web {
         }
 
         /// Smart Ink: `mode` is "off" | "auto" (snap on pen-up) | "hold"
-        /// (hold the pen still to snap); `scratch` turns scratch-out to
-        /// erase on while smart shapes are on. Pen only.
-        pub fn set_smart_ink(&mut self, mode: &str, scratch: bool) {
+        /// (hold the pen still to snap). Pen only.
+        pub fn set_smart_ink(&mut self, mode: &str) {
             let families = self.engine.smart_ink().families;
             self.engine.set_smart_ink(SmartInk {
                 mode: SmartMode::parse(mode),
-                scratch,
                 families,
             });
         }
@@ -918,6 +916,12 @@ mod web {
         /// `null`.
         pub fn selection_ink_json(&self) -> String {
             self.engine.selection_ink_json()
+        }
+
+        /// Tidy shapes: the selected rough drawing becomes clean shapes, in
+        /// one undo step. Returns how many; 0 when nothing reads as one.
+        pub fn tidy_selection(&mut self) -> usize {
+            self.engine.tidy_selection()
         }
 
         /// Replace the selected ink with a text item (one undo step brings

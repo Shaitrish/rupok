@@ -6,6 +6,7 @@
 // to the thumbnail data (`page_preview_json`). Smart Objects are pictured
 // from a hidden copy (objectSnapshot.ts); a labelled card when they cannot be.
 
+import { textFont } from "./handFont";
 import type { Controller } from "./controller";
 import { cachedObjectSnapshot, type SnapObject } from "./objectSnapshot";
 import {
@@ -314,7 +315,8 @@ export async function drawSnapshot(c: Controller, op: any, agent: string, enc: E
     } else if (it.kind === "text") {
       const [x, y, w] = it.rect as Rect4;
       ctx.fillStyle = cssColor(it.color);
-      ctx.font = `500 ${it.size}px ${FONT}`;
+      ctx.font = textFont(it, FONT);
+      if (it.hand) await document.fonts.load(ctx.font, it.text).catch(() => []);
       ctx.textBaseline = "top";
       const lh = it.size * 1.25;
       wrap(ctx, it.text, Math.max(w, it.size)).forEach((line, i) => ctx.fillText(line, x, y + i * lh));

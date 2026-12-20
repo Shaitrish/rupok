@@ -69,6 +69,20 @@ export const [cards, setCards] = createStore<{ list: Card[] }>({ list: [] });
 export interface AiToast { id: number; agent: string; label: string; undo?: () => void; action?: { label: string; run: () => void } }
 export const [aiToast, setAiToast] = createSignal<AiToast | null>(null);
 
+/** "Magic pen drew on the board · Undo": takes back the last `steps` undo
+ * steps, only while they are still the newest change (`vv`: the board right
+ * after the last of them). */
+export function undoToast(board: { undo(): unknown; live_version(): Uint8Array }, agent: string, label: string, steps: number, vv = board.live_version()) {
+  setAiToast({
+    id: Date.now(), agent, label,
+    undo: () => {
+      const now = board.live_version();
+      if (now.length === vv.length && now.every((b, i) => b === vv[i])) for (let i = 0; i < steps; i++) board.undo();
+      setAiToast(null);
+    },
+  });
+}
+
 /** A destructive action waiting for the teacher's OK (class mode). */
 export interface ConfirmReq { id: number; agent: string; label: string; detail?: string; answer: (ok: boolean) => void; until: number }
 export const [confirmReq, setConfirmReq] = createSignal<ConfirmReq | null>(null);

@@ -34,8 +34,8 @@ registerSettings([
   },
   {
     id: "ai.penAi", category: "ai", group: "Magic pen", order: 200, type: "section", label: "Magic pen AI",
-    description: "Which AI draws for the magic pen: Rupok Cloud on your AI credits, or your own key for Claude, ChatGPT, Gemini, Grok, OpenRouter, Groq, DeepSeek, Mistral or a server on this computer.",
-    keywords: ["magic pen", "draw", "diagram", "api key", "provider", "OpenAI", "ChatGPT", "Gemini", "Grok", "OpenRouter", "Groq", "DeepSeek", "Mistral", "Ollama", "LM Studio", "credits", "ম্যাজিক পেন"],
+    description: "Which AI draws and solves for the magic pen: the assistant you connected (Claude, ChatGPT or Gemini on your own subscription, no key), Rupok Cloud on your AI credits, or your own key for Claude, ChatGPT, Gemini, Grok, OpenRouter, Groq, DeepSeek, Mistral or a server on this computer.",
+    keywords: ["magic pen", "draw", "solve", "subscription", "Claude Code", "Codex", "diagram", "api key", "provider", "OpenAI", "ChatGPT", "Gemini", "Grok", "OpenRouter", "Groq", "DeepSeek", "Mistral", "Ollama", "LM Studio", "credits", "ম্যাজিক পেন"],
     component: PenAiSection,
   },
 ]);

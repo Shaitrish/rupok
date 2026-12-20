@@ -490,6 +490,10 @@ pub struct TextData {
     /// `text` is LaTeX maths, shown typeset (the optional `latex` key).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub latex: bool,
+    /// Shown in a handwritten face (the optional `hand` key): what an AI
+    /// writes where the board has no pen strokes for the script, like Bangla.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub hand: bool,
     /// A classroom stamp (the optional `stamp` key: `star`, `tick`, `badge`,
     /// …). `text` holds what a reader without stamps shows instead: the
     /// emoji or the label.

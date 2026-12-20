@@ -9,6 +9,11 @@ This product includes third-party assets:
 - Phosphor Icons by Helena Zhang and Tobias Fried — MIT License
   https://phosphoricons.com
   (Bold and Duotone weights combined in apps/board/icons/rupok/)
+- Twemoji by Twitter, Inc. and other contributors — CC BY 4.0
+  https://github.com/jdecked/twemoji
+  (hand pictures of the calibration screen, recomposed, in
+  apps/board/src/components/GestureSettings.tsx)
+- Atma typeface by Black[Foundry] — SIL Open Font License 1.1
 - Figtree typeface by Erik Kennedy — SIL Open Font License 1.1
 - Noto Sans Bengali by Google — SIL Open Font License 1.1
 - pdf.js by Mozilla — Apache License 2.0

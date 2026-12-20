@@ -840,10 +840,7 @@ fn degenerate_input_is_none() {
         arrow_head([0.0, 0.0], [0.0, 0.0], &sp(&p), Options::default()),
         None
     );
-    assert!(!is_scratch_out(&sp(&p), Options::default()));
 }
-
-// -------------------------------------------------------------- scratch
 
 fn zigzag(c: P, along: f32, across: f32, passes: usize, vertical: bool) -> Vec<P> {
     (0..=passes)
@@ -861,91 +858,6 @@ fn zigzag(c: P, along: f32, across: f32, passes: usize, vertical: bool) -> Vec<P
             }
         })
         .collect()
-}
-
-#[test]
-fn dense_zigzags_are_scratch_outs() {
-    let mut rng = Rng(24);
-    let opts = Options::default();
-    let p = hand(
-        &zigzag([400.0, 300.0], 220.0, 50.0, 8, false),
-        &mut rng,
-        0.004,
-        0.8,
-    );
-    assert!(is_scratch_out(&sp(&p), opts), "horizontal passes");
-    let p = hand(
-        &zigzag([400.0, 300.0], 70.0, 160.0, 12, true),
-        &mut rng,
-        0.004,
-        0.8,
-    );
-    assert!(
-        is_scratch_out(&sp(&p), opts),
-        "vertical passes over a wide word"
-    );
-    let p = rotate(
-        &zigzag([400.0, 300.0], 150.0, 40.0, 9, false),
-        [400.0, 300.0],
-        0.4,
-    );
-    assert!(
-        is_scratch_out(&sp(&hand(&p, &mut rng, 0.004, 0.8)), opts),
-        "slanted"
-    );
-}
-
-#[test]
-fn writing_and_shapes_are_not_scratch_outs() {
-    let mut rng = Rng(25);
-    let opts = Options::default();
-    // Few passes.
-    let p = hand(
-        &zigzag([400.0, 300.0], 200.0, 40.0, 4, false),
-        &mut rng,
-        0.004,
-        0.8,
-    );
-    assert!(!is_scratch_out(&sp(&p), opts), "four passes");
-    // "www": widely spaced passes.
-    let p = hand(
-        &zigzag([400.0, 300.0], 60.0, 240.0, 8, true),
-        &mut rng,
-        0.004,
-        0.8,
-    );
-    assert!(!is_scratch_out(&sp(&p), opts), "www");
-    // Rounded humps ("mmmm").
-    let humps: Vec<P> = (0..=300)
-        .map(|i| {
-            let t = i as f32 / 300.0;
-            [100.0 + 200.0 * t, 300.0 - 60.0 * (t * 8.0 * PI).sin().abs()]
-        })
-        .collect();
-    assert!(
-        !is_scratch_out(&sp(&hand(&humps, &mut rng, 0.002, 0.6)), opts),
-        "mmmm"
-    );
-    // Circles, lines, a coil.
-    let c = hand(
-        &ellipse_path([300.0, 300.0], 100.0, 100.0, 0.0, 0.0, 1.0),
-        &mut rng,
-        0.01,
-        0.8,
-    );
-    assert!(!is_scratch_out(&sp(&c), opts));
-    let l = hand(&[[0.0, 0.0], [400.0, 10.0]], &mut rng, 0.004, 0.8);
-    assert!(!is_scratch_out(&sp(&l), opts));
-    let coil: Vec<P> = (0..=400)
-        .map(|i| {
-            let t = i as f32 / 400.0 * 8.0 * TAU;
-            [
-                100.0 + 2.0 * i as f32 / 4.0 + 30.0 * t.cos(),
-                300.0 + 30.0 * t.sin(),
-            ]
-        })
-        .collect();
-    assert!(!is_scratch_out(&sp(&coil), opts), "coil");
 }
 
 /// Tuning harness: hit rates over many random hands. Run with

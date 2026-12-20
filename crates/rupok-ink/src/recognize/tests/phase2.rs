@@ -582,7 +582,7 @@ fn an_arc_in_a_corner_becomes_an_angle_mark() {
         .collect();
     let p = run(&h(&arc, &mut rng), &ctx(vec![l1.clone(), l2.clone()])).expect("angle");
     assert_eq!(p.recognized.kind, ShapeKind::Angle);
-    assert_eq!(p.labels[0].text, "45°");
+    assert!(p.labels.is_empty(), "no degrees written beside it");
     // Far from the corner: just ink.
     let far: Vec<P> = arc.iter().map(|q| [q[0] + 250.0, q[1] - 150.0]).collect();
     assert_ne!(
@@ -648,7 +648,7 @@ fn circuit_symbols() {
             .map(|p| p.recognized.kind),
         Some(ShapeKind::Resistor)
     );
-    // A zig-zag without leads (scratch-out) or a wave: not a resistor.
+    // A zig-zag without leads or a wave: not a resistor.
     let bare = h(&resistor_path(200.0, 400.0, 360.0, 6, 22.0)[1..9], &mut rng);
     assert_ne!(by(&bare, &ctx(vec![])), Some(ShapeKind::Resistor));
     let wave: Vec<P> = (0..=200)
@@ -1042,7 +1042,7 @@ fn rates(n: usize, seed: u64) -> Vec<(&'static str, f32, f32)> {
         },
         &mut rng,
     );
-    // Resistors; near miss: a scratch-out zig-zag (no leads).
+    // Resistors; near miss: a zig-zag (no leads).
     tally(
         "resistor",
         &mut |r| {

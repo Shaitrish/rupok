@@ -107,8 +107,7 @@
 .cl-thick { display: flex; flex-direction: column; gap: var(--s1); }
 .cl-thick-head { display: flex; align-items: baseline; justify-content: space-between; }
 .cl-thick-row { display: flex; align-items: center; gap: var(--s3); }
-.cl-slider { flex: 1; min-width: 200px; height: 44px; }
-.cl-sample { flex: none; border-radius: var(--cl-r); background: #fff; box-shadow: inset 0 0 0 1px var(--hairline); }
+.cl-sample { flex: none; border-radius: var(--cl-r); box-shadow: inset 0 0 0 1px var(--hairline); }
 
 /* Pen tiles: our drawings, big enough to read across the room. */
 .cl-tray {
@@ -405,7 +404,6 @@
 .cl-ink .cl-main { width: calc(7 * 76px + 6 * var(--cl-gap) + 16px); max-width: 100%; }
 .cl-tray { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); width: 100%; box-sizing: border-box; }
 .cl-thick-row { min-width: 0; }
-.cl-slider { min-width: 120px; }
 /* Shapes: the same, eight tiles wide when there is room. */
 .cl-shapes .cl-main { width: calc(8 * var(--cl-tile) + 7 * var(--cl-gap) + 8px); max-width: 100%; }
 .cl-shapes .shapes-row, .cl-shapes .fill-swatches { grid-template-columns: repeat(auto-fill, var(--cl-tile)); }

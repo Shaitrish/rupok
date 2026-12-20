@@ -422,6 +422,7 @@ Box geometry, plus:
 | `size` | `f64` | yes | `32.0` | Font size in world units. |
 | `color` | `i64` (colour) | yes | `0x000000ff` | Text colour. |
 | `latex` | `bool` | no | `false` | `text` is LaTeX maths (no delimiters), shown typeset (KaTeX subset). Readers that can't typeset show `text` as is. Writers omit it when false. |
+| `hand` | `bool` | no | `false` | Shown in a handwritten face (Rupok uses Atma Light). Readers without one show the text in their usual face. Writers omit it when false. |
 | `stamp` | `String` | no | absent | A classroom stamp (proposed, pending RFC; see [Stamps](#stamps)). `text` holds what a reader without stamps shows. |
 
 #### `kind: "image"`

@@ -84,18 +84,23 @@
   flex: 1; min-width: 0; height: 36px; border: 0; outline: none; background: transparent; color: inherit; font: 500 15px/20px var(--font);
 }
 .mp-ask input::placeholder { color: var(--text-3); }
-.mp-ask .pen-go { height: 32px; width: 32px; }
+.mp-ask .pen-go, .mp-ask-x { height: 36px; width: 36px; flex: none; }
+.mp-ask-x { display: grid; place-items: center; border: 0; border-radius: 8px; background: transparent; color: var(--text-3); cursor: pointer; }
+.mp-ask-x:hover { background: var(--gray-a3); }
 .pen-ask .mic-wrap, .mp-ask .mic-wrap { flex: none; }
 
-/* "Magic pen is drawing · Stop" at the top of the board while it works. */
+/* "Drawing… · Stop · ×" at the top of the board while it works. */
 .mp-stop {
   position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 14;
-  display: inline-flex; align-items: center; gap: 10px; height: 40px; padding: 0 4px 0 14px; border: 0; border-radius: 20px;
-  background: var(--surface-solid); color: var(--text); box-shadow: var(--shadow-2); font: 600 13px/1 var(--font); cursor: pointer;
+  display: inline-flex; align-items: center; gap: 10px; height: 48px; padding: 0 4px 0 14px; border: 0; border-radius: 24px;
+  background: var(--surface-solid); color: var(--text); box-shadow: var(--shadow-2); font: 600 13px/1 var(--font);
 }
 .mp-stop-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-9); animation: mp-pulse 1s ease-in-out infinite alternate; }
 @keyframes mp-pulse { from { opacity: 0.35; } to { opacity: 1; } }
-.mp-stop-btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 16px; background: var(--gray-a3); }
-.mp-stop:hover .mp-stop-btn { background: var(--gray-a5, rgba(127,127,127,.25)); }
+.mp-stop-btn, .mp-stop-x { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; border: 0; border-radius: 20px; background: var(--gray-a3); color: inherit; font: inherit; cursor: pointer; }
+.mp-stop-btn { padding: 0 14px; }
+.mp-stop-x { width: 40px; margin-left: -6px; background: transparent; color: var(--text-3); }
+.mp-stop-btn:hover, .mp-stop-x:hover { background: var(--gray-a5, rgba(127,127,127,.25)); }
 .mp-stop-sq { width: 10px; height: 10px; border-radius: 2px; background: currentColor; }
 @media (prefers-reduced-motion: reduce) { .mp-stop-dot { animation: none; } }
+.mp-box.hidden { display: none; }

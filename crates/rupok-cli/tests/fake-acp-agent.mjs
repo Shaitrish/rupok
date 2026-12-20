@@ -41,6 +41,8 @@ let cancelled = false;
 let alwaysAllowed = false;
 let mode = "default";
 let model = "sonnet";
+/** Sessions opened with no MCP server: the magic pen's. */
+const penSessions = new Set();
 /** Sessions this process has seen: id → { title, updatedAt, log: [update…] }. */
 const sessions = new Map();
 const MODES = [
@@ -371,6 +373,12 @@ async function prompt(params) {
   }
   const res = (params.prompt || []).filter((b) => b.type === "resource");
   const imgs = (params.prompt || []).filter((b) => b.type === "image");
+  // The magic pen (chat/pen.rs): its own session, with no Rupok tools.
+  if (text.includes("PEN-TEST")) {
+    await say(sid, `# model ${model}, tools ${penSessions.has(sid) ? "none" : "rupok"}, ${imgs.length} picture(s)\ncircle 500 300 100\n`);
+    for (let i = 0; /forever/.test(text) && i < 200 && !cancelled; i++) await say(sid, "line 0 0 9 9\n", 20, 50);
+    return { stopReason: cancelled ? "cancelled" : "end_turn" };
+  }
   try {
     if (/^Solve this problem/i.test(text) && text.includes("```board")) return { stopReason: await streamSolve(sid) };
     if (/^Solve this problem/i.test(text)) return { stopReason: await solveThis(sid, text) };
@@ -420,15 +428,19 @@ rl.on("line", async (line) => {
     case "initialize":
       return reply({
         protocolVersion: 1,
-        agentCapabilities: { loadSession: true, sessionCapabilities: { list: {} }, promptCapabilities: { image: true, embeddedContext: true }, mcpCapabilities: { http: true, sse: false } },
+        agentCapabilities: { loadSession: true, sessionCapabilities: { list: {}, close: {} }, promptCapabilities: { image: true, embeddedContext: true }, mcpCapabilities: { http: true, sse: false } },
         agentInfo: { name: "fake-acp-agent", title: "Fake Agent", version: "1.0.0" },
         authMethods: [],
       });
     case "session/new": {
       if (process.env.FAKE_ACP_AUTH === "1") return fail(-32000, "Authentication required");
+      const sid = `s${Date.now()}${Math.floor(Math.random() * 1000)}`;
+      if (!msg.params.mcpServers?.length) {
+        penSessions.add(sid);
+        return reply({ sessionId: sid, ...modelState() });
+      }
       mcp = (msg.params.mcpServers || []).find((s) => s.type === "http" && s.name === "rupok") ?? null;
       mcpSession = null;
-      const sid = `s${Date.now()}${Math.floor(Math.random() * 1000)}`;
       sessions.set(sid, { title: "New chat", updatedAt: new Date().toISOString(), log: [] });
       reply({ sessionId: sid, modes: { currentModeId: mode, availableModes: MODES }, ...modelState() });
       return setTimeout(() => notify("session/update", { sessionId: sid, update: { sessionUpdate: "available_commands_update", availableCommands: [
@@ -465,6 +477,9 @@ rl.on("line", async (line) => {
       return update(msg.params.sessionId, { sessionUpdate: "config_option_update", configOptions: modelState().configOptions });
     case "session/set_model":
       model = msg.params.modelId;
+      return reply({});
+    case "session/close":
+      penSessions.delete(msg.params.sessionId);
       return reply({});
     case "session/cancel":
       cancelled = true;

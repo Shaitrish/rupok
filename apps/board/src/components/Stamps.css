@@ -21,9 +21,34 @@
 .ink-style:active { background: var(--pressed); }
 .ink-style.on { background: var(--accent-3); color: var(--accent-11); box-shadow: inset 0 0 0 2px var(--accent-9); }
 .ink-style:focus-visible { outline: 2px solid var(--accent-9); outline-offset: 2px; }
-.ink-size { display: flex; align-items: center; gap: var(--s1); }
-.ink-size .dock-sizes { flex: none; }
-.ink-size input { flex: 1; min-width: 64px; margin: 0 var(--s1); }
+.ink-size { display: flex; flex-direction: column; }
+.ink-size .size-slide { flex: none; margin: 0 var(--s2); }
+/* Size slider (SizeSlider): a wedge from thin to thick, filled up to the
+ * handle. The whole 48px row takes the finger, and a drag never scrolls. */
+.size-slide { --knob: 28px; position: relative; display: block; flex: 1; min-width: 120px; height: 48px; }
+.size-slide::before {
+  content: ""; position: absolute; inset: 14px 0; clip-path: polygon(0 40%, 100% 0, 100% 100%, 0 60%);
+  --x: calc(var(--knob) / 2 + var(--p) * (100% - var(--knob)));
+  background: linear-gradient(to right, var(--accent-9) var(--x), var(--gray-6) var(--x));
+}
+.size-slide input {
+  position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; background: none;
+  appearance: none; -webkit-appearance: none; touch-action: none; cursor: pointer;
+}
+.size-slide input:focus { outline: none; }
+.size-slide input::-webkit-slider-runnable-track { height: 48px; background: none; }
+.size-slide input::-moz-range-track { height: 48px; background: none; }
+.size-slide input::-webkit-slider-thumb {
+  appearance: none; -webkit-appearance: none; box-sizing: border-box; width: var(--knob); height: var(--knob); margin-top: 10px;
+  border: 3px solid var(--accent-9); border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+}
+.size-slide input::-moz-range-thumb {
+  box-sizing: border-box; width: var(--knob); height: var(--knob);
+  border: 3px solid var(--accent-9); border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+}
+.size-slide input:active::-webkit-slider-thumb { box-shadow: 0 0 0 8px color-mix(in srgb, var(--accent-9) 25%, transparent); }
+.size-slide input:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--accent-11); outline-offset: 2px; }
+.size-slide input:focus-visible::-moz-range-thumb { outline: 2px solid var(--accent-11); outline-offset: 2px; }
 .dock-pop-pen .dock-palette, .dock-pop-highlighter .dock-palette { grid-template-columns: repeat(4, 60px); gap: var(--s1); }
 .dock-pop-pen .dock-palette .tool, .dock-pop-highlighter .dock-palette .tool { width: 60px; }
 .sel-styles { padding: var(--s1); }

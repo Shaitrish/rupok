@@ -28,6 +28,7 @@ fn text(lesson: &mut Lesson, page: &str, y: f64, s: &str, latex: bool, t: f64) {
         rot: 0.0,
     };
     let data = TextData {
+        hand: false,
         geom,
         text: s.into(),
         size: 44.0,

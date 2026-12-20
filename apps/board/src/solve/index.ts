@@ -1,10 +1,12 @@
 // Solve this: the teacher (or a student, when allowed) lassos a problem on
 // the board and asks the AI to solve it. The board sends the AI a picture of
 // the problem, the selection as JSON, and a prompt asking for a checked,
-// step-by-step solution through the `write_handwriting` tool. The board
-// then writes the solution below the problem in handwriting, stroke by
-// stroke (engine/reveal.rs).
+// step-by-step solution. The board then writes the solution below the
+// problem in handwriting, stroke by stroke (engine/reveal.rs).
 //
+// - The magic pen's AI solves it when it is set up (solveWithPen): one call
+//   with the picture, each line written as it comes, no chat panel. Without
+//   it, the AI chat is asked, which writes through `write_handwriting`.
 // - Preview (on by default, "Check before showing the class"): the agent's
 //   `write_handwriting` call is held here and shown to the teacher; it goes
 //   on the board when they tap "Write it on the board".
@@ -22,7 +24,10 @@ import { apiHandle, apiOn, chatOnline, chatSend } from "../apiChat";
 import { chatBusy, chatStatus, notePrompt, openAiPanel, setChat } from "../chat";
 import { aiPrefs, classModeOn } from "../aiAction/state";
 import { startCard } from "../aiAction/progress";
-import { STREAM_INSTRUCTIONS, startStream } from "../aiAction/solveStream";
+import { STREAM_INSTRUCTIONS, finish as finishStream, startStream, writeLine, writeMixed } from "../aiAction/solveStream";
+import * as pen from "../magicPen";
+import { solutionLine } from "../magicPen/parse";
+import { setPenDoing, setPenHome } from "../magicPen/state";
 import { renderSnapshot } from "../snapshot";
 import { readableCapPx } from "../boardSize";
 import { camera, isView, mode, selectionIds, showToast } from "../state";
@@ -91,6 +96,65 @@ export function armSolve() {
   showToast("Lasso the problem to solve.", 3200);
 }
 
+/** Solve with the magic pen's AI: the first line is on the board in seconds.
+ * Resolves when the last is written; Stop keeps what is there. */
+async function solveWithPen(ids: string[], extra?: string): Promise<boolean> {
+  const { bounds: b, text } = pen.selected();
+  const job = pen.penJob("Solving", b && { x: b.x, y: b.y + b.h + 40 });
+  const preview = isView() || (solvePrefs.read().preview && !classModeOn());
+  const held: string[] = [];
+  if (!preview) startStream(ids, null, b ?? undefined, "Magic pen");
+  let buf = "", said = "";
+  const take = (raw: string) => {
+    const line = solutionLine(raw);
+    if (!line || job.signal.aborted) return;
+    if (preview) return void held.push(line);
+    setPenDoing("Writing");
+    writeLine(line);
+  };
+  // The pen rides the line being written.
+  const follow = setInterval(() => {
+    const [x, y] = c.board.reveal_tip();
+    if (x !== undefined) setPenHome({ x, y, page: c.board.page_index() + 1 });
+  }, 40);
+  let failed = "", wrote = 0;
+  try {
+    const image = await pen.picture(ids);
+    await pen.penText({ task: "solve", prompt: extra, image, text }, (t) => {
+      said += t;
+      buf += t;
+      for (let nl = buf.indexOf("\n"); nl >= 0; nl = buf.indexOf("\n")) {
+        take(buf.slice(0, nl));
+        buf = buf.slice(nl + 1);
+      }
+    }, job.signal);
+    take(buf);
+    console.info(`[solve this] wrote:\n${said}`);
+  } catch (e) {
+    if (!job.signal.aborted) failed = pen.penError(e);
+  }
+  try {
+    if (!preview) wrote = finishStream();
+    if (failed) showToast(`Solve this: ${failed}`, 5000);
+    else if (!job.signal.aborted && !wrote && !held.length) showToast("The AI could not read that problem. Select just the problem, or write it a little larger.", 4200);
+    if (held.length && !job.signal.aborted && !failed) {
+      const op = withDefaults({ lines: held, anchor: { item_ids: ids } });
+      const redo = (note: string) => {
+        c.board.select_json(JSON.stringify(ids));
+        void solve({ prompt: `Your last answer was: ${held.join(" ; ")}. Change it: ${note}` });
+      };
+      setPending((l) => [...l, { id: ++nextId, agent: "Magic pen", op, lines: held, at: Date.now(), redo }]);
+    }
+    // Still the pen's (and Stop's) until the last stroke is drawn.
+    while (!job.signal.aborted && c.board.reveal_state().length) await new Promise((r) => setTimeout(r, 100));
+    if (job.signal.aborted && wrote) revealAll();
+  } finally {
+    clearInterval(follow);
+    pen.endPenJob(job);
+  }
+  return !failed;
+}
+
 /** Solve the selected problem (or arm the lasso when nothing is selected). */
 export async function solve(opts: { prompt?: string; source?: string } = {}): Promise<boolean> {
   if (!allowed()) { showToast("Ask your teacher to turn on Solve this for students."); return false; }
@@ -99,6 +163,7 @@ export async function solve(opts: { prompt?: string; source?: string } = {}): Pr
   if (solving()) return false;
   setSolving(true);
   try {
+    if (pen.penReady()) return await solveWithPen(ids, opts.prompt);
     const page = c.board.page_index() + 1;
     // Class mode (or no teacher check): stream the solution line by line.
     const preview = isView() || (solvePrefs.read().preview && !classModeOn());
@@ -106,11 +171,13 @@ export async function solve(opts: { prompt?: string; source?: string } = {}): Pr
     const text = solvePrompt({ ids, page, preview, extra: opts.prompt, stream });
     // Context: the selection as JSON, and a picture of it.
     const ctx: any[] = [];
+    let problem: { x: number; y: number; w: number; h: number } | undefined;
     let below: { x: number; y: number; w: number; h: number } | undefined;
     try {
       const sel = c.board.live_apply(JSON.stringify({ op: "get_selection" }), "Teacher");
       ctx.push({ kind: "selection", uri: `rupok://board/page/${page}/selection`, text: sel });
       const b = JSON.parse(sel).bounds;
+      if (b) problem = b;
       if (b) below = { x: b.x, y: b.y + b.h + 24, w: Math.max(420, b.w), h: Math.max(120, b.h * 1.4) };
     } catch { /* read failed */ }
     try {
@@ -135,7 +202,7 @@ export async function solve(opts: { prompt?: string; source?: string } = {}): Pr
     notePrompt(text, "solve");
     // The class sees the AI thinking right where the solution will appear.
     const card = startCard({ source: "solve", kind: "handwriting", title: label, step: "Thinking…", rect: below, page });
-    if (stream) startStream(ids, card);
+    if (stream) startStream(ids, card, problem);
     lastProblem = ids.slice();
     return true;
   } finally {
@@ -181,6 +248,8 @@ export function onWriteOp(op: any, agent: string): any {
 }
 
 function writeNow(op: any, agent: string): any {
+  const mixed = writeMixed(op, agent);
+  if (mixed) return mixed;
   let result: any;
   try {
     result = JSON.parse(c.board.live_apply(JSON.stringify({ ...op, op: "write_handwriting" }), agent));
@@ -211,7 +280,9 @@ export function approve(id: number) {
 export function askChange(id: number, note: string) {
   const t = note.trim();
   if (!t) return;
+  const redo = pending().find((x) => x.id === id)?.redo;
   discard(id);
+  if (redo) return redo(t);
   if (!chatOnline()) return showToast("The assistant is not connected.");
   if (chatBusy()) return showToast("The assistant is still busy. Try again when it has finished.");
   setChat("items", (l) => [...l, { kind: "user", id: `solve${++nextId}`, text: t, context: [] } as any]);

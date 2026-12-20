@@ -7,6 +7,7 @@
 // queue that draws a single page per idle slice, so a long lesson never
 // blocks the pen.
 
+import { textFont } from "../handFont";
 import { createEffect, on, onCleanup, onMount } from "solid-js";
 import { controller } from "../controller";
 import { pages, revision } from "../state";
@@ -20,7 +21,7 @@ const CURRENT_DEBOUNCE_MS = 450;
 type Rect = [number, number, number, number];
 type PreviewItem =
   | { kind: "stroke"; color: string; width: number; opacity: number; pts: number[]; fill?: string; dash?: boolean; brush?: string }
-  | { kind: "text"; rect: Rect; text: string; size: number; color: string; stamp?: string }
+  | { kind: "text"; rect: Rect; text: string; size: number; color: string; hand?: boolean; stamp?: string }
   | { kind: "image"; rect: Rect; asset: string }
   | { kind: "object"; rect: Rect; title: string };
 interface Preview {
@@ -207,7 +208,7 @@ function draw(canvas: HTMLCanvasElement, p: Preview, redraw: () => void, index: 
     } else if (it.kind === "text") {
       const [x, y, w] = it.rect;
       ctx.fillStyle = it.color;
-      ctx.font = `500 ${it.size}px ${css.fontFamily}`;
+      ctx.font = textFont(it, css.fontFamily);
       ctx.textBaseline = "top";
       const lh = it.size * 1.25;
       it.text.split("\n").forEach((line, i) => ctx.fillText(line, x, y + i * lh, Math.max(w, it.size)));

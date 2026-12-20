@@ -311,6 +311,10 @@ pub struct AddTextParams {
     /// Text colour as `#rrggbb`. Default `#000000`.
     #[serde(default)]
     pub color: Option<String>,
+    /// `true`: in a handwritten face, Bangla included. Use it for Bangla that
+    /// belongs with handwriting (write_handwriting has no Bangla letters).
+    #[serde(default)]
+    pub hand: bool,
 }
 
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
@@ -697,6 +701,7 @@ impl Tools {
                 w: p.w,
                 size: p.size,
                 color,
+                hand: p.hand,
             },
         )
     }
@@ -993,6 +998,7 @@ rupok.steps.onChange(step => { document.getElementById("bars").textContent = "St
                 w: None,
                 size: Some(48.0),
                 color: Some("#1a73e8".into()),
+                hand: false,
             })
             .unwrap();
         assert!(txt.warnings.is_empty(), "{:?}", txt.warnings);
@@ -1018,6 +1024,7 @@ rupok.steps.onChange(step => { document.getElementById("bars").textContent = "St
                 w: None,
                 size: Some(12.0),
                 color: None,
+                hand: false,
             })
             .unwrap();
         assert!(small.warnings.iter().any(|d| d.code == "font_size"));

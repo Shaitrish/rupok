@@ -113,6 +113,7 @@ function TextItem(props: { item: DomItem }) {
     <div
       ref={el}
       class="item text"
+      classList={{ hand: !!props.item.hand }}
       data-item={props.item.id}
       contentEditable={editing()}
       onBlur={commit}

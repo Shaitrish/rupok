@@ -56,6 +56,9 @@ export const [liveLna, setLiveLna] = createSignal<LnaState>("unsupported");
 /** Channels the paired server speaks; "chat" means the in-app chat is available. */
 export const [liveChannels, setLiveChannels] = createSignal<string[]>([]);
 export const liveHasChat = () => livePhase() === "connected" && liveChannels().includes("chat");
+/** The paired server can run the magic pen on an installed AI assistant (its `hello`). */
+const [penOffered, setPenOffered] = createSignal(false);
+export const liveHasPen = () => liveHasChat() && penOffered();
 /** The last pairing problem to show (a wrong code…), cleared on success. */
 export const [livePairError, setLivePairError] = createSignal<string | null>(null);
 export const [allowEdit, setAllowEditSignal] = createSignal(load(ALLOW_KEY, "1") !== "0");
@@ -119,7 +122,7 @@ const LABELS: Record<string, string> = {
   reorder_items: "reordered items", delete_items: "deleted items", draw_stroke: "drew on the board", update_text: "edited text",
   list_stamps: "is reading the stamps", create_stamp: "made a stamp", update_stamp: "changed a stamp", delete_stamp: "deleted a stamp",
   add_stamp: "placed a stamp", set_mode: "changed the mode", zoom_to: "zoomed", fit_page: "fitted the page",
-  start_replay: "started a replay", stop_replay: "stopped the replay", celebrate: "celebrated", set_tool: "changed the tool",
+  start_replay: "started a replay", stop_replay: "stopped the replay", celebrate: "celebrated", tidy_shapes: "made a drawing neat", set_tool: "changed the tool",
   undo: "undid its change", export_pdf: "exported a PDF", library_list: "is reading the Library", library_open: "opened a lesson",
   library_create_lesson: "created a lesson", library_move: "moved a lesson", library_rename: "renamed a lesson",
   library_trash: "moved a lesson to the trash", get_settings: "is reading the settings", set_setting: "changed a setting",
@@ -148,8 +151,8 @@ export const opLabel = (op: any) => LABELS[op?.op] ?? "is working";
 async function wrapForBoard(op: any): Promise<any> {
   const { boardMeasure, loadBoardFont, wrapText, WRAP_SLACK } = await import("./voice/wrap");
   const size = typeof op.size === "number" && op.size > 0 ? op.size : 32;
-  await loadBoardFont(size, op.text);
-  return { ...op, text: wrapText(op.text, op.w - WRAP_SLACK, boardMeasure(size)) };
+  await loadBoardFont(size, op.text, op.hand === true);
+  return { ...op, text: wrapText(op.text, op.w - WRAP_SLACK, boardMeasure(size, op.hand === true)) };
 }
 
 export class OpError extends Error {
@@ -180,6 +183,8 @@ class LiveClient {
   private autoCode = new Map<number, string>();
   /** Receives `chat` frames from the paired server (chat.ts). */
   chatHandler: ((f: any) => void) | null = null;
+  /** The magic pen's ask through the assistant (magicPen/agent.ts). */
+  penHandler: ((f: any) => void) | null = null;
   private opListeners = new Set<(e: OpDone) => void>();
   private failListeners = new Set<(e: OpFailed) => void>();
   /** Ops run by the web app itself (`show_progress`: aiAction/progress.ts). */
@@ -361,7 +366,11 @@ class LiveClient {
     if (ws !== this.sock) return; // only the paired socket syncs and runs ops
     if (f.ch === "doc") this.onDoc(f);
     else if (f.ch === "tools" && f.t === "op") void this.onOp(f.id, f.agent, f.op);
-    else if (f.ch === "chat") this.chatHandler?.(f);
+    else if (f.ch === "chat") {
+      if (f.t === "hello") setPenOffered(f.pen === true && (f.agents ?? []).some((a: any) => a.available));
+      if (f.t !== "hello") this.penHandler?.(f);
+      if (f.t !== "pen_text" && f.t !== "pen_done") this.chatHandler?.(f);
+    }
     // Other channels (from a newer server) are ignored.
   }
 
@@ -385,6 +394,7 @@ class LiveClient {
   private drop() {
     clearInterval(this.timer);
     setLiveChannels([]);
+    setPenOffered(false);
     const s = this.sock;
     this.sock = null;
     if (s && s.readyState <= WebSocket.OPEN) s.close();

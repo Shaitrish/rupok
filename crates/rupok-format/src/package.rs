@@ -432,6 +432,7 @@ mod tests {
             .add_item(
                 &p1,
                 &ItemData::Text(TextData {
+                    hand: false,
                     geom: g,
                     text: "The longest side is the hypotenuse.".into(),
                     size: 40.0,
@@ -447,6 +448,7 @@ mod tests {
             .add_item(
                 &p1,
                 &ItemData::Text(TextData {
+                    hand: false,
                     geom: g2,
                     text: "a^2+b^2=c^2".into(),
                     size: 40.0,
@@ -636,6 +638,7 @@ mod tests {
         assert!(pkg.update_lesson_throttled(&lesson, "test", t0, OUTLINE_MAX_AGE_MS));
         let page = lesson.page_id_at(0).unwrap();
         let text = TextData {
+            hand: false,
             geom: BoxGeom {
                 x: 100.0,
                 y: 900.0,
@@ -723,6 +726,7 @@ mod tests {
                 .add_item(
                     &page,
                     &ItemData::Text(rupok_core::TextData {
+                        hand: false,
                         geom: BoxGeom { y: i as f64, ..g },
                         text: huge.clone(),
                         size: 10.0,

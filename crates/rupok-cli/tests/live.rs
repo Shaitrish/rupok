@@ -298,6 +298,7 @@ async fn pairing_ops_and_update_exchange() {
             w: None,
             size: Some(56.0),
             color: None,
+            hand: false,
         })
         .await
     });
@@ -400,6 +401,7 @@ async fn reconnect_with_token_merges_both_ways() {
             w: None,
             size: None,
             color: None,
+            hand: false,
         })
         .await
     });

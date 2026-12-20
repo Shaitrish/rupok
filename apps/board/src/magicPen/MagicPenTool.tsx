@@ -3,7 +3,7 @@
 // draws it there, live (index.ts). The quick way to ask the AI for a drawing,
 // without opening the chat.
 
-import { Show, createSignal, onMount } from "solid-js";
+import { Show, createEffect, createSignal, on, onMount } from "solid-js";
 import { controller } from "../controller";
 import { camera, pageIndex, showToast, tool } from "../state";
 import { MicButton } from "../components/MicButton";
@@ -54,7 +54,8 @@ function Place() {
     } else {
       const [wx, wy] = toWorld(s.x, s.y);
       const { penBoxAt } = await import("./index");
-      setPenAsk({ page, ...penBoxAt(wx, wy) });
+      // No room left on this page: it draws on a new one (index.ts).
+      setPenAsk({ page, ...(penBoxAt(wx, wy) ?? { x: wx, y: wy, w: 0, h: 0, full: true }) });
     }
   };
   return (
@@ -74,7 +75,13 @@ function Place() {
   );
 }
 
-function Ask(props: { a: { page: number; x: number; y: number; w: number; h: number; about?: boolean } }) {
+/** Put the Magic pen away: its card and box go, the teacher's own pen is back. */
+function putAway() {
+  setPenAsk(null);
+  if (tool() === "magic") controller.setTool("pen");
+}
+
+function Ask(props: { a: { page: number; x: number; y: number; w: number; h: number; about?: boolean; full?: boolean } }) {
   const [text, setText] = createSignal("");
   let input!: HTMLInputElement;
   onMount(() => input.focus());
@@ -87,18 +94,19 @@ function Ask(props: { a: { page: number; x: number; y: number; w: number; h: num
     const prompt = text().trim();
     if (!prompt) return;
     const a = props.a;
-    setPenAsk(null);
     try {
       const m = await import("./index");
-      if (a.about) await m.drawAboutSelection(prompt);
-      else await m.magicDraw(prompt, { x: a.x, y: a.y, w: a.w, h: a.h });
+      const work = a.about ? m.drawAboutSelection(prompt, { onPage: true }) : m.magicDraw(prompt, a.full ? null : { x: a.x, y: a.y, w: a.w, h: a.h });
+      // It has read the selection: the teacher's pen is back while it draws.
+      putAway();
+      await work;
     } catch (e: any) {
       showToast(`Magic pen: ${e?.message ?? e}`);
     }
   };
   return (
     <>
-      <div class="mp-box" style={{ left: `${rect().l}px`, top: `${rect().t}px`, width: `${rect().w}px`, height: `${rect().h}px` }} />
+      <div class="mp-box" classList={{ hidden: !!props.a.full }} style={{ left: `${rect().l}px`, top: `${rect().t}px`, width: `${rect().w}px`, height: `${rect().h}px` }} />
       <form
         class="mp-ask surface"
         style={{ left: `${Math.max(8, rect().l)}px`, top: `${Math.max(8, rect().t + 12)}px` }}
@@ -109,21 +117,26 @@ function Ask(props: { a: { page: number; x: number; y: number; w: number; h: num
         <input
           ref={input}
           type="text"
-          placeholder={props.a.about ? "What should the pen do with this?" : "What should the pen draw?"}
+          placeholder={props.a.about ? "What should the pen do with this?" : props.a.full ? "This page is full. What to draw on a new one?" : "What should the pen draw?"}
           aria-label="What should the magic pen draw"
           value={text()}
           onInput={(e) => setText(e.currentTarget.value)}
           // Keep Delete, Backspace and the board's shortcuts in the box.
-          onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Escape") setPenAsk(null); }}
+          onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Escape") putAway(); }}
         />
         <MicButton target={() => input} size={32} showLang label="Say what to draw" options={() => ({ onFinal: () => setText(input.value) })} />
         <button type="submit" class="pen-go" aria-label="Draw it" disabled={!text().trim()}><Icon name="next" size={16} /></button>
+        <button type="button" class="mp-ask-x" aria-label="Close the magic pen" title="Close  ·  Esc" onClick={putAway}><Icon name="close" size={16} /></button>
       </form>
     </>
   );
 }
 
 export default function MagicPenTool() {
+  // Picking another tool puts the card away too.
+  createEffect(on(tool, (t) => { if (t !== "magic") setPenAsk(null); }, { defer: true }));
+  // An assistant takes seconds to start: do it while the teacher is asking.
+  createEffect(on(() => tool() === "magic", (picked) => { if (picked) void import("./index").then((m) => m.warmPen()); }, { defer: true }));
   return (
     <div class="mp-layer" classList={{ placing: tool() === "magic" && !penAsk() && !penBusy() }}>
       <Show when={tool() === "magic" && !penAsk() && !penBusy()}><Place /></Show>

@@ -325,6 +325,9 @@ pub enum Op {
         size: Option<f64>,
         #[serde(default)]
         color: Option<String>,
+        /// In the handwritten face.
+        #[serde(default)]
+        hand: bool,
     },
     AddSmartObject {
         #[serde(default)]
@@ -759,6 +762,11 @@ pub enum Op {
         speed: Option<f64>,
     },
     StopReplay,
+    /// Make rough strokes neat shapes: `item_ids`, or the teacher's selection.
+    TidyShapes {
+        #[serde(default)]
+        item_ids: Option<Vec<String>>,
+    },
     /// A short burst of stars and confetti across the board (not saved).
     Celebrate {
         #[serde(default)]
@@ -1058,6 +1066,7 @@ impl Op {
             Op::FitPage => "fit_page",
             Op::StartReplay { .. } => "start_replay",
             Op::StopReplay => "stop_replay",
+            Op::TidyShapes { .. } => "tidy_shapes",
             Op::Celebrate { .. } => "celebrate",
             Op::SetTool { .. } => "set_tool",
             Op::Undo => "undo",
@@ -1153,6 +1162,7 @@ impl Op {
                 | Op::FitPage
                 | Op::StartReplay { .. }
                 | Op::StopReplay
+                | Op::TidyShapes { .. }
                 | Op::Celebrate { .. }
                 | Op::SetTool { .. }
                 | Op::Undo
@@ -1241,6 +1251,7 @@ impl Op {
             Op::FitPage => "fitted the page",
             Op::StartReplay { .. } => "started a replay",
             Op::StopReplay => "stopped the replay",
+            Op::TidyShapes { .. } => "made a drawing neat",
             Op::Celebrate { .. } => "celebrated",
             Op::SetTool { .. } => "changed the tool",
             Op::Undo => "undid its change",
@@ -1292,7 +1303,8 @@ mod tests {
                 y: 20.0,
                 w: None,
                 size: None,
-                color: None
+                color: None,
+                hand: false,
             }
         );
         assert_eq!(op.access(), Access::Write);

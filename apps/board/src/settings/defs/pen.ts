@@ -53,7 +53,7 @@ registerSettings([
   },
   {
     id: "pen.eraserMode", category: "pen", group: "Eraser and page", order: 60, type: "segmented", label: "Eraser",
-    description: "Rub out: only the part you wipe, like a duster (fix one letter). Whole strokes: any line you touch goes at once (clear a drawing fast). Everything: text and pictures too. Your fist or palm always erases ink only.",
+    description: "Rub out: only the part you wipe, like a duster (fix one letter). Whole strokes: any line you touch goes at once (clear a drawing fast). Everything: text and pictures too. Your fist or palm erases ink and what the AI wrote, never your own text and pictures.",
     keywords: ["eraser", "duster", "partial", "pixel", "whole stroke", "rub", "erase text", "erase object", "erase picture", "everything", "ইরেজার", "ডাস্টার", "মুছুন", "লেখা মুছুন", "সব মুছুন"],
     options: [{ value: "partial", label: "Rub out (duster)" }, { value: "stroke", label: "Whole strokes" }, { value: "all", label: "Everything" }],
     demo: penDemo("eraser"), ...pref("eraserMode"),
@@ -77,20 +77,13 @@ registerSettings([
     },
     default: "off", demo: penDemo("smartShapes"),
   },
-  {
-    id: "pen.scratchOut", category: "pen", group: "Smart ink", order: 120, type: "toggle", label: "Scratch out to erase",
-    description: "Scribble a quick zig-zag over a wrong word to erase it, without picking up the eraser. Needs Smart shapes on.",
-    keywords: ["eraser", "scribble", "delete", "মুছুন", "ইরেজার"],
-    enabled: () => prefs().smartShapes !== "off",
-    demo: penDemo("scratch"), ...pref("scratchOut"),
-  },
   ...(
     [
-      ["smartGraphs", "Graphs", "Draw a big + or L and it becomes x/y axes; a curve over them gets its equation. For teaching y = x² without a ruler.", ["axes", "graph", "curve", "equation", "plot", "অক্ষ", "লেখচিত্র", "সমীকরণ"]],
+      ["smartGraphs", "Graphs", "Draw a big + or L and it becomes x/y axes; a curve over them gets its equation. For teaching y = x² without a ruler. Off by default, since two crossing lines are often just lines.", ["axes", "graph", "curve", "equation", "plot", "অক্ষ", "লেখচিত্র", "সমীকরণ"]],
       ["smartFlowchart", "Flowcharts", "Ovals, boxes and slanted boxes snap neat, and arrows stay joined when you move a box. For algorithm flowcharts in ICT.", ["flowchart", "connector", "arrow", "terminator", "ফ্লোচার্ট", "তীর"]],
       ["smartGates", "Logic gates", "Sketch a gate shape and it becomes a clean AND, OR, NOT, NAND, NOR or XOR gate. For digital logic in ICT.", ["and", "or", "not", "xor", "nand", "nor", "logic", "ICT", "লজিক গেট"]],
       ["smartNumberLine", "Number lines", "Draw a long line with tick marks and the numbers appear, 0 in the middle. For integers and inequalities.", ["number line", "ticks", "integers", "সংখ্যারেখা"]],
-      ["smartGeometry", "Angles and lines", "Draw an arc in a corner and its angle in degrees appears; lines snap parallel or at right angles. For geometry.", ["angle", "degrees", "right angle", "parallel", "perpendicular", "কোণ", "সমান্তরাল", "লম্ব"]],
+      ["smartGeometry", "Angles and lines", "Draw an arc or a small square in a corner and it becomes a neat angle mark; lines snap parallel or at right angles. For geometry.", ["angle", "right angle", "parallel", "perpendicular", "কোণ", "সমান্তরাল", "লম্ব"]],
       ["smartTables", "Tables and Venn diagrams", "Lines across a box make a neat table; two overlapping circles become a Venn diagram. For sets and quick tables.", ["table", "grid", "venn", "sets", "সারণি", "ভেনচিত্র"]],
       ["smartScience", "Circuits and chemistry", "Rough resistors, cells, bulbs, switches, benzene rings and ⇌ become clean symbols. For physics and chemistry; off by default, since these marks mean other things in other subjects.", ["circuit", "resistor", "battery", "cell", "bulb", "switch", "benzene", "equilibrium", "বর্তনী", "রোধ", "বেনজিন"]],
     ] as const

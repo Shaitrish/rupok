@@ -301,6 +301,9 @@ pub struct DomItem<'a> {
     /// A text item whose text is LaTeX maths.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub latex: Option<bool>,
+    /// A text item shown in the handwritten face.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hand: Option<bool>,
     /// An image item that is the poster of a video, audio clip or embed.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub media: Option<&'a MediaData>,
@@ -342,6 +345,9 @@ pub struct Engine<S: InkSink> {
     /// undo step when the rub ends.
     cut: Option<duster::Cut>,
     cut_seq: u64,
+    /// Text items already looked up in the lesson history: did an AI write
+    /// it? (`ai_text_hits`; who made an item never changes.)
+    ai_text: HashMap<ItemId, bool>,
     /// Keep ink, shapes and placed items inside a slide page (`clip.rs`).
     clip_ink: bool,
     /// The page rect of the gesture in progress, when ink is kept inside.
@@ -373,10 +379,9 @@ pub struct Engine<S: InkSink> {
     dirty: bool,
     /// Student view: every document edit is rejected.
     read_only: bool,
-    /// Smart Ink settings, the last pen stroke and scratch-out flashes.
+    /// Smart Ink settings and the last pen stroke.
     smart: SmartInk,
     last_ink: Option<smart::LastInk>,
-    flashes: Vec<smart::Flash>,
     /// The last stroke and when to read it again (deferred recognisers).
     pending: Option<(ItemId, f64)>,
 }
@@ -446,6 +451,8 @@ enum PreviewItem<'a> {
         color: String,
         #[serde(skip_serializing_if = "std::ops::Not::not")]
         latex: bool,
+        #[serde(skip_serializing_if = "std::ops::Not::not")]
+        hand: bool,
         #[serde(skip_serializing_if = "Option::is_none")]
         stamp: Option<&'a str>,
     },
@@ -726,6 +733,7 @@ impl<S: InkSink> Engine<S> {
             eraser_mode: EraserMode::Partial,
             cut: None,
             cut_seq: 0,
+            ai_text: HashMap::new(),
             clip_ink: true,
             ink_clip: None,
             smoothing: 0.5,
@@ -749,7 +757,6 @@ impl<S: InkSink> Engine<S> {
             read_only: false,
             smart: SmartInk::default(),
             last_ink: None,
-            flashes: Vec::new(),
             pending: None,
         };
         e.load_page();
@@ -792,7 +799,6 @@ impl<S: InkSink> Engine<S> {
     pub fn has_animation(&self) -> bool {
         !self.lasers.is_empty()
             || !self.magic.is_empty()
-            || !self.flashes.is_empty()
             || self.replay.as_ref().is_some_and(|r| r.playing)
             || self.reveal_animating()
             || self.settle.is_some()
@@ -1972,7 +1978,8 @@ impl<S: InkSink> Engine<S> {
     /// Visually erase immediately; the document change is committed once per
     /// eraser gesture so a whole scrub is a single undo step. `boxes`: the
     /// eraser tool, which in the Everything mode also takes text, pictures
-    /// and objects (the palm duster never does).
+    /// and objects (the palm duster never does). Text an AI wrote on the
+    /// board goes like ink, in every mode and under the palm too.
     fn erase_at(&mut self, a: [f32; 2], b: [f32; 2], r: f32, boxes: bool) -> Vec<ItemId> {
         if self.eraser_mode == EraserMode::Partial {
             // Rub out only what the eraser covers (`duster.rs`).
@@ -1980,6 +1987,7 @@ impl<S: InkSink> Engine<S> {
             return Vec::new();
         }
         let everything = boxes && self.eraser_mode == EraserMode::Everything;
+        let ai_text = self.ai_text_hits(a, b, r);
         let mut hits = self.scene.erase_hits(a, b, r);
         if everything {
             for id in self.box_hits(a, b, r) {
@@ -2006,13 +2014,19 @@ impl<S: InkSink> Engine<S> {
                 })
                 .collect();
         }
+        let boxes_gone = everything || !ai_text.is_empty();
+        for id in ai_text {
+            if !hits.contains(&id) {
+                hits.push(id);
+            }
+        }
         for id in &hits {
             self.scene.remove(id);
             self.sink.remove_stroke(id);
         }
         if !hits.is_empty() {
             self.dirty = true;
-            if everything {
+            if boxes_gone {
                 // Text, pictures and objects are drawn by the board's DOM.
                 self.revision += 1;
             }
@@ -2055,6 +2069,29 @@ impl<S: InkSink> Engine<S> {
         out
     }
 
+    /// Text under the eraser's path that an AI wrote (the magic pen's Bangla
+    /// and maths, an agent's notes): to the class it is writing on the board,
+    /// so it wipes off like ink. Text the teacher typed stays.
+    // ponytail: the first rub over text on a page reads the whole lesson
+    // history once (`agent_items`); keep the maker on the item if that shows.
+    fn ai_text_hits(&mut self, a: [f32; 2], b: [f32; 2], r: f32) -> Vec<ItemId> {
+        let is_text = |e: &Self, id: &ItemId| {
+            e.scene
+                .get(id)
+                .is_some_and(|i| matches!(i.data, ItemData::Text(_)))
+        };
+        let mut hits = self.box_hits(a, b, r);
+        hits.retain(|id| is_text(self, id));
+        if hits.iter().any(|id| !self.ai_text.contains_key(id)) {
+            let made = rupok_live::agent_items(&self.lesson, &self.page);
+            for id in &hits {
+                self.ai_text.insert(id.clone(), made.contains_key(id));
+            }
+        }
+        hits.retain(|id| self.ai_text.get(id) == Some(&true));
+        hits
+    }
+
     fn commit_erase(&mut self, hits: Vec<ItemId>) {
         // The partial eraser commits once every rub has ended.
         if self.cut.is_some()
@@ -2081,9 +2118,10 @@ impl<S: InkSink> Engine<S> {
 
     /// Area erase for the fist / palm duster (the board's gesture layer):
     /// erase the strokes under a circle of screen radius `r` swept from
-    /// screen point `a` to `b`. Only strokes are erased, never objects,
-    /// images or text, whatever the eraser mode. Strokes vanish at once; `area_erase_end` commits them,
-    /// so a whole rub is one undo step. Returns the strokes this call erased.
+    /// screen point `a` to `b`. Strokes and text an AI wrote are erased,
+    /// never objects, images or text the teacher typed, whatever the eraser
+    /// mode. They vanish at once; `area_erase_end` commits them, so a whole
+    /// rub is one undo step. Returns how many items this call erased.
     pub fn area_erase(&mut self, a: [f32; 2], b: [f32; 2], r: f32) -> usize {
         let finite = a.iter().chain(&b).all(|v| v.is_finite()) && r.is_finite();
         if self.read_only || self.replay.is_some() || !finite || r <= 0.0 {
@@ -2632,6 +2670,7 @@ impl<S: InkSink> Engine<S> {
     ) -> Option<ItemId> {
         let w = self.place_on_page(self.world(x, y), text, size);
         let data = ItemData::Text(TextData {
+            hand: false,
             latex: false,
             geom: BoxGeom {
                 x: f64::from(w[0]),
@@ -2682,6 +2721,7 @@ impl<S: InkSink> Engine<S> {
             y = y.clamp(r[1], (r[3] - h).max(r[1]));
         }
         let data = ItemData::Text(TextData {
+            hand: false,
             latex: false,
             geom: BoxGeom {
                 x,
@@ -2732,6 +2772,7 @@ impl<S: InkSink> Engine<S> {
             cy = cy.clamp(*ry.start(), *ry.end());
         }
         let data = ItemData::Text(TextData {
+            hand: false,
             latex: false,
             geom: BoxGeom {
                 x: cx - w / 2.0,
@@ -3149,6 +3190,7 @@ impl<S: InkSink> Engine<S> {
                     color: None,
                     asset: None,
                     latex: None,
+                    hand: None,
                     media: None,
                     path: None,
                     stamp: None,
@@ -3168,6 +3210,7 @@ impl<S: InkSink> Engine<S> {
                         size: Some(t.size),
                         color: Some(css_color(t.color)),
                         latex: t.latex.then_some(true),
+                        hand: t.hand.then_some(true),
                         stamp: t.stamp.as_deref(),
                         ..base(&t.geom, "text")
                     },
@@ -3268,6 +3311,7 @@ impl<S: InkSink> Engine<S> {
                     size: t.size,
                     color: css_color(t.color),
                     latex: t.latex,
+                    hand: t.hand,
                     stamp: t.stamp.as_deref(),
                 },
                 ItemData::Image(i) => PreviewItem::Image {
@@ -3401,7 +3445,6 @@ impl<S: InkSink> Engine<S> {
                 m.clip,
             );
         }
-        self.flash_wet(now_ms, &mut wet);
         if let Some(r) = &self.replay
             && let Some(w) = r.partial()
         {
@@ -3435,7 +3478,6 @@ impl<S: InkSink> Engine<S> {
             || revealing
             || !self.lasers.is_empty()
             || !self.magic.is_empty()
-            || !self.flashes.is_empty()
             || self
                 .gestures
                 .values()
@@ -3684,6 +3726,46 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn the_duster_wipes_text_an_ai_wrote_with_the_ink_in_one_undo_step() {
+        for mode in [
+            EraserMode::Partial,
+            EraserMode::Stroke,
+            EraserMode::Everything,
+        ] {
+            let mut e = engine();
+            e.set_eraser_mode(mode);
+            let typed = e.add_text(200.0, 600.0, "My notes", 32.0, 0.0).unwrap();
+            let op = r#"{"op":"add_text","text":"কোষ","x":200,"y":300,"size":40}"#;
+            let out = crate::live::apply(&mut e, op, "Magic pen", 0.0).unwrap();
+            let out: serde_json::Value = serde_json::from_str(&out).unwrap();
+            let ai = out["item_id"].as_str().unwrap().to_string();
+            let centre = |e: &Engine<MockSink>, id: &ItemId| {
+                let g = item_geom(e, id);
+                screen_of(e, &g, 0.5, 0.5)
+            };
+            let (t, a) = (centre(&e, &typed), centre(&e, &ai));
+            draw(
+                &mut e,
+                1,
+                PointerKind::Pen,
+                [a[0] - 5.0, a[1]],
+                [a[0] + 5.0, a[1]],
+            );
+            let before = e.revision;
+            assert_eq!(e.area_erase(a, [a[0] + 4.0, a[1]], 60.0), 2, "{mode:?}");
+            assert!(e.scene.get(&ai).is_none(), "gone while rubbing");
+            assert_ne!(e.revision, before, "the board redraws its text");
+            e.area_erase(t, [t[0] + 4.0, t[1]], 60.0);
+            e.area_erase_end();
+            let left = e.lesson.items(&e.page.clone()).unwrap();
+            assert_eq!(left.len(), 1, "{mode:?}");
+            assert_eq!(left[0].id, typed);
+            assert!(e.undo());
+            assert_eq!(e.lesson.items(&e.page.clone()).unwrap().len(), 3);
+        }
+    }
+
+    #[test]
     fn eraser_everything_takes_text_and_objects_in_one_undo_step() {
         let mut e = engine();
         draw(&mut e, 1, PointerKind::Pen, [100.0, 100.0], [400.0, 100.0]);
@@ -3718,7 +3800,7 @@ pub(crate) mod tests {
             3,
             "the whole rub is one undo step"
         );
-        // The fist / palm duster still takes ink only.
+        // The fist / palm duster still leaves text the teacher typed.
         assert_eq!(e.area_erase(t, [t[0] + 4.0, t[1]], 30.0), 0);
         e.area_erase_end();
         assert!(e.scene.get(&text).is_some());

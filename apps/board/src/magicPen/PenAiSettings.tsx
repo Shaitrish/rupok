@@ -1,15 +1,17 @@
-// Settings › AI › Magic pen: which AI draws. One obvious path: Rupok Cloud
-// when signed in (nothing to set up), or "My own key" (provider, key, model).
+// Settings › AI › Magic pen: which AI draws. One obvious path: the assistant
+// they connected, or Rupok Cloud when signed in (nothing to set up for
+// either), or "My own key" (provider, key, model).
 // Once connected, only what is connected shows; the form is behind Change.
 
 import { For, Show, createSignal } from "solid-js";
 import { cloudUser, signIn } from "../cloud/account";
+import { liveAgent, liveHasChat, liveHasPen } from "../live";
 import { showToast } from "../state";
 import type { SettingProps } from "../settings/registry";
 import { PEN_PROVIDERS, ownReady, penAi, penBaseUrl, penKey, penModel, penProvider, penRoute, safeUrl, setPenKey, sharedKey } from "./providers";
 
 export function PenAiSection(props: SettingProps) {
-  const chosen = () => penAi.read().source || penRoute() || (cloudUser() ? "cloud" : "own");
+  const chosen = () => penAi.read().source || penRoute() || "agent";
   const [editing, setEditing] = createSignal(false);
   const s = penAi.read();
   const [prov, setProv] = createSignal(s.provider);
@@ -41,11 +43,16 @@ export function PenAiSection(props: SettingProps) {
   const remove = () => {
     const id = penAi.read().provider;
     if (!sharedKey(id)) setPenKey(id, "");
-    penAi.write({ source: "cloud" });
+    penAi.write({ source: "" });
     setEditing(false);
     showToast(sharedKey(id) ? "The magic pen no longer uses your key. The key stays for the chat (and handwriting); remove it in Settings › AI." : "Key removed");
   };
   const help = () => {
+    if (chosen() === "agent") {
+      const who = liveAgent() ?? "your AI assistant";
+      if (liveHasPen()) return `${who} draws on your own subscription. No key needed.`;
+      return liveHasChat() ? "Update the Rupok helper on this computer (or the Rupok app): this version can't draw with your assistant yet." : "Connect Claude, ChatGPT or Gemini above, and the magic pen draws on your own subscription. No key needed.";
+    }
     if (chosen() === "cloud") return cloudUser() ? "Rupok Cloud draws on your AI credits. Nothing to set up." : "Sign in to Rupok Cloud to draw on your AI credits.";
     if (ownReady() && !editing()) return `Your ${penProvider().label} key, ${penModel(false)}. Calls go straight there; the key stays on this device.`;
     return "Pick your AI and paste its key. It stays on this device and never goes to Rupok.";
@@ -59,7 +66,7 @@ export function PenAiSection(props: SettingProps) {
           <div class="st-help" id={props.descId} role="status">{help()}</div>
         </div>
         <div class="st-seg" role="radiogroup" aria-labelledby={props.labelId}>
-          <For each={[{ v: "cloud" as const, l: "Rupok Cloud" }, { v: "own" as const, l: "My own key" }]}>
+          <For each={[{ v: "agent" as const, l: "My AI assistant" }, { v: "cloud" as const, l: "Rupok Cloud" }, { v: "own" as const, l: "My own key" }]}>
             {(o) => (
               <button type="button" role="radio" aria-checked={chosen() === o.v} classList={{ on: chosen() === o.v }} onClick={() => penAi.write({ source: o.v })}>
                 {o.l}

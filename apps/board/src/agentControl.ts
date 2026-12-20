@@ -11,7 +11,7 @@
 
 import type { Controller } from "./controller";
 import { type DockGroup, ISLAND_PLACES, type Mode, type ToolbarItem, DEFAULT_MODES, DOCK_PRESETS, TOOLBAR_ITEMS, CORE_TOOLS, SHAPES_PIN, dockWarnings, sanitizeMode, type DockConfig } from "./modes";
-import { type Prefs, isView, mode, savedModeConfig, pages, prefs, setColor, setHlColor, setPrefs, setSizes, showToast, sizes, title, type Tool } from "./state";
+import { type Prefs, isView, mode, savedModeConfig, pages, prefs, setColor, setHlColor, setPrefs, setSizes, showToast, sizes, title, tool, type Tool } from "./state";
 import { celebrate, type CelebrateKind, freshStamps } from "./stamps";
 import { agentSettings, setAgentSetting } from "./agentSettings";
 import { applyPreset, placeable, resetIslands, saveDock, savePreset, savedPresets } from "./components/DockEditor";
@@ -52,7 +52,7 @@ export interface BoardOpResult {
 
 /** Ops this module handles (the rest go to the core's `live_apply`). */
 export const BOARD_OPS = new Set([
-  "set_mode", "zoom_to", "fit_page", "start_replay", "stop_replay", "celebrate", "set_tool", "undo", "export_pdf",
+  "set_mode", "zoom_to", "fit_page", "start_replay", "stop_replay", "celebrate", "set_tool", "undo", "tidy_shapes", "export_pdf",
   "library_list", "library_open", "library_create_lesson", "library_move", "library_rename", "library_trash",
   "get_settings", "set_setting", "get_dock_layout", "set_dock_layout", "list_dock_items", "save_dock_preset", "apply_dock_preset",
   "swap_islands", "move_island", "show_pages_panel", "open_partner_panel", "close_partner_panel", "set_float_mode",
@@ -147,6 +147,17 @@ export async function runBoardOp(c: Controller, op: any, agent: string, lastAgen
     case "stop_replay":
       c.board.replay_stop();
       return { result: { stopped: true }, changed: true };
+    case "tidy_shapes": {
+      // Those items, or what the teacher selected.
+      const ids = Array.isArray(op.item_ids) ? op.item_ids : [];
+      if (ids.length) {
+        if (!["lasso", "interact"].includes(tool())) c.setTool("lasso");
+        c.board.select_json(JSON.stringify(ids));
+      }
+      const made = c.board.tidy_selection();
+      if (!made) fail("nothing there reads as a shape: pass item_ids of the strokes of a rough box, circle, triangle, line or arrow (get_current_page lists them), or ask the teacher to select it");
+      return { result: { shapes: made, page: c.board.page_index() + 1 }, changed: true };
+    }
     case "celebrate": {
       const k = (op.kind ?? "stars") as CelebrateKind;
       if (!["stars", "confetti", "hearts"].includes(k)) fail("kind must be stars, confetti or hearts");

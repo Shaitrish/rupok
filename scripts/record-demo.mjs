@@ -429,7 +429,7 @@ async function record(chromium, theme) {
     // No Vite HMR: an edit elsewhere in the tree must not reload the page mid-take.
     window.WebSocket = class extends EventTarget { constructor() { super(); this.readyState = 0; } send() {} close() {} };
     try { localStorage.setItem("rupok.prefs", JSON.stringify(p)); } catch {}
-  }, { theme, smartShapes: "hold", scratchOut: false, showStats: false });
+  }, { theme, smartShapes: "hold", showStats: false });
   await page.goto(URL_, { waitUntil: "networkidle" });
   // The Smart Dock (bottom) is the sign the board is ready.
   await page.waitForSelector(".dock", { timeout: 60000 });

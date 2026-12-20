@@ -258,6 +258,7 @@ fn mcp_server_over_stdio() {
         "fit_page",
         "start_replay",
         "celebrate",
+        "tidy_shapes",
         "export_pdf",
         "library_list",
         "library_open",

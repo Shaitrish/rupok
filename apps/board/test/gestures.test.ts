@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  DEFAULT_GESTURES, GestureRecognizer, calibrate, migrateGestures, resolveGestures, sanitizeGestures, thresholds,
+  DEFAULT_GESTURES, GestureRecognizer, calibrate, learnPenHand, migrateGestures, resolveGestures, sanitizeGestures, thresholds,
   type Feedback, type FingerRole, type GestureConfig, type GestureHost, type Verdict,
 } from "../src/gestures.ts";
 
@@ -979,4 +979,99 @@ test("Hand tool: two fingers together still pan, never erase", () => {
     g.ev("move", 2, 540 + i * 15, 410, 6 + i * 20);
   }
   assert.equal(g.count("erase"), 0);
+});
+
+// Boards that send a fist as a pen (seen on an IR frame under Windows: the
+// fist left thin ink, and the calibration saw no touch at all).
+
+/** A pen event; `eraser` is its eraser end (button 5, buttons 32). */
+const penEv = (g: ReturnType<typeof setup>, kind: "down" | "move" | "up", x: number, t: number, o: { eraser?: boolean; size?: number; id?: number } = {}) => {
+  g.advance(t);
+  return g.rec.handle(kind, { id: o.id ?? 9, type: "pen", x, y: 400, t, w: o.size ?? 1, h: o.size ?? 1, board: true, eraser: o.eraser });
+};
+const penCal = (penHand: object) => resolveGestures({ calibration: { finger: 0, palm: 0, contacts: 1, penHand } });
+
+test("a fist sent as a pen's eraser end is the duster, with no calibration, also with palm erase off", () => {
+  for (const palmErase of [true, false]) {
+    const g = setup({ writing: true, config: { palmErase } });
+    assert.equal(penEv(g, "down", 500, 0, { eraser: true }), "consume");
+    for (let i = 1; i <= 10; i++) assert.equal(penEv(g, "move", 500 + i * 20, i * 16, { eraser: true }), "consume");
+    assert.ok(g.count("erase") > 5);
+    assert.ok(g.calls.filter((c) => c[0] === "erase").every((c) => (c[5] as number) >= 44), "a duster's width");
+    assert.equal(penEv(g, "up", 700, 200), "consume");
+    assert.equal(g.count("eraseEnd"), 1, "one undo step");
+    assert.equal(g.rec.tracking(9), false);
+    // The next press of the same pointer id is an ordinary pen again.
+    assert.equal(penEv(g, "down", 300, 900), "pass");
+  }
+});
+
+test("a fist whose eraser flag comes a moment late: its ink is dropped, then it erases", () => {
+  const g = setup({ writing: true });
+  assert.equal(penEv(g, "down", 500, 0), "pass");
+  assert.equal(penEv(g, "move", 510, 16), "pass");
+  for (let i = 1; i <= 6; i++) assert.equal(penEv(g, "move", 510 + i * 20, 16 + i * 16, { eraser: true }), "consume");
+  assert.deepEqual(g.calls.filter((c) => c[0] === "cancel"), [["cancel", 9]]);
+  assert.ok(g.count("erase") > 0);
+});
+
+test("a real pen always writes: fast zig-zags, and wide contacts before any calibration", () => {
+  for (const size of [1, 90]) {
+    const g = setup({ writing: true });
+    assert.equal(penEv(g, "down", 500, 0, { size }), "pass");
+    for (let i = 1; i <= 40; i++) assert.equal(penEv(g, "move", 500 + (i % 2) * 120, i * 16, { size }), "pass");
+    assert.equal(penEv(g, "up", 500, 700, { size }), "pass");
+    assert.equal(g.calls.length, 0);
+  }
+});
+
+test("calibrated: every pen is the hand, or only a wide one; never in the student view", () => {
+  const wipe = (config: GestureConfig, size: number, canEdit = true) => {
+    const g = setup({ writing: true, config, canEdit });
+    const v = penEv(g, "down", 500, 0, { size });
+    for (let i = 1; i <= 6; i++) penEv(g, "move", 500 + i * 20, i * 16, { size });
+    penEv(g, "up", 620, 200, { size });
+    return [v, g.count("erase") > 0];
+  };
+  assert.deepEqual(wipe(penCal({ by: "any" }), 1), ["consume", true]);
+  assert.deepEqual(wipe(penCal({ by: "any" }), 1, false), ["pass", false]);
+  assert.deepEqual(wipe({ ...penCal({ by: "any" }), palmErase: false }, 1), ["pass", false]);
+  assert.deepEqual(wipe(penCal({ by: "size", min: 20 }), 40), ["consume", true]);
+  assert.deepEqual(wipe(penCal({ by: "size", min: 20 }), 8), ["pass", false]);
+});
+
+test("a flat hand that arrives as touches and an eraser-end pen erases as one", () => {
+  const g = setup({ writing: true });
+  g.ev("down", 1, 500, 400, 0);
+  g.ev("down", 2, 560, 410, 5);
+  assert.equal(penEv(g, "down", 530, 10, { eraser: true }), "consume");
+  assert.deepEqual(g.calls.filter((c) => c[0] === "cancel").map((c) => c[1]).sort(), [1, 2]);
+  for (let i = 1; i <= 6; i++) assert.equal(g.ev("move", 1, 500 + i * 15, 400, 10 + i * 16), "consume");
+  assert.ok(g.count("erase") > 0);
+});
+
+test("the eraser-end hand resting while a real pen writes neither erases nor writes", () => {
+  const g = setup({ writing: true });
+  penEv(g, "down", 300, 0, { id: 1 });
+  assert.equal(penEv(g, "down", 500, 20, { eraser: true }), "consume");
+  for (let i = 1; i <= 6; i++) {
+    assert.equal(penEv(g, "move", 300 + i * 10, 20 + i * 16, { id: 1 }), "pass");
+    assert.equal(penEv(g, "move", 500 + i * 10, 21 + i * 16, { eraser: true }), "consume");
+  }
+  assert.equal(g.count("erase"), 0);
+});
+
+test("learnPenHand: only a clear difference makes a pen a hand; it is stored and read back", () => {
+  assert.equal(learnPenHand([], null), null, "the hand came as touch");
+  assert.equal(learnPenHand([40], undefined), null, "the pen was not measured");
+  assert.deepEqual(learnPenHand([1], null), { by: "any" });
+  assert.deepEqual(learnPenHand([1], { type: "touch", size: 12 }), { by: "any" });
+  assert.equal(learnPenHand([1], { type: "pen", size: 1 }), null, "they look alike: never guess");
+  assert.deepEqual(learnPenHand([60, 40], { type: "pen", size: 10 }), { by: "size", min: 20 });
+  const fist = { contacts: 1, size: 0, spread: 0, together: true, pen: "pen" as const };
+  const r = calibrate({ size: 0 }, { size: 0, contacts: 0, spread: 0 }, 1, { size: 0 }, { fist, penHand: { by: "any" } });
+  const back = resolveGestures(JSON.parse(JSON.stringify(r.patch))).calibration!;
+  assert.deepEqual(back.penHand, { by: "any" });
+  assert.equal(back.fist!.pen, "pen");
+  assert.equal(sanitizeGestures({ calibration: { finger: 1, palm: 1, penHand: { by: "size", min: "x" } } }).calibration!.penHand, undefined);
 });

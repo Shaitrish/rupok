@@ -420,7 +420,7 @@ async function drawIt(text: string, b: VoiceBox): Promise<FinishResult> {
   const pen = await import("../magicPen");
   if (!pen.penReady()) {
     showToast(pen.PEN_NEEDS);
-    return { text, kind: "none", note: "no AI for the magic pen: not signed in to Rupok Cloud and no own key (Settings › AI › Magic pen)" };
+    return { text, kind: "none", note: "no AI for the magic pen: no AI assistant connected, not signed in to Rupok Cloud and no own key (Settings › AI › Magic pen)" };
   }
   void pen.magicDraw(text, pen.penBoxAt(b.x, b.y)).catch((e) => showToast(String(e?.message ?? e)));
   return { text, kind: "drawing" };

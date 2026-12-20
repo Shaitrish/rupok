@@ -276,7 +276,7 @@ export async function startSpeedTest(stage: "compare" | "second", original: Pref
     lesson = b.save();
     controller.setTool("pen");
     // Loops must stay loops: no shape snapping during the test.
-    b.set_smart_ink("off", false);
+    b.set_smart_ink("off");
     const renderer = backend();
     let i = 0;
     for (const m of MODES) {
@@ -322,7 +322,7 @@ export async function startSpeedTest(stage: "compare" | "second", original: Pref
     } catch (e) {
       console.warn("speed test: the lesson could not be put back", e);
     }
-    b.set_smart_ink(smart, prefs().scratchOut);
+    b.set_smart_ink(smart);
     controller.applyPrefs();
     controller.setTool(wasTool);
     controller.sync(true);

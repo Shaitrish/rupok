@@ -1,6 +1,8 @@
 // Which AI the magic pen uses, and the "own key" path's providers.
 //
 // Three ways, one obvious default:
+//   Assistant     the AI they connected (Claude Code, Codex…): their own
+//                 subscription, no key (agent.ts).
 //   Rupok Cloud   signed in: the pen runs on the teacher's AI credits, no keys.
 //   Own key       the teacher picks a provider and pastes a key; calls go
 //                 straight from this device to that provider, never via us.
@@ -13,6 +15,7 @@
 import { cloudUser } from "../cloud/account";
 import { APP_SLUG } from "../brand";
 import { claudeKey, keyVersion, setClaudeKey, setKeyVersion } from "../handwriting";
+import { liveAgent, liveHasPen } from "../live";
 import { jsonStore } from "../settings/bind";
 
 export interface PenProvider {
@@ -33,7 +36,7 @@ export interface PenProvider {
 
 // ponytail: suggested model names go stale; teachers can type any model the server has.
 export const PEN_PROVIDERS: PenProvider[] = [
-  { id: "anthropic", label: "Claude (Anthropic)", fast: "claude-haiku-5-5", sharp: "claude-sonnet-5-5", vision: true, keyHint: "sk-ant-…", keyUrl: "https://console.anthropic.com/settings/keys" },
+  { id: "anthropic", label: "Claude (Anthropic)", fast: "claude-sonnet-5-5", sharp: "claude-sonnet-5-5", vision: true, keyHint: "sk-ant-…", keyUrl: "https://console.anthropic.com/settings/keys" },
   { id: "openai", label: "ChatGPT (OpenAI)", baseUrl: "https://api.openai.com/v1", fast: "gpt-5-mini", sharp: "gpt-5", vision: true, keyHint: "sk-…", keyUrl: "https://platform.openai.com/api-keys" },
   { id: "gemini", label: "Gemini (Google)", baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai", fast: "gemini-2.5-flash", sharp: "gemini-2.5-pro", vision: true, keyUrl: "https://aistudio.google.com/apikey" },
   { id: "xai", label: "Grok (xAI)", baseUrl: "https://api.x.ai/v1", fast: "grok-4-fast-non-reasoning", sharp: "grok-4", vision: true, keyUrl: "https://console.x.ai" },
@@ -46,8 +49,9 @@ export const PEN_PROVIDERS: PenProvider[] = [
   { id: "custom", label: "Other (OpenAI-style)", baseUrl: "", fast: "", sharp: "", noKey: true, keyHint: "Key, if the server needs one" },
 ];
 
-/** `source`: "" picks for the teacher (own key when set up, else Rupok Cloud). Models and the address override the preset's. */
-export const penAi = jsonStore("rupok.ai.pen", { source: "" as "" | "cloud" | "own", provider: "anthropic", fast: "", sharp: "", baseUrl: "" });
+export type PenRoute = "own" | "cloud" | "agent";
+/** `source`: "" picks for the teacher (penRoute). Models and the address override the preset's. */
+export const penAi = jsonStore("rupok.ai.pen", { source: "" as "" | PenRoute, provider: "anthropic", fast: "", sharp: "", baseUrl: "" });
 
 export const penProvider = (id = penAi.read().provider) => PEN_PROVIDERS.find((p) => p.id === id) ?? PEN_PROVIDERS[0];
 
@@ -92,21 +96,22 @@ export const sharedKey = (id: string) => id === "anthropic" || id === "openai" |
 /**
  * Where the next call goes, or null when it isn't set up. The teacher's
  * choice wins and is never swapped behind their back (that would bill
- * credits they didn't pick). With no choice: Rupok Cloud when signed in,
- * else their own key.
+ * credits they didn't pick). With no choice: a key they set up (the fastest
+ * first line), else the assistant they connected, else Rupok Cloud (until
+ * paid Rupok AI is live, a signed-in Free plan has no AI credits).
  */
-export function penRoute(): "own" | "cloud" | null {
+export function penRoute(): PenRoute | null {
   const s = penAi.read().source;
+  if (s === "agent") return liveHasPen() ? "agent" : null;
   if (s === "own") return ownReady() ? "own" : null;
   if (s === "cloud") return cloudUser() ? "cloud" : null;
-  // No choice made: a key the teacher already set up wins (until paid Rupok AI
-  // is live, a signed-in Free plan has no AI credits); else Rupok Cloud.
-  return ownReady() ? "own" : cloudUser() ? "cloud" : null;
+  return ownReady() ? "own" : liveHasPen() ? "agent" : cloudUser() ? "cloud" : null;
 }
 
 /** For the settings row, agents and the console. */
 export function penRouteLabel(): string {
   const r = penRoute();
+  if (r === "agent") return `${liveAgent() ?? "your AI assistant"} (your subscription)`;
   if (r === "cloud") return "Rupok Cloud (your AI credits)";
   if (r === "own") return `${penProvider().label}, ${penModel(false)} (your key)`;
   return "not set up";

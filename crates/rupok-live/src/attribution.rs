@@ -89,6 +89,7 @@ mod tests {
             .add_item(
                 &page,
                 &ItemData::Text(TextData {
+                    hand: false,
                     latex: false,
                     geom: BoxGeom {
                         x: 0.0,
@@ -121,6 +122,7 @@ mod tests {
                 w: None,
                 size: None,
                 color: None,
+                hand: false,
             },
             "Codex",
             3.0,

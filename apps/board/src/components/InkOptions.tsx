@@ -2,9 +2,10 @@
 // Style (pen styles with a live sample stroke each), Size and Opacity.
 // Colour and Pressure stay in Dock.tsx.
 
-import { For, Show, createEffect, on, onMount } from "solid-js";
+import { For, Show, createEffect, createSignal, on, onMount } from "solid-js";
 import { controller } from "../controller";
 import { type BrushId, BRUSHES, TOOL_BRUSHES, brushOf, drawBrushPreview, setBrushOf } from "../brushes";
+import { sizeAt, sizePos, sizeStep } from "../sizeCurve";
 import { prefs, setPrefs } from "../state";
 import "./Stamps.css";
 
@@ -63,8 +64,43 @@ export function StylePicker(props: { kind: InkKind; color: number; size: number;
   );
 }
 
-/** Size: preset dots for one tap and a slider for everything between, on
- * one row under a "Size · n" label. */
+/** The size slider: a thin-to-thick track with a big handle, easy to grab with
+ * a finger. While it is dragged the handle follows the finger exactly; the
+ * size itself moves in tidy steps (sizeCurve.ts). */
+export function SizeSlider(props: { value: number; min: number; max: number; onChange: (w: number) => void }) {
+  const [drag, setDrag] = createSignal<number | null>(null);
+  const pos = () => drag() ?? sizePos(props.value, props.min, props.max);
+  const set = (w: number) => w !== props.value && props.onChange(w);
+  return (
+    <span class="size-slide" style={{ "--p": pos() }}>
+      <input
+        type="range"
+        min="0"
+        max="1"
+        step="any"
+        value={pos()}
+        aria-label="Size"
+        aria-valuetext={`${props.value} pixels`}
+        onInput={(e) => {
+          const t = Number(e.currentTarget.value);
+          setDrag(t);
+          set(sizeAt(t, props.min, props.max));
+        }}
+        onChange={() => setDrag(null)}
+        onPointerCancel={() => setDrag(null)}
+        onKeyDown={(e) => {
+          const dir = e.key === "ArrowRight" || e.key === "ArrowUp" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowDown" ? -1 : 0;
+          if (!dir) return;
+          e.preventDefault();
+          set(sizeStep(props.value, dir, props.min, props.max));
+        }}
+      />
+    </span>
+  );
+}
+
+/** Size: preset dots for one tap and a slider for everything between,
+ * under a "Size · n" label. */
 export function SizeControl(props: { presets: number[]; value: number; min: number; max: number; onChange: (w: number) => void }) {
   return (
     <>
@@ -86,16 +122,7 @@ export function SizeControl(props: { presets: number[]; value: number; min: numb
             )}
           </For>
         </div>
-        <input
-          class="slider"
-          type="range"
-          min={props.min}
-          max={props.max}
-          step="1"
-          value={props.value}
-          aria-label="Size"
-          onInput={(e) => props.onChange(Number(e.currentTarget.value))}
-        />
+        <SizeSlider value={props.value} min={props.min} max={props.max} onChange={props.onChange} />
       </div>
     </>
   );

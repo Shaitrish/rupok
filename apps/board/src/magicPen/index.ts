@@ -12,8 +12,12 @@
 // own undo step; the toast's Undo takes back the whole drawing.
 //
 // Who runs the model (penText, providers.ts): the teacher's own key for any
-// provider, straight from this device; else Rupok Cloud (POST
-// /api/v1/ai/draw) on their AI credits. Both send the prompts in prompts.ts.
+// provider, straight from this device; the AI assistant they connected, on
+// its subscription (agent.ts); or Rupok Cloud (POST /api/v1/ai/draw) on their
+// AI credits. All send the prompts in prompts.ts.
+//
+// What a model is bad at, the board does: the points of a graph (graph.ts),
+// how wide writing is and keeping one line of it off another (parse.ts).
 
 import Anthropic from "@anthropic-ai/sdk";
 import { controller as c } from "../controller";
@@ -22,26 +26,26 @@ import { cloud, cloudUser } from "../cloud/account";
 import { CloudError, explain } from "../cloud/api";
 import { camera, color, hex, pageIndex, pages, showToast, sizes } from "../state";
 import { inkForBoard } from "../dock";
-import { setAiToast } from "../aiAction/state";
+import { setAiToast, undoToast } from "../aiAction/state";
 import { renderSnapshot } from "../snapshot";
 import { readableCapPx } from "../boardSize";
 import { solvePrefs } from "../solve/state";
 import * as inkSound from "../inkSound";
 import { brushOf } from "../brushes";
-import { type Cmd, HANDS, type Hand, type InkStroke, LineParser, type Pt, arcPoints, placeText, polyline, smooth, strokesOnGrid } from "./parse";
-import { penBusy, setPenBusy, setPenHome, setPenTip } from "./state";
+import { type Cmd, HANDS, type Hand, type InkStroke, LineParser, type Pt, type Rect, arcPoints, areas, around, canHandwrite, freeBox, halve, inkOf, placeText, polyline, settle, smooth, strokesOnGrid, textWidth } from "./parse";
+import { penBusy, setPenBusy, setPenDoing, setPenHidden, setPenHome, setPenTip } from "./state";
 import { penAi, penModel, penProvider, penRoute, penRouteLabel, streamOpenAi } from "./providers";
-import { DRAW_SYSTEM, MATH_PROMPT, drawText } from "./prompts";
+import { DRAW_SYSTEM, MATH_PROMPT, SOLVE_AS_DRAWING, SOLVE_SYSTEM, drawText, solveText } from "./prompts";
 
-// Models: a fast one for drawing from words (voice, agents), so the pen starts
-// at once; a sharper one that can see for work from a selection (Fix this,
-// Visualize…), where reading a rough sketch matters more than half a second.
-// Presets and the teacher's choice: providers.ts.
+// Models: one for drawing from words (voice, agents), so the pen starts at
+// once; a sharp one that can see for work from a selection (Solve this, Fix
+// this, Visualize…). Presets and the teacher's choice: providers.ts.
 const AGENT = "Magic pen";
 
-/** One model call for the pen: a drawing (command lines) or Convert to maths (LaTeX lines). */
+/** One model call for the pen: a drawing (command lines), Convert to maths
+ * (LaTeX lines) or Solve this (the solution's lines). */
 interface PenAsk {
-  task: "draw" | "math";
+  task: "draw" | "math" | "solve";
   prompt?: string;
   /** Canvas height on the 1000-wide grid. */
   height?: number;
@@ -56,23 +60,28 @@ interface PenAsk {
 /** The model's text, piece by piece as it is written. The own-key path
  * builds the prompts here; Rupok Cloud builds the very same ones
  * (prompts.ts, copied to the server) from these fields. */
-async function penText(ask: PenAsk, onText: (t: string) => void, signal?: AbortSignal): Promise<void> {
+export async function penText(ask: PenAsk, onText: (t: string) => void, signal?: AbortSignal): Promise<void> {
   const route = penRoute();
   if (!route) throw new Error(PEN_NEEDS);
-  if (route === "own") {
-    const math = ask.task === "math", sharp = math || !!ask.sharp;
-    const text = math ? MATH_PROMPT : drawText({ prompt: ask.prompt ?? "", height: ask.height ?? 562, dark: ask.dark, image: !!ask.image, text: ask.text, where: ask.where, strokes: ask.strokes });
-    if (penProvider().id !== "anthropic") return streamOpenAi({ system: math ? undefined : DRAW_SYSTEM, text, image: ask.image, sharp }, onText, signal);
+  if (route !== "cloud") {
+    const sharp = ask.task !== "draw" || !!ask.sharp;
+    const system = ask.task === "solve" ? SOLVE_SYSTEM : ask.task === "draw" ? DRAW_SYSTEM : undefined;
+    const text = ask.task === "math" ? MATH_PROMPT
+      : ask.task === "solve" ? solveText({ prompt: ask.prompt, text: ask.text })
+      : drawText({ prompt: ask.prompt ?? "", height: ask.height ?? 562, dark: ask.dark, image: !!ask.image, text: ask.text, where: ask.where, strokes: ask.strokes });
+    if (route === "agent") return (await import("./agent")).askAgent({ system: system ?? "", text, image: ask.image }, onText, signal);
+    if (penProvider().id !== "anthropic") return streamOpenAi({ system, text, image: ask.image, sharp }, onText, signal);
+    const model = penModel(sharp);
     const client = new Anthropic({ apiKey: claudeKey(), dangerouslyAllowBrowser: true, maxRetries: 1 });
     const stream = client.messages.stream(
       {
-        model: penModel(sharp),
-        max_tokens: math ? 1500 : 4000,
-        // Latency first: no thinking, the drawing streams at once (Sonnet
-        // turns thinking off with between_tools).
-        thinking: sharp ? { type: "between_tools" } : { type: "disabled" },
+        model,
+        max_tokens: ask.task === "math" ? 1500 : ask.task === "solve" ? 8000 : 4000,
+        // A wrong solution is worse than a late one: Claude may think first.
+        // A drawing streams at once.
+        thinking: ask.task === "solve" ? { type: "adaptive" } : noThinking(model),
         output_config: { effort: "low" },
-        system: math ? undefined : [{ type: "text", text: DRAW_SYSTEM, cache_control: { type: "ephemeral" } }],
+        system: system ? [{ type: "text", text: system, cache_control: { type: "ephemeral" } }] : undefined,
         messages: [{
           role: "user",
           content: [
@@ -84,12 +93,16 @@ async function penText(ask: PenAsk, onText: (t: string) => void, signal?: AbortS
       { signal },
     );
     stream.on("text", onText);
-    await stream.finalMessage();
+    if ((await stream.finalMessage()).stop_reason === "refusal") throw new Error("Claude declined to do that. Try saying it another way.");
     return;
   }
   // Rupok Cloud streams the model's text back as plain text; a failure part
   // way is a last "#!error …" line (a comment the parser already skips).
-  const res = await cloud.raw("POST", "/ai/draw", JSON.stringify(ask), { "Content-Type": "application/json" }, false, signal);
+  // ponytail: the server knows drawings and maths; a solution is a drawing of
+  // text lines to it (solutionLine reads them). A solve task there if its
+  // solutions come out worse than the own key's.
+  const body = ask.task === "solve" ? { ...ask, task: "draw", sharp: true, prompt: `${SOLVE_AS_DRAWING} ${ask.prompt ?? ""}`.trim().slice(0, 500) } : ask;
+  const res = await cloud.raw("POST", "/ai/draw", JSON.stringify(body), { "Content-Type": "application/json" }, false, signal);
   const reader = res.body!.getReader();
   const dec = new TextDecoder();
   let all = "";
@@ -104,8 +117,12 @@ async function penText(ask: PenAsk, onText: (t: string) => void, signal?: AbortS
   if (failed) throw new Error(failed[1].trim());
 }
 
+/** Thinking off, the way each Claude takes it (the newest Opus always thinks). */
+const noThinking = (model: string) =>
+  /sonnet-5-5/.test(model) ? { type: "between_tools" as const } : /opus-5-5|fable|mythos/.test(model) ? undefined : { type: "disabled" as const };
+
 /** A sentence the teacher can act on. */
-const penError = (e: any): string =>
+export const penError = (e: any): string =>
   e instanceof Anthropic.AuthenticationError ? "Claude did not accept the API key (Settings › AI)."
   : e instanceof CloudError && e.code === "insufficient_credits" ? "Out of Rupok AI credits. Top up, or use your own AI key in Settings › AI › Magic pen."
   : e instanceof CloudError ? explain(e)
@@ -120,6 +137,11 @@ interface Run {
   /** 1-based page the drawing goes on (it stays there if the teacher flips). */
   page: number;
   ops: number;
+  /** Canvas height on the 1000-wide grid, and the writing on it so far. */
+  H: number;
+  texts: Rect[];
+  /** Every line on it so far, as points: writing keeps off them (parse.ts settle). */
+  inked: Pt[];
   ink: { color?: string; width?: number };
   /** The teacher's pen style (chalk, marker…), for everything the pen draws. */
   brush: string;
@@ -139,18 +161,68 @@ let run: Run | null = null;
 let penVoice = false;
 let raf = 0;
 export const penReady = () => penRoute() !== null;
-export const PEN_NEEDS = "The magic pen needs Rupok Cloud (sign in) or your own AI key (Settings › AI › Magic pen).";
+/** Get a connected assistant ready before the ask (providers need nothing). */
+export const warmPen = async () => { if (penRoute() === "agent") (await import("./agent")).warmAgent(); };
+export const PEN_NEEDS = "The magic pen needs an AI: connect yours with the AI button (Claude, ChatGPT or Gemini on your own subscription), or set one up in Settings › AI › Magic pen.";
 
-/** Where to draw: from the tapped point to the page's edges, or the whole
- * page when that leaves too little room. */
-export function penBoxAt(x?: number, y?: number): PenBox {
+// ------------------------------------------------------------------ jobs
+
+/** What the pen is doing now, from the tap to the last stroke: one job at a
+ * time, and one Stop for all of it (reading the picture, thinking, drawing). */
+let job: AbortController | null = null;
+
+export function penJob(doing: string, home: { x: number; y: number } | null): AbortController {
+  stopMagicPen();
+  job = new AbortController();
+  setPenHidden(false);
+  setPenDoing(doing);
+  setPenHome(home && { ...home, page: c.board.page_index() + 1 });
+  setPenBusy(true);
+  return job;
+}
+
+export function endPenJob(ac: AbortController) {
+  if (job !== ac) return;
+  job = null;
+  setPenTip(null);
+  setPenHome(null);
+  setPenBusy(false);
+}
+
+/** The boxes of what is on the page (slide px), but for `skip`'s items. */
+function contents(skip?: Set<string>): Rect[] {
+  try {
+    const p = JSON.parse(c.board.live_apply(JSON.stringify({ op: "get_page" }), "Teacher"));
+    return (p.items ?? []).filter((i: any) => !skip?.has(i.id ?? i.item_id)).map((i: any) => i.geometry).filter((g: any) => g && [g.x, g.y, g.w, g.h].every(Number.isFinite));
+  } catch {
+    return [];
+  }
+}
+
+/** What is already in `box`, in words the model can use: areas on its grid. */
+function already(box: PenBox, skip?: PenBox): string {
+  const s = 1000 / box.w, H = box.h * s;
+  const inside = (r: Rect, b: PenBox) => r.x < b.x + b.w && b.x < r.x + r.w && r.y < b.y + b.h && b.y < r.y + r.h;
+  const list = areas(contents().filter((r) => inside(r, box) && !(skip && inside(r, skip))), 30)
+    .sort((a, b) => b.w * b.h - a.w * a.h).slice(0, 12)
+    .map((r) => {
+      const at = (v: number, max: number) => Math.round(Math.min(max, Math.max(0, v)));
+      return `x ${at((r.x - box.x) * s, 1000)} to ${at((r.x + r.w - box.x) * s, 1000)}, y ${at((r.y - box.y) * s, H)} to ${at((r.y + r.h - box.y) * s, H)}`;
+    });
+  return list.length ? `Already on the canvas: ${list.join("; ")}. Draw in the clear space, never over these.` : "";
+}
+
+/** Where to draw: from the tapped point to the page's edges or the first thing
+ * in the way, else the largest clear part of the page. Null: the page is full. */
+export function penBoxAt(x?: number, y?: number): PenBox | null {
   const frame = pages()[pageIndex()]?.frame;
   const W = frame?.w ?? 1920, H = frame?.h ?? 1080, m = 40;
+  const taken = areas(contents(), 24);
   if (x !== undefined && y !== undefined) {
-    const b = { x, y, w: W - x - m, h: H - y - m };
-    if (b.w >= 700 && b.h >= 450) return b;
+    const b = freeBox({ x, y, w: W - x - m, h: H - y - m }, taken, { w: 600, h: 380 });
+    if (b) return b;
   }
-  return { x: m * 2, y: m * 2, w: W - m * 4, h: H - m * 4 };
+  return freeBox({ x: m * 2, y: m * 2, w: W - m * 4, h: H - m * 4 }, taken, { w: 600, h: 380 });
 }
 
 /** Where to draw about a selection (slide px bounds): the larger free area
@@ -166,8 +238,6 @@ export function penBoxBeside(b: PenBox): PenBox | null {
   return fits(best) ? best : null;
 }
 
-/** Draw `prompt` in `box`. Resolves when the drawing is finished (or failed);
- * a new drawing stops the one before. */
 /** What the teacher selected, for "Visualize this" and the like: a PNG
  * (base64) of it and any typed text in it. */
 export interface PenContext {
@@ -182,28 +252,46 @@ export interface PenContext {
   sharp?: boolean;
   before?: number;
   label?: string;
+  /** What is on the canvas when the pen gets the whole page (grid units): other things' boxes, the selection's lines. */
+  avoid?: { texts: Rect[]; ink: Pt[] };
+  /** The job this drawing carries on (it read the selection first). */
+  job?: AbortController;
 }
 
-export async function magicDraw(prompt: string, box: PenBox = penBoxAt(), ctx: PenContext = {}): Promise<{ commands: number; page: number; error?: string }> {
-  stopMagicPen();
+/** Draw `prompt` in `box` (null: on a new page, this one is full). Resolves when the drawing is finished (or failed);
+ * a new drawing stops the one before. */
+export async function magicDraw(prompt: string, at: PenBox | null = penBoxAt(), ctx: PenContext = {}): Promise<{ commands: number; page: number; error?: string }> {
   if (!penReady()) throw new Error(PEN_NEEDS);
+  let box = at;
+  if (!box) {
+    c.board.live_apply(JSON.stringify({ op: "add_page_after_current", show: true }), AGENT);
+    c.sync(true);
+    box = penBoxAt()!;
+    ctx = { ...ctx, before: (ctx.before ?? 0) + 1 };
+  }
+  const ac = ctx.job ?? penJob("Thinking", null);
   const before = ctx.before ?? 0;
+  const H = Math.round((1000 * box.h) / box.w);
+  const grid = 1000 / box.w;
   const r: Run = {
-    ac: new AbortController(), queue: [], box, page: c.board.page_index() + 1, ops: before, before, ink: { ...teacherPen(), ...definedOnly(ctx.ink ?? {}) }, brush: brushOf("pen"), said: "",
+    ac, queue: [], box, page: c.board.page_index() + 1, ops: before, before, H,
+    // Labels keep off what is on the page too.
+    texts: ctx.avoid ? ctx.avoid.texts : before ? [] : contents().map((t) => ({ x: (t.x - box.x) * grid, y: (t.y - box.y) * grid, w: t.w * grid, h: t.h * grid })),
+    inked: ctx.avoid?.ink ?? [],
+    ink: { ...teacherPen(), ...definedOnly(ctx.ink ?? {}) }, brush: brushOf("pen"), said: "",
     label: ctx.label ?? "drew on the board", streaming: true, vv: before ? c.board.live_version() : undefined,
   };
   run = r;
-  setPenBusy(true);
+  setPenDoing("Thinking");
   setPenHome({ x: box.x + box.w / 2, y: box.y + box.h / 3, page: r.page });
   pump();
-  const parser = new LineParser();
+  const parser = new LineParser(minTextPx() * 0.85 * grid);
   const bg = pages()[pageIndex()]?.bg_color ?? 0xffffffff;
-  const H = Math.round((1000 * box.h) / box.w);
   const route = penRoute();
   try {
     const ask: PenAsk = {
       task: "draw", prompt, height: H, dark: (bg >>> 8) < 0x808080, sharp: !!ctx.sharp,
-      image: ctx.image, text: ctx.text, where: ctx.where, strokes: ctx.strokes,
+      image: ctx.image, text: ctx.text, where: ctx.where || (before ? undefined : already(box)) || undefined, strokes: ctx.strokes,
     };
     await penText(ask, (d) => { r.said += d; if (run === r) r.queue.push(...parser.feed(d)); }, r.ac.signal);
     r.queue.push(...parser.end());
@@ -213,7 +301,7 @@ export async function magicDraw(prompt: string, box: PenBox = penBoxAt(), ctx: P
       r.error = penError(e);
       // The teacher's own AI failed (Ollama not running, a bad key…): offer
       // Rupok Cloud, never switch to it silently (it bills their credits).
-      if (route === "own" && cloudUser())
+      if (route !== "cloud" && cloudUser())
         setAiToast({ id: Date.now(), agent: AGENT, label: r.error, action: { label: "Use Rupok Cloud", run: () => { penAi.write({ source: "cloud" }); setAiToast(null); } } });
       else showToast(`Magic pen: ${r.error}`);
     }
@@ -228,10 +316,15 @@ export async function magicDraw(prompt: string, box: PenBox = penBoxAt(), ctx: P
   return { commands: r.ops, page: r.page, ...(r.error ? { error: r.error } : {}) };
 }
 
-/** Stop drawing: what is already on the board stays (and can be undone). */
+/** Stop whatever the pen is doing: what is already on the board stays (and
+ * can be undone). */
 export function stopMagicPen() {
   const r = run;
-  if (!r) return;
+  if (!r) {
+    const ac = job;
+    if (ac) { ac.abort(); endPenJob(ac); }
+    return;
+  }
   r.ac.abort();
   r.queue.length = 0;
   // The lines already on their way appear at once instead of drawing on.
@@ -275,9 +368,7 @@ function finish(r: Run) {
   if (penVoice) inkSound.up(inkSound.MAGIC);
   penVoice = false;
   cancelAnimationFrame(raf);
-  setPenTip(null);
-  setPenHome(null);
-  setPenBusy(false);
+  endPenJob(r.ac);
   if (r.ops === r.before) {
     // Nothing drawn: put back what was removed for it (Fix this).
     for (let i = 0; i < r.before; i++) c.board.undo();
@@ -285,25 +376,16 @@ function finish(r: Run) {
     if (!r.error && !r.ac.signal.aborted) showToast("The magic pen could not draw that. Try saying it another way.");
     return;
   }
-  const n = r.ops, vv = r.vv, board = c.board;
-  setAiToast({
-    id: Date.now(), agent: AGENT, label: r.label,
-    undo: () => {
-      // Only while the drawing is still the newest change.
-      const now = board.live_version();
-      if (vv && now.length === vv.length && now.every((b, i) => b === vv[i])) for (let i = 0; i < n; i++) board.undo();
-      setAiToast(null);
-    },
-  });
+  undoToast(c.board, AGENT, r.label, r.ops, r.vv);
 }
 
-/** The pen's usual text size floor (slide px), raised on a classroom panel
- * to what the back row reads (boardSize.ts); a laptop or an online class
- * keeps the page-relative size. */
-function minTextPx(): number {
-  const cap = readableCapPx();
-  return cap ? Math.max(28, cap / camera()[2] / 0.7) : 28;
-}
+/** The smallest label the pen writes unless it must shrink to fit (slide px
+ * of a 1080 px page): 15 pt on a normal slide, 20 pt on a classroom panel
+ * (boardSize.ts). More than that and a diagram is all letters. */
+const minTextPx = () => (readableCapPx() ? 40 : 30);
+/** Writing's size on the canvas grid (`s` slide px a unit): what the model
+ * asked for, kept between a label the class can read and a page title. */
+const textSize = (asked: number | undefined, s: number) => Math.min(72 / s, Math.max(asked ?? 24, minTextPx() / s));
 
 /** The teacher's pen now: its colour (readable on this page, as their own ink
  * is) and thickness. The magic pen writes with it unless told otherwise. */
@@ -317,11 +399,12 @@ const definedOnly = <T extends object>(o: T): Partial<T> => Object.fromEntries(O
 const MIN_TEXT = 20;
 
 /** A line of writing with its left end at x and its middle at y (slide px):
- * handwriting for English, typed text for Bangla (no handwriting glyphs yet). */
+ * handwriting where the board has the letters, text in the handwritten face for Bangla (no stroke letters yet).
+ * Brisker when the model is well ahead of the pen: a class doesn't wait for every number on an axis. */
 function writeOp(r: Run, text: string, x: number, y: number, size: number, color?: string, hand?: Hand): Record<string, unknown> {
-  return /^[\x20-\x7e]+$/.test(text)
-    ? { op: "write_handwriting", page: r.page, lines: [text], anchor: { x, y: y - size * 0.5 }, size: size * 0.7, color: color ?? r.ink.color, style: hand ? HANDS[hand] : solvePrefs.read().style, step_mode: "all" }
-    : { op: "add_text", page: r.page, text, x, y: y - size * 0.6, size, color: color ?? r.ink.color };
+  return canHandwrite(text)
+    ? { op: "write_handwriting", page: r.page, lines: [text], anchor: { x, y: y - size * 0.5 }, size: size * 0.7, color: color ?? r.ink.color, style: hand ? HANDS[hand] : solvePrefs.read().style, step_mode: "all", speed: r.queue.length > 6 ? 2.5 : 1 }
+    : { op: "add_text", hand: true, page: r.page, text, x, y: y - size * 0.6, size, color: color ?? r.ink.color };
 }
 
 /** One command onto the board, in slide px. */
@@ -334,6 +417,35 @@ function draw(r: Run, cmd: Cmd) {
   const style = { page: r.page, color: o.color ?? r.ink.color, width };
   const ops: Record<string, unknown>[] = [];
   let drawOn = false;
+  // Writing goes where it was asked for, or to the nearest place clear of
+  // every line and word, the ones still to be drawn too. Long text near an
+  // edge takes two lines. Returns how far it moved; null: no room, left out.
+  const ink = () => [...r.inked, ...r.queue.flatMap((q) => inkOf(q))];
+  const write = (text: string, x: number, y: number, align?: "center" | "right", spots?: { at: Pt; align?: "center" | "right" }[], must = true): Pt | null => {
+    const size = textSize(o.size, s);
+    const edge = Math.max(60, align === "right" ? x - 8 : align === "center" ? 2 * Math.min(x - 8, 992 - x) : 992 - x);
+    // Room the model gave (fit=) is kept to; near the page's edge, writing
+    // gives up a little size, then moves in (around).
+    const place = (t: string, x: number, align?: "center" | "right") => placeText(t, x, placeText(t, x, size, { fit: edge }, 0.8 * size).size, { fit: o.fit, align }, MIN_TEXT / s);
+    const lines = !spots && place(text, x, align).size < 0.85 * size ? halve(text) : [text];
+    const sz = Math.min(...lines.map((t) => place(t, x, align).size)), h = sz * (1.25 * lines.length - 0.3);
+    const box = (x: number, y: number, align?: "center" | "right"): Rect => {
+      const at = lines.map((t) => placeText(t, x, sz, { align }));
+      const left = Math.min(...at.map((t) => t.x));
+      return { x: left, y: y - h / 2, w: Math.max(...at.map((t) => t.w)), h };
+    };
+    const want = box(x, y, align);
+    const near = spots ? [want, ...spots.map((p) => box(p.at[0], p.at[1], p.align))] : around(want, r.H);
+    const { at: got, clear } = settle(near, r.texts, ink(), r.H);
+    if (!clear && !must) return null;
+    r.texts.push(got);
+    lines.forEach((t, i) => {
+      const w = sz * textWidth(t), x = align === "center" ? (got.w - w) / 2 : align === "right" ? got.w - w : 0;
+      const p = P([got.x + x, got.y + sz * (1.25 * i + 0.475)]);
+      ops.push(writeOp(r, t, p[0], p[1], sz * s, o.color, o.hand));
+    });
+    return [got.x - want.x, got.y - want.y];
+  };
   switch (cmd.k) {
     case "ellipse":
       ops.push({ op: "add_shape", shape: "ellipse", ...style, x: box.x + (cmd.cx - cmd.rx) * s, y: box.y + (cmd.cy - cmd.ry) * s, w: 2 * cmd.rx * s, h: 2 * cmd.ry * s, fill: o.fill, dashed: o.dash });
@@ -365,29 +477,28 @@ function draw(r: Run, cmd: Cmd) {
       break;
     }
     case "label": {
-      const [x, y] = P(cmd.at);
-      const to = cmd.to && P(cmd.to);
-      const textRight = !to || to[0] < x;
-      if (to) {
-        ops.push({ op: "draw_stroke", page: r.page, color: o.color ?? r.ink.color, width: Math.max(2, width * 0.6), points: smooth([[x, y], to], false) });
+      // The text sits on the side away from the part it points at.
+      const textRight = !cmd.to || cmd.to[0] < cmd.at[0];
+      const gap = textSize(o.size, s) * 0.3;
+      const [dx, dy] = write(cmd.text, textRight ? cmd.at[0] + gap : cmd.at[0] - gap, cmd.at[1], textRight ? undefined : "right")!;
+      if (cmd.to) {
+        const start: Pt = [cmd.at[0] + dx, cmd.at[1] + dy], from = P(start);
+        r.inked.push(...polyline([start, cmd.to], false, 5));
+        ops.unshift({ op: "draw_stroke", page: r.page, color: o.color ?? r.ink.color, width: Math.max(2, width * 0.6), points: smooth([from, P(cmd.to)], false) });
         drawOn = true;
       }
-      // The text sits on the side away from the part it points at, inside its room (fit=).
-      // Readable from the back (28 px) unless it must shrink to fit its room.
-      const sz = Math.max(o.size ?? 30, minTextPx() / s), gap = sz * 0.3;
-      const t = placeText(cmd.text, textRight ? cmd.at[0] + gap : cmd.at[0] - gap, sz, { fit: o.fit, align: textRight ? undefined : "right" }, MIN_TEXT / s);
-      ops.push(writeOp(r, cmd.text, box.x + t.x * s, y, t.size * s, o.color, o.hand));
       break;
     }
-    case "text": {
-      const [, y] = P(cmd.at);
-      const t = placeText(cmd.text, cmd.at[0], Math.max(o.size ?? 30, minTextPx() / s), { fit: o.fit, align: o.align }, MIN_TEXT / s);
-      ops.push(writeOp(r, cmd.text, box.x + t.x * s, y, t.size * s, o.color, o.hand));
+    case "text":
+      write(cmd.text, cmd.at[0], cmd.at[1], o.align, cmd.spots, cmd.must);
       break;
-    }
   }
+  r.inked.push(...inkOf(cmd));
   // A sparkle as the pen starts its drawing.
-  if (ops.length && r.ops === r.before) inkSound.sparkle();
+  if (ops.length && r.ops === r.before) {
+    inkSound.sparkle();
+    setPenDoing("Drawing");
+  }
   for (const op of ops) {
     // The part's own brush (an illustrator's choice), else the teacher's pen style.
     const brush = cmd.o.brush ?? r.brush;
@@ -414,69 +525,81 @@ function draw(r: Run, cmd: Cmd) {
   r.vv = c.board.live_version();
 }
 
-/** The selection toolbar's "Visualize this", "Make a graph"…: the pen sees
- * a picture of what is selected and draws beside it (on a new page when
- * there is no room). */
 /** Fix this (the selection toolbar's AI menu). */
 export const FIX_PROMPT = "Fix this: redraw it cleanly in the same place.";
 
-/** `fix`: redraw it clean in its place. `onPage`: the teacher's own words,
- * which may be about the selection itself ("fill this table with odd
- * numbers") or ask for something new: the pen gets the whole page, knows
+/** What the teacher selected: where it is, its typed text, its ids. */
+export function selected(): { ids: string[]; bounds: PenBox | null; text: string } {
+  const ids: string[] = JSON.parse(c.board.selection_json() || "[]");
+  try {
+    const sel = JSON.parse(c.board.live_apply(JSON.stringify({ op: "get_selection" }), "Teacher"));
+    return { ids, bounds: sel.bounds ?? null, text: (sel.items ?? []).map((i: any) => (typeof i.text === "string" ? i.text : "")).filter(Boolean).join("\n") };
+  } catch {
+    return { ids, bounds: null, text: "" };
+  }
+}
+/** A picture of items on the page shown now. Claude reads pictures best up to
+ * about 1568 px on the long side: enough for a fraction's bar and exponents. */
+export const picture = async (ids: string[]): Promise<string> =>
+  (await renderSnapshot(c, { page: c.board.page_index() + 1, item_ids: ids, width: 1568 }, "Teacher")).png;
+
+/** The selection toolbar's "Visualize this", "Make a graph"…: the pen sees a
+ * picture of what is selected and draws beside it (on a new page when there
+ * is no room). `fix`: redraw it clean in its place. `onPage`: the teacher's
+ * own words, which may be about the selection itself ("fill this table with
+ * odd numbers") or ask for something new: the pen gets the whole page, knows
  * exactly where the selection and its lines are, and where there is room. */
 export async function drawAboutSelection(prompt: string, opts: { fix?: boolean; onPage?: boolean } = {}): Promise<void> {
   if (!penReady()) throw new Error(PEN_NEEDS);
-  const ids: string[] = JSON.parse(c.board.selection_json() || "[]");
-  const page = c.board.page_index() + 1;
-  let bounds: PenBox | null = null;
-  let text = "";
+  const { ids, bounds, text } = selected();
+  const job = penJob("Looking", bounds && { x: bounds.x + bounds.w / 2, y: bounds.y + bounds.h / 2 });
   try {
-    const sel = JSON.parse(c.board.live_apply(JSON.stringify({ op: "get_selection" }), "Teacher"));
-    bounds = sel.bounds ?? null;
-    text = (sel.items ?? []).map((i: any) => (typeof i.text === "string" ? i.text : "")).filter(Boolean).join("\n");
-  } catch { /* read failed: draw on the page */ }
-  let image: string | undefined;
-  try {
-    // Claude reads pictures best up to about 1568 px on the long side: enough for a fraction's bar and exponents.
-    image = (await renderSnapshot(c, { page, item_ids: ids, width: 1568 }, "Teacher")).png;
-  } catch { /* no picture: the text has to do */ }
-  const ink = selectedInk();
-  // Fix this: the clean version takes the rough one's place.
-  if (opts.fix && bounds && ids.length) {
-    const box = { x: bounds.x, y: bounds.y, w: Math.max(120, bounds.w), h: Math.max(80, bounds.h) };
-    const strokes = strokesOnGrid(ink.strokes, box);
+    // Read now: the selection goes when the teacher picks up their pen.
+    const ink = selectedInk();
+    const image = await picture(ids).catch(() => undefined); // no picture: the text has to do
+    if (job.signal.aborted) return;
+    const ctx: PenContext = { image, text, ink: ink.main, sharp: true, job };
+    // Fix this: the clean version takes the rough one's place.
+    if (opts.fix && bounds && ids.length) {
+      const box = { x: bounds.x, y: bounds.y, w: Math.max(120, bounds.w), h: Math.max(80, bounds.h) };
+      const strokes = strokesOnGrid(ink.strokes, box);
+      c.board.select_json("[]");
+      c.board.live_apply(JSON.stringify({ op: "delete_items", item_ids: ids }), AGENT);
+      c.sync(true);
+      await magicDraw(prompt, box, { ...ctx, strokes, before: 1, label: "tidied your drawing" });
+      return;
+    }
+    if (opts.onPage && bounds) {
+      const frame = pages()[pageIndex()]?.frame;
+      const W = frame?.w ?? 1920, H = frame?.h ?? 1080;
+      const page = { x: 0, y: 0, w: W, h: H };
+      const g = (v: number) => Math.round((v * 1000) / W);
+      const free = penBoxBeside(bounds);
+      const where = [
+        `On this canvas the teacher's selection is the area x ${g(bounds.x)} to ${g(bounds.x + bounds.w)}, y ${g(bounds.y)} to ${g(bounds.y + bounds.h)}; its lines are listed below.`,
+        free
+          ? `Free room for anything new: x ${g(free.x)} to ${g(free.x + free.w)}, y ${g(free.y)} to ${g(free.y + free.h)}.`
+          : "There is no free room on this page: work on the selection itself.",
+        already(page, bounds),
+      ].filter(Boolean).join("\n");
+      const s = 1000 / W, sel = new Set(ids);
+      const avoid = {
+        texts: contents(sel).map((t) => ({ x: t.x * s, y: t.y * s, w: t.w * s, h: t.h * s })),
+        ink: ink.strokes.flatMap((st) => st.pts.flatMap((_, i) => (i % 3 ? [] : [[st.pts[i] * s, st.pts[i + 1] * s] as Pt]))),
+      };
+      c.board.select_json("[]");
+      await magicDraw(prompt, page, { ...ctx, where, avoid, strokes: strokesOnGrid(ink.strokes, page), label: "worked on your selection" });
+      return;
+    }
+    // Beside it when that is clear, else wherever the page is.
+    const beside = bounds && penBoxBeside(bounds);
+    const box = (beside && freeBox(beside, areas(contents(), 24), { w: 600, h: 380 })) ?? penBoxAt();
     c.board.select_json("[]");
-    c.board.live_apply(JSON.stringify({ op: "delete_items", item_ids: ids }), AGENT);
-    c.sync(true);
-    await magicDraw(prompt, box, { image, text, strokes, ink: ink.main, sharp: true, before: 1, label: "tidied your drawing" });
-    return;
+    await magicDraw(prompt, box, ctx);
+  } finally {
+    endPenJob(job);
   }
-  if (opts.onPage && bounds) {
-    const frame = pages()[pageIndex()]?.frame;
-    const W = frame?.w ?? 1920, H = frame?.h ?? 1080;
-    const page = { x: 0, y: 0, w: W, h: H };
-    const g = (v: number) => Math.round((v * 1000) / W);
-    const free = penBoxBeside(bounds);
-    const where = [
-      `On this canvas the teacher's selection is the area x ${g(bounds.x)} to ${g(bounds.x + bounds.w)}, y ${g(bounds.y)} to ${g(bounds.y + bounds.h)}; its lines are listed below.`,
-      free
-        ? `Free room for anything new: x ${g(free.x)} to ${g(free.x + free.w)}, y ${g(free.y)} to ${g(free.y + free.h)}.`
-        : "There is no free room on this page: work on the selection itself.",
-    ].join("\n");
-    c.board.select_json("[]");
-    await magicDraw(prompt, page, { image, text, where, strokes: strokesOnGrid(ink.strokes, page), ink: ink.main, sharp: true, label: "worked on your selection" });
-    return;
-  }
-  let box = bounds ? penBoxBeside(bounds) : penBoxAt();
-  if (!box) {
-    c.board.live_apply(JSON.stringify({ op: "add_page_after_current", show: true }), AGENT);
-    c.sync(true);
-    box = penBoxAt();
-  }
-  c.board.select_json("[]");
-  await magicDraw(prompt, box, { image, text, ink: ink.main, sharp: true });
 }
-
 
 /** The selected ink, and its most used colour and width (the pen keeps them). */
 function selectedInk(): { strokes: InkStroke[]; main: { color?: string; width?: number } } {
@@ -493,44 +616,29 @@ function selectedInk(): { strokes: InkStroke[]; main: { color?: string; width?: 
  * picture and typeset maths takes its place, one undo step. No offline
  * recogniser: fractions, roots and powers need a model that can see. */
 export async function convertToMath(): Promise<void> {
-  if (!penReady()) throw new Error("Convert to maths needs Rupok Cloud (sign in) or your own AI key (Settings › AI › Magic pen).");
-  const ids: string[] = JSON.parse(c.board.selection_json() || "[]");
-  if (!ids.length) return;
-  const page = c.board.page_index() + 1;
-  const sel = JSON.parse(c.board.live_apply(JSON.stringify({ op: "get_selection" }), "Teacher"));
-  const b: PenBox | null = sel.bounds ?? null;
-  if (!b) return;
-  const image = (await renderSnapshot(c, { page, item_ids: ids, width: 1568 }, "Teacher")).png;
-  // The pen hovers over the maths while Claude reads it.
-  setPenBusy(true);
-  setPenHome({ x: b.x + b.w / 2, y: b.y + b.h / 2, page });
+  if (!penReady()) throw new Error(PEN_NEEDS);
+  const { ids, bounds: b } = selected();
+  if (!ids.length || !b) return;
+  // The pen hovers over the maths while the AI reads it.
+  const job = penJob("Reading your maths", { x: b.x + b.w / 2, y: b.y + b.h / 2 });
   try {
     let said = "";
-    try {
-      await penText({ task: "math", image }, (t) => (said += t));
-    } catch (e) {
-      throw new Error(penError(e));
-    }
+    const image = await picture(ids);
+    await penText({ task: "math", image }, (t) => (said += t), job.signal);
+    if (job.signal.aborted) return;
     const out = said.replace(/```[a-z]*|```/g, "").trim();
     const lines = out.split("\n").map((l) => l.trim().replace(/^\$+|\$+$/g, "")).filter(Boolean).slice(0, 12);
-    if (!lines.length) throw new Error("Claude could not read it. Try selecting just the maths.");
+    if (!lines.length) throw new Error("The AI could not read it. Try selecting just the maths.");
     const tall = lines.some((l) => /\\frac|\\sqrt|\^|_/.test(l));
     const size = Math.round(Math.min(96, Math.max(32, b.h / lines.length / (tall ? 1.9 : 1.3))));
     const text = lines.map((l) => (/\\|\^|_|=|[0-9]/.test(l) ? `$\\displaystyle ${l}$` : l)).join("\n");
     c.board.live_apply(JSON.stringify({ op: "replace_items_with_text", item_ids: ids, text, x: b.x, y: b.y, size }), AGENT);
     c.sync(true);
-    const vv = c.board.live_version(), board = c.board;
-    setAiToast({
-      id: Date.now(), agent: AGENT, label: "typed your maths",
-      undo: () => {
-        const now = board.live_version();
-        if (now.length === vv.length && now.every((x, i) => x === vv[i])) board.undo();
-        setAiToast(null);
-      },
-    });
+    undoToast(c.board, AGENT, "typed your maths", 1);
+  } catch (e) {
+    if (!job.signal.aborted) throw new Error(penError(e));
   } finally {
-    setPenBusy(false);
-    setPenHome(null);
+    endPenJob(job);
   }
 }
 
@@ -548,7 +656,7 @@ export async function onMagicDrawOp(op: any): Promise<any> {
   const box = x !== undefined && y !== undefined && w && h && w > 0 && h > 0 ? { x, y, w, h } : penBoxAt(x, y);
   const r = await magicDraw(prompt.slice(0, 500), box);
   if (r.error) throw new Error(r.error);
-  return { drawn: r.commands, page: r.page, box, via: penRouteLabel(), note: "Drawn live with the magic pen; the teacher can undo it from the toast." };
+  return { drawn: r.commands, page: r.page, box: box ?? undefined, via: penRouteLabel(), note: "Drawn live with the magic pen; the teacher can undo it from the toast." };
 }
 
 /** Test hook (e2e). */

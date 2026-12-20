@@ -68,7 +68,7 @@ type Rect = [number, number, number, number];
 /** A pen style's vector layers (`fills`, painted instead of `outline`). */
 interface Fill { outline: number[][]; color: number; opacity: number }
 interface StrokeItem { kind: "stroke"; color: number; opacity: number; tool: string; shape: string | null; outline: number[][]; brush?: string; fills?: Fill[] }
-interface TextItem { kind: "text"; rect: Rect; text: string; size: number; color: number; latex?: boolean; stamp?: string; rot?: number }
+interface TextItem { kind: "text"; rect: Rect; text: string; size: number; color: number; latex?: boolean; hand?: boolean; stamp?: string; rot?: number }
 interface ImageItem { kind: "image"; rect: Rect; asset: string; media?: ExportMedia }
 interface ObjectItem { kind: "object"; id: string; rect: Rect; title: string; bundle: string; step: number; steps: number; state: string | null }
 /** A shape's fill (export.rs `Fill`), drawn under the ink like on the board. */
@@ -791,7 +791,7 @@ async function rasterText(t: TextItem): Promise<{ canvas: HTMLCanvasElement; rec
     document.body.appendChild(measureRoot);
   }
   const el = document.createElement("div");
-  el.className = "item text";
+  el.className = t.hand ? "item text hand" : "item text";
   el.style.left = `${x}px`;
   el.style.top = `${y}px`;
   el.style.minWidth = `${w}px`;
@@ -800,7 +800,7 @@ async function rasterText(t: TextItem): Promise<{ canvas: HTMLCanvasElement; rec
   measureRoot.appendChild(el);
   try {
     const family = getComputedStyle(el).fontFamily;
-    const font = `500 ${size}px ${family}`;
+    const font = `${getComputedStyle(el).fontWeight} ${size}px ${family}`;
     await document.fonts.load(font, t.text).catch(() => []);
     const box = el.getBoundingClientRect();
     const lh = size * 1.25;

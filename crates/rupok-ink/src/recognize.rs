@@ -51,10 +51,10 @@ pub mod family {
     pub const SCIENCE: u32 = 1 << 6;
     /// Every family.
     pub const ALL: u32 = (1 << 7) - 1;
-    /// On by default: everything but circuits & chemistry, whose symbols
-    /// (a zig-zag, a long/short line pair) are the most likely to be meant
-    /// as something else in other subjects.
-    pub const DEFAULT: u32 = ALL & !SCIENCE;
+    /// On by default: everything but graphs (two crossing lines are rarely
+    /// meant as axes) and circuits & chemistry, whose symbols (a zig-zag, a
+    /// long/short line pair) mean something else in other subjects.
+    pub const DEFAULT: u32 = ALL & !SCIENCE & !GRAPHS;
     /// Names used by settings and the board, in Settings order.
     pub const NAMES: [(&str, u32); 7] = [
         ("graphs", GRAPHS),
@@ -1154,110 +1154,6 @@ fn star_outline(v: &[P], turns: &[f32], sign: f32) -> Option<Vec<P>> {
         out.push([g[0] + ro * ratio * b.cos(), g[1] + ro * ratio * b.sin()]);
     }
     Some(out)
-}
-
-// -------------------------------------------------------------- scratch
-
-/// A scratch-out: a dense zig-zag (six or more sharp back-and-forth passes,
-/// closely spaced). Conservative: the engine also requires it to cover ink.
-pub fn is_scratch_out(points: &[StrokePoint], opts: Options) -> bool {
-    let xy: Vec<P> = points.iter().map(|p| [p.x, p.y]).collect();
-    if xy.len() < 4 || xy.iter().any(|p| !(p[0].is_finite() && p[1].is_finite())) {
-        return false;
-    }
-    let len = path_len(&xy);
-    let b = bbox(&xy);
-    if b[2] - b[0] <= 0.0 && b[3] - b[1] <= 0.0 {
-        return false;
-    }
-    if (b[2] - b[0]).max(b[3] - b[1]) * opts.px() < 24.0 {
-        return false;
-    }
-    let p = resample(&xy, (len * opts.px() / 3.0).clamp(48.0, 600.0) as usize);
-    let n = p.len() as f32;
-    let c = p
-        .iter()
-        .fold([0.0, 0.0], |s, q| [s[0] + q[0] / n, s[1] + q[1] / n]);
-    let (mut sxx, mut syy, mut sxy) = (0.0f32, 0.0f32, 0.0f32);
-    for q in &p {
-        let (dx, dy) = (q[0] - c[0], q[1] - c[1]);
-        sxx += dx * dx;
-        syy += dy * dy;
-        sxy += dx * dy;
-    }
-    let th = 0.5 * (2.0 * sxy).atan2(sxx - syy);
-    // Passes may run along either principal axis (a wide word scratched
-    // with vertical strokes, or with horizontal ones).
-    [th, th + PI / 2.0]
-        .into_iter()
-        .any(|axis| zigzag_along(&p, axis, len))
-}
-
-fn zigzag_along(p: &[P], axis: f32, len: f32) -> bool {
-    let (s, c) = axis.sin_cos();
-    let along: Vec<f32> = p.iter().map(|q| q[0] * c + q[1] * s).collect();
-    let across: Vec<f32> = p.iter().map(|q| -q[0] * s + q[1] * c).collect();
-    let lo = along.iter().copied().fold(f32::INFINITY, f32::min);
-    let hi = along.iter().copied().fold(f32::NEG_INFINITY, f32::max);
-    let amp = hi - lo;
-    if amp <= f32::EPSILON {
-        return false;
-    }
-    // Reversals with hysteresis: a pass must cover half the amplitude.
-    let hyst = 0.5 * amp;
-    let mut turns: Vec<usize> = Vec::new();
-    let (mut dir, mut ext_i) = (0i8, 0usize);
-    for i in 1..along.len() {
-        let x = along[i];
-        let e = along[ext_i];
-        match dir {
-            0 => {
-                if (x - along[0]).abs() >= hyst {
-                    dir = if x > along[0] { 1 } else { -1 };
-                    ext_i = i;
-                } else if (x - along[0]).abs() > (e - along[0]).abs() {
-                    ext_i = i;
-                }
-            }
-            1 => {
-                if x > e {
-                    ext_i = i;
-                } else if e - x >= hyst {
-                    turns.push(ext_i);
-                    dir = -1;
-                    ext_i = i;
-                }
-            }
-            _ => {
-                if x < e {
-                    ext_i = i;
-                } else if x - e >= hyst {
-                    turns.push(ext_i);
-                    dir = 1;
-                    ext_i = i;
-                }
-            }
-        }
-    }
-    if turns.len() < 5 || len < 3.0 * amp {
-        return false;
-    }
-    // Close passes: their spacing is small next to their length.
-    let lo2 = across.iter().copied().fold(f32::INFINITY, f32::min);
-    let hi2 = across.iter().copied().fold(f32::NEG_INFINITY, f32::max);
-    let spacing = (hi2 - lo2) / (turns.len() + 1) as f32;
-    if spacing > 0.4 * amp {
-        return false;
-    }
-    // Sharp cusps, not rounded humps (cursive `mmm`): the turn within a
-    // short window (8 % of the pass length) around each reversal.
-    let step = len / (p.len() - 1).max(1) as f32;
-    let w = ((0.08 * amp / step.max(f32::EPSILON)).round() as usize).max(2);
-    let sharp = turns
-        .iter()
-        .filter(|&&i| i >= w && i + w < p.len() && turning(p, i, w, false).abs() >= 110.0 * DEG)
-        .count();
-    sharp * 10 >= turns.len() * 7
 }
 
 // -------------------------------------------------------------- helpers

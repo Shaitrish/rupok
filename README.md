@@ -11,7 +11,7 @@ Select your writing and ask the AI to solve, fix or draw it. The magic pen draws
 
 <p align="center"><a href="https://rupok.app"><b>rupok.app</b></a> · works in Chrome, Edge and Safari, installable as an app · desktop app for Windows, macOS and Linux</p>
 
-> **Status: early alpha (v0.2.13).** Use it in the browser at
+> **Status: early alpha (v0.2.14).** Use it in the browser at
 > [rupok.app](https://rupok.app), or download the desktop apps for Windows,
 > macOS and Linux (unsigned for now) from
 > [Releases](https://github.com/Shaitrish/rupok/releases/latest) or
@@ -93,6 +93,7 @@ classes, and a free alternative to paid board apps like Note3.
 | ✅ | Magic pen, one AI button for any selection, AI handwriting styles, writing sounds (v0.2.12) |
 | ✅ | Magic pen and the AI menu with any AI: Claude, ChatGPT, Gemini, Grok, OpenRouter, Groq, DeepSeek, Mistral or a local model (v0.2.13) |
 | ✅ | Hand eraser: one wipe with the side of a fist or a flat hand; a clearer board calibration; Smart repeat (v0.2.13) |
+| ✅ | Magic pen and Solve this through the AI assistant you connected (Claude, ChatGPT, Gemini subscription), with no API key; exact graphs; handwritten-style Bangla; Tidy shape (v0.2.14) |
 | ✅ | Organisations in Rupok Cloud: invite teachers, roles, seats, shared storage and AI credits, audit log (v0.2.13) |
 | 🚧 | Rupok Cloud AI credits, so the magic pen works with no key at all (with paid plans) |
 | 🚧 | Self-hosting the whole of Rupok with Docker |
@@ -105,7 +106,8 @@ The full list, with a plan for every item, is in **[ROADMAP.md](ROADMAP.md)**.
 The magic pen, Solve this and the AI button use your own key for any AI:
 Claude, ChatGPT, Gemini, Grok, OpenRouter, Groq, DeepSeek, Mistral, or a
 model on your computer with Ollama or LM Studio (Settings → AI → Magic pen).
-The key stays on your device. Rupok Cloud AI credits, with no key at all,
+The key stays on your device. Or pick My AI assistant there to use the Claude,
+ChatGPT or Gemini subscription you connected, with no key. Rupok Cloud AI credits, with no key at all,
 come with the paid plans.
 
 To let your AI agent build lessons and drive the board:

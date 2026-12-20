@@ -431,6 +431,15 @@ pub struct ReplayParams {
 
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+pub struct TidyShapesParams {
+    /// The strokes to tidy (ids from get_current_page). Default: what the
+    /// teacher selected.
+    #[serde(default)]
+    pub item_ids: Option<Vec<String>>,
+}
+
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct CelebrateParams {
     /// `stars` (default), `confetti` or `hearts`.
     #[serde(default)]
@@ -1377,6 +1386,24 @@ was built).",
     )]
     async fn stop_replay(&self) -> CallToolResult {
         self.live_call(Op::StopReplay).await
+    }
+
+    #[tool(
+        description = "Make rough drawn shapes neat, as the teacher's Tidy shape button does: a wobbly \
+box (in one stroke or four), circle, triangle, line or arrow becomes the clean shape, with the same \
+ink. Writing stays as it is. One undo step.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
+    async fn tidy_shapes(&self, Parameters(p): Parameters<TidyShapesParams>) -> CallToolResult {
+        self.live_call(Op::TidyShapes {
+            item_ids: p.item_ids,
+        })
+        .await
     }
 
     #[tool(

@@ -10,6 +10,7 @@
 //   arc cx cy r from to        (part of a circle, degrees: 0 right, 90 down)
 //   dots x,y x,y …            label x y "text" [-> tx ty]
 //   text x y "a line of writing"  (left edge, middle of the line)
+//   axes, plot, mark          (graphs the board works out itself: graph.ts)
 //
 // Options anywhere after the command: #rrggbb (colour), fill=#rrggbb[aa],
 // w=N (line width), size=N (label or dot size), dash, and for text and
@@ -18,6 +19,8 @@
 // pen style of a line or shape (an illustrator's choice per part); hand=X
 // the handwriting of a text or label (print, joined, cursive). Lines starting with #
 // are comments; anything that does not parse is skipped, never thrown.
+
+import { type Axes, drawAxes, drawMark, drawPlot } from "./graph.ts";
 
 export type Pt = [number, number];
 export interface Opts {
@@ -39,7 +42,9 @@ export type Cmd =
   | { k: "arc"; cx: number; cy: number; r: number; from: number; to: number; o: Opts }
   | { k: "dots"; pts: Pt[]; o: Opts }
   | { k: "label"; at: Pt; text: string; to?: Pt; o: Opts }
-  | { k: "text"; at: Pt; text: string; o: Opts };
+  /** `spots`: other places it may go (a graph's number, a point's name), best
+   * first, each with its own align. `must` false: left out when none is clear. */
+  | { k: "text"; at: Pt; text: string; o: Opts; spots?: { at: Pt; align?: "center" | "right" }[]; must?: boolean };
 
 const HEX = /^#[0-9a-f]{6}([0-9a-f]{2})?$/i;
 /** Most points in one curve or dots line (a runaway line costs pen time). */
@@ -119,21 +124,56 @@ export function parseLine(raw: string): Cmd | null {
 /** Feed streamed text; complete lines come back as commands. */
 export class LineParser {
   private buf = "";
+  private axes: Axes | null = null;
+  private min: number;
+  /** The axes' numbers, kept until their curves are drawn, so they can keep off them. */
+  private held: Cmd[] = [];
+  /** `min`: the smallest writing the class can read, on the canvas grid. */
+  constructor(min = 0) {
+    this.min = min;
+  }
+  /** One line as commands: a graph line becomes the strokes and numbers it stands for. */
+  private line(raw: string): Cmd[] {
+    const m = /^\s*(?:[-*]\s+)?(axes|plot|mark)\b(.*)$/i.exec(raw);
+    if (!m) {
+      const c = parseLine(raw);
+      return c ? [...this.numbers(), c] : [];
+    }
+    const q = /"([^"]*)"/.exec(m[2])?.[1] ?? "";
+    // The numbers and options, read by the same rules as any other line.
+    const rest = m[2].replace(/"[^"]*"/, " ");
+    const o = parseLine(`text 0 0 "x" ${rest}`)?.o ?? {};
+    const v = rest.split(/[\s,]+/).filter(Boolean).map(Number).filter(Number.isFinite);
+    switch (m[1].toLowerCase()) {
+      case "axes": {
+        const [x, y, w, h, x0, x1, y0, y1] = v;
+        if (v.length < 8 || !(w > 40 && h > 40 && x1 > x0 && y1 > y0)) return [];
+        this.axes = { x, y, w, h, x0, x1, y0, y1 };
+        const before = this.numbers(), all = drawAxes(this.axes, o, this.min);
+        this.held = all.filter((c) => c.k === "text");
+        return [...before, ...all.filter((c) => c.k !== "text")];
+      }
+      case "plot": return this.axes ? drawPlot(this.axes, q, o, v[0], v[1]) : [];
+      default: return this.axes && v.length >= 2 ? [...this.numbers(), ...drawMark(this.axes, v[0], v[1], q.trim().slice(0, 60), o, this.min)] : [];
+    }
+  }
+  private numbers(): Cmd[] {
+    return this.held.splice(0);
+  }
   feed(chunk: string): Cmd[] {
     this.buf += chunk;
     const out: Cmd[] = [];
     for (let nl = this.buf.indexOf("\n"); nl >= 0; nl = this.buf.indexOf("\n")) {
-      const c = parseLine(this.buf.slice(0, nl));
+      out.push(...this.line(this.buf.slice(0, nl)));
       this.buf = this.buf.slice(nl + 1);
-      if (c) out.push(c);
     }
     return out;
   }
   /** The last line, which has no newline after it. */
   end(): Cmd[] {
-    const c = parseLine(this.buf);
+    const out = [...this.line(this.buf), ...this.numbers()];
     this.buf = "";
-    return c ? [c] : [];
+    return out;
   }
 }
 
@@ -195,14 +235,147 @@ export function strokesOnGrid(strokes: InkStroke[], box: { x: number; y: number;
   }).join("\n");
 }
 
+/** Characters the board can write by hand (rupok-ink write/font.rs): ASCII,
+ * Greek, and the maths signs it knows. Other text (Bangla) is typed. */
+export const canHandwrite = (text: string) =>
+  /^[\x20-\x7e°±·×÷←↑→↓⇒−–—‘’“”…′∂∇∓√∞∠∫∴≈≠≡≤≥⊥⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻ⁿ₀₁₂₃₄₅₆₇₈₉α-ωΓΔΘΛΞΠΣΥΦΨΩ]+$/.test(text);
+
+/** How wide `text` is at size 1, measured on the board's own hand: capitals
+ * are wider than small letters, and a Bangla letter with its signs is one
+ * letter, not three. */
+export function textWidth(text: string): number {
+  let w = 0;
+  for (const { segment: g } of new Intl.Segmenter().segment(text.replace(/\$/g, "")))
+    w += /^[A-Z]/.test(g) ? 0.58 : /^[mwMW@%]/.test(g) ? 0.72 : /^[iljt.,:;'!|()[\] ]/.test(g) ? 0.4 : g.charCodeAt(0) > 0x900 && g.charCodeAt(0) < 0xd00 ? 0.72 : 0.53;
+  return w;
+}
+
 /** Where a line of writing goes and how big, so it never runs past its room:
  * `x` is its left end, middle or right end (`align`), `fit` the most width
- * it may take. A character is about 0.5 × size wide; text that would not fit
- * is shrunk, but not below `min`. All in the same units. */
+ * it may take. Text that would not fit is shrunk, but not below `min`. All
+ * in the same units. */
 export function placeText(text: string, x: number, size: number, o: { fit?: number; align?: "center" | "right" }, min = 0): { x: number; size: number; w: number } {
-  const per = 0.5;
-  let sz = size;
-  if (o.fit && text.length * sz * per > o.fit) sz = Math.max(min, o.fit / (text.length * per));
-  const w = text.length * sz * per;
+  const per = textWidth(text);
+  const sz = o.fit && size * per > o.fit ? Math.max(min, o.fit / per) : size;
+  const w = sz * per;
   return { x: o.align === "center" ? x - w / 2 : o.align === "right" ? x - w : x, size: sz, w };
+}
+
+/** A line of writing too long for its room, as two lines of about the same length. */
+export function halve(text: string): string[] {
+  const words = text.split(/\s+/);
+  if (words.length < 2 || text.includes("$")) return [text];
+  const cut = words.map((_, i) => [words.slice(0, i).join(" "), words.slice(i).join(" ")]).slice(1);
+  return cut.sort((a, b) => Math.max(...a.map(textWidth)) - Math.max(...b.map(textWidth)))[0];
+}
+
+export interface Rect { x: number; y: number; w: number; h: number }
+const over = (a: number, al: number, b: number, bl: number) => Math.max(0, Math.min(a + al, b + bl) - Math.max(a, b));
+
+/** The lines a command puts on the canvas, as points at most `step` apart:
+ * what writing has to keep off. A filled shape is only its outline, so a name
+ * can sit inside it. */
+export function inkOf(c: Cmd, step = 5): Pt[] {
+  switch (c.k) {
+    case "ellipse": return Array.from({ length: Math.ceil((6.3 * Math.max(c.rx, c.ry)) / step) }, (_, i) => {
+      const t = (i * step) / Math.max(c.rx, c.ry);
+      return [c.cx + c.rx * Math.cos(t), c.cy + c.ry * Math.sin(t)] as Pt;
+    });
+    case "rect": return polyline([[c.x, c.y], [c.x + c.w, c.y], [c.x + c.w, c.y + c.h], [c.x, c.y + c.h]], true, step);
+    case "line": case "arrow": return sample(c.a, c.b, step);
+    case "poly": return polyline(c.pts, c.closed, step);
+    case "curve": return smooth(c.pts, c.closed, step);
+    case "arc": return arcPoints(c.cx, c.cy, c.r, c.from, c.to, step);
+    case "dots": return c.pts;
+    default: return [];
+  }
+}
+
+/** Where a piece of writing goes: the first of `spots` (the place asked for
+ * first) that crosses no ink, no other writing and no edge of the canvas
+ * (1000 × `H`), else the one that crosses least. `clear`: it crosses nothing. */
+export function settle(spots: Rect[], taken: Rect[], ink: Pt[], H: number): { at: Rect; clear: boolean } {
+  let best = spots[0], least = Infinity;
+  for (const [i, r] of spots.entries()) {
+    const pad = 3;
+    // Other writing matters most: two words on each other can't be read.
+    let cost = 0;
+    for (const t of taken) {
+      // A little air around it: two labels a hair apart read as one.
+      const g = 0.25 * Math.min(r.h, t.h);
+      const w = over(r.x, r.w, t.x - g, t.w + 2 * g), h = over(r.y, r.h, t.y - g, t.h + 2 * g);
+      if (w > 0 && h > 0) cost += 40 + (200 * w * h) / (r.w * r.h);
+    }
+    for (const [x, y] of ink) if (x > r.x - pad && x < r.x + r.w + pad && y > r.y - pad && y < r.y + r.h + pad) cost += 2;
+    const out = Math.max(0, 6 - r.x) + Math.max(0, r.x + r.w - 994) + Math.max(0, 4 - r.y) + Math.max(0, r.y + r.h - H + 4);
+    if (out > 0) cost += 100 + out;
+    if (!cost) return { at: r, clear: true };
+    // Of two bad places, the nearer one.
+    cost += i * 0.05;
+    if (cost < least) { least = cost; best = r; }
+  }
+  return { at: best, clear: false };
+}
+
+/** `r` and the places around it, nearest first: up to `reach` line heights
+ * up or down and as far to either side. */
+export function around(r: Rect, H: number, reach = 4): Rect[] {
+  const x = Math.max(6, Math.min(994 - r.w, r.x)), y = Math.max(4, Math.min(H - 4 - r.h, r.y));
+  const d: Pt[] = [];
+  for (let i = -reach * 2; i <= reach * 2; i++) for (let j = -reach * 2; j <= reach * 2; j++) d.push([(i * r.h) / 2, (j * r.h) / 2]);
+  // Sideways reads as the same line, so it counts as a little nearer.
+  d.sort((a, b) => Math.hypot(a[0] * 0.8, a[1]) - Math.hypot(b[0] * 0.8, b[1]));
+  return d.map(([dx, dy]) => ({ ...r, x: x + dx, y: y + dy }));
+}
+
+/** The largest part of `box` that touches none of `taken` (each thing in the
+ * way cuts it on the side that costs least), or null when that is too small. */
+export function freeBox(box: Rect, taken: Rect[], min = { w: 420, h: 280 }, gap = 24): Rect | null {
+  let b = { ...box };
+  for (const t of taken) {
+    if (!(over(b.x, b.w, t.x, t.w) > 0 && over(b.y, b.h, t.y, t.h) > 0)) continue;
+    const right = t.x + t.w + gap, low = t.y + t.h + gap;
+    const cuts: Rect[] = [
+      { ...b, w: t.x - gap - b.x }, { ...b, h: t.y - gap - b.y },
+      { ...b, x: right, w: b.x + b.w - right }, { ...b, y: low, h: b.y + b.h - low },
+    ];
+    const ok = cuts.filter((c) => c.w >= min.w && c.h >= min.h).sort((p, q) => q.w * q.h - p.w * p.h);
+    if (!ok.length) return null;
+    b = ok[0];
+  }
+  return b.w >= min.w && b.h >= min.h ? b : null;
+}
+
+/** Nearby boxes as one, so a page of handwriting is a few areas, not two
+ * hundred strokes. ponytail: O(n²) passes; pages have a few hundred items. */
+export function areas(rects: Rect[], gap: number): Rect[] {
+  let out = rects.map((r) => ({ ...r }));
+  for (let merged = true; merged;) {
+    merged = false;
+    const next: Rect[] = [];
+    for (const r of out) {
+      const o = next.find((b) => r.x <= b.x + b.w + gap && b.x <= r.x + r.w + gap && r.y <= b.y + b.h + gap && b.y <= r.y + r.h + gap);
+      if (!o) { next.push(r); continue; }
+      const x = Math.min(o.x, r.x), y = Math.min(o.y, r.y);
+      o.w = Math.max(o.x + o.w, r.x + r.w) - x;
+      o.h = Math.max(o.y + o.h, r.y + r.h) - y;
+      o.x = x;
+      o.y = y;
+      merged = true;
+    }
+    out = next;
+  }
+  return out;
+}
+
+/** One line of a solution as it goes on the board: no list marks or fences;
+ * a pen `text` command (what Rupok Cloud's model writes) gives its words. */
+export function solutionLine(raw: string): string | null {
+  const l = raw.trim();
+  if (!l || l.startsWith("#") || l.startsWith("```")) return null;
+  if (/^(text|label)\s+-?\d/i.test(l)) {
+    const c = parseLine(l);
+    return c && (c.k === "text" || c.k === "label") ? c.text : null;
+  }
+  return l.replace(/^(?:[-*•]\s+|\d+[.)]\s+(?=\S))/, "").replace(/\*\*/g, "").slice(0, 160) || null;
 }

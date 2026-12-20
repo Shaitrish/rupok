@@ -1182,6 +1182,8 @@ pub struct NewText {
     pub w: Option<f64>,
     pub size: Option<f64>,
     pub color: Option<u32>,
+    /// In the handwritten face.
+    pub hand: bool,
 }
 
 /// Rough text box size: ~0.55em per character, 1.3em line height.
@@ -1242,6 +1244,7 @@ pub fn add_text(path: &Path, nt: NewText) -> Result<AddedText> {
     }
     warnings.extend(placement_warning(&geom, page.frame));
     let data = ItemData::Text(TextData {
+        hand: nt.hand,
         latex: false,
         geom,
         text: nt.text,
@@ -1347,6 +1350,7 @@ pub fn replace_strokes_with_text(
         });
     }
     let data = ItemData::Text(TextData {
+        hand: false,
         latex: false,
         geom,
         text: text.to_string(),

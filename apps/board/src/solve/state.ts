@@ -33,6 +33,8 @@ export interface PendingSolution {
   op: any;
   lines: string[];
   at: number;
+  /** Ask for another solution with the teacher's note (the magic pen's; without it the chat is asked). */
+  redo?: (note: string) => void;
 }
 
 export const [pending, setPending] = createSignal<PendingSolution[]>([]);

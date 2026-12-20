@@ -6,7 +6,7 @@ import { Mark } from "../Icon";
 import { controller } from "../../controller";
 import { graphicsAdapter } from "../../inkLatency";
 
-export const VERSION = "0.2.13";
+export const VERSION = "0.2.14";
 /** The commit this build was made from, with the branch when it is not main
  * (vite.config.ts `buildId`): tells a test build from a release. */
 declare const __RUPOK_BUILD__: string | undefined;
@@ -26,8 +26,8 @@ export function AboutSection(props: SettingProps) {
       <dl class="st-facts">
         <dt>Licence</dt><dd>AGPL-3.0-or-later. The file format, Smart Object SDK and agent skills are Apache-2.0.</dd>
         <dt>Made by</dt><dd>Shaitrish</dd>
-        <dt>Icons</dt><dd>Solar by 480 Design (CC BY 4.0)</dd>
-        <dt>Typefaces</dt><dd>Inter and Hind Siliguri (SIL Open Font License)</dd>
+        <dt>Icons</dt><dd>Solar by 480 Design (CC BY 4.0). Hand pictures: Twemoji, © Twitter and contributors (CC BY 4.0)</dd>
+        <dt>Typefaces</dt><dd>Inter, Hind Siliguri and Atma (SIL Open Font License)</dd>
       </dl>
       <div class="st-inline">
         <a class="st-btn" href={SITE_URL} target="_blank" rel="noreferrer">Website</a>

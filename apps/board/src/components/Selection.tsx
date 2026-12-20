@@ -22,7 +22,7 @@
 import { For, Show, createEffect, createMemo, createSignal, onCleanup } from "solid-js";
 import { controller } from "../controller";
 import {
-  type DomItem, HL_COLORS, PEN_COLORS, camera, editingText, hex, items, replay, selection, selectionIds, selectionMeta, setItems, isView,
+  type DomItem, HL_COLORS, PEN_COLORS, camera, editingText, hex, items, replay, selection, selectionIds, selectionMeta, setItems, isView, showToast,
 } from "../state";
 import { Icon } from "./Icon";
 import { ToTextButton } from "./ToText";
@@ -537,6 +537,17 @@ export function SelectionOverlay() {
               >
                 <Show when={selectionMeta().strokes > 0 && !shapeSel()}>
                   <ToTextButton />
+                  <button
+                    class="btn totext"
+                    title="Make this rough drawing neat: boxes, circles, triangles, lines and arrows"
+                    onClick={() => {
+                      if (controller.board.tidy_selection()) controller.sync(true);
+                      else showToast("No shape to tidy here. Select a rough box, circle, triangle, line or arrow.");
+                    }}
+                  >
+                    <Icon name="shapes" />
+                    <span class="label">Tidy shape</span>
+                  </button>
                 </Show>
                 {/* One AI button: Solve this, Fix this, Visualize… */}
                 <Show when={selectionMeta().strokes > 0 || selectionMeta().boxes > 0}>

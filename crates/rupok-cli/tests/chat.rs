@@ -511,3 +511,69 @@ async fn login_and_missing_agents_are_explained() {
         .await;
     assert_eq!(st["code"], "not_installed", "{st}");
 }
+
+/// The magic pen on the teacher's agent: its own session (no tools), streamed
+/// as `pen_text`, never in the chat; a newer ask or a Stop ends the one before.
+#[tokio::test]
+async fn the_magic_pen_draws_through_the_agent_beside_the_chat() {
+    let Some(node) = node() else {
+        eprintln!("skipped: no node");
+        return;
+    };
+    let dir = tempfile::tempdir().unwrap();
+    let started = relay(dir.path(), format!("{node} {}", fake_agent())).await;
+    let mut b = Board::open(started.port).await;
+    b.pair(&started.code).await;
+    let hello = b.until_chat(|f| f["t"] == "hello").await;
+    assert_eq!(hello["pen"], true);
+
+    // Nothing is running yet: the first ask starts the agent.
+    b.chat.clear();
+    send(
+        &mut b.ws,
+        json!({"ch": "chat", "t": "pen", "id": 1, "text": "PEN-TEST a cell", "image": "iVBORw0K", "model": "haiku"}),
+    )
+    .await;
+    let done = b.until_chat(|f| f["t"] == "pen_done").await;
+    assert_eq!(
+        (&done["id"], &done["stop_reason"]),
+        (&json!(1), &json!("end_turn")),
+        "{done}"
+    );
+    let said: String = b
+        .chat
+        .iter()
+        .filter(|f| f["t"] == "pen_text" && f["id"] == 1)
+        .filter_map(|f| f["text"].as_str())
+        .collect();
+    assert!(
+        said.contains("model haiku, tools none, 1 picture(s)")
+            && said.contains("circle 500 300 100"),
+        "{said}"
+    );
+    assert!(
+        !b.chat
+            .iter()
+            .any(|f| f["t"] == "update" && f["update"]["sessionUpdate"] == "agent_message_chunk"),
+        "the chat never shows the pen's lines"
+    );
+
+    // A newer ask ends the one before; Stop ends it too.
+    b.chat.clear();
+    send(
+        &mut b.ws,
+        json!({"ch": "chat", "t": "pen", "id": 2, "text": "PEN-TEST forever"}),
+    )
+    .await;
+    b.until_chat(|f| f["t"] == "pen_text" && f["id"] == 2).await;
+    send(
+        &mut b.ws,
+        json!({"ch": "chat", "t": "pen", "id": 3, "text": "PEN-TEST forever"}),
+    )
+    .await;
+    b.until_chat(|f| f["t"] == "pen_done" && f["id"] == 2).await;
+    b.until_chat(|f| f["t"] == "pen_text" && f["id"] == 3).await;
+    send(&mut b.ws, json!({"ch": "chat", "t": "pen_cancel", "id": 3})).await;
+    let done = b.until_chat(|f| f["t"] == "pen_done" && f["id"] == 3).await;
+    assert_eq!(done["stop_reason"], "cancelled");
+}
