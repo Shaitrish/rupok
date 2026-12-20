@@ -14,8 +14,8 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-/** HTML entries whose whole module graph is precached (input names in vite.config.ts). */
-const SHELL_ENTRIES: Record<string, string> = { board: "/board/", open: "/open/", "bn-open": "/bn/open/" };
+/** Pages whose whole module graph is precached. */
+const SHELL_PAGES = ["/board/", "/open/", "/bn/open/"];
 /** Static files from public/ the app shell uses. */
 const STATIC = ["/manifest.webmanifest", "/favicon.svg", "/icon-192.png", "/icon-512.png", "/icon-maskable-512.png", "/apple-touch-icon.png"];
 /** Font fallbacks browsers skip when woff2 loads; source maps. */
@@ -73,23 +73,23 @@ export function rupokPwa(): Plugin {
       };
 
       const pages: string[] = [];
-      for (const item of Object.values(bundle)) {
-        if (item.type === "chunk" && item.isEntry && SHELL_ENTRIES[item.name]) walk(item.fileName);
-      }
-      // The pages themselves, and what their HTML links (CSS, preloads).
-      for (const url of Object.values(SHELL_ENTRIES)) {
+      // Start from what each page links, not from entry chunks by name: an entry
+      // shared with another page becomes a plain chunk called something else.
+      for (const url of SHELL_PAGES) {
         const htmlName = `${url.slice(1)}index.html`;
         const html = bundle[htmlName];
         if (!html || html.type !== "asset") continue;
         pages.push(url);
         for (const m of String(html.source).matchAll(/(?:src|href)="\/([^"]+)"/g)) {
           if (bundle[m[1]]) {
-            files.add(m[1]);
+            walk(m[1]);
             if (m[1].endsWith(".css")) addCssRefs(m[1]);
           }
         }
       }
       const assets = [...files].filter((f) => !f.endsWith(".html") && !SKIP.test(f)).sort();
+      // Without its engine a saved board breaks as soon as the next deploy removes that file.
+      if (!assets.some((f) => f.endsWith(".wasm"))) this.error("service worker: the wasm engine is missing from the precache list");
       const precache = [...pages, ...STATIC, ...assets.map((f) => `/${f}`)];
       const build = createHash("sha256")
         .update(assets.join("\n"))

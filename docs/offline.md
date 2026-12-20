@@ -14,7 +14,7 @@ learn about new versions, and the first-run tour. Code:
 
 | Requests | Strategy |
 |---|---|
-| Board app shell: `/board/` HTML, every JS/CSS chunk the board can load (its whole module graph, lazy chunks included), the wasm engine, woff2 fonts, icons, the manifest; also `/open/` and `/bn/open/` | Precached when the worker installs (about 17 MB before compression, most of it the wasm the board loads anyway); cache-first. Any `/board/…` navigation (`?view`, `?open=…`, `?overlay`) gets the cached board HTML. |
+| Board app shell: `/board/` HTML, every JS/CSS chunk the board can load (its whole module graph, lazy chunks included), the wasm engine, woff2 fonts, icons, the manifest; also `/open/` and `/bn/open/` | Precached when the worker installs (about 20 MB before compression, most of it the wasm the board loads anyway); cache-first. Any `/board/…` navigation (`?view`, `?open=…`, `?overlay`) gets the cached board HTML. |
 | `/rupoklib/` (Smart Object libraries) | Cached as they are used (Smart Object frames are controlled by the worker). An installed app (display mode standalone or fullscreen) caches all of them in the background, about 12 MB. |
 | Other `/assets/` (website chunks) | Cache-first, trimmed to 160 entries. |
 | Website pages and other same-origin files | Network first, so a new build shows on the first visit; the saved copy when offline or when the network takes over 4 s. Trimmed to 60 entries. An unvisited page offline gets a short "You're offline" page that links the board. |
@@ -43,7 +43,10 @@ with `no-cache` and `/version.json` with `no-store` (`public/_headers`).
    reloads on the new build. The old shell cache is deleted on activation.
 
 The first install takes over at once (`skipWaiting` + `clients.claim`), so the
-first visit already works offline afterwards.
+first visit already works offline afterwards. So does an update that finds no
+wasm engine in the old shell cache: builds up to v0.2.14 could save the board
+without it, and such a board fails to start once a deploy removes that file.
+The build now stops if the engine is missing from the precache list.
 
 ## Desktop update notice
 
