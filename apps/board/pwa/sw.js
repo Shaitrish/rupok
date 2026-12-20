@@ -5,7 +5,8 @@
 //
 //   board app shell   precached on install (HTML, JS/CSS chunks, wasm, fonts,
 //                     icons); cache-first. A new build installs beside the old
-//                     one and waits until the page's "Reload" activates it.
+//                     one and waits until the page's "Reload" activates it
+//                     (or takes over from a copy saved without its engine).
 //   /rupoklib/        offline Smart Object libraries: cached as they are used,
 //                     and all of them (about 12 MB) only once the app is
 //                     installed (the page sends "CACHE_LIBRARY").
@@ -53,11 +54,22 @@ self.addEventListener("install", (event) => {
         }
       };
       await Promise.all([worker(), worker(), worker(), worker()]);
-      // The first install takes over at once; an update waits for "Reload".
-      if (!self.registration.active) await self.skipWaiting();
+      // The first install takes over at once; an update waits for "Reload",
+      // unless the old copy has no engine: that board cannot start to offer it.
+      if (!self.registration.active || !(await oldShellHasEngine())) await self.skipWaiting();
     })(),
   );
 });
+
+/** Builds up to v0.2.14 could save the board without its wasm, which the next deploy removed. */
+async function oldShellHasEngine() {
+  for (const key of await caches.keys()) {
+    if (!key.startsWith("rupok-shell-") || key === SHELL) continue;
+    const files = await (await caches.open(key)).keys();
+    if (files.some((r) => new URL(r.url).pathname.endsWith(".wasm"))) return true;
+  }
+  return false;
+}
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
