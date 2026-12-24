@@ -12,13 +12,15 @@ import { brandingFor, designPreview, lessonBranding } from "../design";
 import { PageBackdrop } from "./PageBackdrop";
 import { StampItem } from "./Stamps";
 import { textCss } from "../handFont";
+import { editingWords } from "../objectText";
 
 function ObjectItem(props: { item: DomItem }) {
   let iframe!: HTMLIFrameElement;
   onMount(() => {
     controller.objects.register(props.item.id, iframe, props.item);
-    iframe.srcdoc = controller.objects.srcdoc(props.item.bundle!);
   });
+  // Another bundle in the same object: its words were changed, or that undone.
+  createEffect(() => controller.objects.show(props.item.id, props.item.bundle!));
   onCleanup(() => controller.objects.unregister(props.item.id));
   return (
     <>
@@ -192,7 +194,7 @@ export default function World(props: { ref: (el: HTMLDivElement) => void }) {
                   height: `${item.h}px`,
                   ...turnedCss(item),
                   // While drawing, objects ignore the pointer so ink goes on top.
-                  "pointer-events": tool() === "interact" ? "auto" : "none",
+                  "pointer-events": tool() === "interact" || editingWords() === item.id ? "auto" : "none",
                 }}
               >
                 <ObjectItem item={item} />

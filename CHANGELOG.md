@@ -28,11 +28,19 @@ notes come after each list. Downloads are on
   takes it back.
 - **An Edit button in Classic:** tap **Edit** beside ☰, then tap a picture or a
   text to change it. The button is then **Done**: tap it to go back to teaching.
+- **Change the words on a ready-made slide:** tap Edit, tap any words on the
+  slide and type. Enter or a tap somewhere else keeps them, Esc puts the old
+  ones back, and Ctrl+Z works. The slide's look, steps and buttons stay. The AI
+  can fix a word the same way without making the slide again.
 - Typing over a text is one Ctrl+Z, not two.
 - Teach mode is unchanged: these controls show in Prepare only.
 
 ### For developers
 
+- New live operation and MCP tool `edit_object_text`: changes one piece of text
+  inside a Smart Object's HTML and keeps the item, its step and its state. The
+  board finds the words with a small script in the object's own frame; the
+  sandbox, the content policy, the SDK and the file format are unchanged.
 - New live operations and MCP tools `edit_image`, `rotate_items`, `lock_items`,
   `duplicate_items`; `restyle_items` takes font, weight, align, line height and
   letter spacing. The toolbar runs the same operations.

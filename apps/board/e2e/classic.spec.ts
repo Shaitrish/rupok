@@ -71,6 +71,48 @@ test.describe("Classic layout", () => {
     expect(errors).toEqual([]);
   });
 
+  test("tapping the words of a slide types over them", async ({ page }) => {
+    const errors = trackErrors(page);
+    await openClassic(page);
+    await island(page, "left").getByRole("button", { name: "Tools" }).click();
+    await page.locator('.cl-tile[data-tile="object"]').click();
+    await page.locator(".preset-card").first().click();
+    const slide = page.frameLocator(".item.object iframe");
+    const title = slide.locator("h1").first();
+    await expect(title).toBeVisible();
+    const was = (await title.innerText()).trim();
+    if ((await page.locator("html").getAttribute("data-mode")) !== "prepare")
+      await island(page, "left").getByRole("button", { name: "Edit slide" }).click();
+    await island(page, "centre").getByRole("button", { name: "Select & move" }).click();
+
+    const tap = async () => {
+      // The frame is zoomed with the slide: from its own units to the page's.
+      const at = await title.evaluate((e) => {
+        const r = e.getBoundingClientRect();
+        return [(r.left + 30) / innerWidth, (r.top + r.height / 2) / innerHeight];
+      });
+      const b = (await page.locator(".item.object iframe").boundingBox())!;
+      await page.mouse.click(b.x + at[0] * b.width, b.y + at[1] * b.height);
+      await expect(slide.locator("rupok-words")).toBeFocused();
+      await page.keyboard.press("ControlOrMeta+a");
+    };
+    await tap();
+    await page.keyboard.type("Cancelled");
+    await page.keyboard.press("Escape");
+    await expect(title).toHaveText(was);
+    await tap();
+    await page.keyboard.type("Throwing a ball");
+    await page.keyboard.press("Enter");
+    await expect(slide.locator("rupok-words")).toHaveCount(0);
+    await expect(title).toHaveText("Throwing a ball");
+    // One undo step, and the slide shows it.
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(title).toHaveText(was);
+    await page.keyboard.press("ControlOrMeta+Shift+z");
+    await expect(title).toHaveText("Throwing a ball");
+    expect(errors).toEqual([]);
+  });
+
   test("the arrow tab swaps the side islands, and the agent can too", async ({ page }) => {
     const errors = trackErrors(page);
     await openClassic(page);

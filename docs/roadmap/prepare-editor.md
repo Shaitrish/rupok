@@ -1,7 +1,7 @@
 # Prepare as a slide editor
 
 Status: steps 1 to 4 are built (RFC [0002](../../rfcs/0002-prepare-editing.md), proposed);
-step 5 waits for the maintainer's choice of approach.
+of step 5, the words are built and the pictures are not.
 
 A teacher who lays out slides in Canva should find the same everyday tools in
 Rupok's Prepare mode, and should be able to ask the AI in the sidebar for each
@@ -38,8 +38,8 @@ restyling tools the MCP server has.
    front, lock. `rotate_items`, `lock_items`, `duplicate_items`.
 4. **The chat.** Every one of these in the in-app chat's tools, running the
    same live operation as the button.
-5. **Inside a Smart Object.** Change its words, and move or swap its pictures,
-   without HTML. See below; not built.
+5. **Inside a Smart Object.** Change its words (`edit_object_text`), and move or
+   swap its pictures (not built), without HTML. See below.
 
 ## Two decisions
 
@@ -53,23 +53,25 @@ slow smartboard, and Crop opens again with the whole original.
 runs (with no agent name, so the change is the teacher's own). There is no
 second code path to keep in step.
 
-## Inside a Smart Object (proposal)
+## Inside a Smart Object
 
-The HTML stays the source of truth, and only the format's existing
-`update_smart_object` path writes it.
+The HTML stays the source of truth: a change writes a new bundle and re-points
+the item, as `update_smart_object` does.
 
-- The host numbers the elements written in the object's HTML and loads the
-  same sandboxed frame with an edit script in place of the lesson's clicks.
-- The teacher taps words to type, and drags, resizes or swaps a picture. The
-  frame reports "element 12, new text"; it never sends HTML.
-- The host checks the report (a known element, plain text, numbers in range),
-  applies it to its own inert copy of the source, validates that and saves it
-  as a new bundle: one undo step.
-- What a script draws while running (a canvas, a chart) is not in the source.
-  It is shown as "drawn by the slide: ask the AI".
-- An agent gets the same through one operation that lists the numbered parts
-  and changes them.
+- A small script of the board runs in every object's sandboxed frame
+  (`apps/board/src/objectTextFrame.js`). It sleeps until the teacher taps in
+  Prepare with Select. It then finds the words under the tap and shows the
+  caret there.
+- The frame says which words, and which of how many when they are there more
+  than once. It never sends HTML, and what it says is used on its own item only.
+- The operation `edit_object_text` finds these words in the HTML and changes
+  only them: one undo step. An agent uses the same operation.
+- Words that are one whole string in the slide's script (a quiz's questions)
+  are changed there, and the slide loads again. Words a script puts together
+  while running are not in the source: "ask the AI to change them".
 
-Sandbox flags, the content policy and the file format do not change.
+Sandbox flags, the content policy, the SDK and the file format do not change.
 Considered instead: turning a slide into separate board items (it loses build
 steps and anything interactive), and AI only (no way to fix one word by hand).
+
+Not built: moving and swapping the pictures inside a slide.

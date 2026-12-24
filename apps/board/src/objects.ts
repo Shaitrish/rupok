@@ -5,6 +5,8 @@
 import sdkSource from "../../../packages/object-sdk/sdk.js?raw";
 import type { Controller } from "./controller";
 import { objectFontStyle } from "./objectFonts";
+import { ObjectText } from "./objectText";
+import textFrameSource from "./objectTextFrame.js?raw";
 import { type DomItem, isView, pageIndex, pages, setActiveObject, showToast, setTool } from "./state";
 
 /** Theme for objects. Objects sit on the slide, so they follow the *page*
@@ -76,6 +78,8 @@ interface Frame {
   iframe: HTMLIFrameElement;
   item: DomItem;
   ready: boolean;
+  /** The bundle on screen in it. */
+  bundle?: string;
   /** `app` messages from this object: the current one-second window. */
   appWindow?: { start: number; count: number; held?: unknown; timer?: number };
 }
@@ -128,8 +132,42 @@ export class ObjectHost {
   /** The partner panel's bridge, while one is connected. */
   appListener: AppListener | null = null;
 
+  /** Typing over the words of a slide (objectText.ts). */
+  readonly text: ObjectText;
+
   constructor(private c: Controller) {
     window.addEventListener("message", (e) => this.onMessage(e));
+    this.text = new ObjectText(c, (id, msg) => {
+      const f = this.frames.get(id);
+      if (msg.edit) f?.iframe.focus({ preventScroll: true }); // a sandboxed frame cannot take the keys itself
+      if (f?.ready) this.post(f, { type: "words", ...msg });
+      return !!f?.ready;
+    });
+  }
+
+  /** Show `bundle` in the object's frame, unless it is there already. */
+  show(id: string, bundle: string) {
+    const f = this.frames.get(id);
+    if (!f || f.bundle === bundle) return;
+    f.bundle = bundle;
+    f.ready = false; // the document on its way out hears nothing more
+    f.iframe.srcdoc = this.srcdoc(bundle);
+  }
+
+  /** The object's frame shows what is in `bundle` now, without loading it. */
+  showing(id: string, bundle: string) {
+    const f = this.frames.get(id);
+    if (!f) return;
+    if (f.bundle) this.srcCache.delete(f.bundle);
+    f.bundle = bundle;
+  }
+
+  /** Load the object's document afresh. */
+  reload(id: string) {
+    const f = this.frames.get(id);
+    if (!f) return;
+    f.bundle = undefined;
+    this.show(id, f.item.bundle!);
   }
 
   /** Build the iframe document for a bundle: CSP + SDK + author HTML. */
@@ -163,6 +201,7 @@ export class ObjectHost {
       objectFontStyle(lib) +
       // Tells the SDK where rupoklib is, so built-in LaTeX can load KaTeX.
       `<meta name="rupok-lib" content="${lib}">` +
+      `<script>${textFrameSource}</script>` +
       `<script>${sdkSource.replaceAll("</script", "<\\/script")}</script>`;
     // Put our head first so the CSP and SDK apply before any author code.
     const doc = /<head[^>]*>/i.test(body)
@@ -178,6 +217,7 @@ export class ObjectHost {
   }
 
   unregister(id: string) {
+    this.text.gone(id);
     const f = this.frames.get(id);
     if (f?.appWindow?.timer) clearTimeout(f.appWindow.timer);
     this.frames.delete(id);
@@ -265,6 +305,9 @@ export class ObjectHost {
         if (msg.key === "PageDown" || msg.key === "ArrowRight" || msg.key === "ArrowDown") this.c.next();
         else if (msg.key === "PageUp" || msg.key === "ArrowLeft" || msg.key === "ArrowUp") this.c.prev();
         else if (msg.key === "Escape") this.c.setTool("pen");
+        break;
+      case "words":
+        this.text.message(id, msg);
         break;
       case "log":
         console.log(`[object ${f.item.title}]`, msg.level, msg.message);

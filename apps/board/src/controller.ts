@@ -263,6 +263,7 @@ export class Controller {
   setMode(m: Mode) {
     const prev = mode();
     if (m === prev) return;
+    this.objects.text.end();
     // The embedded viewer (rupok.app/embed/) is read-only for good: never the editor in another site's frame.
     if (embedEntry && m !== "view") return;
     if (m === "teach") this.modeBeforeTeach = prev;
@@ -735,7 +736,9 @@ export class Controller {
     // Tap a Smart Object to use it (its buttons and sliders take the next
     // taps): with the Hand tool, or with Select once it is already selected,
     // the way a second click opens a text box. Dragging still pans or moves it.
-    let tapObj: { id: string; x: number; y: number } | null = null;
+    // In Prepare with Select, a tap on its words types over them, and only a
+    // tap on something to use (a button, a slider, a canvas) uses it.
+    let tapObj: { it: DomItem; x: number; y: number; use: boolean } | null = null;
     el.addEventListener("pointerdown", (e) => {
       tapObj = null;
       const t = tool();
@@ -743,21 +746,26 @@ export class Controller {
       const hit = this.itemAt(e.clientX, e.clientY);
       if (hit?.kind !== "object") return;
       const sel = selectionIds();
-      if (t === "hand" || (sel.length === 1 && sel[0] === hit.id)) tapObj = { id: hit.id, x: e.clientX, y: e.clientY };
+      tapObj = { it: hit, x: e.clientX, y: e.clientY, use: t === "hand" || (sel.length === 1 && sel[0] === hit.id) };
     }, { capture: true });
     el.addEventListener("pointerup", (e) => {
       const t = tapObj;
       tapObj = null;
       if (!t || Math.hypot(e.clientX - t.x, e.clientY - t.y) > 8) return;
-      this.board.select_json("[]");
-      this.objects.activate(t.id);
-      showToast("Using the Smart Object: tap its buttons. Pick a pen to write again.", 3200);
+      const use = () => {
+        if (!t.use) return;
+        this.board.select_json("[]");
+        this.objects.activate(t.it.id);
+        showToast("Using the Smart Object: tap its buttons. Pick a pen to write again.", 3200);
+      };
+      if (mode() === "prepare" && tool() === "lasso" && !t.it.locked) this.objects.text.tap(t.it.id, ...this.inItem(t.it, t.x, t.y), use);
+      else use();
     });
     el.addEventListener("dblclick", (e) => {
       // Double-click a text item to edit it.
       const hit = this.itemAt(e.clientX, e.clientY);
       if (hit?.kind === "text" && !hit.stamp && !hit.locked) setEditingText(hit.id);
-      else if (hit?.kind === "object") this.objects.activate(hit.id);
+      else if (hit?.kind === "object" && !this.objects.text.busy()) this.objects.activate(hit.id);
     });
 
     this.root.addEventListener(
@@ -829,17 +837,22 @@ export class Controller {
     return (this.rect ??= this.root.getBoundingClientRect());
   }
 
-  itemAt(clientX: number, clientY: number): DomItem | undefined {
+  /** A point of the screen in an item's own box, from its top-left corner.
+   * A turned item turns about the middle of its box. */
+  private inItem(it: DomItem, clientX: number, clientY: number): [number, number] {
     const r = this.root.getBoundingClientRect();
     const [cx, cy, z] = this.board.camera();
-    const wx = cx + (clientX - r.left) / z;
-    const wy = cy + (clientY - r.top) / z;
+    const dx = cx + (clientX - r.left) / z - it.x - it.w / 2;
+    const dy = cy + (clientY - r.top) / z - it.y - it.h / 2;
+    const [c, s] = [Math.cos(it.rot || 0), Math.sin(it.rot || 0)];
+    return [dx * c + dy * s + it.w / 2, dy * c - dx * s + it.h / 2];
+  }
+
+  itemAt(clientX: number, clientY: number): DomItem | undefined {
     return [...items].reverse().find((it) => {
       if (it.kind === "fill") return false;
-      // Into the item's own frame: it turns about the middle of its box.
-      const [dx, dy] = [wx - it.x - it.w / 2, wy - it.y - it.h / 2];
-      const [c, s] = [Math.cos(it.rot || 0), Math.sin(it.rot || 0)];
-      return Math.abs(dx * c + dy * s) <= it.w / 2 && Math.abs(dy * c - dx * s) <= it.h / 2;
+      const [x, y] = this.inItem(it, clientX, clientY);
+      return x >= 0 && x <= it.w && y >= 0 && y <= it.h;
     });
   }
 

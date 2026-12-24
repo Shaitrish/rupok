@@ -1,5 +1,6 @@
 import { initShapes } from "./shapes";
 import { Show, createEffect, createSignal, onMount } from "solid-js";
+import { editingWords } from "./objectText";
 import { controller } from "./controller";
 import World from "./components/World";
 import Dock from "./components/Dock";
@@ -199,7 +200,7 @@ export default function App() {
         <canvas class="ink" ref={canvas} />
         {/* The wet tile: the ink being written, a small canvas the renderer moves under the pen. */}
         <canvas class="ink-wet" ref={wet} width="16" height="16" />
-        <div class="input-layer" classList={{ interact: tool() === "interact" }} ref={input} style={{ cursor: cursorFor(tool()) }} />
+        <div class="input-layer" classList={{ interact: tool() === "interact" || !!editingWords() }} ref={input} style={{ cursor: cursorFor(tool()) }} />
         <div class="eraser-cursor" ref={eraser} style={{ display: "none", width: `${sizes().eraser ?? 64}px`, height: `${sizes().eraser ?? 64}px` }} />
         <GestureLayer onSettings={openSettings} />
         {/* Voice text: speak, and the words go on the board (voice/board.ts). */}

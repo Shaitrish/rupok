@@ -845,11 +845,7 @@ export default function Dock(props: { onSettings?: (section?: string) => void })
     controller.setTool(back?.tool ?? "lasso");
     setEditFrom(back ? null : from);
     if (back) return;
-    // A page that is all Smart Object has no text or picture of its own to tap.
-    const live = items.some((i) => i.kind === "object") && !items.some((i) => i.kind === "text" || i.kind === "image");
-    showToast(live
-      ? "This slide is a Smart Object: tap it to move or resize it, and ask the AI to change its words or pictures."
-      : "Tap a picture or text to change it, then tap Done.", live ? 6000 : 4000);
+    showToast("Tap the words or a picture to change them, then tap Done.", 4000);
   };
   /** Never lit like a tool: while editing it is the way out, and only the tool in hand is lit. */
   const EditButton = () => (
