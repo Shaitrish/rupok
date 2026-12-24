@@ -155,7 +155,7 @@ impl<S: InkSink> Engine<S> {
     /// font, images and objects their box. `commit: false` previews the ink
     /// (the UI previews boxes); `true` is one undo step.
     pub fn scale_selection(&mut self, to: [f64; 4], commit: bool) -> bool {
-        if self.read_only || !to.iter().all(|v| v.is_finite()) {
+        if self.read_only || !to.iter().all(|v| v.is_finite()) || self.any_locked(&self.selection) {
             return false;
         }
         let Some(b) = self.scene.bounds_of(&self.selection) else {
@@ -229,14 +229,19 @@ impl<S: InkSink> Engine<S> {
                 ItemData::Text(t) => {
                     let g = t.geom;
                     let a = map([g.x, g.y]);
+                    let upright = BoxGeom {
+                        x: a[0],
+                        y: a[1],
+                        w: (g.w * k).max(1.0),
+                        h: (g.h * k).max(1.0),
+                        rot: g.rot,
+                    };
                     e.boxes.push((
                         id,
-                        BoxGeom {
-                            x: a[0],
-                            y: a[1],
-                            w: (g.w * k).max(1.0),
-                            h: (g.h * k).max(1.0),
-                            rot: g.rot,
+                        if g.rot == 0.0 {
+                            upright
+                        } else {
+                            turned(&g, map, k)
                         },
                         Some((t.size * k).clamp(4.0, 2000.0)),
                     ));
@@ -245,6 +250,10 @@ impl<S: InkSink> Engine<S> {
                     let Some(g) = box_geom(other) else {
                         continue;
                     };
+                    if g.rot != 0.0 {
+                        e.boxes.push((id, turned(&g, map, k), None));
+                        continue;
+                    }
                     let (a, b) = (map([g.x, g.y]), map([g.x + g.w, g.y + g.h]));
                     e.boxes.push((
                         id,
@@ -316,6 +325,20 @@ impl<S: InkSink> Engine<S> {
             }
         }
         self.dirty = true;
+    }
+}
+
+/// A turned box in a scaled selection: its centre moves with the rest and it
+/// grows by the mean scale, so it keeps its angle and its shape.
+fn turned(g: &BoxGeom, map: impl Fn([f64; 2]) -> [f64; 2], k: f64) -> BoxGeom {
+    let c = map([g.x + g.w / 2.0, g.y + g.h / 2.0]);
+    let (w, h) = ((g.w * k).max(1.0), (g.h * k).max(1.0));
+    BoxGeom {
+        x: c[0] - w / 2.0,
+        y: c[1] - h / 2.0,
+        w,
+        h,
+        rot: g.rot,
     }
 }
 

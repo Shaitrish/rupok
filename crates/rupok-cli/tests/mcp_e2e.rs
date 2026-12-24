@@ -242,6 +242,10 @@ fn mcp_server_over_stdio() {
         "align_items",
         "restyle_items",
         "scale_items",
+        "edit_image",
+        "rotate_items",
+        "lock_items",
+        "duplicate_items",
         "group_items",
         "bring_to_front",
         "send_to_back",
@@ -307,6 +311,41 @@ fn mcp_server_over_stdio() {
     let r = c.call(
         "update_text",
         json!({ "path": f, "page": 2, "item_id": text, "text": "Leaf cell" }),
+    );
+    assert_ne!(r["isError"], true, "{r}");
+    let r = c.call(
+        "restyle_items",
+        json!({ "path": f, "page": 2, "item_ids": [text], "font": "serif", "weight": 700, "align": "center" }),
+    );
+    assert_ne!(r["isError"], true, "{r}");
+    let r = c.call(
+        "rotate_items",
+        json!({ "path": f, "page": 2, "item_ids": [text], "to": 12 }),
+    );
+    assert_ne!(r["isError"], true, "{r}");
+    let copy = structured(&c.call(
+        "duplicate_items",
+        json!({ "path": f, "page": 2, "item_ids": [text] }),
+    ));
+    let copy = copy["item_ids"][0].as_str().unwrap().to_string();
+    let r = c.call(
+        "lock_items",
+        json!({ "path": f, "page": 2, "item_ids": [copy] }),
+    );
+    assert_ne!(r["isError"], true, "{r}");
+    // Locked: both delete tools refuse it.
+    let r = c.call(
+        "delete_item",
+        json!({ "path": f, "page": 2, "item_id": copy }),
+    );
+    assert_eq!(r["isError"], true, "{r}");
+    c.call(
+        "lock_items",
+        json!({ "path": f, "page": 2, "item_ids": [copy], "locked": false }),
+    );
+    let r = c.call(
+        "delete_items",
+        json!({ "path": f, "page": 2, "item_ids": [copy] }),
     );
     assert_ne!(r["isError"], true, "{r}");
     // a custom SVG stamp with behaviour, and a Smart stamp, placed in the file

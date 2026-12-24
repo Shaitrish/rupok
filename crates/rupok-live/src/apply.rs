@@ -34,6 +34,22 @@ const OUTLINE_TEXT_CHARS: usize = 4_000;
 /// Largest step a Smart Object without declared steps may be moved to.
 const MAX_STEPS: u32 = 500;
 
+/// Refuse to change items the teacher locked.
+pub(crate) fn check_unlocked<'a>(items: impl IntoIterator<Item = &'a Item>) -> Result<()> {
+    let held: Vec<&str> = items
+        .into_iter()
+        .filter(|i| i.locked)
+        .map(|i| i.id.as_str())
+        .collect();
+    if held.is_empty() {
+        return Ok(());
+    }
+    Err(LiveError::Invalid(format!(
+        "locked: {}. Nothing was changed; unlock with lock_items (locked: false) first, if the teacher agrees",
+        held.join(", ")
+    )))
+}
+
 /// The board an op runs against.
 pub struct BoardCtx<'a> {
     pub pkg: &'a mut Package,
@@ -234,6 +250,10 @@ fn run(ctx: &mut BoardCtx<'_>, op: &Op, msg: &str, now: f64) -> Result<Outcome> 
         | Op::MoveItems { .. }
         | Op::AlignItems { .. }
         | Op::RestyleItems { .. }
+        | Op::EditImage(_)
+        | Op::RotateItems { .. }
+        | Op::LockItems { .. }
+        | Op::DuplicateItems { .. }
         | Op::ScaleItems { .. }
         | Op::GroupItems { .. }
         | Op::UngroupItems { .. }
@@ -388,6 +408,7 @@ fn run(ctx: &mut BoardCtx<'_>, op: &Op, msg: &str, now: f64) -> Result<Outcome> 
             };
             warnings.extend(placement_warning(&geom, info.frame));
             let data = ItemData::Text(TextData {
+                style: Default::default(),
                 hand: *hand,
                 latex: false,
                 geom,
@@ -424,6 +445,7 @@ fn run(ctx: &mut BoardCtx<'_>, op: &Op, msg: &str, now: f64) -> Result<Outcome> 
                     None,
                 );
                 let data = ItemData::Text(TextData {
+                    style: Default::default(),
                     hand: *hand,
                     latex: false,
                     geom: BoxGeom {
@@ -588,6 +610,7 @@ fn run(ctx: &mut BoardCtx<'_>, op: &Op, msg: &str, now: f64) -> Result<Outcome> 
             let kind = media.kind.clone();
             let src = media.src.clone();
             let data = ItemData::Image(rupok_core::ImageData {
+                edit: None,
                 geom,
                 asset: poster,
                 media: Some(media),
@@ -731,6 +754,7 @@ fn run(ctx: &mut BoardCtx<'_>, op: &Op, msg: &str, now: f64) -> Result<Outcome> 
         Op::DeleteItem { page, item_id } => {
             let (idx, info) = page_ref(ctx.lesson, ctx.page_id, *page)?;
             let item = find_item(ctx.lesson, &info, idx, item_id)?;
+            check_unlocked(std::slice::from_ref(&item))?;
             tag(ctx.lesson, msg);
             ctx.lesson
                 .remove_items(&info.id, std::slice::from_ref(&item.id))?;
@@ -782,6 +806,7 @@ fn run(ctx: &mut BoardCtx<'_>, op: &Op, msg: &str, now: f64) -> Result<Outcome> 
             let (idx, info) = page_ref(ctx.lesson, ctx.page_id, *page)?;
             let items = ctx.lesson.items(&info.id)?;
             let chosen: Vec<&Item> = items.iter().filter(|i| item_ids.contains(&i.id)).collect();
+            check_unlocked(chosen.iter().copied())?;
             let missing: Vec<&str> = item_ids
                 .iter()
                 .filter(|id| !items.iter().any(|i| &i.id == *id))
@@ -845,6 +870,7 @@ fn run(ctx: &mut BoardCtx<'_>, op: &Op, msg: &str, now: f64) -> Result<Outcome> 
                 rot: 0.0,
             };
             let data = ItemData::Text(TextData {
+                style: Default::default(),
                 hand: false,
                 latex: false,
                 geom,
@@ -1052,7 +1078,7 @@ pub(crate) fn geometry_of(g: &BoxGeom) -> Geometry {
         y: r1(g.y),
         w: r1(g.w),
         h: r1(g.h),
-        rot: r1(g.rot),
+        rot: (g.rot * 1e4).round() / 1e4,
     }
 }
 
@@ -1091,6 +1117,15 @@ pub struct ItemOutline {
     pub points: Option<usize>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub group: Option<String>,
+    /// Locked: refuse to change it until `lock_items` unlocks it.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub locked: bool,
+    /// A text item's font, weight, alignment and spacing, when it sets any.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub text_style: Option<rupok_core::TextStyle>,
+    /// How an edited picture was made (`edit_image`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub edit: Option<rupok_core::PictureEdit>,
     /// Seconds since the item was made (handwriting "just now" is small).
     pub age_s: f64,
 }
@@ -1144,6 +1179,9 @@ pub fn item_outline(item: &Item, pkg: &Package, now_ms: f64) -> ItemOutline {
         shape: None,
         points: None,
         group: item.group.clone(),
+        locked: item.locked,
+        text_style: None,
+        edit: None,
         age_s: ((now_ms - item.created) / 1000.0).max(0.0).round(),
     };
     match &item.data {
@@ -1166,10 +1204,12 @@ pub fn item_outline(item: &Item, pkg: &Package, now_ms: f64) -> ItemOutline {
             o.text = Some(truncate(&t.text, OUTLINE_TEXT_CHARS));
             o.font_size = Some(t.size);
             o.color = Some(color_hex(t.color));
+            o.text_style = (!t.style.is_plain()).then(|| t.style.clone());
         }
         ItemData::Image(i) => {
             o.geometry = geometry_of(&i.geom);
             o.asset = Some(i.asset.clone());
+            o.edit = i.edit.clone();
             if let Some(m) = &i.media {
                 o.title = Some(m.title.clone()).filter(|t| !t.is_empty());
                 o.media = Some(m.clone());

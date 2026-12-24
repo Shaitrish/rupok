@@ -9,15 +9,15 @@
 
 use std::collections::BTreeMap;
 
-use rupok_core::{BoxGeom, Edits, Frame, Item, ItemData, NewItem, StrokeData};
+use rupok_core::{BoxGeom, Edits, Frame, Item, ItemData, NewItem, StrokeData, TextStyle};
 use rupok_ink::{Brush, StrokePoint};
 use serde_json::{Value, json};
 
 use crate::apply::{
-    BoardCtx, LiveError, Outcome, color_hex, finite, geometry_of, page_index, page_ref,
-    parse_color, positive, tag, union_bounds,
+    BoardCtx, LiveError, Outcome, check_unlocked, color_hex, finite, geometry_of, page_index,
+    page_ref, parse_color, positive, tag, union_bounds,
 };
-use crate::op::{Op, StrokeArg};
+use crate::op::{EditImageArgs, Op, StrokeArg};
 
 type Result<T> = std::result::Result<T, LiveError>;
 
@@ -118,6 +118,24 @@ pub(crate) fn run(ctx: &mut BoardCtx<'_>, op: &Op, msg: &str, now: f64) -> Resul
             msg,
         ),
         Op::RestyleItems { .. } => restyle(ctx, op, msg),
+        Op::EditImage(a) => edit_image(ctx, a, msg),
+        Op::RotateItems {
+            page,
+            item_ids,
+            to,
+            by,
+        } => rotate(ctx, *page, item_ids, *to, *by, msg),
+        Op::LockItems {
+            page,
+            item_ids,
+            locked,
+        } => lock(ctx, *page, item_ids, locked.unwrap_or(true), msg),
+        Op::DuplicateItems {
+            page,
+            item_ids,
+            dx,
+            dy,
+        } => duplicate(ctx, *page, item_ids, [*dx, *dy], msg, now),
         Op::ScaleItems {
             page,
             item_ids,
@@ -243,20 +261,33 @@ pub(crate) fn run(ctx: &mut BoardCtx<'_>, op: &Op, msg: &str, now: f64) -> Resul
             if let Some(v) = y {
                 g.y = finite("y", *v)?;
             }
+            // A width is where the text wraps: the box keeps it from now on.
+            let boxed = w.is_some() || t.style.align.is_some();
             if let Some(v) = w {
-                g.w = positive("w", *v)?;
+                g.w = positive("w", *v)?.max(new_size.unwrap_or(t.size));
+                if t.style.align.is_none() {
+                    let style = TextStyle {
+                        align: Some("left".into()),
+                        ..t.style.clone()
+                    };
+                    e.text_styles.push((item.id.clone(), style, t.hand));
+                }
             }
             // New words or a new size are fitted inside the page like
             // `add_text` (fit.rs), within the box's width; an edit never
             // spills onto a new page.
             let mut warnings = Vec::new();
-            if text.is_some() || size.is_some() {
+            if text.is_some() || size.is_some() || w.is_some() {
                 let frame = info.frame.unwrap_or(Frame::SLIDE_16_9);
                 let words = text.as_deref().unwrap_or(&t.text);
                 let want = new_size.unwrap_or(t.size);
                 let f = crate::fit::fit_text(words, want, g.x, g.y, Some(g.w), frame, None);
                 if f.rest.is_none() {
+                    let keep = g.w;
                     (g.x, g.y, g.w, g.h) = (f.x, f.y, f.w, f.h);
+                    if boxed {
+                        g.w = keep;
+                    }
                     if (f.size - want).abs() > 0.01 {
                         new_size = Some(f.size);
                     }
@@ -433,6 +464,8 @@ fn duplicate_pages(ctx: &mut BoardCtx<'_>, pages: &[u32], msg: &str) -> Result<O
 // ------------------------------------------------------------------ items
 
 /// The page and the listed items on it; every id must be there.
+/// The items an op is about to change: at least one, all on the page, none
+/// locked.
 fn resolve(
     ctx: &BoardCtx<'_>,
     page: Option<u32>,
@@ -443,7 +476,9 @@ fn resolve(
             "item_ids must list items (ids from get_current_page or get_selection)".into(),
         ));
     }
-    resolve_allow_empty(ctx, page, ids)
+    let found = resolve_allow_empty(ctx, page, ids)?;
+    check_unlocked(&found.2)?;
+    Ok(found)
 }
 
 fn resolve_allow_empty(
@@ -638,6 +673,11 @@ fn restyle(ctx: &mut BoardCtx<'_>, op: &Op, msg: &str) -> Result<Outcome> {
         opacity,
         dashed,
         text_size,
+        font,
+        weight,
+        align,
+        line_height,
+        letter_spacing,
     } = op
     else {
         return Err(LiveError::Unsupported(op.name()));
@@ -672,12 +712,64 @@ fn restyle(ctx: &mut BoardCtx<'_>, op: &Op, msg: &str) -> Result<Outcome> {
         && opacity.is_none()
         && dashed.is_none()
         && text_size.is_none()
+        && font.is_none()
+        && weight.is_none()
+        && align.is_none()
+        && line_height.is_none()
+        && letter_spacing.is_none()
     {
         return Err(LiveError::Invalid(
-            "nothing to change: give color, width, brush, fill, opacity, dashed or text_size"
+            "nothing to change: give color, width, brush, fill, opacity, dashed, text_size, font, weight, align, line_height or letter_spacing"
                 .into(),
         ));
     }
+    if let Some(f) = font
+        && !matches!(f.as_str(), "default" | "hand")
+        && !TextStyle::FONTS.contains(&f.as_str())
+    {
+        return Err(LiveError::Invalid(format!(
+            "font must be default, {} or hand; got `{f}`",
+            TextStyle::FONTS.join(", ")
+        )));
+    }
+    if let Some(a) = align
+        && !matches!(a.as_str(), "left" | "center" | "right")
+    {
+        return Err(LiveError::Invalid(format!(
+            "align must be left, center or right; got `{a}` (to line items up with each other use align_items)"
+        )));
+    }
+    if weight.is_some_and(|w| !(100..=900).contains(&w)) {
+        return Err(LiveError::Invalid("weight must be 100 to 900".into()));
+    }
+    range("line_height", *line_height, 0.8, 3.0)?;
+    range("letter_spacing", *letter_spacing, -0.1, 1.0)?;
+    // What the text looks like afterwards; the board's own look is stored as
+    // no key at all.
+    let restyled_text = |t: &rupok_core::TextData| -> (TextStyle, bool) {
+        let mut s = t.style.clone();
+        let mut hand = t.hand;
+        if let Some(f) = font {
+            hand = f == "hand";
+            s.font = TextStyle::FONTS.contains(&f.as_str()).then(|| f.clone());
+        }
+        if let Some(w) = weight {
+            s.weight = (*w != 500).then_some(*w);
+        }
+        if let Some(a) = align {
+            // Text without the key is at the left already, in no set width.
+            if a != "left" || s.align.is_some() {
+                s.align = Some(a.clone());
+            }
+        }
+        if let Some(l) = line_height {
+            s.line = ((l - 1.25).abs() > 1e-6).then_some(*l);
+        }
+        if let Some(l) = letter_spacing {
+            s.spacing = (l.abs() > 1e-6).then_some(*l);
+        }
+        (s, hand)
+    };
     let mut e = Edits::default();
     let mut skipped: Vec<Value> = Vec::new();
     for it in &chosen {
@@ -728,13 +820,27 @@ fn restyle(ctx: &mut BoardCtx<'_>, op: &Op, msg: &str) -> Result<Outcome> {
                     && (sz - t.size).abs() > 1e-6
                 {
                     let k = sz / t.size.max(1.0);
-                    let g = BoxGeom {
-                        w: (t.geom.w * k).max(1.0),
-                        h: (t.geom.h * k).max(1.0),
-                        ..t.geom
+                    let g = if t.style.align.is_some() {
+                        // Set in its box: the words wrap again in that width.
+                        let (_, h) =
+                            crate::fit::block(&crate::fit::wrap(&t.text, sz, t.geom.w), sz);
+                        BoxGeom { h, ..t.geom }
+                    } else {
+                        BoxGeom {
+                            w: (t.geom.w * k).max(1.0),
+                            h: (t.geom.h * k).max(1.0),
+                            ..t.geom
+                        }
                     };
                     e.boxes.push((it.id.clone(), g, Some(sz)));
                     touched = true;
+                }
+                if t.stamp.is_none() {
+                    let (style, hand) = restyled_text(t);
+                    if style != t.style || hand != t.hand {
+                        e.text_styles.push((it.id.clone(), style, hand));
+                        touched = true;
+                    }
                 }
                 if !touched {
                     skipped.push(json!({ "item_id": it.id, "kind": "text" }));
@@ -745,7 +851,7 @@ fn restyle(ctx: &mut BoardCtx<'_>, op: &Op, msg: &str) -> Result<Outcome> {
     }
     if e.is_empty() {
         return Err(LiveError::Invalid(format!(
-            "nothing changed: the items already look like that, or are images or Smart Objects, which have no ink style ({} skipped)",
+            "nothing changed: the items already look like that, or are images (use edit_image) or Smart Objects, which have no ink style ({} skipped)",
             skipped.len()
         )));
     }
@@ -755,6 +861,7 @@ fn restyle(ctx: &mut BoardCtx<'_>, op: &Op, msg: &str) -> Result<Outcome> {
         .map(|(id, _)| id)
         .chain(e.text_colors.iter().map(|(id, _)| id))
         .chain(e.boxes.iter().map(|(id, _, _)| id))
+        .chain(e.text_styles.iter().map(|(id, _, _)| id))
         .collect();
     touched.sort();
     touched.dedup();
@@ -765,6 +872,229 @@ fn restyle(ctx: &mut BoardCtx<'_>, op: &Op, msg: &str) -> Result<Outcome> {
         "restyled": restyled,
         "skipped": skipped,
     })))
+}
+
+fn range(name: &str, v: Option<f64>, lo: f64, hi: f64) -> Result<()> {
+    if v.is_some_and(|v| !(lo..=hi).contains(&v)) {
+        return Err(LiveError::Invalid(format!(
+            "{name} must be between {lo} and {hi}"
+        )));
+    }
+    Ok(())
+}
+
+/// Write a picture the board has finished (`baked`): the new asset, how it
+/// was made and its box, as one change. Without `baked` the board app has to
+/// draw it first (`apps/board/src/pictures.ts`).
+fn edit_image(ctx: &mut BoardCtx<'_>, a: &EditImageArgs, msg: &str) -> Result<Outcome> {
+    let Some(b) = &a.baked else {
+        return Err(LiveError::Unsupported("edit_image"));
+    };
+    let (idx, info, chosen) = resolve(ctx, a.page, std::slice::from_ref(&a.item_id))?;
+    let item = &chosen[0];
+    let ItemData::Image(i) = &item.data else {
+        return Err(LiveError::Invalid(format!(
+            "item `{}` is a {}, not a picture",
+            item.id,
+            item.data.kind()
+        )));
+    };
+    if i.media.is_some() {
+        return Err(LiveError::Invalid(
+            "this picture is the poster of a video, audio clip or web page and cannot be edited"
+                .into(),
+        ));
+    }
+    let g = b.geom.unwrap_or(i.geom);
+    if ![g.x, g.y, g.w, g.h, g.rot].iter().all(|v| v.is_finite()) || g.w <= 0.0 || g.h <= 0.0 {
+        return Err(LiveError::Invalid("the picture's box is not valid".into()));
+    }
+    if b.edit.as_ref().is_some_and(|e| !e.is_valid()) {
+        return Err(LiveError::Invalid("the picture's edit is not valid".into()));
+    }
+    let src = b.edit.as_ref().map(|e| e.src.as_str());
+    for name in std::iter::once(b.asset.as_str()).chain(src) {
+        if !ctx.pkg.assets.contains_key(name) {
+            return Err(LiveError::NotFound(format!(
+                "picture `{name}` is not in this lesson"
+            )));
+        }
+    }
+    if b.asset == i.asset && b.edit == i.edit && g == i.geom {
+        return Err(LiveError::Invalid(
+            "nothing to change: the picture already looks like that".into(),
+        ));
+    }
+    let mut e = Edits {
+        pictures: vec![(item.id.clone(), b.asset.clone(), b.edit.clone())],
+        ..Default::default()
+    };
+    if g != i.geom {
+        e.boxes.push((item.id.clone(), g, None));
+    }
+    commit(ctx, &info.id, &e, msg)?;
+    Ok(Outcome::changed(json!({
+        "page": idx + 1,
+        "item_id": item.id,
+        "geometry": geometry_of(&g),
+        "edit": b.edit,
+    })))
+}
+
+/// Turn box items about their own centre. Ink has no angle of its own.
+fn rotate(
+    ctx: &mut BoardCtx<'_>,
+    page: Option<u32>,
+    ids: &[String],
+    to: Option<f64>,
+    by: Option<f64>,
+    msg: &str,
+) -> Result<Outcome> {
+    let turn = |rot: f64| -> Result<f64> {
+        let deg = match (to, by) {
+            (Some(to), None) => finite("to", to)?,
+            (None, Some(by)) => rot.to_degrees() + finite("by", by)?,
+            _ => {
+                return Err(LiveError::Invalid(
+                    "give `to` (the angle) or `by` (how much to turn), in degrees clockwise".into(),
+                ));
+            }
+        };
+        // -180..180, and no 1e-16 left over from a full turn.
+        let deg = (deg + 180.0).rem_euclid(360.0) - 180.0;
+        Ok(((deg * 1e4).round() / 1e4).to_radians())
+    };
+    let (idx, info, chosen) = resolve(ctx, page, ids)?;
+    turn(0.0)?;
+    let mut e = Edits::default();
+    let mut skipped: Vec<Value> = Vec::new();
+    for it in &chosen {
+        let g = match &it.data {
+            ItemData::Text(t) => t.geom,
+            ItemData::Image(i) => i.geom,
+            ItemData::Object(o) => o.geom,
+            ItemData::Stroke(_) => {
+                skipped.push(json!({ "item_id": it.id, "kind": "stroke" }));
+                continue;
+            }
+        };
+        let rot = turn(g.rot)?;
+        e.boxes.push((it.id.clone(), BoxGeom { rot, ..g }, None));
+    }
+    if e.is_empty() {
+        return Err(LiveError::Invalid(
+            "ink and shapes cannot be turned; only text, stamps, pictures and Smart Objects can"
+                .into(),
+        ));
+    }
+    commit(ctx, &info.id, &e, msg)?;
+    Ok(Outcome::changed(json!({
+        "page": idx + 1,
+        "turned": e.boxes.len(),
+        "rot_degrees": e.boxes[0].1.rot.to_degrees().round(),
+        "skipped": skipped,
+    })))
+}
+
+/// Lock or unlock items, each with its whole group: half a locked group
+/// could be selected but not moved.
+fn lock(
+    ctx: &mut BoardCtx<'_>,
+    page: Option<u32>,
+    ids: &[String],
+    on: bool,
+    msg: &str,
+) -> Result<Outcome> {
+    let (idx, info, chosen) = resolve_allow_empty(ctx, page, ids)?;
+    let groups: Vec<&String> = chosen.iter().filter_map(|i| i.group.as_ref()).collect();
+    let e = Edits {
+        locks: ctx
+            .lesson
+            .items(&info.id)?
+            .iter()
+            .filter(|i| {
+                i.locked != on
+                    && (ids.contains(&i.id)
+                        || i.group.as_ref().is_some_and(|g| groups.contains(&g)))
+            })
+            .map(|i| (i.id.clone(), on))
+            .collect(),
+        ..Default::default()
+    };
+    if e.is_empty() {
+        return Err(LiveError::Invalid(format!(
+            "nothing to change: give items that are not {} yet",
+            if on { "locked" } else { "unlocked" }
+        )));
+    }
+    commit(ctx, &info.id, &e, msg)?;
+    Ok(Outcome::changed(json!({
+        "page": idx + 1,
+        "items": e.locks.len(),
+        "locked": on,
+    })))
+}
+
+/// Copy items in place, `d` away, in their own groups and unlocked.
+fn duplicate(
+    ctx: &mut BoardCtx<'_>,
+    page: Option<u32>,
+    ids: &[String],
+    d: [Option<f64>; 2],
+    msg: &str,
+    now: f64,
+) -> Result<Outcome> {
+    let dx = finite("dx", d[0].unwrap_or(32.0))?;
+    let dy = finite("dy", d[1].unwrap_or(32.0))?;
+    if ids.is_empty() {
+        return Err(LiveError::Invalid(
+            "item_ids must list items (ids from get_current_page or get_selection)".into(),
+        ));
+    }
+    let (idx, info, chosen) = resolve_allow_empty(ctx, page, ids)?;
+    let mut groups: BTreeMap<String, String> = BTreeMap::new();
+    let mut add = Vec::with_capacity(chosen.len());
+    for (n, it) in chosen.iter().enumerate() {
+        let mut data = it.data.clone();
+        match &mut data {
+            ItemData::Stroke(s) => {
+                s.offset = [s.offset[0] + dx as f32, s.offset[1] + dy as f32];
+                // A copied connector starts free: its links name the originals.
+                if let Some(g) = s.geom.as_mut() {
+                    g.from = None;
+                    g.to = None;
+                }
+            }
+            ItemData::Text(rupok_core::TextData { geom, .. })
+            | ItemData::Image(rupok_core::ImageData { geom, .. })
+            | ItemData::Object(rupok_core::ObjectData { geom, .. }) => {
+                geom.x += dx;
+                geom.y += dy;
+            }
+        }
+        let group = it.group.as_ref().map(|g| {
+            groups
+                .entry(g.clone())
+                .or_insert_with(|| ctx.lesson.new_group_id())
+                .clone()
+        });
+        add.push(NewItem {
+            data,
+            created: now + n as f64,
+            group,
+            z: None,
+        });
+    }
+    let e = Edits {
+        add,
+        ..Default::default()
+    };
+    let new = commit(ctx, &info.id, &e, msg)?;
+    let current = page_index(ctx.lesson, ctx.page_id) == Some(idx);
+    Ok(Outcome {
+        select: current.then(|| new.clone()),
+        ..Outcome::changed(json!({ "page": idx + 1, "item_ids": new }))
+    })
 }
 
 /// Scale about the centre of the items' bounds. A uniform scale maps a

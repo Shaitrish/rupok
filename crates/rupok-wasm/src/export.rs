@@ -19,7 +19,7 @@
 //! Pencil grain and chalk dust are drawn as the plain shape at a lower
 //! opacity.
 
-use rupok_core::{BoxGeom, Branding, Frame, ItemData, Lesson, PageBackground};
+use rupok_core::{BoxGeom, Branding, Frame, ItemData, Lesson, PageBackground, TextStyle};
 use rupok_format::Package;
 use rupok_ink::brush::GLOW_RADII;
 use rupok_ink::{Brush, StrokePoint};
@@ -521,6 +521,8 @@ enum ExportItem<'a> {
         /// Rotation in radians about the box centre.
         #[serde(skip_serializing_if = "is_zero")]
         rot: f64,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        style: Option<&'a TextStyle>,
     },
     Image {
         rect: [f64; 4],
@@ -528,6 +530,8 @@ enum ExportItem<'a> {
         /// A media item's poster: what plays, and the link to print.
         #[serde(skip_serializing_if = "Option::is_none")]
         media: Option<ExportMedia<'a>>,
+        #[serde(skip_serializing_if = "is_zero")]
+        rot: f64,
     },
     Object {
         id: &'a str,
@@ -645,6 +649,7 @@ pub fn page_export_json(lesson: &Lesson, pkg: &Package, index: usize, strokes: b
                 hand: t.hand,
                 stamp: t.stamp.as_deref(),
                 rot: t.geom.rot,
+                style: crate::engine::styled(t),
             },
             ItemData::Image(i) => ExportItem::Image {
                 rect: rect(&i.geom),
@@ -654,6 +659,7 @@ pub fn page_export_json(lesson: &Lesson, pkg: &Package, index: usize, strokes: b
                     title: &m.title,
                     url: rupok_format::media::media_link(m).map(|l| l.url),
                 }),
+                rot: i.geom.rot,
             },
             ItemData::Object(o) => ExportItem::Object {
                 id: &it.id,
@@ -998,6 +1004,7 @@ mod tests {
                 &[
                     rupok_core::NewItem {
                         data: ItemData::Text(rupok_core::TextData {
+                            style: Default::default(),
                             hand: false,
                             latex: false,
                             geom: BoxGeom {
