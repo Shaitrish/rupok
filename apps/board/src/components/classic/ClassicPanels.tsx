@@ -19,7 +19,7 @@ import type { AnyIconName } from "../Icon";
 import { MODES, TOOLBAR_ITEMS, type ToolbarItem } from "../../modes";
 import * as platform from "../../platform";
 import {
-  camera, canRedo, canUndo, hex, isView, mode, prefs, selectionIds, selectionMeta, setPrefs, studentEntry, tool,
+  camera, canRedo, canUndo, hex, isView, mode, prefs, selectionIds, selectionMeta, setPrefs, showToast, studentEntry, tool,
 } from "../../state";
 import { FILE_EXT } from "../../brand";
 import { Icon } from "../Icon";
@@ -389,6 +389,7 @@ export function ModeMenu(props: { onClose: () => void }) {
             onClick={() => {
               props.onClose();
               controller.setMode(m.id);
+              if (m.id === "prepare") showToast("Prepare: with Select & move, tap a picture or text to edit it.", 4000);
             }}
           >
             <Icon name={m.icon} size={28} active={mode() === m.id} />

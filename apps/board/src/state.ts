@@ -1,3 +1,5 @@
+import type { TextStyle } from "./handFont";
+import type { PictureEdit } from "./pictureEdit";
 import { createSignal } from "solid-js";
 import { createStore } from "solid-js/store";
 import { APP_SLUG } from "./brand";
@@ -23,6 +25,12 @@ export interface DomItem {
   latex?: boolean;
   /** A text item in the handwritten face (handFont.ts). */
   hand?: boolean;
+  /** Face, weight, alignment and spacing of a text item (handFont.ts). */
+  style?: TextStyle;
+  /** How a picture was edited (pictureEdit.ts); `asset` is the result. */
+  edit?: PictureEdit;
+  /** Nothing moves, changes or erases it until it is unlocked. */
+  locked?: boolean;
   /** An image item that is the poster of a video, audio clip or web embed
    * (spec/rupok-format.md "Media items"); `asset` is the poster. */
   media?: MediaInfo;
@@ -77,9 +85,13 @@ export const [selection, setSelection] = createSignal<number[] | null>(null); //
 export const [selectionIds, setSelectionIds] = createSignal<string[]>([], {
   equals: (a, b) => a.length === b.length && a.every((x, i) => x === b[i]),
 });
+/** Lines a dragged item snapped to, flat `[x0, y0, x1, y1, …]` in world units (Prepare). */
+export const [guides, setGuides] = createSignal<number[]>([]);
 /** What the selection holds (from the engine), for the selection toolbar. */
 export const [selectionMeta, setSelectionMeta] = createSignal<{
   count: number; strokes: number; boxes: number; groups: number; grouped: boolean;
+  /** Something in it is locked. */
+  locked?: boolean;
   /** One resizable shape stroke: its geometric bounds [x0, y0, x1, y1] (world) and name. */
   shape?: number[] | null; shapeName?: string | null;
   /** An axes-and-curve graph "Make it live" can replace. */

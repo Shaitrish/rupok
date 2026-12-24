@@ -14,7 +14,7 @@
 import { type JSX, For, Match, Show, Switch, createEffect, createMemo, createSignal, on, onCleanup, onMount } from "solid-js";
 import { controller } from "../controller";
 import {
-  CORE_TOOLS, TOOLBAR_ITEMS, type DockConfig, type DockGroup, type DockSize, type ModeConfig, type ToolbarItem, layoutPins,
+  CORE_TOOLS, MODES, TOOLBAR_ITEMS, type DockConfig, type DockGroup, type DockSize, type ModeConfig, type ToolbarItem, layoutPins,
   ISLAND_PLACES, type IslandPlace, sanitizeMode,
 } from "../modes";
 import {
@@ -816,20 +816,23 @@ export default function Dock(props: { onSettings?: (section?: string) => void })
   const PopButton = (p: { kind: "menu" | "mode" | "toolbox" | "zoom" | "recognize" }) => {
     let btn!: HTMLButtonElement;
     const on = () => pop()?.kind === p.kind || (p.kind === "recognize" && prefs().smartShapes !== "off");
-    const icon = (): AnyIconName => iconOf(p.kind);
+    // The mode button wears the mode it is in: its icon and its name.
+    const now = () => (p.kind === "mode" ? MODES.find((m) => m.id === mode()) : undefined);
+    const icon = (): AnyIconName => now()?.icon ?? iconOf(p.kind);
     return (
       <button
         ref={btn}
         class="tool"
-        classList={{ on: on() }}
+        classList={{ on: on(), named: !!now() }}
         data-tour={p.kind === "menu" ? "menu" : undefined}
-        title={p.kind === "mode" ? `Mode: ${mode() === "view" ? "Student" : mode() === "teach" ? "Teach" : "Prepare"}  ·  F5 teaches` : tipOf(p.kind)}
-        aria-label={labelOf(p.kind)}
+        title={now() ? `Mode: ${now()!.label}  ·  F5 teaches` : tipOf(p.kind)}
+        aria-label={now() ? `Mode: ${now()!.label}` : labelOf(p.kind)}
         aria-haspopup={p.kind === "menu" ? "menu" : "dialog"}
         aria-expanded={pop()?.kind === p.kind}
         onClick={() => toggle(p.kind, btn)}
       >
         <Icon name={icon()} size={iconSize()} active={on()} />
+        <Show when={now()}>{(m) => <span class="tool-name">{m().label}</span>}</Show>
       </button>
     );
   };

@@ -118,7 +118,7 @@ const LABELS: Record<string, string> = {
   add_shape: "drew a shape", add_table: "drew a table",
   list_pages: "is reading the pages", move_pages: "moved pages", delete_pages: "deleted pages", duplicate_pages: "duplicated pages",
   set_page_title: "renamed a page", select_items: "selected items", move_items: "moved items", align_items: "aligned items",
-  restyle_items: "restyled items", scale_items: "resized items", group_items: "grouped items", ungroup_items: "ungrouped items",
+  restyle_items: "restyled items", scale_items: "resized items", edit_image: "edited a picture", rotate_items: "turned items", lock_items: "locked or unlocked items", duplicate_items: "duplicated items", group_items: "grouped items", ungroup_items: "ungrouped items",
   reorder_items: "reordered items", delete_items: "deleted items", draw_stroke: "drew on the board", update_text: "edited text",
   list_stamps: "is reading the stamps", create_stamp: "made a stamp", update_stamp: "changed a stamp", delete_stamp: "deleted a stamp",
   add_stamp: "placed a stamp", set_mode: "changed the mode", zoom_to: "zoomed", fit_page: "fitted the page",

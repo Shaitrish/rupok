@@ -39,6 +39,8 @@
 .island::-webkit-scrollbar { display: none; }
 .island .dock-cell { display: flex; flex: none; }
 .island .tool { width: var(--isl); height: var(--isl); color: var(--text); }
+.island .tool.named { width: auto; grid-auto-flow: column; gap: var(--s2); padding: 0 var(--s3); }
+.tool-name { font: 600 15px/1 var(--font); }
 .island .tool:disabled { color: var(--text-3); background: transparent; cursor: default; }
 /* The active tool is raised: a soft accent tile and the bold icon (colour is never the only cue). */
 .island .tool.on { background: var(--accent-3); color: var(--accent-11); box-shadow: inset 0 0 0 1.5px var(--accent-9); }
@@ -68,6 +70,7 @@
 }
 @media (max-width: 600px) {
   .islands { --isl: 44px; --tb-icon: 24px; --isl-pad: 4px; }
+  .tool-name { display: none; }
 }
 
 /* ------------------------------------------------------------ popovers */
@@ -259,7 +262,7 @@
 .sel-bar.vertical .btn .icon { width: 26px; height: 26px; }
 .sel-bar.vertical .vsep { width: 28px; height: 1px; margin: 2px auto; }
 .sel-bar.vertical .btn.totext span, .sel-bar.vertical .btn.totext .label { display: none; }
-.sel-bar.vertical .sel-palette, .sel-bar.vertical .sel-palette.up { top: 0; bottom: auto; left: calc(100% + var(--s2)); right: auto; }
+.sel-bar.vertical .sel-palette, .sel-bar.vertical .sel-palette.up { top: 0; bottom: auto; left: calc(100% + var(--s2)); right: auto; transform: none; }
 .sel-bar.vertical.pop-left .sel-palette, .sel-bar.vertical.pop-left .sel-palette.up { left: auto; right: calc(100% + var(--s2)); }
 
 /* ----------------------------------------------------- first-run choice */

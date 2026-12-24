@@ -33,22 +33,30 @@ const MAP = {
   share: "share-network", shrink: "arrows-in-simple", sidebar: "sidebar-simple", smartink: "scribble-loop", stamp: "stamp",
   star: "star", sun: "sun", text: "text-t", toolbox: "toolbox", totext: "text-aa",
   trash: "trash", undo: "arrow-u-up-left", ungroup: "selection-slash", up: "caret-up", video: "film-strip",
+  // Prepare's editing controls (EditControls.tsx).
+  crop: "crop", adjust: "sliders-horizontal", flipH: "flip-horizontal", flipV: "flip-vertical",
+  lock: "lock-simple", unlock: "lock-simple-open", back: "selection-background", arrange: "arrows-out-cardinal",
+  alignLeft: "align-left", alignCenter: "align-center-horizontal", alignRight: "align-right",
+  alignTop: "align-top", alignMiddle: "align-center-vertical", alignBottom: "align-bottom",
+  spreadH: "columns", spreadV: "rows",
+  textLeft: "text-align-left", textCenter: "text-align-center", textRight: "text-align-right",
   voiceText: "subtitles", volume: "speaker-high", zoomIn: "magnifying-glass-plus", zoomOut: "magnifying-glass-minus",
 };
 
 // Fill colour by meaning; anything not listed is mint (the accent).
 const HUE = {
   blue: ["select", "shapes", "rect", "ellipse", "file", "pages", "duplicate", "group", "ungroup", "front", "layers", "sidebar", "organise",
-    "fullscreen", "grow", "shrink", "image", "globe", "exit", "openLink", "insert", "zoomIn", "zoomOut", "search", "cube", "camera3d", "keyboard", "info", "share"],
+    "fullscreen", "grow", "shrink", "image", "globe", "exit", "openLink", "insert", "zoomIn", "zoomOut", "search", "cube", "camera3d", "keyboard", "info", "share",
+    "crop", "back", "arrange", "alignLeft", "alignCenter", "alignRight", "alignTop", "alignMiddle", "alignBottom", "spreadH", "spreadV"],
   sun: ["highlighter", "recognize", "help", "star", "sun", "moon", "celebrate"],
   red: ["eraser", "stamp", "trash", "broom", "duster", "laser", "heart", "mute", "pdf", "video"],
   orange: ["hand", "monitor", "audio", "volume", "pipette", "palette", "interact", "library"],
-  gray: ["settings", "restart", "replace", "print", "eye", "merge"],
+  gray: ["settings", "restart", "replace", "print", "eye", "merge", "adjust", "lock", "unlock"],
 };
 const hueOf = Object.fromEntries(Object.entries(HUE).flatMap(([h, ns]) => ns.map((n) => [n, h])));
 
 // Line-only glyphs: a fill behind them reads as a blob, not a part.
-const NO_TINT = new Set(["arrow", "close", "down", "line", "menu", "more", "next", "plus", "prev", "up"]);
+const NO_TINT = new Set(["arrow", "close", "down", "line", "menu", "more", "next", "plus", "prev", "up", "textLeft", "textCenter", "textRight"]);
 
 const inner = (s) => /<svg[^>]*>([\s\S]*)<\/svg>/.exec(s)[1].trim();
 for (const [name, ph] of Object.entries(MAP)) {

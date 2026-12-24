@@ -7,7 +7,7 @@ import wasmUrl from "./wasm/rupok_bg.wasm?url";
 import {
   type DomItem, type PageInfo, type Tool,
   setCamera, setCanRedo, setCanUndo, setItems, setPageIndex, setPages, setReplay, setSelection, setStats,
-  setTitle, setRevision, items, prefs, setPrefs, showToast, tool, setTool, setEditingText, revision, setSavedRevision, color, setColor,
+  setTitle, setRevision, guides, setGuides, items, prefs, setPrefs, showToast, tool, setTool, setEditingText, revision, setSavedRevision, color, setColor,
   editingText, selectionIds, setSelectionIds, setSelectionMeta, studentEntry, embedEntry, isView, setLessonOpened, mode, setModeSignal, modeConfig,
   smartFamilies,
 } from "./state";
@@ -152,6 +152,7 @@ export class Controller {
       applyTemplate(this.board, "Untitled lesson", "blank");
     }
     this.board.set_read_only(isView());
+    this.board.set_snap(mode() === "prepare");
     document.documentElement.dataset.mode = mode();
     // Full screen ended by the browser (held Esc, its own UI): Teach ends too.
     onPresentFullscreenLost(() => mode() === "teach" && this.exitMode());
@@ -270,6 +271,7 @@ export class Controller {
     setModeSignal(m);
     document.documentElement.dataset.mode = m;
     this.board.set_read_only(m === "view");
+    this.board.set_snap(m === "prepare");
     // Teach: the slide touches the screen edges (no fit margin, no insets).
     this.board.set_fit_margin(m === "teach" ? 0 : 0.03);
     if (this.board.replay_state().length) this.board.replay_stop();
@@ -373,6 +375,8 @@ export class Controller {
     if (this.pointersDown === 0 && !penBusy(400) && gov.settle()) this.resize();
     this.rect = null;
     this.sync(false);
+    // Snapping guides show while something is dragged in Prepare.
+    if (this.pointersDown > 0 || guides().length) setGuides(Array.from(this.board.guides()));
     const now = performance.now();
     this.snapBack(now);
     if (drew) {
@@ -752,7 +756,7 @@ export class Controller {
     el.addEventListener("dblclick", (e) => {
       // Double-click a text item to edit it.
       const hit = this.itemAt(e.clientX, e.clientY);
-      if (hit?.kind === "text" && !hit.stamp) setEditingText(hit.id);
+      if (hit?.kind === "text" && !hit.stamp && !hit.locked) setEditingText(hit.id);
       else if (hit?.kind === "object") this.objects.activate(hit.id);
     });
 
@@ -830,7 +834,13 @@ export class Controller {
     const [cx, cy, z] = this.board.camera();
     const wx = cx + (clientX - r.left) / z;
     const wy = cy + (clientY - r.top) / z;
-    return [...items].reverse().find((it) => it.kind !== "fill" && wx >= it.x && wx <= it.x + it.w && wy >= it.y && wy <= it.y + it.h);
+    return [...items].reverse().find((it) => {
+      if (it.kind === "fill") return false;
+      // Into the item's own frame: it turns about the middle of its box.
+      const [dx, dy] = [wx - it.x - it.w / 2, wy - it.y - it.h / 2];
+      const [c, s] = [Math.cos(it.rot || 0), Math.sin(it.rot || 0)];
+      return Math.abs(dx * c + dy * s) <= it.w / 2 && Math.abs(dy * c - dx * s) <= it.h / 2;
+    });
   }
 
   // -------------------------------------------------------------- keyboard

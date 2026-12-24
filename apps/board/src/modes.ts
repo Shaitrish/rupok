@@ -108,7 +108,7 @@ export const SHAPE_TOOLS: ToolbarItem[] = ["shape", "rect", "ellipse", "line", "
 const hasCore = (m: Mode) => m !== "view";
 
 export const MODES: { id: Mode; label: string; icon: IconName; key: string; hint: string }[] = [
-  { id: "prepare", label: "Prepare", icon: "pen", key: "Alt 1", hint: "Build the lesson: every tool and panel" },
+  { id: "prepare", label: "Prepare", icon: "pen", key: "Alt 1", hint: "Edit your slides: tap a picture or text to change it" },
   { id: "teach", label: "Teach", icon: "monitor", key: "F5", hint: "Present: the slide fills the screen, only essential tools" },
   { id: "view", label: "Student", icon: "eye", key: "Alt 3", hint: "Student view: read-only, page through and replay" },
 ];

@@ -7,7 +7,7 @@
 // queue that draws a single page per idle slice, so a long lesson never
 // blocks the pen.
 
-import { textFont } from "../handFont";
+import { type TextStyle, drawTextItem, turned } from "../handFont";
 import { createEffect, on, onCleanup, onMount } from "solid-js";
 import { controller } from "../controller";
 import { pages, revision } from "../state";
@@ -21,8 +21,8 @@ const CURRENT_DEBOUNCE_MS = 450;
 type Rect = [number, number, number, number];
 type PreviewItem =
   | { kind: "stroke"; color: string; width: number; opacity: number; pts: number[]; fill?: string; dash?: boolean; brush?: string }
-  | { kind: "text"; rect: Rect; text: string; size: number; color: string; hand?: boolean; stamp?: string }
-  | { kind: "image"; rect: Rect; asset: string }
+  | { kind: "text"; rect: Rect; text: string; size: number; color: string; hand?: boolean; stamp?: string; style?: TextStyle; rot?: number }
+  | { kind: "image"; rect: Rect; asset: string; rot?: number }
   | { kind: "object"; rect: Rect; title: string };
 interface Preview {
   frame: { w: number; h: number } | null;
@@ -167,7 +167,7 @@ function draw(canvas: HTMLCanvasElement, p: Preview, redraw: () => void, index: 
       const [x, y, w, h] = it.rect;
       const img = imageFor(it.asset, redraw);
       if (img) {
-        ctx.drawImage(img, x, y, w, h);
+        turned(ctx, it.rect, it.rot, () => ctx.drawImage(img, x, y, w, h));
       } else {
         ctx.fillStyle = placeholder;
         ctx.globalAlpha = 0.25;
@@ -206,12 +206,8 @@ function draw(canvas: HTMLCanvasElement, p: Preview, redraw: () => void, index: 
       ctx.fillText(it.text, x + w / 2, y + h / 2);
       ctx.textAlign = "start";
     } else if (it.kind === "text") {
-      const [x, y, w] = it.rect;
       ctx.fillStyle = it.color;
-      ctx.font = textFont(it, css.fontFamily);
-      ctx.textBaseline = "top";
-      const lh = it.size * 1.25;
-      it.text.split("\n").forEach((line, i) => ctx.fillText(line, x, y + i * lh, Math.max(w, it.size)));
+      drawTextItem(ctx, it, css.fontFamily, p.frame?.w);
     }
   }
   ctx.globalAlpha = 1;

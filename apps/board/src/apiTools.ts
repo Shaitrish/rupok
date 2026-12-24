@@ -89,6 +89,29 @@ export const TOOLS: ToolDef[] = [
   tool("replace_items_with_text", "Turn handwriting into clean typed text: removes the items and puts a text box in their place.", { page, item_ids: ids, text: str("The text"), x: num("Slide px"), y: num("Slide px"), size: num("Font size"), color }, ["item_ids", "text"], true),
   tool("tidy_shapes", "Make rough drawn shapes neat: a wobbly box, circle, triangle, line or arrow becomes the clean shape, with the same ink. Without item_ids it takes what the teacher selected.", { item_ids: ids }, [], true),
   tool("move_items", "Move items by dx, dy, or so their top-left lands at x, y.", { page, item_ids: ids, dx: num("px"), dy: num("px"), x: num("px"), y: num("px") }, ["item_ids"], true),
+  tool("edit_image", "Change a picture on the board (never a Smart Object). crop keeps only the part under a rectangle in slide pixels: look first (get_page_snapshot with its item_id) and give the box of the part to keep; uncrop shows all of it again. invert swaps light and dark and keeps colours, so a white textbook scan suits a dark page; add remove_white to let the page show through its background. Nothing is lost: every edit can be changed later, and reset gives the original back.", {
+    page, item_id: str("The picture (kind image)"),
+    crop: { type: "object", description: "The part to keep", properties: { x: num("Slide px"), y: num("Slide px"), w: num("Slide px"), h: num("Slide px") }, required: ["x", "y", "w", "h"] },
+    uncrop: { type: "boolean" }, invert: { type: "boolean" },
+    remove_white: { type: "boolean", description: "Make a plain white background see-through" }, white_tolerance: num("0-1, default 0.15; higher also removes light greys"),
+    flip: { type: "string", enum: ["none", "h", "v", "hv"], description: "h: left to right, v: upside down" },
+    brightness: num("0-3, 1 = unchanged"), contrast: num("0-3, 1 = unchanged"), opacity: num("0-1"), corners: num("Rounded corners, 0-0.5 of the shorter side"),
+    replace_with_item: str("Show the picture of this other image item instead"), reset: { type: "boolean", description: "Back to the original picture" },
+  }, ["item_id"], true),
+  tool("restyle_items", "Change how items look: ink and shapes (color, width, brush, fill, dashed), text (color, text_size, font, weight, align, line_height, letter_spacing). Bigger title: text_size and weight 700.", {
+    page, item_ids: ids, color, width: num("Ink width px"), fill: str("Shape fill #rrggbb[aa], or none"), opacity: num("Ink, 0-1"), dashed: { type: "boolean" },
+    text_size: num("Font size px"), font: { type: "string", enum: ["default", "serif", "geometric", "mono", "hand"] }, weight: int("100-900; 500 is normal, 700 bold"),
+    align: { type: "string", enum: ["left", "center", "right"], description: "Inside the text's own box" }, line_height: num("0.8-3, default 1.25"), letter_spacing: num("-0.1 to 1 of the size; keep 0 for Bangla"),
+  }, ["item_ids"], true),
+  tool("align_items", "Line items up (align) or space them evenly (distribute), with each other or with the slide.", { page, item_ids: ids, align: { type: "string", enum: ["left", "center", "right", "top", "middle", "bottom"] }, distribute: { type: "string", enum: ["horizontal", "vertical"] }, relative_to: { type: "string", enum: ["items", "page"], description: "Default items; page for one item" } }, ["item_ids"], true),
+  tool("scale_items", "Make items bigger or smaller about their centre.", { page, item_ids: ids, factor: num("1.5 = half as big again") }, ["item_ids", "factor"], true),
+  tool("rotate_items", "Turn text, pictures, stamps and Smart Objects about their centre, in degrees clockwise: to an angle, or by some more.", { page, item_ids: ids, to: num("Degrees"), by: num("Degrees") }, ["item_ids"], true),
+  tool("duplicate_items", "Copy items on the same page.", { page, item_ids: ids, dx: num("px, default 32"), dy: num("px, default 32") }, ["item_ids"], true),
+  tool("group_items", "Group items so they move as one.", { page, item_ids: ids }, ["item_ids"], true),
+  tool("ungroup_items", "Take a group apart.", { page, item_ids: ids }, ["item_ids"], true),
+  tool("reorder_items", "Bring items to the front or send them to the back.", { page, item_ids: ids, to: { type: "string", enum: ["front", "back"] } }, ["item_ids", "to"], true),
+  tool("lock_items", "Lock items so nothing moves, changes or erases them, or unlock them (locked false). Don't unlock what the teacher locked unless they ask.", { page, item_ids: ids, locked: { type: "boolean", description: "Default true" } }, ["item_ids"], true),
+  tool("undo_last_change", "Take back your own last change.", {}, [], true),
   tool("delete_items", "Delete items. Never delete the teacher's work without asking first.", { page, item_ids: ids }, ["item_ids"], true),
   // ------------------------------------------------------------- organisation (Rupok Cloud)
   // Run against /api/v1/orgs (cloud/orgs.ts runOrgTool), not the board. org_id defaults to the account's main organisation.
@@ -104,7 +127,7 @@ export const TOOLS: ToolDef[] = [
 ];
 
 /** Board op for a tool call. MCP tool names that differ from the op name. */
-const OP_NAME: Record<string, string> = { get_current_page: "get_page", get_lesson_outline: "get_outline", get_page_snapshot: "snapshot" };
+const OP_NAME: Record<string, string> = { get_current_page: "get_page", get_lesson_outline: "get_outline", get_page_snapshot: "snapshot", undo_last_change: "undo" };
 
 export function toOp(name: string, input: Record<string, unknown>): Record<string, unknown> {
   return { ...input, op: OP_NAME[name] ?? name };
@@ -161,5 +184,6 @@ How to work:
 - Quiz, MCQ, poll or exam for the class: always add_quiz_card, one card with all the questions. Never draw a quiz slide yourself.
 - To solve a problem on the board: read it (get_page_snapshot with its item_ids), check every step, then write_handwriting the solution as short lines next to it.
 - For anything that takes more than a few seconds, first call show_progress with the box where the result will go, update its step as you work, then place the result in exactly that box.
+- "This", "it" or "the selected one" is what the teacher selected: call get_selection first and work on those item ids. Change what is there (edit_image, restyle_items, move_items, update_text) instead of adding a new copy.
 - In class, act; don't ask. Routine requests (a page, text, a diagram, a Smart Object, a quiz, a solution, a translation) are yours to do with sensible defaults. Ask only before deleting or replacing the teacher's work.
 - Reply in the teacher's language (Bangla or English), in short plain sentences. Say what you put on the board, not how.`;

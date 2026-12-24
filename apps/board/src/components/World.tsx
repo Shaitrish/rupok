@@ -11,6 +11,7 @@ import { BOARD_COLORS, type DomItem, editingText, items, pageIndex, pages, setEd
 import { brandingFor, designPreview, lessonBranding } from "../design";
 import { PageBackdrop } from "./PageBackdrop";
 import { StampItem } from "./Stamps";
+import { textCss } from "../handFont";
 
 function ObjectItem(props: { item: DomItem }) {
   let iframe!: HTMLIFrameElement;
@@ -37,6 +38,9 @@ function ObjectItem(props: { item: DomItem }) {
     </>
   );
 }
+
+/** A turned item turns about the middle of its box, as the engine sees it. */
+const turnedCss = (it: DomItem) => (it.rot ? { transform: `rotate(${it.rot}rad)`, "transform-origin": `${it.w / 2}px ${it.h / 2}px` } : { transform: undefined, "transform-origin": undefined });
 
 /** A text item whose text is LaTeX: typeset with KaTeX, edited as source. */
 function MathItem(props: { item: DomItem }) {
@@ -79,6 +83,7 @@ function MathItem(props: { item: DomItem }) {
         "font-size": `${props.item.size}px`,
         color: props.item.color ? props.item.color.slice(0, 7) : undefined,
         "pointer-events": editing() ? "auto" : "none",
+        ...turnedCss(props.item),
       }}
     />
   );
@@ -124,11 +129,15 @@ function TextItem(props: { item: DomItem }) {
       style={{
         left: `${props.item.x}px`,
         top: `${props.item.y}px`,
-        "min-width": `${props.item.w}px`,
-        "max-width": maxW(),
+        // Aligned text is set in its box; other text runs on to the page's edge.
+        width: props.item.style?.align ? `${props.item.w}px` : undefined,
+        "min-width": props.item.style?.align ? undefined : `${props.item.w}px`,
+        "max-width": props.item.style?.align ? undefined : maxW(),
+        ...textCss({ size: props.item.size ?? 40, hand: props.item.hand, style: props.item.style }),
         "font-size": `${props.item.size}px`,
         color: props.item.color ? props.item.color.slice(0, 7) : undefined,
         "pointer-events": editing() ? "auto" : "none",
+        ...turnedCss(props.item),
       }}
     >
       {props.item.text}
@@ -181,6 +190,7 @@ export default function World(props: { ref: (el: HTMLDivElement) => void }) {
                   top: `${item.y}px`,
                   width: `${item.w}px`,
                   height: `${item.h}px`,
+                  ...turnedCss(item),
                   // While drawing, objects ignore the pointer so ink goes on top.
                   "pointer-events": tool() === "interact" ? "auto" : "none",
                 }}
@@ -207,7 +217,7 @@ export default function World(props: { ref: (el: HTMLDivElement) => void }) {
               <div
                 class="item image"
                 data-item={item.id}
-                style={{ left: `${item.x}px`, top: `${item.y}px`, width: `${item.w}px`, height: `${item.h}px` }}
+                style={{ left: `${item.x}px`, top: `${item.y}px`, width: `${item.w}px`, height: `${item.h}px`, ...turnedCss(item) }}
               >
                 <img src={controller.assetUrl(item.asset!)} alt="" draggable={false} />
               </div>
