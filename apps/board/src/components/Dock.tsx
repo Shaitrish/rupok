@@ -834,33 +834,33 @@ export default function Dock(props: { onSettings?: (section?: string) => void })
     );
   };
   /** Edit (Classic): one tap to change what is on the slide, which is Prepare
-   * with Select. Tapped again, back to the mode and tool from before. */
-  const editing = () => mode() === "prepare" && tool() === "lasso";
-  let beforeEdit: { mode: ReturnType<typeof mode>; tool: Tool } = { mode: "prepare", tool: "pen" };
+   * with Select. It is then Done, which goes back to where Edit was tapped. */
+  const [editFrom, setEditFrom] = createSignal<{ mode: ReturnType<typeof mode>; tool: Tool } | null>(null);
+  createEffect(() => { if (mode() !== "prepare") setEditFrom(null); });
   const toggleEdit = () => {
     setPop(null);
-    const back = editing() ? beforeEdit : null;
-    if (!back) beforeEdit = { mode: mode(), tool: tool() };
+    const back = editFrom();
+    const from = { mode: mode(), tool: tool() };
     controller.setMode(back?.mode ?? "prepare");
     controller.setTool(back?.tool ?? "lasso");
+    setEditFrom(back ? null : from);
     if (back) return;
     // A page that is all Smart Object has no text or picture of its own to tap.
     const live = items.some((i) => i.kind === "object") && !items.some((i) => i.kind === "text" || i.kind === "image");
     showToast(live
       ? "This slide is a Smart Object: tap it to move or resize it, and ask the AI to change its words or pictures."
-      : "Tap a picture or text to change it. Tap Edit again when you are done.", live ? 6000 : 4000);
+      : "Tap a picture or text to change it, then tap Done.", live ? 6000 : 4000);
   };
+  /** Never lit like a tool: while editing it is the way out, and only the tool in hand is lit. */
   const EditButton = () => (
     <button
       class="tool named"
-      classList={{ on: editing() }}
-      title="Edit the pictures and text on this slide"
-      aria-label="Edit slide"
-      aria-pressed={editing()}
+      title={editFrom() ? "Go back to what you were doing" : "Edit the pictures and text on this slide"}
+      aria-label={editFrom() ? "Done editing" : "Edit slide"}
       onClick={toggleEdit}
     >
-      <Icon name="edit" size={iconSize()} active={editing()} />
-      <span class="tool-name">Edit</span>
+      <Icon name={editFrom() ? "check" : "edit"} size={iconSize()} />
+      <span class="tool-name">{editFrom() ? "Done" : "Edit"}</span>
     </button>
   );
   /** A tool or action from the tools box (or ⋯): what tapping it on the dock does. */

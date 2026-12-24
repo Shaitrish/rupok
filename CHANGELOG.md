@@ -27,7 +27,7 @@ notes come after each list. Downloads are on
   "make the title bigger". The chat does the same as the buttons, and Ctrl+Z
   takes it back.
 - **An Edit button in Classic:** tap **Edit** beside ☰, then tap a picture or a
-  text to change it. Tap Edit again to go back to teaching.
+  text to change it. The button is then **Done**: tap it to go back to teaching.
 - Typing over a text is one Ctrl+Z, not two.
 - Teach mode is unchanged: these controls show in Prepare only.
 

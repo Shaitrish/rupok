@@ -59,13 +59,14 @@ test.describe("Classic layout", () => {
     await openClassic(page);
     await page.keyboard.press("F5");
     await expect(page.locator("html")).toHaveAttribute("data-mode", "teach");
-    const edit = island(page, "left").getByRole("button", { name: "Edit slide" });
-    await edit.click();
+    await island(page, "left").getByRole("button", { name: "Edit slide" }).click();
     await expect(page.locator("html")).toHaveAttribute("data-mode", "prepare");
-    await expect(edit).toHaveAttribute("aria-pressed", "true");
     await expect(island(page, "centre").getByRole("button", { name: "Select & move" })).toHaveAttribute("aria-pressed", "true");
-    await edit.click();
+    // The same button is the way out; another tool in between changes nothing.
+    await island(page, "centre").getByRole("button", { name: "Pen", exact: true }).click();
+    await island(page, "left").getByRole("button", { name: "Done editing" }).click();
     await expect(page.locator("html")).toHaveAttribute("data-mode", "teach");
+    await expect(island(page, "left").getByRole("button", { name: "Edit slide" })).toBeVisible();
     await expect(island(page, "centre").getByRole("button", { name: "Pen", exact: true })).toHaveAttribute("aria-pressed", "true");
     expect(errors).toEqual([]);
   });

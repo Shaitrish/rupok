@@ -39,7 +39,7 @@
 .island::-webkit-scrollbar { display: none; }
 .island .dock-cell { display: flex; flex: none; }
 .island .tool { width: var(--isl); height: var(--isl); color: var(--text); }
-.island .tool.named { width: auto; grid-auto-flow: column; gap: var(--s2); padding: 0 var(--s3); }
+.island .tool.named { width: auto; min-width: 98px; justify-content: center; /* Edit and Done: the same room */ grid-auto-flow: column; gap: var(--s2); padding: 0 var(--s3); }
 .tool-name { font: 600 15px/1 var(--font); }
 .island .tool:disabled { color: var(--text-3); background: transparent; cursor: default; }
 /* The active tool is raised: a soft accent tile and the bold icon (colour is never the only cue). */
