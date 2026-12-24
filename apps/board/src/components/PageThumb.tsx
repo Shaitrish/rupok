@@ -6,17 +6,24 @@
 // and any other page when its item count changes. Work goes through one
 // queue that draws a single page per idle slice, so a long lesson never
 // blocks the pen.
+//
+// A Smart Object shows its spark at once, then a picture of itself at its
+// last step (thumbPictures.ts: one at a time, never while the pen writes).
 
 import { textFont } from "../handFont";
 import { createEffect, on, onCleanup, onMount } from "solid-js";
 import { controller } from "../controller";
+import { type SnapObject, thumbSnapshot } from "../objectSnapshot";
 import { pages, revision } from "../state";
+import { ThumbPictures } from "../thumbPictures";
+import { penBusy } from "../wetInk";
 import {
   type Branding, type PageBackground, DIM_ALPHA, bgPlacements, brandInk, brandLine, brandTextBox, cssColor, frameOf, hasBranding, logoRect,
 } from "../design";
 
 const MAX_POINTS = 48;
 const CURRENT_DEBOUNCE_MS = 450;
+const OTHERS_DEBOUNCE_MS = 2000;
 
 type Rect = [number, number, number, number];
 type PreviewItem =
@@ -93,6 +100,47 @@ function imageFor(asset: string, onLoad: () => void): HTMLImageElement | null {
   return null;
 }
 
+// ---------------------------------------------------------- Smart Objects
+
+/** Picture width: a drawer thumbnail (about 220 px) at 2.5 device pixels. */
+const PICTURE_WIDTH = 560;
+
+const pictures = new ThumbPictures<{ o: SnapObject; bg: string }, ImageBitmap, HTMLCanvasElement>({
+  busy: penBusy,
+  take: async ({ o, bg }, signal) => {
+    const img = await thumbSnapshot(controller, o, bg, PICTURE_WIDTH, signal);
+    return img && createImageBitmap(img);
+  },
+  // A covered or minimised window gets a few frames a second, or none.
+  frames: () => {
+    const from = performance.now();
+    let n = 0;
+    let id = requestAnimationFrame(function next() {
+      n++;
+      id = requestAnimationFrame(next);
+    });
+    return () => {
+      cancelAnimationFrame(id);
+      return n >= (performance.now() - from) / 100;
+    };
+  },
+});
+
+/** The page's objects, in the order of the preview's (both are in stacking order). */
+function objectsOn(index: number): SnapObject[] {
+  const page = JSON.parse(controller.board.page_export_json(index, false)) as { items: ({ kind: string } & SnapObject)[] } | null;
+  return page?.items.filter((it) => it.kind === "object") ?? [];
+}
+
+/** The object's picture, or null while it is taken (`redraw` then runs). A new
+ * bundle id comes with every edit of the object's HTML. */
+function pictureFor(o: SnapObject, p: Preview, canvas: HTMLCanvasElement, redraw: () => void): ImageBitmap | null {
+  const bg = `#${(p.bg >>> 8).toString(16).padStart(6, "0")}`;
+  const [, , w, h] = o.rect;
+  const key = [o.bundle, o.state ?? "", Math.round(w), Math.round(h), bg, document.documentElement.dataset.accent].join("|");
+  return pictures.get(o.id, key, { o, bg }, canvas, redraw);
+}
+
 // ---------------------------------------------------------------- drawing
 
 function draw(canvas: HTMLCanvasElement, p: Preview, redraw: () => void, index: number) {
@@ -130,6 +178,9 @@ function draw(canvas: HTMLCanvasElement, p: Preview, redraw: () => void, index: 
   drawBackground(ctx, p, redraw);
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
+  pictures.forget(canvas);
+  const objects = p.items.some((it) => it.kind === "object") ? objectsOn(index) : [];
+  let nth = 0;
   for (const it of p.items) {
     ctx.globalAlpha = 1;
     if (it.kind === "stroke") {
@@ -175,6 +226,12 @@ function draw(canvas: HTMLCanvasElement, p: Preview, redraw: () => void, index: 
       }
     } else if (it.kind === "object") {
       const [x, y, w, h] = it.rect;
+      const o = objects[nth++];
+      const pic = o && pictureFor(o, p, canvas, redraw);
+      if (pic) {
+        ctx.drawImage(pic, x, y, w, h);
+        continue;
+      }
       const r = Math.min(w, h) * 0.04;
       ctx.beginPath();
       ctx.roundRect(x, y, w, h, r);
@@ -286,13 +343,14 @@ function brushLook(ctx: CanvasRenderingContext2D, it: { pts: number[]; brush?: s
   }
 }
 
-/** Draw page `index` into `canvas` now. */
-function render(canvas: HTMLCanvasElement, index: number) {
-  if (!canvas.isConnected) return;
+/** Draw page `index` into `canvas` now. Returns whether it has a Smart Object. */
+function render(canvas: HTMLCanvasElement, index: number): boolean {
+  if (!canvas.isConnected) return false;
   const json = controller.board.page_preview_json(index, MAX_POINTS);
   const p = JSON.parse(json) as Preview | null;
-  if (!p) return;
+  if (!p) return false;
   draw(canvas, p, () => enqueue(canvas, () => render(canvas, index)), index);
+  return p.items.some((it) => it.kind === "object");
 }
 
 /** A thumbnail canvas for one page. */
@@ -300,6 +358,7 @@ export function ThumbCanvas(props: { index: number; current: boolean; itemCount:
   let canvas!: HTMLCanvasElement;
   let visible = false;
   let stale = true;
+  let hasObject = false;
   let timer: number | undefined;
 
   const request = (delay = 0) => {
@@ -308,7 +367,7 @@ export function ThumbCanvas(props: { index: number; current: boolean; itemCount:
     if (!visible) return;
     const go = () => {
       stale = false;
-      enqueue(canvas, () => render(canvas, props.index));
+      enqueue(canvas, () => (hasObject = render(canvas, props.index)));
     };
     if (delay) timer = window.setTimeout(go, delay);
     else go();
@@ -318,6 +377,7 @@ export function ThumbCanvas(props: { index: number; current: boolean; itemCount:
     const io = new IntersectionObserver(
       ([e]) => {
         visible = e.isIntersecting;
+        pictures.show(canvas, visible);
         if (visible && stale) request();
       },
       { root: canvas.closest(".pages-list"), rootMargin: "120px 0px" },
@@ -327,12 +387,15 @@ export function ThumbCanvas(props: { index: number; current: boolean; itemCount:
       io.disconnect();
       clearTimeout(timer);
       queue.delete(canvas);
+      pictures.forget(canvas);
+      pictures.show(canvas, false);
     });
   });
 
   // The current page follows every edit (debounced); other pages redraw when
-  // their content changes size or they move to another index.
-  createEffect(on(revision, () => props.current && request(CURRENT_DEBOUNCE_MS), { defer: true }));
+  // their content changes size or they move to another index, and those with
+  // a Smart Object after a pause (an agent may have changed it from here).
+  createEffect(on(revision, () => (props.current || hasObject) && request(props.current ? CURRENT_DEBOUNCE_MS : OTHERS_DEBOUNCE_MS), { defer: true }));
   createEffect(on(() => [props.itemCount, props.index, props.design] as const, () => request(), { defer: true }));
   createEffect(on(() => props.current, (cur, was) => was && !cur && request(), { defer: true }));
 

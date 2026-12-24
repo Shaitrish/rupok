@@ -656,6 +656,42 @@
     });
   }
 
+  /* CSS animations would start over in the picture, so an entrance animation
+   * would show its first, invisible frame. Turn them off in the copy and keep
+   * each animated element as it looks now. Short ones are finished first: a
+   * frame that is not being painted (a covered window) never runs them. */
+  var ENTRANCE_MS = 3000;
+  function freezeAnimations(live, copy, clone) {
+    try {
+      var running = doc.getAnimations ? list(doc.getAnimations()) : [];
+      for (var k = 0; k < running.length; k++) {
+        try {
+          if (running[k].effect.getComputedTiming().endTime <= ENTRANCE_MS) running[k].finish();
+        } catch (e) {
+          /* paused, endless or scroll-driven: kept as it is */
+        }
+      }
+      for (var i = 0; i < running.length; i++) {
+        var effect = running[i].effect;
+        var at = effect && !effect.pseudoElement ? live.indexOf(effect.target) : -1;
+        if (at < 0 || !copy[at] || !copy[at].style) continue;
+        var now = root.getComputedStyle(effect.target);
+        var frames = effect.getKeyframes();
+        for (var f = 0; f < frames.length; f++) {
+          for (var prop in frames[f]) {
+            if (/^(offset|computedOffset|easing|composite)$/.test(prop)) continue;
+            if (typeof now[prop] === "string") copy[at].style[prop] = now[prop];
+          }
+        }
+      }
+      var still = doc.createElement("style");
+      still.textContent = "*,*::before,*::after{animation:none!important;transition:none!important}";
+      clone.appendChild(still);
+    } catch (e) {
+      /* no Web Animations: the picture shows their first frame */
+    }
+  }
+
   /* The page as an SVG foreignObject image (canvases and form values
    * frozen into the copy). External stylesheets and fonts do not load
    * inside an SVG image; inline styles and inline SVG do. */
@@ -687,6 +723,7 @@
         /* not an element we can measure */
       }
     }
+    freezeAnimations(liveAll, cloneAll, clone);
     for (var hj = 0; hj < hidden.length; hj++) if (hidden[hj].parentNode) hidden[hj].parentNode.removeChild(hidden[hj]);
     // Live form values are properties, not attributes: copy them over.
     var srcFields = q(html, "input, textarea, select");
@@ -745,8 +782,28 @@
     clone.style.width = w + "px";
     clone.style.height = h + "px";
     var xml = new root.XMLSerializer().serializeToString(clone);
+    // In the picture <svg> is the root element: `rem` follows its font size,
+    // and `:root` rules look at its attributes and theme variables.
+    var rootAttrs = "";
+    var attr = function (name, value) {
+      rootAttrs += " " + name + '="' + String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;") + '"';
+    };
+    try {
+      var atts = list(html.attributes);
+      for (var ra = 0; ra < atts.length; ra++) {
+        if (/^(class|lang|dir|data-[a-z0-9-]+)$/.test(atts[ra].name)) attr(atts[ra].name, atts[ra].value);
+      }
+      var rootCss = "font-size:" + (parseFloat(root.getComputedStyle(html).fontSize) || 16) + "px";
+      for (var rv = 0; rv < html.style.length; rv++) {
+        var name = html.style[rv];
+        if (name.indexOf("--") === 0) rootCss += ";" + name + ":" + html.style.getPropertyValue(name);
+      }
+      attr("style", rootCss);
+    } catch (e) {
+      /* no computed style: the browser's defaults */
+    }
     var svg =
-      '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + " " + h + '">' +
+      '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + " " + h + '"' + rootAttrs + ">" +
       '<foreignObject x="0" y="0" width="' + w + '" height="' + h + '">' + xml + "</foreignObject></svg>";
     return loadImage("data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg));
   }

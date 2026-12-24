@@ -438,7 +438,7 @@ export function PagesPanel() {
             const design = () => {
               const b = brandingFor(p(), lessonBranding());
               // A line with placeholders changes with the title, page count and names.
-              return JSON.stringify([p()?.background, b, usesPlaceholders(b) ? [pages().length, brandVars()] : 0]);
+              return JSON.stringify([p()?.bg_color, p()?.background, b, usesPlaceholders(b) ? [pages().length, brandVars()] : 0]);
             };
             return (
               <Show when={!starsOnly() || isStarred(id)}>

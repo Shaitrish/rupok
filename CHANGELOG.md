@@ -5,6 +5,26 @@ notes come after each list. Downloads are on
 [rupok.app/download](https://rupok.app/download/) and on
 [GitHub Releases](https://github.com/Shaitrish/rupok/releases).
 
+## Unreleased
+
+### For teachers
+
+- **The Pages panel shows your slides:** a page made of a Smart Object (what
+  the AI makes) used to be a green star, so a whole AI-made lesson looked like
+  the same page again and again. Now each one shows a small picture of the
+  slide with all its parts in place.
+- **AI-made slides come out right in PDFs and shared pictures:** some were cut
+  off at the right and bottom, or turned white on a dark page.
+
+### For developers
+
+- `thumbPictures.ts` queues the pictures: one at a time, only for thumbnails on
+  screen, never while the pen writes or while the window is not being painted.
+  A thumbnail shows the object's last step, so stepping through a slide in
+  class takes no new picture.
+- Object SDK snapshots: `rem` units and `:root` rules now follow the object's
+  own root, and entrance animations are pictured finished.
+
 ## v0.2.14 (20 December 2026)
 
 ### For teachers
