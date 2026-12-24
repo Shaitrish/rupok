@@ -375,6 +375,25 @@ pub struct UpdateTextParams {
     pub w: Option<f64>,
 }
 
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct EditObjectTextParams {
+    /// `"live"` (default) or a `.rpk` path.
+    #[serde(default)]
+    pub path: Option<String>,
+    #[serde(default)]
+    pub page: Option<u32>,
+    /// The Smart Object.
+    pub item_id: String,
+    /// The words to change, exactly as the slide shows them: one piece of text
+    /// between two tags, all of it.
+    pub text: String,
+    pub new_text: String,
+    /// Which one, from 1, when the slide has the same words more than once.
+    #[serde(default)]
+    pub nth: Option<u32>,
+}
+
 /// A stamp's behaviour (no code).
 #[derive(Clone, Debug, Default, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -1430,6 +1449,35 @@ or tick; for shapes prefer add_shape, for words add_text or write_handwriting. O
                 x: p.x,
                 y: p.y,
                 w: p.w,
+            },
+        )
+        .await
+    }
+
+    #[tool(
+        description = "Change words inside a Smart Object slide (a title, a bullet, a label) and nothing else: \
+its look, build step and saved state stay. Use this, not update_smart_object, to fix or reword text. For a \
+text box use update_text. One undo step.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
+    )]
+    async fn edit_object_text(
+        &self,
+        Parameters(p): Parameters<EditObjectTextParams>,
+    ) -> CallToolResult {
+        self.doc(
+            p.path,
+            Op::EditObjectText {
+                page: p.page,
+                item_id: p.item_id,
+                text: p.text,
+                new_text: p.new_text,
+                nth: p.nth,
+                of: None,
             },
         )
         .await

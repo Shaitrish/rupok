@@ -260,7 +260,8 @@ fn run(ctx: &mut BoardCtx<'_>, op: &Op, msg: &str, now: f64) -> Result<Outcome> 
         | Op::ReorderItems { .. }
         | Op::DeleteItems { .. }
         | Op::DrawStroke { .. }
-        | Op::UpdateText { .. } => crate::items::run(ctx, op, msg, now),
+        | Op::UpdateText { .. }
+        | Op::EditObjectText { .. } => crate::items::run(ctx, op, msg, now),
         Op::ListStamps
         | Op::CreateStamp(_)
         | Op::UpdateStamp { .. }

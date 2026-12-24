@@ -223,6 +223,10 @@ the teacher (full list: `docs/agent-capabilities.md`; document tools take
   `group_items` / `ungroup_items`, `bring_to_front` / `send_to_back`,
   `delete_items` (confirm first), `draw_stroke` (underline, circle, tick),
   `update_text` (`w` is where the text wraps).
+- **Words inside a Smart Object slide** (a title, a bullet, a typo):
+  `edit_object_text` with the words as the slide shows them. Nothing else on
+  the slide changes. Rewrite the HTML with `update_smart_object` only when the
+  slide itself has to change.
 - **Pictures**: `edit_image`. A white textbook scan on a dark page:
   `invert: true`, or `remove_white: true` first if the paper should vanish.
   "Crop to the diagram": call `get_page_snapshot`, then give `crop` the
@@ -420,7 +424,7 @@ set_dock_layout(mode: "teach", layout: {style: "islands", size: "l", groups: [
 | `set_branding(path, scope?, page?, logo_svg?, logo_image?, logo_corner?, logo_width?, …, school?, teacher?, class?, date?, text_position?, text_align?, hidden?, remove?)` | Logo and header/footer on every page or one. |
 | `list_pages`, `move_pages`, `duplicate_pages`, `delete_pages`, `set_page_title` | Pages (file or live). |
 | `edit_image(item_id, crop?, uncrop?, invert?, remove_white?, white_tolerance?, flip?, brightness?, contrast?, opacity?, corners?, replace_with_item?, replace_with_image?, reset?)` | Edit a picture (live). |
-| `select_items`, `move_items`, `align_items`, `restyle_items`, `scale_items`, `rotate_items`, `lock_items`, `duplicate_items`, `group_items`, `ungroup_items`, `bring_to_front`, `send_to_back`, `delete_items`, `draw_stroke`, `update_text` | Items (file or live; `select_items` live). |
+| `select_items`, `move_items`, `align_items`, `restyle_items`, `scale_items`, `rotate_items`, `lock_items`, `duplicate_items`, `group_items`, `ungroup_items`, `bring_to_front`, `send_to_back`, `delete_items`, `draw_stroke`, `update_text`, `edit_object_text` | Items (file or live; `select_items` live). |
 | `list_stamps`, `add_stamp`, `create_stamp`, `update_stamp`, `delete_stamp`, `celebrate` | Stamps and celebrations. |
 | `set_mode`, `zoom_to`, `fit_page`, `start_replay`, `stop_replay`, `set_tool`, `undo_last_change`, `show_pages_panel(open?, side?)` | Presenting (live); `show_pages_panel` shows or hides the page thumbnails on the left or right edge. |
 | `export_pdf`, `library_list`, `library_open`, `library_create_lesson`, `library_move`, `library_rename`, `library_trash` | Files and the Library (live). |

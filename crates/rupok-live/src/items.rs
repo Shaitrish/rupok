@@ -1,6 +1,6 @@
 //! Agent operations on pages and items: list, move, delete and copy pages;
 //! select, move, align, restyle, scale, group, reorder and delete items; draw
-//! ink and edit text.
+//! ink and edit text, also the words inside a Smart Object.
 //!
 //! Each write is **one** Loro commit tagged with the agent (one undo step),
 //! on a lesson file exactly as on the live board. Ink points are only
@@ -15,7 +15,7 @@ use serde_json::{Value, json};
 
 use crate::apply::{
     BoardCtx, LiveError, Outcome, check_unlocked, color_hex, finite, geometry_of, page_index,
-    page_ref, parse_color, positive, tag, union_bounds,
+    page_ref, parse_color, positive, tag, union_bounds, unique_bundle_id,
 };
 use crate::op::{EditImageArgs, Op, StrokeArg};
 
@@ -26,6 +26,8 @@ const MAX_ITEMS: usize = 5_000;
 /// Most points in all the strokes of one `draw_stroke`.
 const MAX_POINTS: usize = 50_000;
 const MAX_STROKES: usize = 500;
+/// Longest text `edit_object_text` puts in, in characters.
+const MAX_WORDS: usize = 5_000;
 const MIN_WIDTH: f64 = 0.5;
 const MAX_WIDTH: f64 = 200.0;
 
@@ -316,6 +318,63 @@ pub(crate) fn run(ctx: &mut BoardCtx<'_>, op: &Op, msg: &str, now: f64) -> Resul
                 "geometry": geometry_of(&g),
                 "warnings": warnings,
             })))
+        }
+        Op::EditObjectText {
+            page,
+            item_id,
+            text,
+            new_text,
+            nth,
+            of,
+        } => {
+            let (idx, info, chosen) = resolve(ctx, *page, std::slice::from_ref(item_id))?;
+            let ItemData::Object(o) = &chosen[0].data else {
+                return Err(LiveError::Invalid(format!(
+                    "item `{item_id}` is a {}, not a Smart Object; update_text changes a text box",
+                    chosen[0].data.kind()
+                )));
+            };
+            if new_text.chars().count() > MAX_WORDS {
+                return Err(LiveError::Invalid(format!(
+                    "new_text is longer than {MAX_WORDS} characters"
+                )));
+            }
+            let Some(bundle) = ctx.pkg.objects.get(&o.bundle) else {
+                return Err(LiveError::NotFound(format!(
+                    "the document of Smart Object `{item_id}` is missing"
+                )));
+            };
+            let c = crate::object_text::change(
+                bundle.entry_html().unwrap_or_default(),
+                text,
+                new_text,
+                nth.map(|n| n as usize),
+                of.map(|n| n as usize),
+            )
+            .map_err(LiveError::Invalid)?;
+            let mut out = json!({
+                "page": idx + 1,
+                "item_id": item_id,
+                "bundle_id": o.bundle,
+                "in": c.place,
+                "nth": c.nth,
+                "of": c.of,
+                "changed": c.html.is_some(),
+            });
+            let Some(html) = c.html else {
+                return Ok(Outcome::read(out));
+            };
+            // A bundle of its own: undo goes back to the old one, and a copy of
+            // the slide on another page keeps its words.
+            let id = unique_bundle_id(&bundle.manifest.title, &html, &ctx.pkg.objects);
+            let mut b = bundle.clone();
+            b.files.insert(b.manifest.entry.clone(), html.into_bytes());
+            ctx.pkg.objects.insert(id.clone(), b);
+            tag(ctx.lesson, msg);
+            ctx.lesson.set_object_bundle(&info.id, item_id, &id)?;
+            out["previous_bundle_id"] = json!(o.bundle);
+            out["bundle_id"] = json!(id);
+            Ok(Outcome::changed(out))
         }
         _ => Err(LiveError::Unsupported(op.name())),
     }

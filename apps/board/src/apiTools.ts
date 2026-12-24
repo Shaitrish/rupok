@@ -57,6 +57,7 @@ export const TOOLS: ToolDef[] = [
   // ------------------------------------------------------------- content
   tool("add_text", "Add a text box. Fitted to the page (wrapped, shrunk if needed). Prefer short lines, 32-48px. Inline LaTeX with $…$; Bangla works.", { page, text: str("The text (Markdown-lite, LaTeX)"), x: num("Slide px"), y: num("Slide px"), w: num("Wrap width"), size: num("Font size px, 24 or more"), color, hand: { type: "boolean", description: "true: in a handwritten face (Bangla included)" } }, ["text", "x", "y"], true),
   tool("update_text", "Change a text box: its text, size, colour or position.", { page, item_id: str("The text item"), text: str("New text"), size: num("Font size"), color, x: num("Slide px"), y: num("Slide px"), w: num("Wrap width") }, ["item_id"], true),
+  tool("edit_object_text", "Change words inside a Smart Object slide (a title, a bullet, a typo) and nothing else. Use this, not update_smart_object, for wording.", { page, item_id: str("The Smart Object"), text: str("The words to change, exactly as the slide shows them: one piece of text, all of it"), new_text: str("The new words"), nth: int("Which one, from 1, when the same words are there more than once") }, ["item_id", "text", "new_text"], true),
   tool("add_smart_object", "Add a Smart Object: one self-contained interactive HTML page (simulation, diagram, game) that runs sandboxed and offline. Read read_object_spec first. Width 1920 / height 1080 for a full slide. If it returns diagnostics nothing was saved: fix the HTML and call again.", {
     page, html: str("The whole HTML document"), title: str("Short title"),
     x: num("Slide px"), y: num("Slide px"), width: num("Slide px"), height: num("Slide px"),
@@ -184,6 +185,6 @@ How to work:
 - Quiz, MCQ, poll or exam for the class: always add_quiz_card, one card with all the questions. Never draw a quiz slide yourself.
 - To solve a problem on the board: read it (get_page_snapshot with its item_ids), check every step, then write_handwriting the solution as short lines next to it.
 - For anything that takes more than a few seconds, first call show_progress with the box where the result will go, update its step as you work, then place the result in exactly that box.
-- "This", "it" or "the selected one" is what the teacher selected: call get_selection first and work on those item ids. Change what is there (edit_image, restyle_items, move_items, update_text) instead of adding a new copy.
+- "This", "it" or "the selected one" is what the teacher selected: call get_selection first and work on those item ids. Change what is there (edit_image, restyle_items, move_items, update_text, edit_object_text) instead of adding a new copy.
 - In class, act; don't ask. Routine requests (a page, text, a diagram, a Smart Object, a quiz, a solution, a translation) are yours to do with sensible defaults. Ask only before deleting or replacing the teacher's work.
 - Reply in the teacher's language (Bangla or English), in short plain sentences. Say what you put on the board, not how.`;

@@ -807,6 +807,23 @@ pub enum Op {
         #[serde(default)]
         w: Option<f64>,
     },
+    /// Change words inside one Smart Object, in place: only those words change
+    /// in its HTML, and its step and saved state stay.
+    EditObjectText {
+        #[serde(default)]
+        page: Option<u32>,
+        item_id: String,
+        /// The words as the slide shows them.
+        text: String,
+        new_text: String,
+        /// Which one, from 1, when the words are there more than once.
+        #[serde(default)]
+        nth: Option<u32>,
+        /// How many the caller sees (the board, which can count them on the
+        /// slide). A different count in the HTML is refused.
+        #[serde(default)]
+        of: Option<u32>,
+    },
 
     // ----------------------------------------------------------- stamps
     /// Built-in stamps and the lesson's custom stamps (the board adds the
@@ -1175,6 +1192,7 @@ impl Op {
             Op::DeleteItems { .. } => "delete_items",
             Op::DrawStroke { .. } => "draw_stroke",
             Op::UpdateText { .. } => "update_text",
+            Op::EditObjectText { .. } => "edit_object_text",
             Op::ListStamps => "list_stamps",
             Op::CreateStamp(_) => "create_stamp",
             Op::UpdateStamp { .. } => "update_stamp",
@@ -1368,7 +1386,7 @@ impl Op {
             Op::ReorderItems { .. } => "reordered items",
             Op::DeleteItems { .. } => "deleted items",
             Op::DrawStroke { .. } => "drew on the board",
-            Op::UpdateText { .. } => "edited text",
+            Op::UpdateText { .. } | Op::EditObjectText { .. } => "edited text",
             Op::ListStamps => "read the stamps",
             Op::CreateStamp(_) => "made a stamp",
             Op::UpdateStamp { .. } => "changed a stamp",

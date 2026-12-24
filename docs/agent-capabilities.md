@@ -88,6 +88,7 @@ changes alike (Auto-approve covers them the same way).
 | Tidy shape (a rough drawing becomes the clean shape) | ✗ | ✅ | `tidy_shapes` | – | ✅ |
 | Add text | ✅ | ✅ | `add_text` | ✅ | ✅ |
 | Edit text, size, colour, position | ✗ | ✅ | `update_text`, `restyle_items` (text_size, color) | ✅ | ✅ |
+| Change the words inside a Smart Object slide (tap them in Prepare) | ✗ | ✅ | `edit_object_text` | ✅ | ✅ |
 | Text font, weight, alignment, line height, letter spacing, box width | ✗ | ✅ | `restyle_items` (font, weight, align, line_height, letter_spacing), `update_text` (w) | ✅ | ✅ |
 | Ink to text | ✅ | ✅ | `replace_items_with_text`, `replace_strokes_with_text` | ✅ | ✅ |
 | Maths (LaTeX) text | ◐ | ◐ | `write_handwriting` with `$…$`; typeset LaTeX text boxes are made by the recogniser (below). | | |
@@ -261,7 +262,7 @@ board and on files; **board** operations run in the board app
 | `list_pages` | document | read |
 | `move_pages`, `delete_pages`, `duplicate_pages`, `set_page_title` | document | write |
 | `select_items` | document (the board selects) | control |
-| `move_items`, `align_items`, `restyle_items`, `scale_items`, `rotate_items`, `group_items`, `ungroup_items`, `lock_items`, `duplicate_items`, `reorder_items`, `delete_items`, `draw_stroke`, `update_text` | document | write |
+| `move_items`, `align_items`, `restyle_items`, `scale_items`, `rotate_items`, `group_items`, `ungroup_items`, `lock_items`, `duplicate_items`, `reorder_items`, `delete_items`, `draw_stroke`, `update_text`, `edit_object_text` | document | write |
 | `edit_image` | board (`pictures.ts` draws the finished picture), then document | write |
 | `list_stamps` | document + board library | read |
 | `create_stamp`, `update_stamp`, `delete_stamp`, `add_stamp` | document + board library | write |

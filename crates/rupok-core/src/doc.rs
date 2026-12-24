@@ -1034,6 +1034,14 @@ impl Lesson {
         Ok(())
     }
 
+    /// Show another bundle in the same Smart Object: its id, place, step and
+    /// state stay.
+    pub fn set_object_bundle(&mut self, page_id: &str, id: &str, bundle: &str) -> Result<()> {
+        item_map(&self.items_map(page_id)?, id)?.insert("bundle", bundle)?;
+        self.doc.commit();
+        Ok(())
+    }
+
     pub fn set_object_state(&mut self, page_id: &str, id: &str, state_json: &str) -> Result<()> {
         item_map(&self.items_map(page_id)?, id)?.insert("state", state_json)?;
         self.doc.commit();

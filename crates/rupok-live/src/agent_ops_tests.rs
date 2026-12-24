@@ -1037,3 +1037,66 @@ fn a_finished_picture_is_written_with_its_recipe_in_one_step() {
     let o: Op = serde_json::from_value(op(&id, &baked, &original)).unwrap();
     assert!(o.board_only() && o.access() == Access::Write);
 }
+
+#[test]
+fn edit_object_text_changes_the_words_of_one_slide_only() {
+    let mut b = Board::new();
+    let html = "<!doctype html><title>Leaf</title><h1>The leaf</h1><li>Yes</li><li>Yes</li>\
+<script>rupok.steps.onChange(() => {}); let q = \"What is a root?\"</script>";
+    let add = json!({"op": "add_smart_object", "html": html, "title": "Leaf", "steps": 3});
+    let a = b.ok(add)["item_id"].as_str().unwrap().to_string();
+    b.ok(json!({"op": "step_object", "item_id": a, "step": 2}));
+    let copy = b
+        .run(json!({"op": "duplicate_items", "item_ids": [a]}))
+        .unwrap()
+        .select
+        .unwrap()
+        .remove(0);
+    let bundle = |b: &Board, id: &str| {
+        let ItemData::Object(o) = b.item(id).data else {
+            panic!()
+        };
+        (
+            o.step,
+            b.pkg.objects[&o.bundle].entry_html().unwrap().to_string(),
+        )
+    };
+
+    let edit =
+        json!({"op": "edit_object_text", "item_id": a, "text": "The leaf", "new_text": "A <root>"});
+    let out = b.one_step(edit);
+    assert_eq!(
+        (&out["in"], &out["changed"]),
+        (&json!("markup"), &json!(true))
+    );
+    let want = html.replace("The leaf", "A &lt;root&gt;");
+    assert_eq!(bundle(&b, &a), (2, want.clone()), "the step stays");
+    assert_eq!(
+        bundle(&b, &copy),
+        (2, html.to_string()),
+        "a copy keeps its words"
+    );
+
+    // The same words again: nothing is written.
+    let out = b.run(json!({"op": "edit_object_text", "item_id": a, "text": "A <root>", "new_text": "A <root>"})).unwrap();
+    assert!(!out.changed);
+
+    let e = b.err(json!({"op": "edit_object_text", "item_id": a, "text": "Yes", "new_text": "No"}));
+    assert!(e.contains("nth"), "{e}");
+    b.ok(json!({"op": "edit_object_text", "item_id": a, "text": "Yes", "new_text": "No", "nth": 2, "of": 2}));
+    let out = b.ok(json!({"op": "edit_object_text", "item_id": a, "text": "What is a root?", "new_text": "Why?"}));
+    assert_eq!(out["in"], "script");
+    let want = want
+        .replace("<li>Yes</li><script>", "<li>No</li><script>")
+        .replace("What is a root?", "Why?");
+    assert_eq!(bundle(&b, &a).1, want);
+
+    let t = b.text("Words", 100.0, 100.0);
+    let e =
+        b.err(json!({"op": "edit_object_text", "item_id": t, "text": "Words", "new_text": "x"}));
+    assert!(e.contains("update_text"), "{e}");
+    b.err(json!({"op": "edit_object_text", "item_id": a, "text": "Why?", "new_text": "x".repeat(5_001)}));
+    b.ok(json!({"op": "lock_items", "item_ids": [a]}));
+    let e = b.err(json!({"op": "edit_object_text", "item_id": a, "text": "Why?", "new_text": "x"}));
+    assert!(e.contains("lock_items"), "{e}");
+}

@@ -213,6 +213,25 @@ fn mcp_server_over_stdio() {
     assert_eq!(items[0]["bundle_id"], bundle_id.as_str());
     assert_eq!(items[0]["steps"], 2);
 
+    // edit_object_text: only the words change, in the same item
+    let item = items[0]["id"].as_str().unwrap();
+    let r = c.call(
+        "edit_object_text",
+        json!({ "path": "units/plants.rpk", "page": 1, "item_id": item, "text": "Water", "new_text": "Rain" }),
+    );
+    assert_ne!(r["isError"], true, "{r}");
+    let edited = structured(&r);
+    assert_eq!(edited["in"], "script", "{edited}");
+    let outline = structured(&c.call("get_lesson_outline", json!({ "path": "units/plants.rpk" })));
+    let after = &outline["pages"][0]["items"][0];
+    assert_eq!(after["id"], item);
+    assert_eq!(after["bundle_id"], edited["bundle_id"]);
+    let r = c.call(
+        "edit_object_text",
+        json!({ "path": "units/plants.rpk", "page": 1, "item_id": item, "text": "Water", "new_text": "x" }),
+    );
+    assert_eq!(r["isError"], true, "{r}");
+
     // sandbox: traversal is refused as a tool error
     let r = c.call(
         "create_lesson",
@@ -252,6 +271,7 @@ fn mcp_server_over_stdio() {
         "delete_items",
         "draw_stroke",
         "update_text",
+        "edit_object_text",
         "list_stamps",
         "create_stamp",
         "update_stamp",

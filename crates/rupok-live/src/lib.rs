@@ -32,6 +32,7 @@ pub mod design;
 pub mod fit;
 pub mod handwriting;
 pub mod items;
+mod object_text;
 pub mod op;
 pub mod progress;
 pub mod protocol;
