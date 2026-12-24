@@ -126,7 +126,7 @@ export class ObjectHost {
   private runtimeSteps = createSignal<ReadonlyMap<string, number>>(new Map());
 
   /** An object's step count: what it declared at run time, else its manifest's. */
-  stepsOf(it: DomItem): number {
+  stepsOf(it: { id: string; steps?: number }): number {
     return this.runtimeSteps[0]().get(it.id) ?? it.steps ?? 0;
   }
 

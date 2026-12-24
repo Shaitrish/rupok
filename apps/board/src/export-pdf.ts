@@ -20,7 +20,9 @@
 //   canvas at 3×, so Bangla (and any script) is shaped correctly; embedded
 //   as a soft mask painted in the text colour.
 // - Smart Objects: a `snapshot` (spec/smart-object.md) from a hidden copy of
-//   the object with its saved step and state, else a placeholder card.
+//   the object with its saved state, else a placeholder card. A slide with
+//   build steps is one page with everything shown, or one page per step in
+//   the order Next shows them, with the rest of the page on each of them.
 //
 // Exporting only reads the document: it never changes the lesson or its
 // undo history.
@@ -29,7 +31,7 @@ import { type TextStyle, lineHeight, textCss } from "./handFont";
 import { renderTex } from "./katex";
 import { PDFDocument, PDFHexString, type PDFRef, StandardFonts, rgb } from "pdf-lib";
 import type { Controller } from "./controller";
-import { snapshotObject } from "./objectSnapshot";
+import { snapshotObject, snapshotSteps } from "./objectSnapshot";
 import { type ExportMedia, mediaCaption } from "./media/pdf";
 import { BOARD_COLORS } from "./state";
 import { APP_NAME, FILE_EXT, SITE_URL } from "./brand";
@@ -37,13 +39,17 @@ import {
   type Branding, type PageBackground, DIM_ALPHA, bgPlacements, brandInkRgba, brandLine, brandTextBox, frameOf, hasBranding, imageSize, logoRect,
 } from "./design";
 import { stampCanvas } from "./stamps";
+import { stepStates } from "./stepDots";
 
 export type Layout = "slides" | "handout3" | "handout2";
+/** Slides with build steps: once with everything shown, or a page per step. */
+export type Steps = "finished" | "each";
 
 export interface ExportOptions {
   /** Board page indexes (0-based), in output order. */
   pages: number[];
   layout: Layout;
+  steps: Steps;
   /** Dark pages become white paper and light ink turns dark. */
   printFriendly: boolean;
   /** Pen and highlighter strokes (shapes are always kept). */
@@ -95,9 +101,6 @@ const A4: [number, number] = [595.28, 841.89];
 /** Text is rasterised at this many pixels per world unit (≈ 430 dpi on a slide page). */
 const TEXT_SCALE = 3;
 const OBJECT_RADIUS = 8;
-/** One object at a time: object frames share the board's main thread, so a
- * heavy object loading would starve another one's snapshot. */
-const SNAPSHOT_CONCURRENCY = 1;
 
 const yieldToUi = () => new Promise<void>((r) => setTimeout(r, 0));
 
@@ -206,6 +209,13 @@ interface Resources {
   xo: Map<string, PDFRef>;
 }
 
+/** Part of a page's content with what it uses. */
+interface Layer {
+  ops: string[];
+  res: Resources;
+}
+const layer = (): Layer => ({ ops: [], res: { gs: new Map(), xo: new Map() } });
+
 interface PageForm {
   ref: PDFRef;
   /** Size in world units. */
@@ -216,9 +226,8 @@ interface PageForm {
 class Exporter {
   private assets = new Map<string, Promise<{ ref: PDFRef } | null>>();
   private alphaStates = new Map<number, PDFRef>();
-  private snapshots = new Map<string, Promise<HTMLImageElement | null>>();
-  private snapQueue: (() => void)[] = [];
-  private snapRunning = 0;
+  /** Each object's pictures in the PDF: its finished look, or one per step. */
+  private pictures = new Map<string, Promise<PDFRef>[]>();
   private seq = 0;
 
   constructor(
@@ -420,64 +429,69 @@ class Exporter {
   // ------------------------------------------------------ Smart Objects
 
   /**
-   * Snapshot the objects of every exported page, a few at a time, before any
-   * page is drawn: object frames share the main thread with the board, so
-   * they answer fastest while the exporter waits instead of working.
+   * Snapshot the objects of every exported page before any page is drawn.
+   * One object at a time: their frames may share the board's main thread, so
+   * a heavy one loading would starve another one's snapshot.
+   * Returns how many slides the PDF gets.
    */
-  async snapshotObjects(onDone: (done: number, total: number) => void) {
-    const jobs: Promise<unknown>[] = [];
+  async snapshotObjects(onDone: (done: number, pictures: number, slides: number) => void): Promise<number> {
+    const each = this.o.steps === "each";
+    const jobs: { key: string; o: ObjectItem; bg: number; paper: boolean; n: number }[] = [];
+    let slides = 0;
     for (const [k, index] of this.o.pages.entries()) {
       if (k % 10 === 9) await yieldToUi();
       const p = this.page(index, false);
       if (!p) continue;
-      const bg = this.paper(p) ? 0xffffffff : p.bg;
-      for (const it of p.items) if (it.kind === "object") jobs.push(this.snapshot(index, it, bg));
+      slides++;
+      const paper = this.paper(p);
+      const bg = paper ? 0xffffffff : p.bg;
+      for (const it of p.items) if (it.kind === "object") jobs.push({ key: `${index}:${it.id}`, o: it, bg, paper, n: each ? this.c.objects.stepsOf(it) + 1 : 1 });
     }
+    const pictures = jobs.reduce((n, j) => n + j.n, 0);
+    slides += pictures - jobs.length;
     let done = 0;
-    if (jobs.length) onDone(0, jobs.length);
-    await Promise.all(jobs.map((j) => j.then(() => onDone(++done, jobs.length))));
-    return jobs.length;
-  }
-
-  private snapshot(index: number, o: ObjectItem, bg: number): Promise<HTMLImageElement | null> {
-    const key = `${index}:${o.id}`;
-    let p = this.snapshots.get(key);
-    if (!p) {
-      p = new Promise((resolve) => {
-        const run = () => {
-          this.snapRunning++;
-          snapshotObject(this.c, o, css(bg), `export-${++this.seq}`, this.signal).then((img) => {
-            this.snapRunning--;
-            this.snapQueue.shift()?.();
-            resolve(img);
-          });
-        };
-        if (this.snapRunning < SNAPSHOT_CONCURRENCY) run();
-        else this.snapQueue.push(run);
-      });
-      this.snapshots.set(key, p);
+    if (jobs.length) onDone(0, pictures, slides);
+    let packing: Promise<unknown> | undefined;
+    for (const { key, o, bg, paper, n } of jobs) {
+      const id = `export-${++this.seq}`;
+      const pics: Promise<PDFRef>[] = [];
+      this.pictures.set(key, pics);
+      // A picture goes into the PDF while the next one is taken, two at once at most.
+      const keep = (img: HTMLImageElement | null) => {
+        const before = packing;
+        pics.push((packing = this.embedObject(o, img, bg, paper)) as Promise<PDFRef>);
+        onDone(done + Math.min(pics.length, n), pictures, slides);
+        return before;
+      };
+      if (each) await snapshotSteps(this.c, o, css(bg), id, this.signal, keep);
+      else await keep(await snapshotObject(this.c, o, css(bg), id, this.signal, { lastStep: true, patient: true }));
+      this.check();
+      if (!pics.length) keep(null);
+      // What the object really had: it may count its steps only while it runs.
+      slides += pics.length - n;
+      onDone((done += n), pictures, slides);
     }
-    return p;
+    await packing;
+    return slides;
   }
 
-  private async drawObject(ops: string[], res: Resources, index: number, o: ObjectItem, bg: number, paper: boolean) {
+  /** An object's picture (or a card in its place) on the page colour. */
+  private embedObject(o: ObjectItem, img: HTMLImageElement | null, bg: number, paper: boolean): Promise<PDFRef> {
+    if (!img) return this.embedPixels(placeholderCard(o, bg, paper), true);
+    const canvas = document.createElement("canvas");
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    const g = canvas.getContext("2d")!;
+    g.fillStyle = css(bg); // objects sit on the page colour on the board
+    g.fillRect(0, 0, canvas.width, canvas.height);
+    g.drawImage(img, 0, 0);
+    return this.embedPixels(canvas, true);
+  }
+
+  private async drawObject({ ops, res }: Layer, picture: Promise<PDFRef> | undefined, o: ObjectItem) {
     const [x, y, w, h] = o.rect;
-    if (!(w > 0 && h > 0)) return;
-    const img = await this.snapshot(index, o, bg);
-    this.check();
-    let canvas: HTMLCanvasElement;
-    if (img && img.naturalWidth > 0) {
-      canvas = document.createElement("canvas");
-      canvas.width = img.naturalWidth;
-      canvas.height = img.naturalHeight;
-      const g = canvas.getContext("2d")!;
-      g.fillStyle = css(bg); // objects sit on the page colour on the board
-      g.fillRect(0, 0, canvas.width, canvas.height);
-      g.drawImage(img, 0, 0);
-    } else {
-      canvas = placeholderCard(o, bg, paper);
-    }
-    const ref = await this.embedPixels(canvas, true);
+    const ref = await picture;
+    if (!ref || !(w > 0 && h > 0)) return;
     const r = Math.min(OBJECT_RADIUS, w / 2, h / 2);
     ops.push(`q ${roundRect(x, y, w, h, r)} W n`);
     this.placeImage(ops, this.xobject(ref, res), x, y, w, h);
@@ -536,9 +550,16 @@ class Exporter {
 
   // ------------------------------------------------------------- a page
 
-  async pageForm(index: number): Promise<PageForm | null> {
+  private form({ ops, res }: Layer, box: [number, number, number, number]): Promise<PDFRef> {
+    const ctx = this.pdf.context;
+    const resources = ctx.obj({ ExtGState: ctx.obj(Object.fromEntries(res.gs)), XObject: ctx.obj(Object.fromEntries(res.xo)) });
+    return this.flate(ops.join("\n"), { Type: "XObject", Subtype: "Form", BBox: box, Resources: resources });
+  }
+
+  /** The page as one form, or one per build step in the order Next shows them. */
+  async *pageForms(index: number): AsyncGenerator<PageForm> {
     const p = this.page(index, true);
-    if (!p) return null;
+    if (!p) return;
     const paper = this.paper(p);
     const bg = paper ? 0xffffffff : p.bg;
     // The slide frame, or the content of an infinite board.
@@ -550,10 +571,9 @@ class Exporter {
       area = [x0 - pad, y0 - pad, Math.max(1, x1 - x0 + 2 * pad), Math.max(1, y1 - y0 + 2 * pad)];
     }
     const [ax, ay, aw, ah] = area;
-    const res: Resources = { gs: new Map(), xo: new Map() };
-    const ops: string[] = [];
-    // World coordinates (y down) inside the form (y up).
-    ops.push(`1 0 0 -1 ${num(-ax)} ${num(ah + ay)} cm`);
+    // The page from back to front: its objects, and all that is drawn between them.
+    const parts: (Layer | ObjectItem)[] = [];
+    let { ops, res } = layer();
     ops.push(`${rgbOps(bg)} rg ${num(ax)} ${num(ay)} ${num(aw)} ${num(ah)} re f`);
     // A dark page printed as paper leaves out its background image (a chalkboard texture).
     if (p.background && !paper) await this.drawBackground(ops, res, p.background, frameOf(p), bg);
@@ -573,7 +593,8 @@ class Exporter {
       } else if (it.kind === "text") {
         await this.drawText(ops, res, it, paper);
       } else if (it.kind === "object") {
-        await this.drawObject(ops, res, index, it, bg, paper);
+        parts.push({ ops, res }, it);
+        ({ ops, res } = layer());
       } else if (it.kind === "fill") {
         this.drawFill(ops, res, it);
       }
@@ -581,15 +602,36 @@ class Exporter {
     // Branding sits above the items and under the ink, as on the board.
     if (hasBranding(p.branding)) await this.drawBranding(ops, res, p.branding, frameOf(p), bg, index);
     this.drawStrokes(ops, res, p.items, paper);
-    const ctx = this.pdf.context;
-    const resources = ctx.obj({
-      ExtGState: ctx.obj(Object.fromEntries(res.gs)),
-      XObject: ctx.obj(Object.fromEntries(res.xo)),
-    });
-    const content = ops.join("\n");
-    await yieldToUi();
-    const ref = await this.flate(content, { Type: "XObject", Subtype: "Form", BBox: [0, 0, aw, ah], Resources: resources });
-    return { ref, w: aw, h: ah };
+    parts.push({ ops, res });
+    const pics = (o: ObjectItem) => this.pictures.get(`${index}:${o.id}`) ?? [];
+    const objects = parts.filter((x): x is ObjectItem => "kind" in x);
+    const states = stepStates(objects.map((o) => pics(o).length - 1));
+    // Several steps: what stays the same goes into the PDF once.
+    if (states.length > 1) {
+      for (const [i, x] of parts.entries()) {
+        if ("kind" in x || !x.ops.length) continue;
+        const once = layer();
+        once.ops.push(`/${this.xobject(await this.form(x, [ax, ay, ax + aw, ay + ah]), once.res)} Do`);
+        parts[i] = once;
+      }
+    }
+    for (const state of states) {
+      this.check();
+      await yieldToUi();
+      const all = layer();
+      // World coordinates (y down) inside the form (y up).
+      all.ops.push(`1 0 0 -1 ${num(-ax)} ${num(ah + ay)} cm`);
+      for (const x of parts) {
+        if ("kind" in x) {
+          await this.drawObject(all, pics(x)[state[objects.indexOf(x)]], x);
+          continue;
+        }
+        if (x.ops.length) all.ops.push(x.ops.join("\n"));
+        for (const [name, ref] of x.res.gs) all.res.gs.set(name, ref);
+        for (const [name, ref] of x.res.xo) all.res.xo.set(name, ref);
+      }
+      yield { ref: await this.form(all, [0, 0, aw, ah]), w: aw, h: ah };
+    }
   }
 
   /** The background image (each asset embedded once per PDF), clipped to the page, and the dim wash. */
@@ -684,7 +726,7 @@ class Exporter {
   private handoutFont?: Awaited<ReturnType<PDFDocument["embedFont"]>>;
   private titleMask?: { ref: PDFRef; w: number; h: number } | null;
 
-  async handoutPage(forms: { form: PageForm; number: number }[], sheet: number, sheets: number, perPage: 2 | 3) {
+  async handoutPage(forms: { form: PageForm; label: string }[], sheet: number, sheets: number, perPage: 2 | 3) {
     const [W, H] = A4;
     const page = this.pdf.addPage([W, H]);
     const font = (this.handoutFont ??= await this.pdf.embedFont(StandardFonts.Helvetica));
@@ -725,13 +767,11 @@ class Exporter {
     });
     page.node.addContentStream(await this.flate(ops.join("\n")));
     const grey = rgb(0.45, 0.47, 0.5);
-    const label = `${sheet} / ${sheets}`;
-    page.drawText(label, { x: W - mx - font.widthOfTextAtSize(label, 8.5), y: H - top - 2, size: 8.5, font, color: grey });
-    forms.forEach(({ form, number }, i) => {
+    const count = `${sheet} / ${sheets}`;
+    page.drawText(count, { x: W - mx - font.widthOfTextAtSize(count, 8.5), y: H - top - 2, size: 8.5, font, color: grey });
+    forms.forEach(({ label }, i) => {
       const slotTop = y0 - i * (slotH + gap);
-      const t = String(number);
-      page.drawText(t, { x: mx - 8 - font.widthOfTextAtSize(t, 8), y: slotTop - 8, size: 8, font, color: grey });
-      void form;
+      page.drawText(label, { x: mx - 8 - font.widthOfTextAtSize(label, 8), y: slotTop - 8, size: 8, font, color: grey });
     });
   }
 
@@ -1007,13 +1047,14 @@ function placeholderCard(o: ObjectItem, bg: number, paper: boolean): HTMLCanvasE
 
 // --------------------------------------------------------------- entry
 
-/** Build the PDF. Yields to the UI between pages; throws ExportCancelled on abort. */
+/** Build the PDF. Yields to the UI between pages; throws ExportCancelled on abort.
+ * `pages` is how many pages it got. */
 export async function exportPdf(
   c: Controller,
   o: ExportOptions,
   onProgress: (p: ExportProgress) => void,
   signal?: AbortSignal,
-): Promise<Uint8Array> {
+): Promise<{ bytes: Uint8Array; pages: number }> {
   const pdf = await PDFDocument.create();
   pdf.setTitle(o.title || "Lesson", { showInWindowTitleBar: true });
   pdf.setCreator(APP_NAME);
@@ -1021,33 +1062,41 @@ export async function exportPdf(
   pdf.setCreationDate(new Date());
   pdf.setModificationDate(new Date());
   const ex = new Exporter(pdf, c, o, signal);
-  const total = o.pages.length;
-  onProgress({ done: 0, total, label: "Preparing…" });
+  onProgress({ done: 0, total: 1, label: "Preparing…" });
   await document.fonts.ready;
-  await ex.snapshotObjects((done, n) =>
-    onProgress({ done: 0, total, label: `Picturing Smart Objects: ${Math.min(done + 1, n)} of ${n}` }),
-  );
+  // The bar: a picture of a Smart Object takes far longer than drawing a slide.
+  const PICTURE = 20;
+  let pictures = 0;
+  const slides = await ex.snapshotObjects((done, n, all) => {
+    pictures = n * PICTURE;
+    onProgress({ done: done * PICTURE, total: pictures + all, label: `Picturing Smart Objects: ${Math.min(done + 1, n)} of ${n}` });
+  });
+  const total = pictures + slides;
   const perPage = o.layout === "handout2" ? 2 : o.layout === "handout3" ? 3 : 0;
-  const sheets = perPage ? Math.ceil(total / perPage) : total;
-  let pending: { form: PageForm; number: number }[] = [];
-  for (let i = 0; i < total; i++) {
+  const sheets = perPage ? Math.ceil(slides / perPage) : slides;
+  let pending: { form: PageForm; label: string }[] = [];
+  let slide = 0;
+  for (const index of o.pages) {
+    let step = 0;
     ex.check();
-    onProgress({ done: i, total, label: `Page ${i + 1} of ${total}` });
+    onProgress({ done: pictures + slide, total, label: `Page ${slide + 1} of ${slides}` });
     await yieldToUi();
-    const form = await ex.pageForm(o.pages[i]);
-    if (!form) continue;
-    if (!perPage) await ex.slidePage(form);
-    else {
-      pending.push({ form, number: o.pages[i] + 1 });
-      if (pending.length === perPage || i === total - 1) {
-        await ex.handoutPage(pending, Math.ceil((i + 1) / perPage), sheets, perPage as 2 | 3);
-        pending = [];
+    for await (const form of ex.pageForms(index)) {
+      slide++;
+      if (!perPage) await ex.slidePage(form);
+      else {
+        // Handouts number a slide's steps 3, 3.1, 3.2 …
+        pending.push({ form, label: step ? `${index + 1}.${step}` : `${index + 1}` });
+        if (pending.length === perPage) await ex.handoutPage(pending.splice(0), Math.ceil(slide / perPage), sheets, perPage as 2 | 3);
       }
+      step++;
+      onProgress({ done: pictures + slide, total, label: `Page ${Math.min(slide + 1, slides)} of ${slides}` });
     }
   }
   if (pending.length) await ex.handoutPage(pending, sheets, sheets, perPage as 2 | 3);
   ex.check();
   onProgress({ done: total, total, label: "Finishing…" });
   await yieldToUi();
-  return pdf.save({ useObjectStreams: true, objectsPerTick: 40 });
+  const pages = pdf.getPageCount();
+  return { bytes: await pdf.save({ useObjectStreams: true, objectsPerTick: 40 }), pages };
 }

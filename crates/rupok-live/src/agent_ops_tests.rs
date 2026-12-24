@@ -811,6 +811,7 @@ fn student_view_refuses_every_new_write_and_board_ops_are_not_document_ops() {
         json!({"op": "set_mode", "mode": "teach"}),
         json!({"op": "fit_page"}),
         json!({"op": "export_pdf"}),
+        json!({"op": "export_pdf", "steps": "each"}),
         json!({"op": "library_list"}),
         json!({"op": "get_settings"}),
         json!({"op": "set_dock_layout", "layout": {}}),

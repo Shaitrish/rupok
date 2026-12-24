@@ -616,6 +616,11 @@ pub struct ExportPdfParams {
     /// `slides` (default), `handout-2` or `handout-3`.
     #[serde(default)]
     pub layout: Option<String>,
+    /// Slides with build steps: `finished` (default) puts each slide in once,
+    /// with everything on it shown; `each` makes one page per step, in the
+    /// order Next shows them (a long lesson then takes a minute or more).
+    #[serde(default)]
+    pub steps: Option<String>,
     /// Include the ink (default true).
     #[serde(default)]
     pub ink: Option<bool>,
@@ -1744,7 +1749,7 @@ undoes the teacher's work).",
 
     #[tool(
         description = "Export the lesson on the board as a PDF (all pages, the current one or a range; slides \
-or handouts; print-friendly) and save it in the workspace (`save_as`, default `<title>.pdf`); `download` also \
+or handouts; slides with build steps finished or one page per step; print-friendly) and save it in the workspace (`save_as`, default `<title>.pdf`); `download` also \
 saves it on the teacher's board. Returns where it was saved.",
         annotations(
             read_only_hint = false,
@@ -1762,6 +1767,7 @@ saves it on the teacher's board. Returns where it was saved.",
         let op = Op::ExportPdf {
             pages: p.pages,
             layout: p.layout,
+            steps: p.steps,
             ink: p.ink,
             print_friendly: p.print_friendly,
             download: p.download.unwrap_or(false),

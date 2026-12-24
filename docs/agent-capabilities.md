@@ -351,6 +351,7 @@ the AI chip's Undo puts it back.
 | `touch.calibrate` | teacher only | Needs the teacher's hand on the board (physical input). |
 | `touch.showHintsAgain` | teacher only | Tips for the person at the board, not for an agent. |
 | `files.pdfLayout` | agent | `set_setting` |
+| `files.pdfSteps` | agent | `set_setting` |
 | `files.pdfInk` | agent | `set_setting` |
 | `files.pdfPrintFriendly` | agent | `set_setting` |
 | `files.exportPdf` | agent | `export_pdf` (this entry only opens the dialog) |

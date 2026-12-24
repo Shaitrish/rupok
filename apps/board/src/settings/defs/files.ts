@@ -11,7 +11,7 @@ import { closeSettings } from "../open";
 import { jsonStore } from "../bind";
 import { registerSettings } from "../registry";
 
-const pdf = jsonStore(`${APP_SLUG}.export`, { layout: "slides", printFriendly: false, includeInk: true });
+const pdf = jsonStore(`${APP_SLUG}.export`, { layout: "slides", steps: "finished", printFriendly: false, includeInk: true });
 
 registerSettings([
   {
@@ -22,6 +22,15 @@ registerSettings([
     get: () => pdf.read().layout,
     set: (v) => pdf.write({ layout: v }),
     default: "slides",
+  },
+  {
+    id: "files.pdfSteps", category: "files", group: "PDF export", order: 15, type: "segmented", label: "Slides with steps",
+    description: "Each slide once with everything shown, or a PDF page for every step (every dot under the page number).",
+    keywords: ["pdf", "export", "steps", "dots", "build", "animation", "ধাপ"],
+    options: [{ value: "finished", label: "Finished slide" }, { value: "each", label: "One page per step" }],
+    get: () => pdf.read().steps,
+    set: (v) => pdf.write({ steps: v }),
+    default: "finished",
   },
   {
     id: "files.pdfInk", category: "files", group: "PDF export", order: 20, type: "toggle", label: "Include ink",

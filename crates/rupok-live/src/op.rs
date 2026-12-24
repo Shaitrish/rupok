@@ -925,6 +925,9 @@ pub enum Op {
         /// `slides` (default), `handout-2` or `handout-3`.
         #[serde(default)]
         layout: Option<String>,
+        /// Slides with build steps: `finished` (default) or `each`.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        steps: Option<String>,
         #[serde(default)]
         ink: Option<bool>,
         #[serde(default)]

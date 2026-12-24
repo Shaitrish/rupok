@@ -12,6 +12,7 @@
 import type { Controller } from "./controller";
 import { type DockGroup, ISLAND_PLACES, type Mode, type ToolbarItem, DEFAULT_MODES, DOCK_PRESETS, TOOLBAR_ITEMS, CORE_TOOLS, SHAPES_PIN, dockWarnings, sanitizeMode, type DockConfig } from "./modes";
 import { type Prefs, isView, mode, savedModeConfig, pages, prefs, setColor, setHlColor, setPrefs, setSizes, showToast, sizes, title, tool, type Tool } from "./state";
+import { nextFrame } from "./objectSnapshot";
 import { celebrate, type CelebrateKind, freshStamps } from "./stamps";
 import { agentSettings, setAgentSetting } from "./agentSettings";
 import { applyPreset, placeable, resetIslands, saveDock, savePreset, savedPresets } from "./components/DockEditor";
@@ -206,14 +207,20 @@ export async function runBoardOp(c: Controller, op: any, agent: string, lastAgen
       const n = pages().length;
       const sel = parsePages(String(op.pages ?? "all"), c.board.page_index(), n);
       const layout = ({ slides: "slides", "handout-2": "handout2", "handout-3": "handout3", handout2: "handout2", handout3: "handout3" } as const)[String(op.layout ?? "slides") as "slides"] ?? fail("layout must be slides, handout-2 or handout-3");
+      const steps = ({ finished: "finished", each: "each" } as const)[String(op.steps ?? "finished") as "each"] ?? fail("steps must be finished or each");
+      // Slides are pictured in frames the browser only lays out while the board is in view.
+      const inView = await Promise.race([nextFrame().then(() => true), new Promise<false>((r) => setTimeout(() => r(false), 2000))]);
+      if (!inView) fail("Rupok's window is hidden, so its slides cannot be pictured. Ask the teacher to bring it to the front, then try again.");
       const { exportPdf } = await import("./export-pdf");
-      const bytes = await exportPdf(c, { pages: sel, layout, printFriendly: !!op.print_friendly, includeInk: op.ink !== false, title: title() }, () => {}, new AbortController().signal);
+      const { bytes, pages: made } = await exportPdf(c, { pages: sel, layout, steps, printFriendly: !!op.print_friendly, includeInk: op.ink !== false, title: title() }, () => {}, new AbortController().signal);
+      // The answer travels as base64 in one message (protocol.rs MAX_MESSAGE_BYTES, 64 MiB).
+      if (bytes.length > 45 * 1024 * 1024) fail(`The PDF is ${Math.round(bytes.length / 1024 / 1024)} MB, too large to send. Export fewer pages at a time${steps === "each" ? ", or the finished slides" : ""}.`);
       let saved: string | null = null;
       if (op.download) {
         const { savePdfBytes } = await import("./platform");
         saved = await savePdfBytes(`${title().replace(/[\\/:*?"<>|]+/g, "-") || "lesson"}.pdf`, bytes);
       }
-      return { result: { title: title(), pages: sel.length, layout: op.layout ?? "slides", bytes: bytes.length, saved_on_board: saved, pdf_base64: b64(bytes) } };
+      return { result: { title: title(), pages: sel.length, pdf_pages: made, layout: op.layout ?? "slides", steps, bytes: bytes.length, saved_on_board: saved, pdf_base64: b64(bytes) } };
     }
 
     // ---------------------------------------------------------- library

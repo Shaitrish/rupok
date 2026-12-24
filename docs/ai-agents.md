@@ -573,7 +573,7 @@ edit a lesson file with the same code. Board tools need a paired board.
 | Pictures | `edit_image(item_id, crop?, uncrop?, invert?, remove_white?, white_tolerance?, flip?, brightness?, contrast?, opacity?, corners?, replace_with_item?, replace_with_image?, reset?)`: `crop` is the rectangle to keep, in slide pixels as in `get_page_snapshot`. The original is kept, so each edit can be changed or undone later. | – | ✅ |
 | Stamps | `list_stamps`, `add_stamp(stamp, x?, y?, size?, color?, text?)`, `create_stamp`, `update_stamp`, `delete_stamp` (see [Custom stamps](#custom-stamps)) | ✅ | ✅ |
 | Modes and view | `set_mode(prepare \| teach \| student)`, `zoom_to(zoom?, x?, y?)`, `fit_page`, `start_replay(page?, speed?)`, `stop_replay`, `celebrate(kind?)`, `set_tool(tool, color?, width?, brush?)`, `undo_last_change`, `show_pages_panel(open?, side?)` (the page thumbnails on the left or right edge, as the teacher's edge tab does) | – | ✅ |
-| Export | `export_pdf(pages?, layout?, ink?, print_friendly?, save_as?, download?)`: the board makes the PDF, the server saves it in the workspace | – | ✅ |
+| Export | `export_pdf(pages?, layout?, steps?, ink?, print_friendly?, save_as?, download?)`: `steps` is `finished` (each slide once, everything shown) or `each` (one page per build step); the board makes the PDF, the server saves it in the workspace | – | ✅ |
 | Library | `library_list(folder?, query?)`, `library_open(id)`, `library_create_lesson(title, folder?, template?, open?)`, `library_move(id, folder?)`, `library_rename(id, name)`, `library_trash(id)` | – | ✅ |
 | Settings | `get_settings`, `set_setting(key, value)`: an allowlist (theme, accent, density, pen style and defaults, gestures, PDF defaults, voice language, ink sharpness and the wet-ink layer…). Never AI keys, the cloud account, payments, storage or permissions. | – | ✅ |
 | Smart Dock | `list_dock_items`, `get_dock_layout(mode?)`, `set_dock_layout(mode?, layout)`, `save_dock_preset(name, modes?)`, `apply_dock_preset(name)`, `swap_islands(swapped?)`, `move_island(island?, place?, edge?, collapsed?, reset?)` (see [The Smart Dock](#the-smart-dock)) | – | ✅ |
@@ -1093,7 +1093,7 @@ board app, which calls the model with the teacher's key (`apps/board/src/magicPe
 `rupok_live::apply` (also on lesson files). The board adds `def`
 (`add_stamp`), `base` (`update_stamp`) and `in_library` (`delete_stamp`)
 from the teacher's device library before running the stamp ops.
-`export_pdf` answers `pdf_base64`. `add_media`
+`export_pdf` answers `pdf_base64` and `pdf_pages`. `add_media`
 carries a `url` (YouTube or a trusted embed) or a base64 `file_base64` (video
 or audio); `add_model` a base64 `.glb` as `file_base64`. The MCP tools
 `add_youtube`, `add_media` and `add_3d_model` read files from the workspace and
@@ -1111,7 +1111,7 @@ changes). With *Allow AI to edit live* off the board refuses control
 and write ops; in Student view it refuses write ops. A write runs as **one**
 Loro commit with the message `rupok-agent/1 {"agent": …, "op": …}` and the
 board sends its `doc/update` *before* the `result`, so the server's mirror is
-current when the agent gets the answer. The server waits 30 s for a result (180 s for `export_pdf`).
+current when the agent gets the answer. The server waits 30 s for a result (180 s for `export_pdf`, 600 s with `steps: "each"`).
 
 `snapshot` answers `{png, width, height, page, region, note}`; `png` is a
 base64 PNG drawn by the board (Smart Objects as labelled cards).

@@ -235,7 +235,8 @@ the teacher (full list: `docs/agent-capabilities.md`; document tools take
 - **Presenting**: `set_mode` (prepare, teach, student; never out of Student
   view), `zoom_to` / `fit_page`, `start_replay`, `celebrate`, `set_tool`
   ("give me a red chalk pen"), `undo_last_change` (only your own newest change).
-- **Files**: `export_pdf` (saved in the workspace), `library_list`,
+- **Files**: `export_pdf` (saved in the workspace; `steps: "each"` gives a
+  page per build step instead of the finished slide), `library_list`,
   `library_open`, `library_create_lesson`, `library_move`, `library_rename`,
   `library_trash` (ask first).
 - **Settings**: `get_settings`, then `set_setting(key, value)`. Only the

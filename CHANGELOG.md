@@ -43,6 +43,15 @@ notes come after each list. Downloads are on
   select" labels in Teach are gone. Ask AI brings the chat back, and Solve this
   is in the bar you get when you select something. You see a note only when the
   AI needs your OK. In Classic the chat no longer covers the page buttons.
+- **Export PDF knows about steps:** a slide that reveals things step by step now
+  comes out finished, with everything on it, instead of however you left it in
+  class. Or choose **One page per step**: every dot under the page number
+  becomes its own PDF page, in the order Next shows them, with your ink and text
+  on each. Works with handouts, page ranges and print-friendly. The dialog tells
+  you how many pages you will get, remembers your choice, and your lesson stays
+  at the step it was on.
+- **Switch tabs while a PDF is being made** and it waits for you to come back,
+  instead of putting blurred slides in it.
 - **Dropping a file that did not come along:** on some Linux desktops a drag
   hands Rupok only the file's address. The Library and the board now say so and
   point to Import, instead of doing nothing.

@@ -3,7 +3,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { stepDots } from "../src/stepDots.ts";
+import { stepDots, stepStates } from "../src/stepDots.ts";
 
 test("one dot per step, filled up to the current one", () => {
   assert.deepEqual(stepDots([{ step: 2, steps: 4 }], 10), { at: 2, of: 4, groups: [[true, true, false, false]] });
@@ -23,4 +23,19 @@ test("too many steps for dots: a count, and the most a step count allows never b
 
 test("a step past the end (the object now has fewer) counts as the end", () => {
   assert.deepEqual(stepDots([{ step: 7, steps: 2 }], 10), { at: 2, of: 2, groups: [[true, true]] });
+});
+
+test("the PDF's pages: every state Next goes through, first to last", () => {
+  assert.deepEqual(stepStates([2, 0, 1]), [[0, 0, 0], [1, 0, 0], [2, 0, 0], [2, 0, 1]]);
+  assert.deepEqual(stepStates([0]), [[0]]);
+  assert.deepEqual(stepStates([]), [[]], "a page without objects is one page");
+  // The same rule as controller.stepPage: the first object with steps left goes on.
+  const steps = [3, 0, 1, 2];
+  const at = steps.map(() => 0);
+  for (const state of stepStates(steps)) {
+    assert.deepEqual(state, at);
+    const next = at.findIndex((n, i) => n < steps[i]);
+    if (next >= 0) at[next]++;
+  }
+  assert.deepEqual(at, steps);
 });

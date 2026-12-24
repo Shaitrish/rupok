@@ -36,7 +36,22 @@ export interface SnapOptions {
   scale?: number;
   /** Show the last step, also when the object only declares its count while it runs. */
   lastStep?: boolean;
+  /** Wait while the window is hidden (another tab, minimised), instead of failing. */
+  patient?: boolean;
 }
+
+/** The window's next frame: none come while it is hidden. */
+export const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
+
+/** What can still be moving after a step. The SDK finishes CSS transitions and
+ * entrances before it takes the picture, so an object without any of these is
+ * ready at once.
+ * ponytail: a look at its source; an object that hides a timer some other way
+ * is pictured early. An "I am still" message would need a spec change. */
+const MOVES =
+  /\b(?:requestAnimationFrame|setTimeout|setInterval|Promise|async|await|Worker|onfinish|transitionend|animationend)\b|\.then\(|\.src\s*=|<animate|rupoklib:\/\/(?!katex)/;
+const STEP_STILL_MS = 80;
+const settleAfterStep = (html: string) => (MOVES.test(html.replaceAll("ready.then(", "")) ? SNAPSHOT_SETTLE_MS : STEP_STILL_MS);
 
 /**
  * Picture a Smart Object (for the PDF, the pictures of slides sent to
@@ -46,17 +61,37 @@ export interface SnapOptions {
  * change the lesson (state, goto, resize) are ignored. Resolves to null when
  * the object does not answer in time.
  */
-export function snapshotObject(
+export const snapshotObject = (c: Controller, o: SnapObject, bg: string, requestId: string, signal?: AbortSignal, opts: SnapOptions = {}): Promise<HTMLImageElement | null> =>
+  pictures(c, o, bg, requestId, signal, opts).then((p) => p[0] ?? null);
+
+/**
+ * A picture of every build step, 0 first, from one frame that is loaded once
+ * and stepped. A step the object gives no picture of is null; when it gives
+ * none at all, that is the only one. `onPicture` gets each as it is taken; the
+ * next one waits for it.
+ */
+export const snapshotSteps = (c: Controller, o: SnapObject, bg: string, requestId: string, signal: AbortSignal | undefined, onPicture: OnPicture): Promise<unknown> =>
+  pictures(c, o, bg, requestId, signal, { patient: true }, onPicture);
+
+type OnPicture = (img: HTMLImageElement | null, step: number) => Promise<unknown> | void;
+
+function pictures(
   c: Controller,
   o: SnapObject,
   bg: string,
   requestId: string,
-  signal?: AbortSignal,
-  opts: SnapOptions = {},
-): Promise<HTMLImageElement | null> {
+  signal: AbortSignal | undefined,
+  opts: SnapOptions,
+  /** Set: every step, else one picture. */
+  each?: OnPicture,
+): Promise<(HTMLImageElement | null)[]> {
   return new Promise((resolve) => {
     const [, , w, h] = o.rect;
-    let step = opts.lastStep ? Math.max(o.step, o.steps) : o.step;
+    let step = each ? 0 : opts.lastStep ? Math.max(o.step, o.steps) : o.step;
+    let count = o.steps;
+    const out: (HTMLImageElement | null)[] = [];
+    let any = false;
+    const settle = each ? settleAfterStep(c.board.object_html(o.bundle) ?? "") : 0;
     const iframe = document.createElement("iframe");
     iframe.setAttribute("sandbox", "allow-scripts");
     iframe.setAttribute("referrerpolicy", "no-referrer");
@@ -77,6 +112,8 @@ export function snapshotObject(
     let loaded = false;
     let ready = false;
     let asked = false;
+    /** The request whose reply is awaited. */
+    let waiting = "";
     const post = (m: Record<string, unknown>) => iframe.contentWindow?.postMessage({ rupok: 1, ...m }, "*");
     // Ask once the frame has loaded (scripts, modules) and is initialised,
     // after a moment for first paint and intro animations, and once the main
@@ -86,31 +123,45 @@ export function snapshotObject(
       if (!loaded || !ready || asked || done) return;
       asked = true;
       clearTimeout(timer);
-      timer = window.setTimeout(async () => {
-        await whenIdle(SNAPSHOT_IDLE_MS);
-        if (done) return;
-        const scale = opts.scale ?? Math.max(0.5, Math.min(SNAPSHOT_SCALE, Math.sqrt(SNAPSHOT_MAX_PIXELS / (w * h))));
-        post({ type: "snapshot", id: requestId, scale });
-        // About 1.5 s for the reply. A first snapshot in a fresh frame pays a
-        // one-off warm-up (its first SVG picture and PNG encode), so a slow
-        // but working object gets one more 1.5 s (a late reply to either
-        // request counts) before the placeholder.
-        timer = window.setTimeout(() => {
-          post({ type: "snapshot", id: requestId, scale });
-          timer = window.setTimeout(() => finish(null), SNAPSHOT_REPLY_MS);
-        }, SNAPSHOT_REPLY_MS);
-      }, SNAPSHOT_SETTLE_MS);
+      timer = window.setTimeout(ask, SNAPSHOT_SETTLE_MS);
     };
-    const finish = (img: HTMLImageElement | null) => {
+    const ask = async () => {
+      // While the window is hidden, frames get no size and nothing in them moves.
+      if (opts.patient) await nextFrame();
+      await whenIdle(SNAPSHOT_IDLE_MS);
+      if (done) return;
+      const scale = opts.scale ?? Math.max(0.5, Math.min(SNAPSHOT_SCALE, Math.sqrt(SNAPSHOT_MAX_PIXELS / (w * h))));
+      const id = (waiting = `${requestId}.${step}`);
+      post({ type: "snapshot", id, scale });
+      // About 1.5 s for the reply. A first snapshot in a fresh frame pays a
+      // one-off warm-up (its first SVG picture and PNG encode), so a slow
+      // but working object gets one more 1.5 s (a late reply to either
+      // request counts) before the placeholder.
+      timer = window.setTimeout(() => {
+        post({ type: "snapshot", id, scale });
+        timer = window.setTimeout(() => got(null), SNAPSHOT_REPLY_MS);
+      }, SNAPSHOT_REPLY_MS);
+    };
+    const got = async (img: HTMLImageElement | null) => {
+      if (done) return;
+      waiting = "";
+      any ||= !!img;
+      if (!each) out.push(img);
+      const taken = each?.(img, step);
+      if (!each || step >= count || !any) return finish();
+      post({ type: "step", step: ++step });
+      await Promise.allSettled([taken, new Promise((r) => setTimeout(r, settle))]);
+      if (!done) void ask();
+    };
+    const finish = () => {
       if (done) return;
       done = true;
       clearTimeout(timer);
       window.removeEventListener("message", onMessage);
-      signal?.removeEventListener("abort", onAbort);
+      signal?.removeEventListener("abort", finish);
       iframe.remove();
-      resolve(img);
+      resolve(out);
     };
-    const onAbort = () => finish(null);
     const onMessage = (e: MessageEvent) => {
       if (e.source !== iframe.contentWindow) return;
       const m = e.data;
@@ -125,30 +176,38 @@ export function snapshotObject(
         });
         ready = true;
         schedule();
-      } else if (m.type === "steps" && opts.lastStep && ready && !asked) {
+      } else if (m.type === "steps" && ready) {
         // Declared while running (rupok.steps.setCount), before the settle time.
         const n = typeof m.count === "number" ? Math.max(0, Math.min(500, m.count | 0)) : 0;
-        if (n > step) post({ type: "step", step: (step = n) });
-      } else if (m.type === "snapshot" && m.id === requestId) {
-        const url = m.dataUrl;
-        if (typeof url !== "string" || url.length > SNAPSHOT_MAX_CHARS || !/^data:image\/png;base64,/.test(url)) return finish(null);
+        count = n;
+        if (opts.lastStep && !asked && n > step) post({ type: "step", step: (step = n) });
+      } else if (m.type === "snapshot" && waiting && m.id === waiting) {
         clearTimeout(timer);
+        waiting = "";
+        const url = m.dataUrl;
+        if (typeof url !== "string" || url.length > SNAPSHOT_MAX_CHARS || !/^data:image\/png;base64,/.test(url)) return got(null);
         const img = new Image();
-        img.onload = () => finish(img);
-        img.onerror = () => finish(null);
+        // Next to nothing: the frame had no size (see `patient`).
+        img.onload = () => got(img.naturalWidth > w / 40 ? img : null);
+        img.onerror = () => got(null);
         img.src = url;
       }
     };
-    if (signal?.aborted) return resolve(null);
-    signal?.addEventListener("abort", onAbort);
+    if (signal?.aborted) return resolve(out);
+    signal?.addEventListener("abort", finish);
     window.addEventListener("message", onMessage);
     iframe.addEventListener("load", () => {
       loaded = true;
       schedule();
     });
-    timer = window.setTimeout(() => finish(null), SNAPSHOT_LOAD_MS);
-    iframe.srcdoc = c.objects.srcdoc(o.bundle);
-    document.body.appendChild(iframe);
+    const load = () => {
+      if (done) return;
+      timer = window.setTimeout(finish, SNAPSHOT_LOAD_MS);
+      iframe.srcdoc = c.objects.srcdoc(o.bundle);
+      document.body.appendChild(iframe);
+    };
+    if (opts.patient) void nextFrame().then(load);
+    else load();
   });
 }
 
