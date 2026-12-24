@@ -146,7 +146,7 @@ export interface Prefs {
   wetLayer: "off" | "small" | "medium" | "large";
   /** Let Windows draw the ink trail ahead of our frames (wetInk.ts). */
   inkTrail: boolean;
-  /** Experimental, Windows app: wet ink drawn by a native layer (nativeInk.ts). */
+  /** Windows app: wet ink drawn by a native layer (nativeInk.ts). */
   nativeWetInk: boolean;
   /** Panels without the frosted-glass blur (less work for the compositor). */
   flatPanels: boolean;
@@ -214,7 +214,7 @@ export interface Prefs {
 const defaults: Prefs = {
   theme: "system", accent: "mint", iconStyle: "rupok", iconsRev: 3, magicDockRev: 1, toolbar: "bottom", density: "comfortable",
   touchMode: "auto", smoothing: 0.05, pressure: 0.8, showStats: false, forceWebgl: true, showPages: true,
-  renderer: "auto", renderScale: "auto", wetLayer: "medium", inkTrail: true, nativeWetInk: false, flatPanels: false,
+  renderer: "auto", renderScale: "auto", wetLayer: "medium", inkTrail: true, nativeWetInk: true, flatPanels: false,
   smartShapes: "off", smartLast: "auto", smartRepeat: false, hand: "right", eraserMode: "partial", keepInkOnPage: true, pagesPinned: false, pagesSide: "left",
   smartGraphs: false, smartFlowchart: true, smartGates: true, smartNumberLine: true,
   smartGeometry: true, smartTables: true, smartScience: false,
@@ -275,7 +275,13 @@ function loadPrefs(): Prefs {
     if (!["auto", "100", "75", "50"].includes(saved.renderScale)) saved.renderScale = "auto";
     if (!["off", "small", "medium", "large"].includes(saved.wetLayer)) saved.wetLayer = "medium";
     saved.inkTrail = saved.inkTrail !== false;
-    saved.nativeWetInk = saved.nativeWetInk === true;
+    // Native ink was a prototype, off by default, and a start that failed
+    // turned it off for good: every board starts with it on, once.
+    if (stored.nativeInkV !== 1) {
+      saved.nativeWetInk = true;
+      (saved as any).nativeInkV = 1;
+    }
+    saved.nativeWetInk = saved.nativeWetInk !== false;
     saved.flatPanels = saved.flatPanels === true;
     saved.dockPresets = sanitizeDockPresets(saved.dockPresets);
     saved.modes = sanitizeModes(saved.modes);

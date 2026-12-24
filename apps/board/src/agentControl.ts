@@ -174,19 +174,20 @@ export async function runBoardOp(c: Controller, op: any, agent: string, lastAgen
         if (!isBrush(op.brush)) fail("brush must be a pen style such as pen, ballpoint, fountain, marker, pencil, chalk, brush, dashed, dotted, neon or rainbow");
         setBrushOf(kind, op.brush);
       }
-      if (op.color !== undefined) {
-        const col = hexColor(op.color) ?? fail("color must look like #rrggbb");
+      const col = op.color === undefined ? null : hexColor(op.color) ?? fail("color must look like #rrggbb");
+      const w = op.width === undefined ? null : num(op.width);
+      if (w !== null && (!w || w < 0.5 || w > 200)) fail("width must be 0.5 to 200");
+      // The tool first: the engine gives colour and width to the current one.
+      c.setTool(t);
+      if (col !== null) {
         if (t === "highlighter") setHlColor(col);
         else setColor(col);
         c.board.set_color(col);
       }
-      if (op.width !== undefined) {
-        const w = num(op.width);
-        if (!w || w < 0.5 || w > 200) fail("width must be 0.5 to 200");
-        setSizes({ ...sizes(), [t === "highlighter" ? "highlighter" : t === "eraser" ? "eraser" : "pen"]: w as number });
-        c.board.set_width(w!);
+      if (w) {
+        setSizes({ ...sizes(), [t === "highlighter" ? "highlighter" : t === "eraser" ? "eraser" : "pen"]: w });
+        c.board.set_width(w);
       }
-      c.setTool(t);
       c.applyPrefs();
       return { result: { tool: t } };
     }

@@ -26,7 +26,7 @@ import { type Prefs, pageIndex, pages, prefs, setPrefs, showToast, tool } from "
 import { type WritingStats, endRun, graphicsAdapter, notePen, noteSamples, penIsDown, startRun } from "./inkLatency";
 import { gov, refreshHz, webgpuTested } from "./perf";
 import { notePointerDown, notePointerUp, trailState } from "./wetInk";
-import { nativeInkAvailable, nativeInkFailure, nativeInkState } from "./nativeInk";
+import { nativeInkAvailable, nativeInkFailure, nativeInkSource, nativeInkState } from "./nativeInk";
 import { desktopInvoke, isDesktop } from "./platform";
 
 const STORE = `${APP_SLUG}.speedtest`;
@@ -54,7 +54,7 @@ const MODES: Mode[] = [
   { id: "wet50", label: "Wet layer medium, 50 %", set: { wetLayer: "medium", renderScale: "50", nativeWetInk: false } },
   { id: "full50", label: "No wet layer, 50 %", set: { wetLayer: "off", renderScale: "50", nativeWetInk: false } },
 ];
-const NATIVE: Mode = { id: "native", label: "Native wet ink (100 %)", set: { wetLayer: "medium", renderScale: "100", nativeWetInk: true } };
+const NATIVE: Mode = { id: "native", label: "Native ink (100 %)", set: { wetLayer: "medium", renderScale: "100", nativeWetInk: true } };
 /** The modes the teacher writes in: fewer, each is 10 s of their time. */
 const HAND = ["before", "wet100", "wet50"];
 
@@ -221,7 +221,8 @@ async function byHand(ms: number): Promise<WritingStats | null> {
   const end = performance.now() + ms;
   while (performance.now() < end && !skipHand) await sleep(50);
   const s = endRun(gov.refreshMs);
-  return s.frames > 10 ? s : null;
+  // The native layer's strokes need no frames of the browser.
+  return s.frames > 10 || (prefs().nativeWetInk && s.seconds > 1) ? s : null;
 }
 
 // ------------------------------------------------------------------ the run
@@ -231,6 +232,7 @@ async function applyMode(m: Mode) {
   controller.applyPerf();
   // The canvas is resized and, for the native layer, its window made.
   await sleep(m.set.nativeWetInk ? 1500 : 700);
+  for (let i = 0; i < 80 && nativeInkState() === "starting"; i++) await sleep(50);
 }
 
 interface Resume {
@@ -301,7 +303,11 @@ export async function startSpeedTest(stage: "compare" | "second", original: Pref
         setView({ kind: "running", step: `Your turn · ${++i} of ${hand.length}`, detail: `${m.label}. Write on the board now, as in class, for 10 seconds. It starts when you touch.`, hand: true });
         const s = await byHand(RUN_MS);
         if (!s) break;
-        rows.push({ at: Date.now(), renderer, input: "hand", mode: m.label, canvas: canvasNote(), s });
+        // More than a few frames: the board drew the strokes itself.
+        const note = !m.set.nativeWetInk ? undefined
+          : s.frames > 10 ? `the board drew it, not the native layer: ${nativeInkFailure() || "the pen style, Hold to snap, or two hands at once"}`
+          : `drawn by the native layer from the ${nativeInkSource() || "?"}, input ${Math.round(s.inputHz)} Hz (the browser drew no frames to time)`;
+        rows.push({ at: Date.now(), renderer, input: "hand", mode: m.label, canvas: canvasNote(), note, s });
         saveRows(rows);
         setView({ kind: "running", step: "Lift the pen", detail: "Next mode in a moment…", hand: false });
         await sleep(900);
@@ -396,7 +402,7 @@ async function system(): Promise<string[]> {
     `Screen ${Math.round(screen.width * dpr)}×${Math.round(screen.height * dpr)} px, scaling ${Math.round(dpr * 100)} % · refresh ${refreshHz()} Hz (measured)`,
     `Graphics: ${a.software ? "SOFTWARE RENDERING, no GPU: " : ""}${a.name}`,
     `Board ${Math.round(r.width * dpr)}×${Math.round(r.height * dpr)} px · ${strokes} strokes on the page`,
-    `OS ink trail: ${trailState()} · native wet ink: ${nativeInkState()}${nativeInkFailure() ? ` (${nativeInkFailure()})` : ""}`,
+    `OS ink trail: ${trailState()} · native ink: ${nativeInkState()}${nativeInkSource() ? `, from the ${nativeInkSource()}` : ""}${nativeInkFailure() ? ` (${nativeInkFailure()})` : ""}`,
     `Settings now: renderer ${prefs().renderer}, ink sharpness ${prefs().renderScale}, wet layer ${prefs().wetLayer}, flat panels ${prefs().flatPanels ? "on" : "off"}, smoothing ${prefs().smoothing}`,
   ];
 }

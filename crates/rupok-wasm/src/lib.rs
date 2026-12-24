@@ -237,10 +237,10 @@ mod web {
             }
         }
 
-        /// Do not draw the wet ink (a native layer shows the stroke being
-        /// written); the engine still builds it. `false` draws it again.
+        /// Do not draw the stroke being written (a native layer shows it);
+        /// the engine still builds it. `false` draws it again.
         pub fn set_wet_hidden(&mut self, hidden: bool) {
-            self.engine.sink.set_wet_hidden(hidden);
+            self.engine.set_ink_hidden(hidden, now());
         }
 
         /// Which canvases the last drawn frame presented: 1 the main canvas,

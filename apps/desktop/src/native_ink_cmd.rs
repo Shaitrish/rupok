@@ -1,19 +1,22 @@
-//! Commands of the native wet-ink layer (native_ink.rs; the board's side is
+//! Commands of the native ink layer (native_ink.rs; the board's side is
 //! apps/board/src/nativeInk.ts). Plain (not async) commands: Tauri runs them
-//! on the main thread, which owns the layer's window and its graphics
-//! objects. Every error goes back to the board, which then switches the
-//! layer off and draws wet ink itself; on other systems they all say no.
+//! on the main thread, which owns the layer's window. Every error goes back
+//! to the board, which then switches the layer off and draws wet ink itself;
+//! on other systems they all say no.
 
 use tauri::{Runtime, Window};
 
-#[cfg(not(windows))]
-const WINDOWS_ONLY: &str = "the native wet-ink layer is for Windows";
+use crate::ink_track::StrokeStart;
 
-/// Make the layer over the board window (hidden until a stroke starts).
+#[cfg(not(windows))]
+const WINDOWS_ONLY: &str = "the native ink layer is for Windows";
+
+/// Make the layer over the board window. True once it is ready for strokes:
+/// the board asks again until then.
 /// A `Window`, not a `WebviewWindow`: with the partner panel's child webview
 /// in it, the board window is no longer a "webview window".
 #[tauri::command]
-pub fn native_ink_start<R: Runtime>(window: Window<R>) -> Result<(), String> {
+pub fn native_ink_start<R: Runtime>(window: Window<R>) -> Result<bool, String> {
     #[cfg(windows)]
     {
         let hwnd = window.hwnd().map_err(|e| e.to_string())?;
@@ -26,32 +29,28 @@ pub fn native_ink_start<R: Runtime>(window: Window<R>) -> Result<(), String> {
     }
 }
 
-/// A stroke starts: `point` is x, y, radius in pixels of the board window's
-/// client area; `clip` the page on screen (left, top, right, bottom).
+/// A press that writes, with everything the layer needs to draw the stroke
+/// as the board does.
 #[tauri::command]
-pub fn native_ink_begin(
-    seq: u32,
-    rgb: [u8; 3],
-    clip: [f32; 4],
-    point: [f32; 3],
-) -> Result<(), String> {
+pub fn native_ink_begin(stroke: StrokeStart) -> Result<(), String> {
     #[cfg(windows)]
     {
-        crate::native_ink::begin(seq, rgb, clip, point)
+        crate::native_ink::begin(stroke)
     }
     #[cfg(not(windows))]
     {
-        let _ = (seq, rgb, clip, point);
+        let _ = stroke;
         Err(WINDOWS_ONLY.into())
     }
 }
 
-/// More samples of stroke `seq`: flat `[x, y, radius, …]`.
+/// The browser's samples of stroke `seq`: flat `[x, y, pressure, time, …]`,
+/// pixels of the board window's client area.
 #[tauri::command]
-pub fn native_ink_points(seq: u32, pts: Vec<f32>) -> Result<(), String> {
+pub fn native_ink_points(seq: u32, pts: Vec<f64>) -> Result<(), String> {
     #[cfg(windows)]
     {
-        crate::native_ink::points(seq, &pts)
+        crate::native_ink::points(seq, crate::ink_track::samples(&pts).collect())
     }
     #[cfg(not(windows))]
     {
@@ -60,9 +59,10 @@ pub fn native_ink_points(seq: u32, pts: Vec<f32>) -> Result<(), String> {
     }
 }
 
-/// The board shows stroke `seq` itself now: the layer drops its copy.
+/// The board shows stroke `seq` itself now: the layer drops its copy. True
+/// when the stroke came straight from the digitiser.
 #[tauri::command]
-pub fn native_ink_end(seq: u32) -> Result<(), String> {
+pub fn native_ink_end(seq: u32) -> Result<bool, String> {
     #[cfg(windows)]
     {
         crate::native_ink::end(seq)

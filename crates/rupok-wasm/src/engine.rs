@@ -355,6 +355,7 @@ pub struct Engine<S: InkSink> {
     smoothing: f32,
     /// Join pointer samples with a smooth curve (`rupok_ink::curve`).
     smooth_ink: bool,
+    ink_hidden: bool,
     pressure_gamma: f32,
     pub touch_mode: TouchMode,
     /// The pen on the board, and when it last lifted (`touch_draws`).
@@ -738,6 +739,7 @@ impl<S: InkSink> Engine<S> {
             ink_clip: None,
             smoothing: 0.5,
             smooth_ink: true,
+            ink_hidden: false,
             pressure_gamma: 0.8,
             touch_mode: TouchMode::Auto,
             pen_down: None,
@@ -922,6 +924,14 @@ impl<S: InkSink> Engine<S> {
     /// for telling an input problem from a drawing one.
     pub fn set_smooth_ink(&mut self, on: bool) {
         self.smooth_ink = on;
+    }
+
+    /// Stop (or resume) drawing the stroke being written while something else
+    /// shows it: the native ink layer of the Windows app. It is still built,
+    /// and the other wet ink (laser, fading ink, the AI's line) still drawn.
+    pub fn set_ink_hidden(&mut self, hidden: bool, now_ms: f64) {
+        self.ink_hidden = hidden;
+        self.update_wet(now_ms);
     }
 
     pub fn smooth_ink(&self) -> bool {
@@ -3369,6 +3379,7 @@ impl<S: InkSink> Engine<S> {
         let zoom = self.camera.zoom;
         for g in self.gestures.values() {
             match g {
+                Gesture::Ink { .. } if self.ink_hidden => {}
                 Gesture::Ink {
                     builder,
                     hold:
