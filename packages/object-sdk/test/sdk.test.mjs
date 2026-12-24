@@ -562,6 +562,27 @@ test("snapshot: rem units and :root rules hold, and an entrance animation is pic
   assert.match(added[0].textContent, /animation:none!important/);
 });
 
+test("snapshot: the body's background fills the picture, as it does on screen", async () => {
+  const picture = async (html, body) => {
+    const env = makeEnv();
+    env.fromHost(INIT);
+    await env.rupok.ready;
+    withPage(env, { serializer: true });
+    const { document } = env.ctx;
+    const bodyCopy = { style: {} };
+    const clone = { style: {}, querySelectorAll: (sel) => (sel === "body" ? [bodyCopy] : []), getElementsByTagName: () => [] };
+    document.body = {};
+    document.documentElement.cloneNode = () => clone;
+    env.ctx.getComputedStyle = (el) => ({ backgroundColor: el === document.body ? body : html });
+    env.fromHost({ rupok: 1, type: "snapshot", id: "bg" });
+    await sleep(30);
+    return [clone.style.backgroundColor, bodyCopy.style.backgroundColor];
+  };
+  assert.deepEqual(await picture("rgba(0, 0, 0, 0)", "rgb(17, 17, 17)"), ["rgb(17, 17, 17)", "transparent"]);
+  assert.deepEqual(await picture("rgb(1, 2, 3)", "rgb(17, 17, 17)"), [undefined, undefined], "<html> has its own");
+  assert.deepEqual(await picture("rgba(0, 0, 0, 0)", "rgba(0, 0, 0, 0)"), [undefined, undefined], "a see-through object stays so");
+});
+
 test("snapshot: failures are replied, bad requests ignored, nothing throws", async () => {
   const env = makeEnv();
   env.fromHost(INIT);

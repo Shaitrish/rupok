@@ -50,6 +50,8 @@ notes come after each list. Downloads are on
   on each. Works with handouts, page ranges and print-friendly. The dialog tells
   you how many pages you will get, remembers your choice, and your lesson stays
   at the step it was on.
+- **A slide's own background colour fills the whole slide in PDFs**, as it does
+  on the board. It could stop where the slide's text ended.
 - **Switch tabs while a PDF is being made** and it waits for you to come back,
   instead of putting blurred slides in it.
 - **Dropping a file that did not come along:** on some Linux desktops a drag

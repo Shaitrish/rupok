@@ -781,6 +781,15 @@
     for (var z = 0; z < dead.length; z++) if (dead[z].parentNode) dead[z].parentNode.removeChild(dead[z]);
     clone.style.width = w + "px";
     clone.style.height = h + "px";
+    // On screen <body>'s background fills the window when <html> has none.
+    // Inside <svg> it would stop where the body's content ends.
+    // ponytail: the colour only; gradients and images still stop there.
+    var bodyCopy = q(clone, "body")[0];
+    var bodyBg = bodyCopy && !ownBackground(html) ? ownBackground(doc.body) : "";
+    if (bodyBg) {
+      clone.style.backgroundColor = bodyBg;
+      bodyCopy.style.backgroundColor = "transparent";
+    }
     var xml = new root.XMLSerializer().serializeToString(clone);
     // In the picture <svg> is the root element: `rem` follows its font size,
     // and `:root` rules look at its attributes and theme variables.
@@ -808,17 +817,19 @@
     return loadImage("data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg));
   }
 
-  function backgroundColor() {
-    var picks = [doc.body, doc.documentElement];
-    for (var i = 0; i < picks.length; i++) {
-      try {
-        var bg = picks[i] && root.getComputedStyle ? root.getComputedStyle(picks[i]).backgroundColor : "";
-        if (bg && bg !== "transparent" && !/rgba\([^)]*,\s*0\)$/.test(bg)) return bg;
-      } catch (e) {
-        /* no computed style */
-      }
+  /* The background colour an element sets itself, or "". */
+  function ownBackground(el) {
+    try {
+      var bg = el && root.getComputedStyle ? root.getComputedStyle(el).backgroundColor : "";
+      if (bg && bg !== "transparent" && !/rgba\([^)]*,\s*0\)$/.test(bg)) return bg;
+    } catch (e) {
+      /* no computed style */
     }
-    return theme["color.bg"] || "#ffffff";
+    return "";
+  }
+
+  function backgroundColor() {
+    return ownBackground(doc.body) || ownBackground(doc.documentElement) || theme["color.bg"] || "#ffffff";
   }
 
   /* PNG data URL of a canvas. Synchronous on purpose: Chrome runs toBlob's
