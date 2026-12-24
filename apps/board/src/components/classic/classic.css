@@ -442,7 +442,7 @@
  * edge holds the left, centre and right thirds. */
 .islands { inset: 0; left: 0; right: 0; bottom: 0; top: 0; display: block; }
 .islands-row {
-  position: absolute; left: calc(var(--inset) + env(safe-area-inset-left, 0px)); right: calc(var(--inset) + env(safe-area-inset-right, 0px));
+  position: absolute; left: calc(var(--inset) + env(safe-area-inset-left, 0px) + var(--chat-left, 0px)); right: calc(var(--inset) + env(safe-area-inset-right, 0px) + var(--chat-right, 0px));
   display: grid; grid-template-columns: 1fr auto 1fr; grid-template-areas: "l c r"; gap: var(--s2); pointer-events: none;
 }
 .islands-row.bottom { bottom: calc(var(--inset) + env(safe-area-inset-bottom, 0px)); align-items: end; }

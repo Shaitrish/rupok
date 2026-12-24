@@ -5,6 +5,15 @@ notes come after each list. Downloads are on
 [rupok.app/download](https://rupok.app/download/) and on
 [GitHub Releases](https://github.com/Shaitrish/rupok/releases).
 
+## Unreleased
+
+### For teachers
+
+- **Nothing about the AI on your board:** the "AI chat" and "Solve what I
+  select" labels in Teach are gone. Ask AI brings the chat back, and Solve this
+  is in the bar you get when you select something. You see a note only when the
+  AI needs your OK. In Classic the chat no longer covers the page buttons.
+
 ## v0.2.14 (20 December 2026)
 
 ### For teachers

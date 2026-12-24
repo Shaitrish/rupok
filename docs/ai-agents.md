@@ -142,8 +142,8 @@ In the panel:
 - **Prepare**: the panel docks on the right (or left, in Settings) and the
   slide re-fits beside it, resizable from its edge. **Teach**: the AI button
   floats top right (always, labelled *Ask AI* until an AI is connected); the
-  chat floats under it and tucks into a small chip as soon as you draw; tap
-  the chip or the AI button to bring it back. **Student view**: chat is off
+  chat floats under it and tucks away as soon as you draw; tap the AI button
+  to bring it back. **Student view**: chat is off
   (the AI button says so); see [Students ask AI](#students-ask-ai).
 
 When something is missing the panel says what to do: no relay (start
@@ -769,8 +769,7 @@ House rules (projectors in bright rooms, chalk-dusted fingers):
 ## Solve this
 
 The teacher (or a student, when the teacher allows it) lassos a problem on
-the board and taps **Solve this** in the selection toolbar (in Teach, the
-chip **Solve what I select** next to the AI chip, then lasso; in the chat,
+the board and taps **Solve this** in the selection toolbar (in the chat,
 `/solve`). The AI writes the solution on the board **in handwriting**,
 stroke by stroke, below the problem.
 
