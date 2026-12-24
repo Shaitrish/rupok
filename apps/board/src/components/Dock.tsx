@@ -14,7 +14,7 @@
 import { type JSX, For, Match, Show, Switch, createEffect, createMemo, createSignal, on, onCleanup, onMount } from "solid-js";
 import { controller } from "../controller";
 import {
-  CORE_TOOLS, MODES, TOOLBAR_ITEMS, type DockConfig, type DockGroup, type DockSize, type ModeConfig, type ToolbarItem, layoutPins,
+  CORE_TOOLS, TOOLBAR_ITEMS, type DockConfig, type DockGroup, type DockSize, type ModeConfig, type ToolbarItem, layoutPins,
   ISLAND_PLACES, type IslandPlace, sanitizeMode,
 } from "../modes";
 import {
@@ -816,26 +816,53 @@ export default function Dock(props: { onSettings?: (section?: string) => void })
   const PopButton = (p: { kind: "menu" | "mode" | "toolbox" | "zoom" | "recognize" }) => {
     let btn!: HTMLButtonElement;
     const on = () => pop()?.kind === p.kind || (p.kind === "recognize" && prefs().smartShapes !== "off");
-    // The mode button wears the mode it is in: its icon and its name.
-    const now = () => (p.kind === "mode" ? MODES.find((m) => m.id === mode()) : undefined);
-    const icon = (): AnyIconName => now()?.icon ?? iconOf(p.kind);
+    const icon = (): AnyIconName => iconOf(p.kind);
     return (
       <button
         ref={btn}
         class="tool"
-        classList={{ on: on(), named: !!now() }}
+        classList={{ on: on() }}
         data-tour={p.kind === "menu" ? "menu" : undefined}
-        title={now() ? `Mode: ${now()!.label}  ·  F5 teaches` : tipOf(p.kind)}
-        aria-label={now() ? `Mode: ${now()!.label}` : labelOf(p.kind)}
+        title={p.kind === "mode" ? `Mode: ${mode() === "view" ? "Student" : mode() === "teach" ? "Teach" : "Prepare"}  ·  F5 teaches` : tipOf(p.kind)}
+        aria-label={labelOf(p.kind)}
         aria-haspopup={p.kind === "menu" ? "menu" : "dialog"}
         aria-expanded={pop()?.kind === p.kind}
         onClick={() => toggle(p.kind, btn)}
       >
         <Icon name={icon()} size={iconSize()} active={on()} />
-        <Show when={now()}>{(m) => <span class="tool-name">{m().label}</span>}</Show>
       </button>
     );
   };
+  /** Edit (Classic): one tap to change what is on the slide, which is Prepare
+   * with Select. Tapped again, back to the mode and tool from before. */
+  const editing = () => mode() === "prepare" && tool() === "lasso";
+  let beforeEdit: { mode: ReturnType<typeof mode>; tool: Tool } = { mode: "prepare", tool: "pen" };
+  const toggleEdit = () => {
+    setPop(null);
+    const back = editing() ? beforeEdit : null;
+    if (!back) beforeEdit = { mode: mode(), tool: tool() };
+    controller.setMode(back?.mode ?? "prepare");
+    controller.setTool(back?.tool ?? "lasso");
+    if (back) return;
+    // A page that is all Smart Object has no text or picture of its own to tap.
+    const live = items.some((i) => i.kind === "object") && !items.some((i) => i.kind === "text" || i.kind === "image");
+    showToast(live
+      ? "This slide is a Smart Object: tap it to move or resize it, and ask the AI to change its words or pictures."
+      : "Tap a picture or text to change it. Tap Edit again when you are done.", live ? 6000 : 4000);
+  };
+  const EditButton = () => (
+    <button
+      class="tool named"
+      classList={{ on: editing() }}
+      title="Edit the pictures and text on this slide"
+      aria-label="Edit slide"
+      aria-pressed={editing()}
+      onClick={toggleEdit}
+    >
+      <Icon name="edit" size={iconSize()} active={editing()} />
+      <span class="tool-name">Edit</span>
+    </button>
+  );
   /** A tool or action from the tools box (or ⋯): what tapping it on the dock does. */
   const runItem = (t: ToolbarItem, anchor?: HTMLElement) => {
     setPop(null);
@@ -946,6 +973,7 @@ export default function Dock(props: { onSettings?: (section?: string) => void })
       </Match>
       <Match when={p.e.kind === "menu" || p.e.kind === "mode" || p.e.kind === "toolbox" || p.e.kind === "zoom" || p.e.kind === "recognize"}>
         <PopButton kind={p.e.kind as "menu"} />
+        <Show when={p.e.kind === "mode" && islands() && !isView()}><EditButton /></Show>
       </Match>
       <Match when={p.e.kind === "share"}>
         <button class="tool" title="Share the lesson: a link, or the file" aria-label="Share" onClick={() => void shareLesson()}>

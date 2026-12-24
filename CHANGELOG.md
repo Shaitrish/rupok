@@ -26,8 +26,8 @@ notes come after each list. Downloads are on
 - **Ask the AI for any of it:** "invert this picture", "crop to the diagram",
   "make the title bigger". The chat does the same as the buttons, and Ctrl+Z
   takes it back.
-- **Classic shows which mode you are in:** the button beside ☰ now says Prepare,
-  Teach or Student. Tap it and choose Prepare to edit your slides.
+- **An Edit button in Classic:** tap **Edit** beside ☰, then tap a picture or a
+  text to change it. Tap Edit again to go back to teaching.
 - Typing over a text is one Ctrl+Z, not two.
 - Teach mode is unchanged: these controls show in Prepare only.
 

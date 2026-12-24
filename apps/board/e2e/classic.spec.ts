@@ -54,6 +54,22 @@ test.describe("Classic layout", () => {
     expect(errors).toEqual([]);
   });
 
+  test("Edit goes from Teach to editing the slide, and back", async ({ page }) => {
+    const errors = trackErrors(page);
+    await openClassic(page);
+    await page.keyboard.press("F5");
+    await expect(page.locator("html")).toHaveAttribute("data-mode", "teach");
+    const edit = island(page, "left").getByRole("button", { name: "Edit slide" });
+    await edit.click();
+    await expect(page.locator("html")).toHaveAttribute("data-mode", "prepare");
+    await expect(edit).toHaveAttribute("aria-pressed", "true");
+    await expect(island(page, "centre").getByRole("button", { name: "Select & move" })).toHaveAttribute("aria-pressed", "true");
+    await edit.click();
+    await expect(page.locator("html")).toHaveAttribute("data-mode", "teach");
+    await expect(island(page, "centre").getByRole("button", { name: "Pen", exact: true })).toHaveAttribute("aria-pressed", "true");
+    expect(errors).toEqual([]);
+  });
+
   test("the arrow tab swaps the side islands, and the agent can too", async ({ page }) => {
     const errors = trackErrors(page);
     await openClassic(page);

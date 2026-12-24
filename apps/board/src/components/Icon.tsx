@@ -31,7 +31,7 @@ for (const [path, src] of Object.entries(RUPOK_SRC)) {
 export type RupokOnlyName = "addPage" | "duster" | "magicPen" | "mic" | "nextNew" | "shapes";
 const SOLAR_FOR: Record<RupokOnlyName, IconName> = { addPage: "plus", duster: "eraser", magicPen: "smartink", mic: "voiceText", nextNew: "plus", shapes: "rect" };
 /** Prepare's editing icons: Rupok's own drawing in every icon style (Solar has none). */
-export type EditIconName = "crop" | "adjust" | "flipH" | "flipV" | "lock" | "unlock" | "back" | "arrange" | "alignLeft" | "alignCenter" | "alignRight"
+export type EditIconName = "edit" | "crop" | "adjust" | "flipH" | "flipV" | "lock" | "unlock" | "back" | "arrange" | "alignLeft" | "alignCenter" | "alignRight"
   | "alignTop" | "alignMiddle" | "alignBottom" | "spreadH" | "spreadV" | "textLeft" | "textCenter" | "textRight";
 export type AnyIconName = IconName | RupokOnlyName | EditIconName;
 const solarName = (n: AnyIconName): IconName => (n in SOLAR_FOR ? SOLAR_FOR[n as RupokOnlyName] : (n as IconName));

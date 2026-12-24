@@ -34,7 +34,7 @@ const MAP = {
   star: "star", sun: "sun", text: "text-t", toolbox: "toolbox", totext: "text-aa",
   trash: "trash", undo: "arrow-u-up-left", ungroup: "selection-slash", up: "caret-up", video: "film-strip",
   // Prepare's editing controls (EditControls.tsx).
-  crop: "crop", adjust: "sliders-horizontal", flipH: "flip-horizontal", flipV: "flip-vertical",
+  edit: "pencil-simple", crop: "crop", adjust: "sliders-horizontal", flipH: "flip-horizontal", flipV: "flip-vertical",
   lock: "lock-simple", unlock: "lock-simple-open", back: "selection-background", arrange: "arrows-out-cardinal",
   alignLeft: "align-left", alignCenter: "align-center-horizontal", alignRight: "align-right",
   alignTop: "align-top", alignMiddle: "align-center-vertical", alignBottom: "align-bottom",
