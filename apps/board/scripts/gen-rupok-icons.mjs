@@ -48,7 +48,7 @@ const HUE = {
 const hueOf = Object.fromEntries(Object.entries(HUE).flatMap(([h, ns]) => ns.map((n) => [n, h])));
 
 // Line-only glyphs: a fill behind them reads as a blob, not a part.
-const NO_TINT = new Set(["arrow", "close", "down", "line", "menu", "more", "next", "plus", "prev", "up"]);
+const NO_TINT = new Set(["arrow", "close", "down", "line", "menu", "more", "next", "plus", "prev", "restart", "up"]);
 
 const inner = (s) => /<svg[^>]*>([\s\S]*)<\/svg>/.exec(s)[1].trim();
 for (const [name, ph] of Object.entries(MAP)) {

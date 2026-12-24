@@ -5,6 +5,24 @@ notes come after each list. Downloads are on
 [rupok.app/download](https://rupok.app/download/) and on
 [GitHub Releases](https://github.com/Shaitrish/rupok/releases).
 
+## Unreleased
+
+### For teachers
+
+- **See the slide's steps in Teach:** dots beside Next show how many things
+  the slide will reveal and how many are out, with buttons for the step before
+  and after. In Classic there was no button for this before. Next, Back, the
+  arrow keys and your clicker work as they did.
+- **Start this slide again:** the ↻ button beside the dots hides everything the
+  slide revealed and plays its entrance animation again. Your writing stays.
+- **The Modern dock fits a 1280px touch board** again on slides with a Smart
+  Object.
+
+### For developers
+
+- `step_object` with `step: 0` starts a Smart Object again: its document loads
+  afresh, so the entrance animation plays. Saved object state is kept.
+
 ## v0.2.14 (20 December 2026)
 
 ### For teachers

@@ -11,7 +11,7 @@
 // out of the way of ink drawn next to it, and comes to the teacher when
 // summoned (dock.ts → summonDock).
 
-import { type JSX, For, Match, Show, Switch, createEffect, createMemo, createSignal, on, onCleanup, onMount } from "solid-js";
+import { type JSX, For, Index, Match, Show, Switch, createEffect, createMemo, createSignal, on, onCleanup, onMount } from "solid-js";
 import { controller } from "../controller";
 import {
   CORE_TOOLS, TOOLBAR_ITEMS, type DockConfig, type DockGroup, type DockSize, type ModeConfig, type ToolbarItem, layoutPins,
@@ -30,6 +30,7 @@ import {
 import { DockPopover, DockShell, longPress } from "./DockShell";
 import { isPhone, keyboard, pagesDrawer, setPagesDrawer, togglePagesDrawer } from "../viewport";
 import { pagesPanelOpen, setPagesPanel } from "../pagesPanel";
+import { stepDots } from "../stepDots";
 import { addPageLike } from "./Chrome";
 import { type AnyIconName, Icon, IconSet } from "./Icon";
 import { APP_SLUG, FILE_EXT } from "../brand";
@@ -319,6 +320,8 @@ export default function Dock(props: { onSettings?: (section?: string) => void })
   });
   // ------------------------------------------------------------ geometry
   const [viewport, setViewport] = createSignal({ w: window.innerWidth, h: window.innerHeight });
+  /** The page has a Smart Object to start again (Student view cannot). */
+  const startable = () => !isView() && items.some((i) => i.kind === "object");
   /** The room along the dock (px) and its cell sizes, so tools that do not
    * fit go into ⋯ instead of a scrolled strip. Phones: the whole edge.
    * Tablets: a bottom or top dock stays clear of the zoom chip on both sides
@@ -331,12 +334,15 @@ export default function Dock(props: { onSettings?: (section?: string) => void })
     if (isPhone()) return { room: (v ? h - f.top - f.bottom : w - f.left - f.right) - 8, cell: large ? 52 : PHONE_CELL, sep: PHONE_SEP };
     if (v) return { room: Infinity, cell: 0, sep: 0 };
     const teach = mode() === "teach";
-    const tb = teach ? (large ? 48 : 40) : prefs().density === "compact" ? 40 : large ? 56 : 48;
-    const pad = teach ? (large ? 6 : 4) : prefs().density === "compact" ? 4 : large ? 8 : 6;
+    // (Teach's cells are finger-sized on a touch board: Dock.css, any-pointer.)
+    const tb = teach ? (large ? 48 : 40) + (COARSE ? 8 : 0) : prefs().density === "compact" ? 40 : large ? 56 : 48;
+    const pad = teach ? (large ? 6 : 4) + (COARSE ? 2 : 0) : prefs().density === "compact" ? 4 : large ? 8 : 6;
     // Under 1100px the zoom chip floats above a bottom dock (styles.css), as on phones.
     const side = cfg().chrome.zoom && p.edge === "bottom" && w >= 1100 ? 12 + 136 + 8 : Math.max(f.left, f.right);
     const extras = 2 * (Math.max(40, tb - 8) + 2); // grip and minimise
-    return { room: w - 2 * side - 2 * pad - extras, cell: tb + 2, sep: 15 };
+    // Use object and the steps: the same room on every page with an object, so tools stay put from page to page.
+    const context = startable() ? 4 * (tb + 2) + 5 * 16 + 2 * 15 : 0;
+    return { room: w - 2 * side - 2 * pad - extras - context, cell: tb + 2, sep: 15 };
   };
   const bucket = () => screenBucket(viewport().w, viewport().h);
   const [dragPlace, setDragPlace] = createSignal<DockPlace | null>(null);
@@ -549,20 +555,12 @@ export default function Dock(props: { onSettings?: (section?: string) => void })
     const x1 = cx + w / z, y1 = cy + h / z;
     return items.filter((i) => i.kind === "object" && i.x < x1 && i.x + i.w > cx && i.y < y1 && i.y + i.h > cy);
   });
-  /** The object a step pager drives: the selected one, else the first unfinished, else the first. */
-  const stepObj = createMemo<DomItem | null>(() => {
-    const objs = visibleObjects().filter((o) => (o.steps ?? 0) > 0);
-    if (!objs.length) return null;
-    const sel = selectionIds();
-    return objs.find((o) => sel.includes(o.id)) ?? objs.find((o) => (o.step ?? 0) < (o.steps ?? 0)) ?? objs[0];
-  });
+  /** The objects with build steps, in the order Next goes through them. */
+  const stepped = createMemo<DomItem[]>(() => (isView() ? [] : items.filter((i) => i.kind === "object" && controller.objects.stepsOf(i) > 0)));
+  /** The selected one of them, which the step arrows then drive on its own. */
+  const stepSel = () => stepped().find((o) => selectionIds().includes(o.id));
   const interactPinned = () => layout().bar.some((e) => e.id === "interact");
   const showUse = () => visibleObjects().length > 0 && !interactPinned();
-  const showSteps = () => !!stepObj() && !isView();
-  const contextOn = () => showUse() || showSteps();
-  // Sticky copies, so the section keeps its content while it animates closed.
-  const stickyUse = createMemo<boolean>((prev) => (contextOn() ? showUse() : prev), false);
-  const stickyStep = createMemo<DomItem | null>((prev) => (contextOn() ? stepObj() ?? prev : prev), null);
   let toolBeforeUse: Tool = "pen";
   const toggleUse = () => {
     if (tool() === "interact") pick(isView() ? "hand" : toolBeforeUse);
@@ -571,9 +569,14 @@ export default function Dock(props: { onSettings?: (section?: string) => void })
       controller.setTool("interact");
     }
   };
-  const step = (d: number) => {
-    const o = stickyStep();
-    if (o) controller.objects.setStep(o.id, (o.step ?? 0) + d);
+  const canStep = (d: 1 | -1) => {
+    const sel = stepSel();
+    return (sel ? [sel] : stepped()).some((o) => (d > 0 ? (o.step ?? 0) < controller.objects.stepsOf(o) : (o.step ?? 0) > 0));
+  };
+  const step = (d: 1 | -1) => {
+    const sel = stepSel();
+    if (sel) controller.objects.setStep(sel.id, (sel.step ?? 0) + d);
+    else controller.stepPage(d);
   };
 
   // ------------------------------------------------------------ sizing
@@ -731,7 +734,8 @@ export default function Dock(props: { onSettings?: (section?: string) => void })
     );
   };
 
-  const pagerSteps = () => showSteps();
+  /** A stepped object is in view: the arrows turn pages, the step arrows show steps. */
+  const pagerSteps = () => !isView() && visibleObjects().some((o) => (o.steps ?? 0) > 0);
   /** Next on the last page adds a page (same look); hold either arrow for more. */
   const nextAdds = () => pageIndex() >= pages().length - 1 && !isView() && !pagerSteps();
   const holdPrev = longPress(() => !isView() && setPop({ kind: "newpage", anchor: prevBtn }));
@@ -777,10 +781,39 @@ export default function Dock(props: { onSettings?: (section?: string) => void })
     </>
   );
 
+  /** Start the slide again, and the page's build steps: back, a dot each, next. */
+  const Steps = () => {
+    const dots = () => stepDots(
+      stepped().map((o) => ({ step: o.step ?? 0, steps: controller.objects.stepsOf(o) })),
+      islands() ? 10 : isPhone() ? 0 : viewport().w >= 1440 ? 10 : 5,
+    );
+    return (
+      <>
+        <button class="tool" title="Start this slide again" aria-label="Start slide again" onClick={() => controller.objects.startAgain()}>
+          <Icon name="restart" size={iconSize()} />
+        </button>
+        <Show when={stepped().length}>
+          <button class="tool" disabled={!canStep(-1)} onClick={() => step(-1)} title="Previous step" aria-label="Previous step">
+            <Icon name="prev" size={iconSize()} />
+          </button>
+          <span class="dock-steps">
+            <span class="sr-only" aria-live="polite">Step {dots().at} of {dots().of}</span>
+            <Show when={dots().groups} fallback={<span aria-hidden="true">{dots().at}/{dots().of}</span>}>
+              {(groups) => <Index each={groups()}>{(g) => <span class="step-dots" aria-hidden="true"><Index each={g()}>{(on) => <i classList={{ on: on() }} />}</Index></span>}</Index>}
+            </Show>
+          </span>
+          <button class="tool" disabled={!canStep(1)} onClick={() => step(1)} title="Next step" aria-label="Next step">
+            <Icon name="next" size={iconSize()} />
+          </button>
+        </Show>
+      </>
+    );
+  };
+
   const Context = () => (
-    <Reveal when={contextOn()} class="dock-context">
-      <div class="dock-sep" />
-      <Show when={stickyUse()}>
+    <>
+      <Reveal when={showUse()} class="dock-context">
+        <div class="dock-sep" />
         <button
           class="tool dock-use"
           classList={{ on: tool() === "interact" }}
@@ -791,25 +824,12 @@ export default function Dock(props: { onSettings?: (section?: string) => void })
         >
           <Icon name="interact" size={iconSize()} active={tool() === "interact"} />
         </button>
-      </Show>
-      <Show when={stickyStep() && !isView()}>
-        <button class="tool" disabled={(stickyStep()?.step ?? 0) <= 0} onClick={() => step(-1)} title="Previous step" aria-label="Previous step">
-          <Icon name="prev" size={iconSize()} />
-        </button>
-        <span class="dock-steps" aria-live="polite" title={stickyStep()?.title}>
-          {stickyStep()?.step ?? 0}/{stickyStep()?.steps}
-        </span>
-        <button
-          class="tool"
-          disabled={(stickyStep()?.step ?? 0) >= (stickyStep()?.steps ?? 0)}
-          onClick={() => step(1)}
-          title="Next step"
-          aria-label="Next step"
-        >
-          <Icon name="next" size={iconSize()} />
-        </button>
-      </Show>
-    </Reveal>
+      </Reveal>
+      <Reveal when={startable()} class="dock-context">
+        <div class="dock-sep" />
+        <Steps />
+      </Reveal>
+    </>
   );
 
   /** A button that opens one of the Classic panels. */
@@ -1330,14 +1350,20 @@ export default function Dock(props: { onSettings?: (section?: string) => void })
     const Row = (p: { edge: Edge }) => {
       const [fitAs, setFitAs] = createSignal<"" | "stacked" | "narrow">("");
       const stacked = () => fitAs() !== "";
+      const [beside, setBeside] = createSignal(false);
       let row!: HTMLDivElement;
       const fit = () => {
         if (!row) return;
+        const pill = row.querySelector<HTMLElement>(".steps-pill");
         const width = (sl: Element | undefined) =>
-          sl ? Array.from(sl.children).reduce((m, c) => m + (c as HTMLElement).offsetWidth, 0) : 0;
+          sl ? Array.from(sl.children).reduce((m, c) => m + (c === pill ? 0 : (c as HTMLElement).offsetWidth), 0) : 0;
         const [l, c, r] = (Array.from(row.children) as HTMLElement[]).map(width);
         const room = row.clientWidth;
         setFitAs(l + c + r + 2 * 16 <= room ? "" : l + r + 16 <= room ? "stacked" : "narrow");
+        // The steps stand between the pager's island and the middle one, else over the pager's.
+        const own = pill?.closest(".island-slot");
+        const side = own?.matches(".left") ? l : own?.matches(".right") ? r : Infinity;
+        setBeside(!!pill && !stacked() && (room - c) / 2 - side - 3 * 8 >= pill.offsetWidth);
       };
       // The page keeps clear of the islands' new height.
       createEffect(on(fitAs, () => requestAnimationFrame(() => controller.board && controller.updateInsets(true)), { defer: true }));
@@ -1351,11 +1377,18 @@ export default function Dock(props: { onSettings?: (section?: string) => void })
         fit();
       });
       return (
-        <div class={`islands-row ${p.edge}`} classList={{ stacked: stacked(), narrow: fitAs() === "narrow" }} ref={(d) => { row = d; if (p.edge === "bottom") el = d; }}>
+        <div class={`islands-row ${p.edge}`} classList={{ stacked: stacked(), narrow: fitAs() === "narrow", "steps-beside": beside() }} ref={(d) => { row = d; if (p.edge === "bottom") el = d; }}>
           <For each={["left", "centre", "right"] as const}>
             {(slot) => (
               <div class={`island-slot ${slot}`}>
-                <For each={at(p.edge, slot)}>{({ g, i }) => <Island g={g} i={i} slot={slot} />}</For>
+                <For each={at(p.edge, slot)}>{({ g, i }) => (
+                  <>
+                    <Island g={g} i={i} slot={slot} />
+                    <Show when={mode() === "teach" && startable() && !replay() && !groups()[i]?.collapsed && g.entries.some((e) => e.kind === "pager")}>
+                      <div class="island steps-pill" role="toolbar" aria-label="Slide steps"><Steps /></div>
+                    </Show>
+                  </>
+                )}</For>
               </div>
             )}
           </For>

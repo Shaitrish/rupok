@@ -40,7 +40,7 @@ export const TOOLS: ToolDef[] = [
   // ------------------------------------------------------------- present
   tool("go_to_page", "Show a page on the board; the whole class sees it change.", { page: int("1-based page") }, ["page"]),
   tool("point_at", "Point at something for the class: a temporary laser ring at (x, y), or a highlight box with w and h. Nothing is saved.", { x: num("Slide px"), y: num("Slide px"), w: num("Box width"), h: num("Box height"), label: str("Short caption"), seconds: num("How long, default 4") }, ["x", "y"]),
-  tool("step_object", "Move a Smart Object's build step like the presenter's Next/Back: absolute step, or delta (default +1).", { page, item_id: str("The Smart Object; default the only one on the page"), step: int("Absolute step"), delta: int("Steps to move") }),
+  tool("step_object", "Move a Smart Object's build step like the presenter's Next/Back: absolute step, or delta (default +1).", { page, item_id: str("The Smart Object; default the only one on the page"), step: int("Absolute step; 0 starts the object again, entrance animation included"), delta: int("Steps to move") }),
   tool("show_progress", "A working card on the board while you build something that takes more than a few seconds: the box where the result will land, the current step and an optional live preview. Call again with the same id to update it; place the result in exactly that box.", {
     id: str("The card to update; omit to create one (the result has its id)"),
     title: str("What is being made"), step: str("The current step"), percent: num("0-100"),

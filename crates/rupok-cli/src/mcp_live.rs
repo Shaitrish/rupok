@@ -258,7 +258,8 @@ pub struct StepObjectParams {
     /// that still has steps to reveal (or to hide, for a negative delta).
     #[serde(default)]
     pub item_id: Option<String>,
-    /// Go to this build step (0 = nothing revealed).
+    /// Go to this build step. 0 starts the object again: nothing revealed,
+    /// and its entrance animation plays.
     #[serde(default)]
     pub step: Option<u32>,
     /// Move by this many steps instead (e.g. 1 = next, -1 = back). Default 1.
@@ -720,8 +721,8 @@ content on it with path \"live\" and that page, then go_to_page when ready (or p
 
     #[tool(
         description = "Move a Smart Object's build step on the board, like the presenter's Next/Back buttons: \
-delta 1 reveals the next step, -1 goes back, or set an absolute step. Use it to walk the class through an \
-object you built, or when the teacher says \"next step\" / \"show the answer\".",
+delta 1 reveals the next step, -1 goes back, or set an absolute step (0 starts the object again, entrance animation included). Use it to walk the \
+class through an object you built, or when the teacher says \"next step\" / \"show the answer\".",
         annotations(
             read_only_hint = false,
             destructive_hint = false,

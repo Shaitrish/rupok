@@ -499,7 +499,7 @@ shows it when ready.
 
 ### Classroom moves
 
-- "Next step." / "Show the answer." (`step_object`)
+- "Next step." / "Show the answer." / "Play this slide again." (`step_object`; step 0 starts an object again)
 - "Go back to the slide with the graph." (`go_to_page`)
 - "Where should they look?" (`point_at`)
 - "Dark mode, please." / "Chalkboard." (`set_board_theme`)
@@ -530,7 +530,7 @@ tools (`get_lesson_outline`, `add_page`, `add_text`, `add_smart_object`,
 | `get_selection()` | What the teacher has lassoed. |
 | `go_to_page(page)` | Show a page. |
 | `add_page_after_current(title?, pattern?, color?, show?)` | A new page after the current one, same look. |
-| `step_object(item_id?, step?, delta?)` | A Smart Object's Next/Back. |
+| `step_object(item_id?, step?, delta?)` | A Smart Object's Next/Back. Step 0 starts it again, entrance animation included. |
 | `replace_items_with_text(item_ids, text, …)` | Ink to text as one undo step. |
 | `add_shape(shape, x, y, w, h, color?, fill?, width?, dashed?, text?, page?)` | A clean shape from the Shapes picker (rect, circle, star, arrows, Venn, flowchart, number line, axes, speech bubble, braces…) with optional fill, dashes and centred text; one undo step. Run by the board's engine, which owns shape geometry. |
 | `add_table(x, y, rows, cols, w?, h?, cells?, color?, header_fill?, text_size?, page?)` | A table (1–10 × 1–10) with cell text and an optional filled header row, grouped; one undo step. |

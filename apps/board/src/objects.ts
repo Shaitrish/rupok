@@ -2,10 +2,11 @@
 // Each object runs in an opaque-origin sandboxed iframe; we inject the SDK and
 // a strict CSP, then talk to it with postMessage.
 
+import { createSignal } from "solid-js";
 import sdkSource from "../../../packages/object-sdk/sdk.js?raw";
 import type { Controller } from "./controller";
 import { objectFontStyle } from "./objectFonts";
-import { type DomItem, isView, pageIndex, pages, setActiveObject, showToast, setTool } from "./state";
+import { type DomItem, isView, items, pageIndex, pages, setActiveObject, showToast, setTool } from "./state";
 
 /** Theme for objects. Objects sit on the slide, so they follow the *page*
  * colour: a white page gets a light object, a chalkboard or blackboard page a
@@ -117,12 +118,12 @@ export class ObjectHost {
   srcCache = new Map<string, string>();
   quizLog: QuizAnswer[] = [];
   /** Step counts objects declared at run time (`steps`), e.g. the 3D
-   * viewer's saved views; they outlive item syncs. */
-  runtimeSteps = new Map<string, number>();
+   * viewer's saved views; they outlive item syncs. A signal, for the step dots. */
+  private runtimeSteps = createSignal<ReadonlyMap<string, number>>(new Map());
 
   /** An object's step count: what it declared at run time, else its manifest's. */
   stepsOf(it: DomItem): number {
-    return this.runtimeSteps.get(it.id) ?? it.steps ?? 0;
+    return this.runtimeSteps[0]().get(it.id) ?? it.steps ?? 0;
   }
 
   /** The partner panel's bridge, while one is connected. */
@@ -247,7 +248,10 @@ export class ObjectHost {
         break;
       case "steps":
         // Runtime step count: remembered for presenter navigation.
-        if (typeof msg.count === "number") this.runtimeSteps.set(id, Math.max(0, Math.min(500, msg.count | 0)));
+        if (typeof msg.count === "number") {
+          const n = Math.max(0, Math.min(500, msg.count | 0));
+          this.runtimeSteps[1]((m) => (m.get(id) === n ? m : new Map(m).set(id, n)));
+        }
         break;
       case "resize":
         if (typeof msg.w === "number" && typeof msg.h === "number") {
@@ -322,6 +326,19 @@ export class ObjectHost {
     const s = Math.max(0, Math.min(max, step | 0));
     this.c.board.set_object_step(id, s);
     if (f?.ready) this.post(f, { type: "step", step: s });
+  }
+
+  /** Start the page's objects again (or one of them): build steps back to 0,
+   * and each loaded afresh so its entrance animation plays. Saved state stays.
+   * ponytail: one undo step per object that had steps showing; a batch setter
+   * in the engine if a page with several ever needs a single Ctrl+Z. */
+  startAgain(only?: string) {
+    for (const it of items.filter((i) => i.kind === "object" && (!only || i.id === only))) {
+      const f = this.frames.get(it.id);
+      if (f) f.ready = false; // the document on its way out hears nothing more
+      if ((it.step ?? 0) > 0) this.setStep(it.id, 0);
+      if (f) f.iframe.srcdoc = this.srcdoc(it.bundle!);
+    }
   }
 
   activate(id: string) {

@@ -54,6 +54,35 @@ test.describe("Classic layout", () => {
     expect(errors).toEqual([]);
   });
 
+  test("Teach shows the slide's steps as dots, and starts them again", async ({ page }) => {
+    const errors = trackErrors(page);
+    await openClassic(page);
+    const steps = page.getByRole("toolbar", { name: "Slide steps" });
+    await page.keyboard.press("F5");
+    await expect(page.locator("html")).toHaveAttribute("data-mode", "teach");
+    await expect(steps).toHaveCount(0); // an empty slide has nothing to step through
+    await page.keyboard.press("Escape");
+    // Tools → Smart Object: the first preset has 4 steps.
+    await island(page, "left").getByRole("button", { name: "Tools" }).click();
+    await page.locator('.cl-tile[data-tile="object"]').click();
+    await page.locator(".preset-card").first().click();
+    await expect(page.locator(".item.object")).toBeVisible();
+    await page.keyboard.press("F5");
+    await expect(steps.locator(".step-dots i")).toHaveCount(4);
+    await expect(steps.locator(".step-dots i.on")).toHaveCount(0);
+    await steps.getByRole("button", { name: "Next step" }).click();
+    await steps.getByRole("button", { name: "Next step" }).click();
+    await expect(steps.locator(".step-dots i.on")).toHaveCount(2);
+    await steps.getByRole("button", { name: "Previous step" }).click();
+    await expect(steps.locator(".step-dots i.on")).toHaveCount(1);
+    await page.keyboard.press("ArrowRight"); // the keys step as before
+    await expect(steps.locator(".step-dots i.on")).toHaveCount(2);
+    await steps.getByRole("button", { name: "Start slide again" }).click();
+    await expect(steps.locator(".step-dots i.on")).toHaveCount(0);
+    await expect(steps.getByRole("button", { name: "Previous step" })).toBeDisabled();
+    expect(errors).toEqual([]);
+  });
+
   test("the arrow tab swaps the side islands, and the agent can too", async ({ page }) => {
     const errors = trackErrors(page);
     await openClassic(page);

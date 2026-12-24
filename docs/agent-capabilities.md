@@ -111,7 +111,7 @@ changes alike (Auto-approve covers them the same way).
 |---|---|---|---|---|---|
 | YouTube, trusted embeds, video and audio files | ✅ | ✅ | `add_youtube`, `add_media` | ✅ | ✅ |
 | 3D models | ✅ | ✅ | `add_3d_model` (`add_model`) | ✅ | ✅ |
-| Smart Objects: add, update, step | ✅ | ✅ | `add_smart_object`, `update_smart_object`, `step_object` | ✅ | ✅ / ✅ / live |
+| Smart Objects: add, update, step, start again | ✅ | ✅ | `add_smart_object`, `update_smart_object`, `step_object` (step 0 starts again) | ✅ | ✅ / ✅ / live |
 | Smart Object presets | ◐ | ◐ | Agents write their own objects (`read_object_spec`). | | |
 | Insert a picture, import a PDF | ✗ | 🔒 | Teacher only: files from the teacher's computer or clipboard. (Agents draw diagrams as SVG Smart Objects or stamps.) | | |
 | Move, resize, delete media and objects | ◐ delete | ✅ | `move_items`, `scale_items`, `delete_items` | ✅ | ✅ |

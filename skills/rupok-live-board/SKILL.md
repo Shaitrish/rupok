@@ -399,7 +399,7 @@ set_dock_layout(mode: "teach", layout: {style: "islands", size: "l", groups: [
 | `add_text`, `add_smart_object`, `update_smart_object`, `delete_item`, `set_page_background`, `add_page`, `get_lesson_outline` with `path: "live"` | Edit the open lesson (`add_text` with `w` wraps inside `w` on the board). |
 | `add_youtube`, `add_media`, `add_3d_model` with `path: "live"` | A YouTube video or trusted web embed by link, a video/audio file, or a `.glb` 3D model from the workspace (files are sent to the board). |
 | `replace_items_with_text(item_ids, text, …)` | Ink to text (confirm first). |
-| `step_object(item_id?, step?, delta?)` | Next / back inside a Smart Object. |
+| `step_object(item_id?, step?, delta?)` | Next / back inside a Smart Object. Step 0 starts it again, entrance animation included. |
 | `add_shape(shape, x, y, w, h, color?, fill?, width?, dashed?, text?, page?)` | A clean shape: rect, rrect, square, ellipse, circle, triangle, right-triangle, diamond, pentagon, hexagon, star, parallelogram, trapezoid, line, arrow, double-arrow, dashed-line, curved-arrow, connector, numberline, axes, venn2, venn3, terminator, process, decision, data, callout, brace, brace-down. Lines go from (x, y) to (x + w, y + h). |
 | `add_table(x, y, rows, cols, w?, h?, cells?, color?, header_fill?, text_size?, page?)` | A table (1–10 × 1–10) with cell text, grouped. |
 | `point_at(x, y, w?, h?, label?, seconds?)` | Show the class where to look. |

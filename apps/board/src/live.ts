@@ -600,6 +600,11 @@ class LiveClient {
         }
         if (stamp) result = await finishStampOp(op, result);
         if (op.op === "set_board_theme") this.applyTheme(op);
+        // Step 0 is the object's beginning: its entrance animation plays too.
+        if (op.op === "step_object" && op.step === 0) {
+          this.c.sync(true);
+          this.c.objects.startAgain(result.item_id);
+        }
       }
       this.c.sync(true);
       if (kind === "write" && routed === undefined) {

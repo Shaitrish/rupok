@@ -998,7 +998,7 @@ export class Controller {
       // a folded island is a small pill, islands may sit on both edges, and on
       // a narrow screen an edge's islands stack on two or three lines).
       const rowH = (edge: string) => {
-        const rs = Array.from(document.querySelectorAll<HTMLElement>(`.islands-row.${edge} .island, .islands-row.${edge} .isl-pill`), (n) => n.getBoundingClientRect());
+        const rs = Array.from(document.querySelectorAll<HTMLElement>(`.islands-row.${edge} .island:not(.steps-pill), .islands-row.${edge} .isl-pill`), (n) => n.getBoundingClientRect());
         return rs.length ? Math.max(0, Math.max(...rs.map((r) => r.bottom)) - Math.min(...rs.map((r) => r.top))) : 0;
       };
       const hb = document.querySelector(".islands") ? rowH("bottom") : tb, ht = rowH("top");
@@ -1039,19 +1039,24 @@ export class Controller {
    * writing the next line of an AI solution, solve/index.ts). */
   nextHooks: (() => boolean)[] = [];
 
+  /** One build step on or back, going through the page's objects in order;
+   * false when there is none left that way. Student view cannot change object
+   * steps (read-only). */
+  stepPage(d: 1 | -1): boolean {
+    this.sync(false);
+    if (isView()) return false;
+    const objs = items.filter((i) => i.kind === "object" && (d > 0 ? this.objects.stepsOf(i) > (i.step ?? 0) : (i.step ?? 0) > 0));
+    const o = objs[d > 0 ? 0 : objs.length - 1];
+    if (o) this.objects.setStep(o.id, (o.step ?? 0) + d);
+    return !!o;
+  }
+
   /** Presenter "next": advance the topmost unfinished Smart Object, else next
    * page. `add`: on the last page, add a page like it (the dock's Next; keys
    * and clickers never add pages). */
   next(add = false) {
     if (this.nextHooks.some((h) => h())) return;
-    this.sync(false);
-    // Student view cannot change object steps (read-only): pages only.
-    const objs = isView() ? [] : [...items].filter((i) => i.kind === "object" && this.objects.stepsOf(i) > (i.step ?? 0));
-    if (objs.length) {
-      const o = objs[0];
-      this.objects.setStep(o.id, (o.step ?? 0) + 1);
-      return;
-    }
+    if (this.stepPage(1)) return;
     const n = JSON.parse(this.board.pages_json()).length;
     const i = this.board.page_index();
     if (i + 1 < n) this.board.goto_page(i + 1);
@@ -1059,13 +1064,7 @@ export class Controller {
   }
 
   prev() {
-    this.sync(false);
-    const objs = isView() ? [] : [...items].filter((i) => i.kind === "object" && (i.step ?? 0) > 0).reverse();
-    if (objs.length) {
-      const o = objs[0];
-      this.objects.setStep(o.id, (o.step ?? 0) - 1);
-      return;
-    }
+    if (this.stepPage(-1)) return;
     const i = this.board.page_index();
     if (i > 0) this.board.goto_page(i - 1);
   }
