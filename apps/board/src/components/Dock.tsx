@@ -340,8 +340,8 @@ export default function Dock(props: { onSettings?: (section?: string) => void })
     // Under 1100px the zoom chip floats above a bottom dock (styles.css), as on phones.
     const side = cfg().chrome.zoom && p.edge === "bottom" && w >= 1100 ? 12 + 136 + 8 : Math.max(f.left, f.right);
     const extras = 2 * (Math.max(40, tb - 8) + 2); // grip and minimise
-    // Use object and the steps: the same room on every page with an object, so tools stay put from page to page.
-    const context = startable() ? 4 * (tb + 2) + 5 * 16 + 2 * 15 : 0;
+    // Use object, Start again and the dots: the same room on every page with an object, so tools stay put from page to page.
+    const context = startable() ? 2 * (tb + 2) + 15 + 48 : 0;
     return { room: w - 2 * side - 2 * pad - extras - context, cell: tb + 2, sep: 15 };
   };
   const bucket = () => screenBucket(viewport().w, viewport().h);
@@ -557,8 +557,9 @@ export default function Dock(props: { onSettings?: (section?: string) => void })
   });
   /** The objects with build steps, in the order Next goes through them. */
   const stepped = createMemo<DomItem[]>(() => (isView() ? [] : items.filter((i) => i.kind === "object" && controller.objects.stepsOf(i) > 0)));
-  /** The selected one of them, which the step arrows then drive on its own. */
-  const stepSel = () => stepped().find((o) => selectionIds().includes(o.id));
+  /** Next still has a step to show on this page (then it turns the page). */
+  const stepsLeft = () => stepped().some((o) => (o.step ?? 0) < controller.objects.stepsOf(o));
+  const stepsShown = () => stepped().some((o) => (o.step ?? 0) > 0);
   const interactPinned = () => layout().bar.some((e) => e.id === "interact");
   const showUse = () => visibleObjects().length > 0 && !interactPinned();
   let toolBeforeUse: Tool = "pen";
@@ -568,15 +569,6 @@ export default function Dock(props: { onSettings?: (section?: string) => void })
       toolBeforeUse = tool();
       controller.setTool("interact");
     }
-  };
-  const canStep = (d: 1 | -1) => {
-    const sel = stepSel();
-    return (sel ? [sel] : stepped()).some((o) => (d > 0 ? (o.step ?? 0) < controller.objects.stepsOf(o) : (o.step ?? 0) > 0));
-  };
-  const step = (d: 1 | -1) => {
-    const sel = stepSel();
-    if (sel) controller.objects.setStep(sel.id, (sel.step ?? 0) + d);
-    else controller.stepPage(d);
   };
 
   // ------------------------------------------------------------ sizing
@@ -734,24 +726,31 @@ export default function Dock(props: { onSettings?: (section?: string) => void })
     );
   };
 
-  /** A stepped object is in view: the arrows turn pages, the step arrows show steps. */
-  const pagerSteps = () => !isView() && visibleObjects().some((o) => (o.steps ?? 0) > 0);
   /** Next on the last page adds a page (same look); hold either arrow for more. */
-  const nextAdds = () => pageIndex() >= pages().length - 1 && !isView() && !pagerSteps();
+  const nextAdds = () => pageIndex() >= pages().length - 1 && !isView() && !stepsLeft();
   const holdPrev = longPress(() => !isView() && setPop({ kind: "newpage", anchor: prevBtn }));
   const holdNext = longPress(() => !isView() && setPop({ kind: "newpage", anchor: nextBtn }));
   let prevBtn!: HTMLButtonElement, nextBtn!: HTMLButtonElement;
+  /** The page's steps under its number: a dot each, or a bar when there are many. */
+  const steps = createMemo(() => stepDots(stepped().map((o) => ({ step: o.step ?? 0, steps: controller.objects.stepsOf(o) })), vertical() ? 0 : 10));
+  /** Back and Next go through the page's steps first, then turn the page, as
+   * the arrow keys and clickers do. */
   const Pager = () => (
     <>
+      <Show when={startable()}>
+        <button class="tool" title="Start this slide again" aria-label="Start slide again" onClick={() => controller.objects.startAgain()}>
+          <Icon name="restart" size={iconSize()} />
+        </button>
+      </Show>
       <button
         ref={prevBtn}
         class="tool"
-        disabled={pageIndex() === 0}
+        disabled={pageIndex() === 0 && !stepsShown()}
         onPointerDown={holdPrev.onPointerDown}
         onContextMenu={(e) => e.preventDefault()}
-        onClick={() => holdPrev.consumed() || (pagerSteps() ? controller.board.goto_page(pageIndex() - 1) : controller.prev())}
+        onClick={() => holdPrev.consumed() || controller.prev()}
         title="Back  ·  ←  ·  hold for a new page"
-        aria-label="Previous page"
+        aria-label={stepsShown() ? "Previous step" : "Previous page"}
       >
         <Icon name="prev" size={iconSize()} />
       </button>
@@ -760,76 +759,49 @@ export default function Dock(props: { onSettings?: (section?: string) => void })
         classList={{ on: pagesDrawer() }}
         aria-live="polite"
         title="Show all pages  ·  G"
-        aria-label={`Page ${pageIndex() + 1} of ${pages().length}. Show all pages`}
+        aria-label={`Page ${pageIndex() + 1} of ${pages().length}${steps().of ? `, step ${steps().at} of ${steps().of}` : ""}. Show all pages`}
         aria-expanded={islands() ? pagesPanelOpen() : pagesDrawer()}
         onClick={() => (islands() ? setPagesPanel() : togglePagesDrawer())}
       >
-        {pageIndex() + 1} / {pages().length}
+        <span>{pageIndex() + 1} / {pages().length}</span>
+        <Show when={steps().of}>
+          <span class="step-dots">
+            <Show when={steps().groups} fallback={<span class="step-bar"><i style={{ width: `${(100 * steps().at) / steps().of}%` }} /></span>}>
+              {(groups) => <Index each={groups()}>{(g) => <span><Index each={g()}>{(on) => <i classList={{ on: on() }} />}</Index></span>}</Index>}
+            </Show>
+          </span>
+        </Show>
       </button>
       <button
         ref={nextBtn}
-        class="tool"
-        disabled={pageIndex() >= pages().length - 1 && (isView() || pagerSteps())}
+        class="tool dock-next"
+        classList={{ reveals: stepsLeft() }}
+        disabled={pageIndex() >= pages().length - 1 && isView()}
         onPointerDown={holdNext.onPointerDown}
         onContextMenu={(e) => e.preventDefault()}
-        onClick={() => holdNext.consumed() || (pagerSteps() ? controller.board.goto_page(pageIndex() + 1) : controller.next(true))}
+        onClick={() => holdNext.consumed() || controller.next(true)}
         title={nextAdds() ? "New page (same look)  ·  hold for more" : "Next  ·  →  ·  hold for a new page"}
-        aria-label={nextAdds() ? "New page" : "Next page"}
+        aria-label={stepsLeft() ? "Next step" : nextAdds() ? "New page" : "Next page"}
       >
         <Icon name={nextAdds() ? "nextNew" : "next"} size={iconSize()} />
       </button>
     </>
   );
 
-  /** Start the slide again, and the page's build steps: back, a dot each, next. */
-  const Steps = () => {
-    const dots = () => stepDots(
-      stepped().map((o) => ({ step: o.step ?? 0, steps: controller.objects.stepsOf(o) })),
-      islands() ? 10 : isPhone() ? 0 : viewport().w >= 1440 ? 10 : 5,
-    );
-    return (
-      <>
-        <button class="tool" title="Start this slide again" aria-label="Start slide again" onClick={() => controller.objects.startAgain()}>
-          <Icon name="restart" size={iconSize()} />
-        </button>
-        <Show when={stepped().length}>
-          <button class="tool" disabled={!canStep(-1)} onClick={() => step(-1)} title="Previous step" aria-label="Previous step">
-            <Icon name="prev" size={iconSize()} />
-          </button>
-          <span class="dock-steps">
-            <span class="sr-only" aria-live="polite">Step {dots().at} of {dots().of}</span>
-            <Show when={dots().groups} fallback={<span aria-hidden="true">{dots().at}/{dots().of}</span>}>
-              {(groups) => <Index each={groups()}>{(g) => <span class="step-dots" aria-hidden="true"><Index each={g()}>{(on) => <i classList={{ on: on() }} />}</Index></span>}</Index>}
-            </Show>
-          </span>
-          <button class="tool" disabled={!canStep(1)} onClick={() => step(1)} title="Next step" aria-label="Next step">
-            <Icon name="next" size={iconSize()} />
-          </button>
-        </Show>
-      </>
-    );
-  };
-
   const Context = () => (
-    <>
-      <Reveal when={showUse()} class="dock-context">
-        <div class="dock-sep" />
-        <button
-          class="tool dock-use"
-          classList={{ on: tool() === "interact" }}
-          title="Use the Smart Object (click, drag, type in it)  ·  I"
-          aria-label="Use object"
-          aria-pressed={tool() === "interact"}
-          onClick={toggleUse}
-        >
-          <Icon name="interact" size={iconSize()} active={tool() === "interact"} />
-        </button>
-      </Reveal>
-      <Reveal when={startable()} class="dock-context">
-        <div class="dock-sep" />
-        <Steps />
-      </Reveal>
-    </>
+    <Reveal when={showUse()} class="dock-context">
+      <div class="dock-sep" />
+      <button
+        class="tool dock-use"
+        classList={{ on: tool() === "interact" }}
+        title="Use the Smart Object (click, drag, type in it)  ·  I"
+        aria-label="Use object"
+        aria-pressed={tool() === "interact"}
+        onClick={toggleUse}
+      >
+        <Icon name="interact" size={iconSize()} active={tool() === "interact"} />
+      </button>
+    </Reveal>
   );
 
   /** A button that opens one of the Classic panels. */
@@ -1350,20 +1322,14 @@ export default function Dock(props: { onSettings?: (section?: string) => void })
     const Row = (p: { edge: Edge }) => {
       const [fitAs, setFitAs] = createSignal<"" | "stacked" | "narrow">("");
       const stacked = () => fitAs() !== "";
-      const [beside, setBeside] = createSignal(false);
       let row!: HTMLDivElement;
       const fit = () => {
         if (!row) return;
-        const pill = row.querySelector<HTMLElement>(".steps-pill");
         const width = (sl: Element | undefined) =>
-          sl ? Array.from(sl.children).reduce((m, c) => m + (c === pill ? 0 : (c as HTMLElement).offsetWidth), 0) : 0;
+          sl ? Array.from(sl.children).reduce((m, c) => m + (c as HTMLElement).offsetWidth, 0) : 0;
         const [l, c, r] = (Array.from(row.children) as HTMLElement[]).map(width);
         const room = row.clientWidth;
         setFitAs(l + c + r + 2 * 16 <= room ? "" : l + r + 16 <= room ? "stacked" : "narrow");
-        // The steps stand between the pager's island and the middle one, else over the pager's.
-        const own = pill?.closest(".island-slot");
-        const side = own?.matches(".left") ? l : own?.matches(".right") ? r : Infinity;
-        setBeside(!!pill && !stacked() && (room - c) / 2 - side - 3 * 8 >= pill.offsetWidth);
       };
       // The page keeps clear of the islands' new height.
       createEffect(on(fitAs, () => requestAnimationFrame(() => controller.board && controller.updateInsets(true)), { defer: true }));
@@ -1377,18 +1343,11 @@ export default function Dock(props: { onSettings?: (section?: string) => void })
         fit();
       });
       return (
-        <div class={`islands-row ${p.edge}`} classList={{ stacked: stacked(), narrow: fitAs() === "narrow", "steps-beside": beside() }} ref={(d) => { row = d; if (p.edge === "bottom") el = d; }}>
+        <div class={`islands-row ${p.edge}`} classList={{ stacked: stacked(), narrow: fitAs() === "narrow" }} ref={(d) => { row = d; if (p.edge === "bottom") el = d; }}>
           <For each={["left", "centre", "right"] as const}>
             {(slot) => (
               <div class={`island-slot ${slot}`}>
-                <For each={at(p.edge, slot)}>{({ g, i }) => (
-                  <>
-                    <Island g={g} i={i} slot={slot} />
-                    <Show when={mode() === "teach" && startable() && !replay() && !groups()[i]?.collapsed && g.entries.some((e) => e.kind === "pager")}>
-                      <div class="island steps-pill" role="toolbar" aria-label="Slide steps"><Steps /></div>
-                    </Show>
-                  </>
-                )}</For>
+                <For each={at(p.edge, slot)}>{({ g, i }) => <Island g={g} i={i} slot={slot} />}</For>
               </div>
             )}
           </For>

@@ -51,17 +51,8 @@
 .island .dock-dot { right: 8px; bottom: 8px; }
 .island .dock-sep { height: calc(var(--isl) - 24px); } /* 32 at 56, 24 at 48, 20 at 44 */
 .island .dock-steps { font: 650 16px/1 var(--font); padding: 0 var(--s2); font-variant-numeric: tabular-nums; }
-/* In Teach: the slide's steps, over the pager's island or beside it when there is room
- * (Dock.tsx, Row: measured). Out of the row, so no island moves when it comes and goes. */
-.island-slot { position: relative; }
-.steps-pill { position: absolute; bottom: calc(100% + var(--s2)); }
-.islands-row.top .steps-pill { bottom: auto; top: calc(100% + var(--s2)); }
-.island-slot.right .steps-pill { right: 0; }
-.island-slot.centre .steps-pill { left: 50%; translate: -50% 0; }
-.islands-row.stacked .island-slot { position: static; } /* over every line of islands */
-.steps-beside .steps-pill, .islands-row.top.steps-beside .steps-pill { top: auto; bottom: 0; }
-.steps-beside .island-slot.right .steps-pill { right: calc(100% + var(--s2)); }
-.steps-beside .island-slot.left .steps-pill { left: calc(100% + var(--s2)); }
+.island .step-dots { --dot: 8px; }
+.island .dock-next { width: calc(var(--isl) + 12px); margin-left: 4px; }
 .island .dock-replay, .island .dock-text { display: flex; align-items: center; gap: var(--s1); }
 .island .dock-range { width: 240px; }
 .island .dock-time { font: 600 15px/1 var(--font); font-variant-numeric: tabular-nums; padding: 0 var(--s2); }

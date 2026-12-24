@@ -54,32 +54,37 @@ test.describe("Classic layout", () => {
     expect(errors).toEqual([]);
   });
 
-  test("Teach shows the slide's steps as dots, and starts them again", async ({ page }) => {
+  test("Next goes through the slide's steps, then turns the page", async ({ page }) => {
     const errors = trackErrors(page);
     await openClassic(page);
-    const steps = page.getByRole("toolbar", { name: "Slide steps" });
-    await page.keyboard.press("F5");
-    await expect(page.locator("html")).toHaveAttribute("data-mode", "teach");
-    await expect(steps).toHaveCount(0); // an empty slide has nothing to step through
-    await page.keyboard.press("Escape");
+    const pager = island(page, "right");
+    const lit = pager.locator(".step-dots i.on");
+    const button = (name: string) => pager.getByRole("button", { name, exact: true });
+    await expect(button("Start slide again")).toHaveCount(0); // an empty slide has nothing to step through
+    await expect(button("New page")).toBeVisible();
     // Tools → Smart Object: the first preset has 4 steps.
     await island(page, "left").getByRole("button", { name: "Tools" }).click();
     await page.locator('.cl-tile[data-tile="object"]').click();
     await page.locator(".preset-card").first().click();
     await expect(page.locator(".item.object")).toBeVisible();
     await page.keyboard.press("F5");
-    await expect(steps.locator(".step-dots i")).toHaveCount(4);
-    await expect(steps.locator(".step-dots i.on")).toHaveCount(0);
-    await steps.getByRole("button", { name: "Next step" }).click();
-    await steps.getByRole("button", { name: "Next step" }).click();
-    await expect(steps.locator(".step-dots i.on")).toHaveCount(2);
-    await steps.getByRole("button", { name: "Previous step" }).click();
-    await expect(steps.locator(".step-dots i.on")).toHaveCount(1);
-    await page.keyboard.press("ArrowRight"); // the keys step as before
-    await expect(steps.locator(".step-dots i.on")).toHaveCount(2);
-    await steps.getByRole("button", { name: "Start slide again" }).click();
-    await expect(steps.locator(".step-dots i.on")).toHaveCount(0);
-    await expect(steps.getByRole("button", { name: "Previous step" })).toBeDisabled();
+    await expect(pager.locator(".step-dots i")).toHaveCount(4);
+    await expect(lit).toHaveCount(0);
+    await button("Next step").click();
+    await button("Next step").click();
+    await expect(lit).toHaveCount(2);
+    await button("Previous step").click();
+    await expect(lit).toHaveCount(1);
+    await page.keyboard.press("ArrowRight"); // the keys do the same
+    await expect(lit).toHaveCount(2);
+    await button("Start slide again").click();
+    await expect(lit).toHaveCount(0);
+    for (let i = 0; i < 4; i++) await button("Next step").click();
+    await expect(lit).toHaveCount(4);
+    await button("New page").click(); // nothing left to show: the page turns
+    await expect(pager.getByRole("button", { name: "Page 2 of 2" })).toBeVisible();
+    await button("Previous page").click();
+    await expect(button("Next page")).toBeVisible(); // the steps stay shown
     expect(errors).toEqual([]);
   });
 

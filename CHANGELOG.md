@@ -9,11 +9,12 @@ notes come after each list. Downloads are on
 
 ### For teachers
 
-- **See the slide's steps in Teach:** dots beside Next show how many things
-  the slide will reveal and how many are out, with buttons for the step before
-  and after. In Classic there was no button for this before. Next, Back, the
-  arrow keys and your clicker work as they did.
-- **Start this slide again:** the ↻ button beside the dots hides everything the
+- **One Next button for steps and pages:** Next shows the slide's next step, and
+  turns the page when nothing is left to show. Dots under the page number tell
+  you how many things the slide will reveal and how many are out. Next is
+  bigger, and filled mint while the slide still has something to show. Back, the
+  arrow keys and your clicker go through steps and pages the same way.
+- **Start this slide again:** the ↻ button beside Back hides everything the
   slide revealed and plays its entrance animation again. Your writing stays.
 - **The Modern dock fits a 1280px touch board** again on slides with a Smart
   Object.

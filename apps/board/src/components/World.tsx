@@ -29,11 +29,6 @@ function ObjectItem(props: { item: DomItem }) {
         referrerpolicy="no-referrer"
         loading="eager"
       />
-      <Show when={(props.item.steps ?? 0) > 0}>
-        <div class="step-badge">
-          {props.item.step ?? 0} / {props.item.steps}
-        </div>
-      </Show>
     </>
   );
 }

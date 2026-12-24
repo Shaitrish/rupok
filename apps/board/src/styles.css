@@ -198,11 +198,6 @@ svg.icon { display: block; flex: none; }
 .item.text[contenteditable="true"] { user-select: text; -webkit-user-select: text; cursor: text; box-shadow: 0 0 0 calc(2px / var(--zoom)) var(--select); border-radius: calc(4px / var(--zoom)); }
 .item.selected { box-shadow: 0 0 0 calc(2px / var(--zoom)) var(--select); }
 .selection-box { position: absolute; border: calc(1.5px / var(--zoom)) solid var(--select); background: color-mix(in srgb, var(--select) 6%, transparent); pointer-events: none; border-radius: calc(6px / var(--zoom)); }
-.step-badge {
-  position: absolute; right: 12px; bottom: 12px; height: 28px; padding: 0 10px; border-radius: 14px; display: flex; align-items: center;
-  font: 650 13px/1 var(--font); font-variant-numeric: tabular-nums; background: rgba(28, 32, 36, 0.78); color: #fff; pointer-events: none;
-  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
-}
 /* The eraser: a clear circle the size of what it rubs out, readable on white
  * and on chalkboards (dark ring, light ring, a light wash inside). */
 .eraser-cursor {
