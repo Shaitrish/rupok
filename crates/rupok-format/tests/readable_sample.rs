@@ -28,6 +28,7 @@ fn text(lesson: &mut Lesson, page: &str, y: f64, s: &str, latex: bool, t: f64) {
         rot: 0.0,
     };
     let data = TextData {
+        style: Default::default(),
         hand: false,
         geom,
         text: s.into(),
@@ -177,6 +178,7 @@ fn sample() -> Vec<u8> {
         .add_item(
             &p3,
             &ItemData::Image(ImageData {
+                edit: None,
                 geom: g,
                 asset,
                 media: None,

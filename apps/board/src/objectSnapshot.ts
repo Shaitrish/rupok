@@ -2,6 +2,7 @@
 // CSP and SDK as on the board), with its saved step and state, asked for a
 // `snapshot` (spec/smart-object.md). Used by the PDF export (export-pdf.ts)
 // and the page pictures (snapshot.ts: partner slide images, agent views).
+// The Pages panel's thumbnails take smaller ones (components/PageThumb.tsx).
 // Kept out of export-pdf.ts so page pictures do not load pdf-lib.
 
 import type { Controller } from "./controller";
@@ -29,6 +30,14 @@ const whenIdle = (max: number) =>
     else setTimeout(r, 50);
   });
 
+/** How to picture it, when not as it stands at the default size. */
+export interface SnapOptions {
+  /** Device pixels per CSS pixel. */
+  scale?: number;
+  /** Show the last step, also when the object only declares its count while it runs. */
+  lastStep?: boolean;
+}
+
 /**
  * Picture a Smart Object (for the PDF, the pictures of slides sent to
  * students, and the pictures agents look at): load its bundle in a hidden sandboxed
@@ -43,9 +52,11 @@ export function snapshotObject(
   bg: string,
   requestId: string,
   signal?: AbortSignal,
+  opts: SnapOptions = {},
 ): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
     const [, , w, h] = o.rect;
+    let step = opts.lastStep ? Math.max(o.step, o.steps) : o.step;
     const iframe = document.createElement("iframe");
     iframe.setAttribute("sandbox", "allow-scripts");
     iframe.setAttribute("referrerpolicy", "no-referrer");
@@ -53,9 +64,13 @@ export function snapshotObject(
     iframe.title = o.title;
     iframe.tabIndex = -1;
     // Behind the opaque board: laid out and painted (so animation frames
-    // run), but never seen.
+    // run), but never seen. Shrunk to fit the window (its own layout keeps
+    // the full size), or parts past the window's edge would count as off
+    // screen and never start an entrance animation that waits to be seen.
+    const fit = Math.min(1, window.innerWidth / w, window.innerHeight / h);
     iframe.style.cssText =
       `position:fixed;left:0;top:0;width:${Math.round(w)}px;height:${Math.round(h)}px;border:0;` +
+      `transform:scale(${fit});transform-origin:0 0;` +
       `z-index:-1;pointer-events:none;background:${bg};color-scheme:normal`;
     let done = false;
     let timer = 0;
@@ -74,7 +89,7 @@ export function snapshotObject(
       timer = window.setTimeout(async () => {
         await whenIdle(SNAPSHOT_IDLE_MS);
         if (done) return;
-        const scale = Math.max(0.5, Math.min(SNAPSHOT_SCALE, Math.sqrt(SNAPSHOT_MAX_PIXELS / (w * h))));
+        const scale = opts.scale ?? Math.max(0.5, Math.min(SNAPSHOT_SCALE, Math.sqrt(SNAPSHOT_MAX_PIXELS / (w * h))));
         post({ type: "snapshot", id: requestId, scale });
         // About 1.5 s for the reply. A first snapshot in a fresh frame pays a
         // one-off warm-up (its first SVG picture and PNG encode), so a slow
@@ -106,10 +121,14 @@ export function snapshotObject(
           state = o.state ? JSON.parse(o.state) : null;
         } catch { state = null; }
         post({
-          type: "init", id: o.id, step: o.step, steps: Math.max(o.steps, o.step), state, theme: objectTheme(bg), mode: "present",
+          type: "init", id: o.id, step, steps: Math.max(o.steps, step), state, theme: objectTheme(bg), mode: "present",
         });
         ready = true;
         schedule();
+      } else if (m.type === "steps" && opts.lastStep && ready && !asked) {
+        // Declared while running (rupok.steps.setCount), before the settle time.
+        const n = typeof m.count === "number" ? Math.max(0, Math.min(500, m.count | 0)) : 0;
+        if (n > step) post({ type: "step", step: (step = n) });
       } else if (m.type === "snapshot" && m.id === requestId) {
         const url = m.dataUrl;
         if (typeof url !== "string" || url.length > SNAPSHOT_MAX_CHARS || !/^data:image\/png;base64,/.test(url)) return finish(null);
@@ -165,5 +184,17 @@ export function cachedObjectSnapshot(c: Controller, o: SnapObject, bg: string): 
   cache.set(key, p);
   p.then((img) => { if (!img) cache.delete(key); }, () => cache.delete(key));
   while (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value as string);
+  return p;
+}
+
+/**
+ * A small picture for a page thumbnail, at its last step: the full slide, not
+ * the empty start a build opens on. Takes its turn among the pictures above;
+ * the caller keeps it (thumbPictures.ts) and queues one at a time, so a
+ * long lesson never holds up a picture someone waits for.
+ */
+export function thumbSnapshot(c: Controller, o: SnapObject, bg: string, width: number, signal: AbortSignal): Promise<HTMLImageElement | null> {
+  const p = queue.then(() => snapshotObject(c, o, bg, `thumb-${++seq}`, signal, { lastStep: true, scale: Math.max(0.25, Math.min(1, width / o.rect[2])) }));
+  queue = p.catch(() => null);
   return p;
 }

@@ -83,6 +83,7 @@ fn lesson_with_media() -> (Package, Vec<String>) {
         ),
     ] {
         let data = ItemData::Image(ImageData {
+            edit: None,
             geom: geom(),
             asset,
             media: Some(m),
@@ -191,6 +192,7 @@ fn older_readers_see_the_poster() {
         .add_item(
             &page,
             &ItemData::Image(ImageData {
+                edit: None,
                 geom: geom(),
                 asset: "a.png".into(),
                 media: None,

@@ -7,7 +7,7 @@ import wasmUrl from "./wasm/rupok_bg.wasm?url";
 import {
   type DomItem, type PageInfo, type Tool,
   setCamera, setCanRedo, setCanUndo, setItems, setPageIndex, setPages, setReplay, setSelection, setStats,
-  setTitle, setRevision, items, prefs, setPrefs, showToast, tool, setTool, setEditingText, revision, setSavedRevision, color, setColor,
+  setTitle, setRevision, guides, setGuides, items, prefs, setPrefs, showToast, tool, setTool, setEditingText, revision, setSavedRevision, color, setColor,
   editingText, selectionIds, setSelectionIds, setSelectionMeta, studentEntry, embedEntry, isView, setLessonOpened, mode, setModeSignal, modeConfig,
   smartFamilies,
 } from "./state";
@@ -152,6 +152,7 @@ export class Controller {
       applyTemplate(this.board, "Untitled lesson", "blank");
     }
     this.board.set_read_only(isView());
+    this.board.set_snap(mode() === "prepare");
     document.documentElement.dataset.mode = mode();
     // Full screen ended by the browser (held Esc, its own UI): Teach ends too.
     onPresentFullscreenLost(() => mode() === "teach" && this.exitMode());
@@ -262,6 +263,7 @@ export class Controller {
   setMode(m: Mode) {
     const prev = mode();
     if (m === prev) return;
+    this.objects.text.end();
     // The embedded viewer (rupok.app/embed/) is read-only for good: never the editor in another site's frame.
     if (embedEntry && m !== "view") return;
     if (m === "teach") this.modeBeforeTeach = prev;
@@ -270,6 +272,7 @@ export class Controller {
     setModeSignal(m);
     document.documentElement.dataset.mode = m;
     this.board.set_read_only(m === "view");
+    this.board.set_snap(m === "prepare");
     // Teach: the slide touches the screen edges (no fit margin, no insets).
     this.board.set_fit_margin(m === "teach" ? 0 : 0.03);
     if (this.board.replay_state().length) this.board.replay_stop();
@@ -373,6 +376,8 @@ export class Controller {
     if (this.pointersDown === 0 && !penBusy(400) && gov.settle()) this.resize();
     this.rect = null;
     this.sync(false);
+    // Snapping guides show while something is dragged in Prepare.
+    if (this.pointersDown > 0 || guides().length) setGuides(Array.from(this.board.guides()));
     const now = performance.now();
     this.snapBack(now);
     if (drew) {
@@ -731,7 +736,9 @@ export class Controller {
     // Tap a Smart Object to use it (its buttons and sliders take the next
     // taps): with the Hand tool, or with Select once it is already selected,
     // the way a second click opens a text box. Dragging still pans or moves it.
-    let tapObj: { id: string; x: number; y: number } | null = null;
+    // In Prepare with Select, a tap on its words types over them, and only a
+    // tap on something to use (a button, a slider, a canvas) uses it.
+    let tapObj: { it: DomItem; x: number; y: number; use: boolean } | null = null;
     el.addEventListener("pointerdown", (e) => {
       tapObj = null;
       const t = tool();
@@ -739,21 +746,26 @@ export class Controller {
       const hit = this.itemAt(e.clientX, e.clientY);
       if (hit?.kind !== "object") return;
       const sel = selectionIds();
-      if (t === "hand" || (sel.length === 1 && sel[0] === hit.id)) tapObj = { id: hit.id, x: e.clientX, y: e.clientY };
+      tapObj = { it: hit, x: e.clientX, y: e.clientY, use: t === "hand" || (sel.length === 1 && sel[0] === hit.id) };
     }, { capture: true });
     el.addEventListener("pointerup", (e) => {
       const t = tapObj;
       tapObj = null;
       if (!t || Math.hypot(e.clientX - t.x, e.clientY - t.y) > 8) return;
-      this.board.select_json("[]");
-      this.objects.activate(t.id);
-      showToast("Using the Smart Object: tap its buttons. Pick a pen to write again.", 3200);
+      const use = () => {
+        if (!t.use) return;
+        this.board.select_json("[]");
+        this.objects.activate(t.it.id);
+        showToast("Using the Smart Object: tap its buttons. Pick a pen to write again.", 3200);
+      };
+      if (mode() === "prepare" && tool() === "lasso" && !t.it.locked) this.objects.text.tap(t.it.id, ...this.inItem(t.it, t.x, t.y), use);
+      else use();
     });
     el.addEventListener("dblclick", (e) => {
       // Double-click a text item to edit it.
       const hit = this.itemAt(e.clientX, e.clientY);
-      if (hit?.kind === "text" && !hit.stamp) setEditingText(hit.id);
-      else if (hit?.kind === "object") this.objects.activate(hit.id);
+      if (hit?.kind === "text" && !hit.stamp && !hit.locked) setEditingText(hit.id);
+      else if (hit?.kind === "object" && !this.objects.text.busy()) this.objects.activate(hit.id);
     });
 
     this.root.addEventListener(
@@ -825,12 +837,23 @@ export class Controller {
     return (this.rect ??= this.root.getBoundingClientRect());
   }
 
-  itemAt(clientX: number, clientY: number): DomItem | undefined {
+  /** A point of the screen in an item's own box, from its top-left corner.
+   * A turned item turns about the middle of its box. */
+  private inItem(it: DomItem, clientX: number, clientY: number): [number, number] {
     const r = this.root.getBoundingClientRect();
     const [cx, cy, z] = this.board.camera();
-    const wx = cx + (clientX - r.left) / z;
-    const wy = cy + (clientY - r.top) / z;
-    return [...items].reverse().find((it) => it.kind !== "fill" && wx >= it.x && wx <= it.x + it.w && wy >= it.y && wy <= it.y + it.h);
+    const dx = cx + (clientX - r.left) / z - it.x - it.w / 2;
+    const dy = cy + (clientY - r.top) / z - it.y - it.h / 2;
+    const [c, s] = [Math.cos(it.rot || 0), Math.sin(it.rot || 0)];
+    return [dx * c + dy * s + it.w / 2, dy * c - dx * s + it.h / 2];
+  }
+
+  itemAt(clientX: number, clientY: number): DomItem | undefined {
+    return [...items].reverse().find((it) => {
+      if (it.kind === "fill") return false;
+      const [x, y] = this.inItem(it, clientX, clientY);
+      return x >= 0 && x <= it.w && y >= 0 && y <= it.h;
+    });
   }
 
   // -------------------------------------------------------------- keyboard
@@ -1039,19 +1062,24 @@ export class Controller {
    * writing the next line of an AI solution, solve/index.ts). */
   nextHooks: (() => boolean)[] = [];
 
+  /** One build step on or back, going through the page's objects in order;
+   * false when there is none left that way. Student view cannot change object
+   * steps (read-only). */
+  stepPage(d: 1 | -1): boolean {
+    this.sync(false);
+    if (isView()) return false;
+    const objs = items.filter((i) => i.kind === "object" && (d > 0 ? this.objects.stepsOf(i) > (i.step ?? 0) : (i.step ?? 0) > 0));
+    const o = objs[d > 0 ? 0 : objs.length - 1];
+    if (o) this.objects.setStep(o.id, (o.step ?? 0) + d);
+    return !!o;
+  }
+
   /** Presenter "next": advance the topmost unfinished Smart Object, else next
    * page. `add`: on the last page, add a page like it (the dock's Next; keys
    * and clickers never add pages). */
   next(add = false) {
     if (this.nextHooks.some((h) => h())) return;
-    this.sync(false);
-    // Student view cannot change object steps (read-only): pages only.
-    const objs = isView() ? [] : [...items].filter((i) => i.kind === "object" && this.objects.stepsOf(i) > (i.step ?? 0));
-    if (objs.length) {
-      const o = objs[0];
-      this.objects.setStep(o.id, (o.step ?? 0) + 1);
-      return;
-    }
+    if (this.stepPage(1)) return;
     const n = JSON.parse(this.board.pages_json()).length;
     const i = this.board.page_index();
     if (i + 1 < n) this.board.goto_page(i + 1);
@@ -1059,13 +1087,7 @@ export class Controller {
   }
 
   prev() {
-    this.sync(false);
-    const objs = isView() ? [] : [...items].filter((i) => i.kind === "object" && (i.step ?? 0) > 0).reverse();
-    if (objs.length) {
-      const o = objs[0];
-      this.objects.setStep(o.id, (o.step ?? 0) - 1);
-      return;
-    }
+    if (this.stepPage(-1)) return;
     const i = this.board.page_index();
     if (i > 0) this.board.goto_page(i - 1);
   }

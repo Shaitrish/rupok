@@ -34,7 +34,7 @@ import {
   recentLessons, renameItem, storageEstimate,
 } from "../library/actions";
 import type { Entry, TrashEntry } from "../library/types";
-import { showToast } from "../state";
+import { NO_FILE, showToast } from "../state";
 import { MicButton } from "./MicButton";
 
 /** Cloud sync arrives with Rupok Cloud; the entry is stubbed until then. */
@@ -666,8 +666,9 @@ function LibraryHome() {
       role="application"
       aria-label="Library"
       onKeyDown={keys}
+      // Every drag from outside: the board under the Library must not answer it.
+      // (Moving cards uses pointer events, not this.)
       onDragOver={(e) => {
-        if (!e.dataTransfer?.types.includes("Files")) return;
         e.preventDefault();
         e.stopPropagation();
         setFileDrag(true);
@@ -682,6 +683,7 @@ function LibraryHome() {
         setFileDrag(false);
         const files = Array.from(e.dataTransfer?.files ?? []);
         if (files.length) void doImport(files);
+        else showToast(`${NO_FILE} Use Import to choose it.`, 6000);
       }}
     >
       <aside class="lib-side" aria-label="Library sections">

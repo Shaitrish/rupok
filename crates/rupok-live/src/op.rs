@@ -97,6 +97,71 @@ pub struct PageDesignArgs {
     pub remove_background: bool,
 }
 
+/// Arguments of [`Op::EditImage`]. What is not given stays as it is.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct EditImageArgs {
+    #[serde(default)]
+    pub page: Option<u32>,
+    pub item_id: String,
+    /// Keep only the part of the picture under this rectangle, in slide
+    /// pixels, as the picture lies on the slide now.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub crop: Option<Rect>,
+    /// Show the whole picture again.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub uncrop: bool,
+    /// Light becomes dark and dark light; hues stay.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub invert: Option<bool>,
+    /// Make a plain white background see-through.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub remove_white: Option<bool>,
+    /// How far from white still counts, 0 to 1 (default 0.15).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub white_tolerance: Option<f64>,
+    /// `none`, `h` (left to right), `v` (upside down) or `hv`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub flip: Option<String>,
+    /// 1 is unchanged, 0 to 3.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub brightness: Option<f64>,
+    /// 1 is unchanged, 0 to 3.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub contrast: Option<f64>,
+    /// 0 to 1.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub opacity: Option<f64>,
+    /// Corner radius as a fraction of the shorter side, 0 to 0.5.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub corners: Option<f64>,
+    /// Replace the picture with the one of another image item on this page.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub replace_with_item: Option<String>,
+    /// Replace the picture with PNG or JPEG bytes, base64.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub replace_with_image: Option<String>,
+    /// Drop every edit: the picture as it was put in.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub reset: bool,
+    /// The finished picture. Only the board fills this in: it draws the
+    /// picture and runs the operation again.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub baked: Option<BakedPicture>,
+}
+
+/// A picture the board has finished, ready to be written ([`EditImageArgs`]).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct BakedPicture {
+    /// Name of the finished picture among the lesson's assets.
+    pub asset: String,
+    /// How it was made; none when it is the original.
+    #[serde(default)]
+    pub edit: Option<rupok_core::PictureEdit>,
+    /// Its new box; none keeps the one it has.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub geom: Option<rupok_core::BoxGeom>,
+}
+
 /// Arguments of [`Op::SetBranding`].
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct BrandingArgs {
@@ -622,6 +687,55 @@ pub enum Op {
         /// Font size of text items.
         #[serde(default)]
         text_size: Option<f64>,
+        /// Text: `default`, `serif`, `geometric`, `mono` or `hand`.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        font: Option<String>,
+        /// Text: 100 to 900 (the board's own is 500, bold is 700).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        weight: Option<u32>,
+        /// Text: `left`, `center` or `right`.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        align: Option<String>,
+        /// Text: line height as a multiple of the size, 0.8 to 3 (1.25).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        line_height: Option<f64>,
+        /// Text: extra space between letters as a fraction of the size, -0.1
+        /// to 1 (0).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        letter_spacing: Option<f64>,
+    },
+    /// Crop, recolour, flip, round, fade, replace or reset a picture. The
+    /// board draws the finished picture; see [`EditImageArgs`].
+    EditImage(Box<EditImageArgs>),
+    /// Turn text, stamps, pictures and Smart Objects about their own centre:
+    /// `to` an angle or `by` one more, in degrees clockwise.
+    RotateItems {
+        #[serde(default)]
+        page: Option<u32>,
+        item_ids: Vec<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        to: Option<f64>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        by: Option<f64>,
+    },
+    /// Lock items (with their groups) so nothing moves, changes or erases
+    /// them, or unlock them with `locked: false`.
+    LockItems {
+        #[serde(default)]
+        page: Option<u32>,
+        item_ids: Vec<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        locked: Option<bool>,
+    },
+    /// Copy items on the same page, moved by (`dx`, `dy`).
+    DuplicateItems {
+        #[serde(default)]
+        page: Option<u32>,
+        item_ids: Vec<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        dx: Option<f64>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        dy: Option<f64>,
     },
     /// Scale items by `factor` about the centre of their bounds.
     ScaleItems {
@@ -674,7 +788,8 @@ pub enum Op {
         #[serde(default)]
         tool: Option<String>,
     },
-    /// Change a text box: its text, size, colour or position.
+    /// Change a text box: its text, size, colour, position or the width it
+    /// wraps at.
     UpdateText {
         #[serde(default)]
         page: Option<u32>,
@@ -691,6 +806,23 @@ pub enum Op {
         y: Option<f64>,
         #[serde(default)]
         w: Option<f64>,
+    },
+    /// Change words inside one Smart Object, in place: only those words change
+    /// in its HTML, and its step and saved state stay.
+    EditObjectText {
+        #[serde(default)]
+        page: Option<u32>,
+        item_id: String,
+        /// The words as the slide shows them.
+        text: String,
+        new_text: String,
+        /// Which one, from 1, when the words are there more than once.
+        #[serde(default)]
+        nth: Option<u32>,
+        /// How many the caller sees (the board, which can count them on the
+        /// slide). A different count in the HTML is refused.
+        #[serde(default)]
+        of: Option<u32>,
     },
 
     // ----------------------------------------------------------- stamps
@@ -1049,6 +1181,10 @@ impl Op {
             Op::MoveItems { .. } => "move_items",
             Op::AlignItems { .. } => "align_items",
             Op::RestyleItems { .. } => "restyle_items",
+            Op::EditImage(_) => "edit_image",
+            Op::RotateItems { .. } => "rotate_items",
+            Op::LockItems { .. } => "lock_items",
+            Op::DuplicateItems { .. } => "duplicate_items",
             Op::ScaleItems { .. } => "scale_items",
             Op::GroupItems { .. } => "group_items",
             Op::UngroupItems { .. } => "ungroup_items",
@@ -1056,6 +1192,7 @@ impl Op {
             Op::DeleteItems { .. } => "delete_items",
             Op::DrawStroke { .. } => "draw_stroke",
             Op::UpdateText { .. } => "update_text",
+            Op::EditObjectText { .. } => "edit_object_text",
             Op::ListStamps => "list_stamps",
             Op::CreateStamp(_) => "create_stamp",
             Op::UpdateStamp { .. } => "update_stamp",
@@ -1195,6 +1332,7 @@ impl Op {
                 | Op::StartVoiceText { .. }
                 | Op::StopVoiceText { .. }
                 | Op::MagicDraw { .. }
+                | Op::EditImage(_)
                 | Op::ShowProgress(_)
         )
     }
@@ -1234,13 +1372,21 @@ impl Op {
             Op::MoveItems { .. } => "moved items",
             Op::AlignItems { .. } => "aligned items",
             Op::RestyleItems { .. } => "restyled items",
+            Op::EditImage(_) => "edited a picture",
+            Op::RotateItems { .. } => "turned items",
+            Op::LockItems {
+                locked: Some(false),
+                ..
+            } => "unlocked items",
+            Op::LockItems { .. } => "locked items",
+            Op::DuplicateItems { .. } => "duplicated items",
             Op::ScaleItems { .. } => "resized items",
             Op::GroupItems { .. } => "grouped items",
             Op::UngroupItems { .. } => "ungrouped items",
             Op::ReorderItems { .. } => "reordered items",
             Op::DeleteItems { .. } => "deleted items",
             Op::DrawStroke { .. } => "drew on the board",
-            Op::UpdateText { .. } => "edited text",
+            Op::UpdateText { .. } | Op::EditObjectText { .. } => "edited text",
             Op::ListStamps => "read the stamps",
             Op::CreateStamp(_) => "made a stamp",
             Op::UpdateStamp { .. } => "changed a stamp",

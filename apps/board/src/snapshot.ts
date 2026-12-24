@@ -6,7 +6,7 @@
 // to the thumbnail data (`page_preview_json`). Smart Objects are pictured
 // from a hidden copy (objectSnapshot.ts); a labelled card when they cannot be.
 
-import { textFont } from "./handFont";
+import { drawTextItem, textFont, turned } from "./handFont";
 import type { Controller } from "./controller";
 import { cachedObjectSnapshot, type SnapObject } from "./objectSnapshot";
 import {
@@ -36,23 +36,6 @@ function isDark(c: number): boolean {
     return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
   };
   return 0.2126 * ch((c >>> 24) & 255) + 0.7152 * ch((c >>> 16) & 255) + 0.0722 * ch((c >>> 8) & 255) < 0.25;
-}
-
-function wrap(ctx: CanvasRenderingContext2D, text: string, width: number): string[] {
-  const out: string[] = [];
-  for (const para of text.split("\n")) {
-    const words = para.split(/(\s+)/);
-    let line = "";
-    for (const w of words) {
-      const next = line + w;
-      if (line && ctx.measureText(next).width > width) {
-        out.push(line.trimEnd());
-        line = w.trimStart();
-      } else line = next;
-    }
-    out.push(line);
-  }
-  return out;
 }
 
 async function image(c: Controller, asset: string): Promise<ImageBitmap | null> {
@@ -313,18 +296,14 @@ export async function drawSnapshot(c: Controller, op: any, agent: string, enc: E
       ctx.closePath();
       ctx.fill("evenodd");
     } else if (it.kind === "text") {
-      const [x, y, w] = it.rect as Rect4;
       ctx.fillStyle = cssColor(it.color);
-      ctx.font = textFont(it, FONT);
-      if (it.hand) await document.fonts.load(ctx.font, it.text).catch(() => []);
-      ctx.textBaseline = "top";
-      const lh = it.size * 1.25;
-      wrap(ctx, it.text, Math.max(w, it.size)).forEach((line, i) => ctx.fillText(line, x, y + i * lh));
+      if (it.hand || it.style) await document.fonts.load(textFont(it, FONT), it.text).catch(() => []);
+      drawTextItem(ctx, it, FONT, frame?.w);
     } else if (it.kind === "image") {
       const [x, y, w, h] = it.rect as Rect4;
       const img = await image(c, it.asset);
       stop();
-      if (img) ctx.drawImage(img, x, y, w, h);
+      if (img) turned(ctx, it.rect, it.rot, () => ctx.drawImage(img, x, y, w, h));
       else { ctx.fillStyle = "rgba(128, 128, 128, 0.2)"; ctx.fillRect(x, y, w, h); }
     } else if (it.kind === "object") {
       const [x, y, w, h] = it.rect as Rect4;

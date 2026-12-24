@@ -89,6 +89,7 @@ mod tests {
             .add_item(
                 &page,
                 &ItemData::Text(TextData {
+                    style: Default::default(),
                     hand: false,
                     latex: false,
                     geom: BoxGeom {

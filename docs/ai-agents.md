@@ -142,8 +142,8 @@ In the panel:
 - **Prepare**: the panel docks on the right (or left, in Settings) and the
   slide re-fits beside it, resizable from its edge. **Teach**: the AI button
   floats top right (always, labelled *Ask AI* until an AI is connected); the
-  chat floats under it and tucks into a small chip as soon as you draw; tap
-  the chip or the AI button to bring it back. **Student view**: chat is off
+  chat floats under it and tucks away as soon as you draw; tap the AI button
+  to bring it back. **Student view**: chat is off
   (the AI button says so); see [Students ask AI](#students-ask-ai).
 
 When something is missing the panel says what to do: no relay (start
@@ -499,7 +499,7 @@ shows it when ready.
 
 ### Classroom moves
 
-- "Next step." / "Show the answer." (`step_object`)
+- "Next step." / "Show the answer." / "Play this slide again." (`step_object`; step 0 starts an object again)
 - "Go back to the slide with the graph." (`go_to_page`)
 - "Where should they look?" (`point_at`)
 - "Dark mode, please." / "Chalkboard." (`set_board_theme`)
@@ -530,7 +530,7 @@ tools (`get_lesson_outline`, `add_page`, `add_text`, `add_smart_object`,
 | `get_selection()` | What the teacher has lassoed. |
 | `go_to_page(page)` | Show a page. |
 | `add_page_after_current(title?, pattern?, color?, show?)` | A new page after the current one, same look. |
-| `step_object(item_id?, step?, delta?)` | A Smart Object's Next/Back. |
+| `step_object(item_id?, step?, delta?)` | A Smart Object's Next/Back. Step 0 starts it again, entrance animation included. |
 | `replace_items_with_text(item_ids, text, …)` | Ink to text as one undo step. |
 | `add_shape(shape, x, y, w, h, color?, fill?, width?, dashed?, text?, page?)` | A clean shape from the Shapes picker (rect, circle, star, arrows, Venn, flowchart, number line, axes, speech bubble, braces…) with optional fill, dashes and centred text; one undo step. Run by the board's engine, which owns shape geometry. |
 | `add_table(x, y, rows, cols, w?, h?, cells?, color?, header_fill?, text_size?, page?)` | A table (1–10 × 1–10) with cell text and an optional filled header row, grouped; one undo step. |
@@ -567,8 +567,10 @@ edit a lesson file with the same code. Board tools need a paired board.
 | Area | Tools | File | Live |
 |---|---|---|---|
 | Pages | `list_pages`, `move_pages(pages, to)`, `delete_pages(pages)`, `duplicate_pages(pages)`, `set_page_title(page?, title)` | ✅ | ✅ |
-| Select and arrange | `select_items(item_ids)` (live), `move_items(item_ids, dx/dy or x/y)`, `align_items(item_ids, align?, distribute?, relative_to?)`, `group_items`, `ungroup_items`, `bring_to_front`, `send_to_back`, `delete_items` | ✅ | ✅ |
-| Ink and style | `draw_stroke(points or strokes, color?, width?, brush?, opacity?, tool?)`, `restyle_items(item_ids, color?, width?, brush?, fill?, opacity?, dashed?, text_size?)`, `scale_items(item_ids, factor)`, `tidy_shapes(item_ids?)` (live: rough strokes become the clean shape; default the teacher's selection), `update_text(item_id, text?, size?, color?, x?, y?, w?)` | ✅ | ✅ |
+| Select and arrange | `select_items(item_ids)` (live), `move_items(item_ids, dx/dy or x/y)`, `align_items(item_ids, align?, distribute?, relative_to?)`, `rotate_items(item_ids, to or by)`, `lock_items(item_ids, locked?)`, `duplicate_items(item_ids, dx?, dy?)`, `group_items`, `ungroup_items`, `bring_to_front`, `send_to_back`, `delete_items` | ✅ | ✅ |
+| Ink and style | `draw_stroke(points or strokes, color?, width?, brush?, opacity?, tool?)`, `restyle_items(item_ids, color?, width?, brush?, fill?, opacity?, dashed?, text_size?, font?, weight?, align?, line_height?, letter_spacing?)`, `scale_items(item_ids, factor)`, `tidy_shapes(item_ids?)` (live: rough strokes become the clean shape; default the teacher's selection), `update_text(item_id, text?, size?, color?, x?, y?, w?)` | ✅ | ✅ |
+| Words in a Smart Object | `edit_object_text(item_id, text, new_text, nth?)`: `text` is one piece of text as the slide shows it, all of it. Only these words change in the HTML; the item, its step and its saved state stay, and a copy of the slide on another page keeps its words. `nth` says which one when the same words are there more than once. Words that a script puts together are refused: use `update_smart_object`. | ✅ | ✅ |
+| Pictures | `edit_image(item_id, crop?, uncrop?, invert?, remove_white?, white_tolerance?, flip?, brightness?, contrast?, opacity?, corners?, replace_with_item?, replace_with_image?, reset?)`: `crop` is the rectangle to keep, in slide pixels as in `get_page_snapshot`. The original is kept, so each edit can be changed or undone later. | – | ✅ |
 | Stamps | `list_stamps`, `add_stamp(stamp, x?, y?, size?, color?, text?)`, `create_stamp`, `update_stamp`, `delete_stamp` (see [Custom stamps](#custom-stamps)) | ✅ | ✅ |
 | Modes and view | `set_mode(prepare \| teach \| student)`, `zoom_to(zoom?, x?, y?)`, `fit_page`, `start_replay(page?, speed?)`, `stop_replay`, `celebrate(kind?)`, `set_tool(tool, color?, width?, brush?)`, `undo_last_change`, `show_pages_panel(open?, side?)` (the page thumbnails on the left or right edge, as the teacher's edge tab does) | – | ✅ |
 | Export | `export_pdf(pages?, layout?, ink?, print_friendly?, save_as?, download?)`: the board makes the PDF, the server saves it in the workspace | – | ✅ |
@@ -769,8 +771,7 @@ House rules (projectors in bright rooms, chalk-dusted fingers):
 ## Solve this
 
 The teacher (or a student, when the teacher allows it) lassos a problem on
-the board and taps **Solve this** in the selection toolbar (in Teach, the
-chip **Solve what I select** next to the AI chip, then lasso; in the chat,
+the board and taps **Solve this** in the selection toolbar (in the chat,
 `/solve`). The AI writes the solution on the board **in handwriting**,
 stroke by stroke, below the problem.
 
@@ -1072,9 +1073,11 @@ An operation is `{"op": "<name>", …fields}`; the names and fields are the
 `replace_items_with_text`, `step_object`, `write_handwriting`, `add_shape`,
 `add_table`, `show_progress`, `list_pages`, `move_pages`, `delete_pages`,
 `duplicate_pages`, `set_page_title`, `select_items`, `move_items`,
-`align_items`, `restyle_items`, `scale_items`, `group_items`,
-`ungroup_items`, `reorder_items`, `delete_items`, `draw_stroke`,
-`update_text`, `list_stamps`, `create_stamp`, `update_stamp`,
+`align_items`, `restyle_items`, `scale_items`, `rotate_items`,
+`group_items`, `ungroup_items`, `lock_items`, `duplicate_items`,
+`reorder_items`, `delete_items`, `draw_stroke`, `update_text`,
+`edit_object_text`,
+`edit_image` (drawn by the board), `list_stamps`, `create_stamp`, `update_stamp`,
 `delete_stamp`, `add_stamp`, and the board ops `set_mode`, `zoom_to`,
 `fit_page`, `start_replay`, `stop_replay`, `celebrate`, `set_tool`, `undo`,
 `export_pdf`, `library_list`, `library_open`, `library_create_lesson`,

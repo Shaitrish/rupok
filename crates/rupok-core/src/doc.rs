@@ -672,23 +672,22 @@ impl Lesson {
     }
 
     fn write_group(items: &LoroMap, id: &ItemId, group: Option<&str>) -> Result<()> {
+        Self::write_key(items, id, "group", group.map(LoroValue::from))
+    }
+
+    /// Set or clear one key of an item of any kind (strokes are plain
+    /// values, box items are containers).
+    fn write_key(items: &LoroMap, id: &ItemId, key: &str, v: Option<LoroValue>) -> Result<()> {
         match items.get(id) {
-            Some(ValueOrContainer::Value(LoroValue::Map(v))) => {
-                let mut f = ValueFields::from(&v);
-                match group {
-                    Some(g) => f.set("group", g),
-                    None => f.remove("group"),
+            Some(ValueOrContainer::Value(LoroValue::Map(old))) => {
+                let mut f = ValueFields::from(&old);
+                match v {
+                    Some(v) => f.set(key, v),
+                    None => f.remove(key),
                 }
                 items.insert(id, f.into_value())?;
             }
-            Some(ValueOrContainer::Container(Container::Map(m))) => match group {
-                Some(g) => m.insert("group", g)?,
-                None => {
-                    if m.get("group").is_some() {
-                        m.delete("group")?;
-                    }
-                }
-            },
+            Some(ValueOrContainer::Container(Container::Map(m))) => set_or_clear(&m, key, v)?,
             _ => return Err(CoreError::ItemNotFound(id.clone())),
         }
         Ok(())
@@ -786,6 +785,26 @@ impl Lesson {
             if str_of(&m, "kind").as_deref() == Some("text") {
                 m.insert("text", text.as_str())?;
             }
+        }
+        for (id, style, hand) in &e.text_styles {
+            let m = item_map(&items, id)?;
+            if str_of(&m, "kind").as_deref() == Some("text") {
+                for (key, v) in text_style_values(style) {
+                    set_or_clear(&m, key, v)?;
+                }
+                set_or_clear(&m, "hand", hand.then(|| LoroValue::from(true)))?;
+            }
+        }
+        for (id, asset, edit) in &e.pictures {
+            let m = item_map(&items, id)?;
+            if str_of(&m, "kind").as_deref() == Some("image") {
+                m.insert("asset", asset.as_str())?;
+                let edit = edit.as_ref().filter(|x| x.is_valid());
+                set_or_clear(&m, "edit", edit.map(picture_edit_value))?;
+            }
+        }
+        for (id, on) in &e.locks {
+            Self::write_key(&items, id, "locked", on.then(|| LoroValue::from(true)))?;
         }
         if !e.stamp_defs.is_empty() {
             let defs = self.doc.get_map("stamps");
@@ -1011,6 +1030,14 @@ impl Lesson {
 
     pub fn set_object_step(&mut self, page_id: &str, id: &str, step: u32) -> Result<()> {
         item_map(&self.items_map(page_id)?, id)?.insert("step", i64::from(step))?;
+        self.doc.commit();
+        Ok(())
+    }
+
+    /// Show another bundle in the same Smart Object: its id, place, step and
+    /// state stay.
+    pub fn set_object_bundle(&mut self, page_id: &str, id: &str, bundle: &str) -> Result<()> {
+        item_map(&self.items_map(page_id)?, id)?.insert("bundle", bundle)?;
         self.doc.commit();
         Ok(())
     }
@@ -1361,7 +1388,7 @@ fn read_geom(m: &impl Fields) -> BoxGeom {
 /// Largest custom stamp definition (JSON, with its SVG) a lesson stores.
 pub const MAX_STAMP_DEF_BYTES: usize = 256 * 1024;
 
-fn valid_name(s: &str) -> bool {
+pub(crate) fn valid_name(s: &str) -> bool {
     !s.is_empty()
         && s.len() <= 32
         && s.bytes()
@@ -1404,12 +1431,20 @@ fn write_item_data(m: &mut impl FieldsMut, data: &ItemData) -> loro::LoroResult<
             if let Some(st) = t.stamp.as_deref().filter(|b| valid_name(b)) {
                 m.insert("stamp", st)?;
             }
+            for (key, v) in text_style_values(&t.style) {
+                if let Some(v) = v {
+                    m.put(key, v)?;
+                }
+            }
         }
         ItemData::Image(i) => {
             write_geom_to(m, &i.geom)?;
             m.insert("asset", i.asset.as_str())?;
             if let Some(media) = i.media.as_ref().filter(|x| x.is_valid()) {
                 m.insert("media", media_value(media))?;
+            }
+            if let Some(edit) = i.edit.as_ref().filter(|x| x.is_valid()) {
+                m.insert("edit", picture_edit_value(edit))?;
             }
         }
         ItemData::Object(o) => {
@@ -1423,6 +1458,101 @@ fn write_item_data(m: &mut impl FieldsMut, data: &ItemData) -> loro::LoroResult<
         }
     }
     Ok(())
+}
+
+/// Set `key`, or delete it when `v` is `None` and it is there.
+fn set_or_clear(m: &LoroMap, key: &str, v: Option<LoroValue>) -> loro::LoroResult<()> {
+    match v {
+        Some(v) => m.insert(key, v),
+        None if m.get(key).is_some() => m.delete(key),
+        None => Ok(()),
+    }
+}
+
+/// The style keys of a text item, with `None` for the ones it does not set.
+fn text_style_values(s: &TextStyle) -> [(&'static str, Option<LoroValue>); 5] {
+    let s = s.clone().cleaned();
+    [
+        ("font", s.font.map(LoroValue::from)),
+        ("weight", s.weight.map(|w| LoroValue::from(i64::from(w)))),
+        ("align", s.align.map(LoroValue::from)),
+        ("line", s.line.map(LoroValue::from)),
+        ("spacing", s.spacing.map(LoroValue::from)),
+    ]
+}
+
+fn read_text_style(m: &impl Fields) -> TextStyle {
+    TextStyle {
+        font: str_of(m, "font"),
+        weight: u32_of(m, "weight"),
+        align: str_of(m, "align"),
+        line: f64_of(m, "line"),
+        spacing: f64_of(m, "spacing"),
+    }
+    .cleaned()
+}
+
+/// The `edit` map of an edited picture.
+fn picture_edit_value(e: &PictureEdit) -> LoroValue {
+    let mut f = ValueFields::default();
+    f.set("src", e.src.as_str());
+    if let Some(c) = e.crop {
+        let list: Vec<LoroValue> = c.iter().map(|&v| LoroValue::Double(v)).collect();
+        f.set("crop", LoroValue::from(list));
+    }
+    if let Some(flip) = &e.flip {
+        f.set("flip", flip.as_str());
+    }
+    if e.invert {
+        f.set("invert", true);
+    }
+    for (key, v) in [
+        ("white", e.white),
+        ("brightness", e.brightness),
+        ("contrast", e.contrast),
+        ("opacity", e.opacity),
+        ("radius", e.radius),
+    ] {
+        if let Some(v) = v {
+            f.set(key, v);
+        }
+    }
+    f.into_value()
+}
+
+/// Read `edit`; anything malformed reads as absent (the item is its
+/// finished picture either way).
+fn read_picture_edit(m: &impl Fields) -> Option<PictureEdit> {
+    let LoroValue::Map(g) = value_of(m, "edit")? else {
+        return None;
+    };
+    let crop = match g.get("crop") {
+        None => None,
+        Some(LoroValue::List(l)) if l.len() == 4 => {
+            let mut c = [0.0; 4];
+            for (to, v) in c.iter_mut().zip(l.iter()) {
+                *to = match v {
+                    LoroValue::Double(d) => *d,
+                    LoroValue::I64(i) => *i as f64,
+                    _ => return None,
+                };
+            }
+            Some(c)
+        }
+        Some(_) => return None,
+    };
+    let edit = PictureEdit {
+        src: str_of(&g, "src")?,
+        crop,
+        flip: str_of(&g, "flip"),
+        invert: matches!(g.get("invert"), Some(LoroValue::Bool(true))),
+        white: f64_of(&g, "white"),
+        brightness: f64_of(&g, "brightness"),
+        contrast: f64_of(&g, "contrast"),
+        opacity: f64_of(&g, "opacity"),
+        radius: f64_of(&g, "radius"),
+    };
+    edit.is_valid().then_some(edit)
 }
 
 /// The `geom` map of a shape stroke.
@@ -1579,6 +1709,7 @@ fn read_item(id: &str, m: &impl Fields) -> Result<Item> {
             })
         }
         "text" => ItemData::Text(TextData {
+            style: read_text_style(m),
             hand: matches!(value_of(m, "hand"), Some(LoroValue::Bool(true))),
             latex: matches!(value_of(m, "latex"), Some(LoroValue::Bool(true))),
             stamp: str_of(m, "stamp").filter(|b| valid_name(b)),
@@ -1588,6 +1719,7 @@ fn read_item(id: &str, m: &impl Fields) -> Result<Item> {
             color: u32_of(m, "color").unwrap_or(0x000000ff),
         }),
         "image" => ItemData::Image(ImageData {
+            edit: read_picture_edit(m),
             geom: read_geom(m),
             asset: str_of(m, "asset").unwrap_or_default(),
             media: read_media(m),
@@ -1606,6 +1738,7 @@ fn read_item(id: &str, m: &impl Fields) -> Result<Item> {
         }
     };
     Ok(Item {
+        locked: matches!(value_of(m, "locked"), Some(LoroValue::Bool(true))),
         id: id.to_string(),
         z: f64_of(m, "z").unwrap_or(0.0),
         created: f64_of(m, "created").unwrap_or(0.0),
@@ -1824,6 +1957,7 @@ mod tests {
         assert_eq!(b.brush.as_deref(), Some("dashed"));
         // Text items with the `stamp` and `hand` keys.
         let t = TextData {
+            style: Default::default(),
             hand: true,
             latex: false,
             geom: BoxGeom {
@@ -1848,6 +1982,7 @@ mod tests {
         let mut l = Lesson::new("t", 0.0);
         let p = l.page_id_at(0).unwrap();
         let t = |latex| TextData {
+            style: Default::default(),
             hand: false,
             latex,
             geom: BoxGeom {
@@ -1886,6 +2021,7 @@ mod tests {
             .add_item(&p, &ItemData::Stroke(shape_stroke()), 2.0)
             .unwrap();
         let text = ItemData::Text(TextData {
+            style: Default::default(),
             hand: false,
             latex: false,
             geom: BoxGeom {
@@ -2138,6 +2274,7 @@ mod tests {
 
     fn text_item(x: f64) -> ItemData {
         ItemData::Text(TextData {
+            style: Default::default(),
             hand: false,
             latex: false,
             geom: BoxGeom {
@@ -2657,6 +2794,7 @@ mod tests {
 
     fn media_item(media: Option<MediaData>) -> ItemData {
         ItemData::Image(ImageData {
+            edit: None,
             geom: BoxGeom {
                 x: 100.0,
                 y: 50.0,
@@ -2780,6 +2918,128 @@ mod tests {
         let s = l.add_item(&p, &stroke(0.0), 3.0).unwrap();
         assert!(l.set_media(&p, &s, &youtube(), None).is_err());
     }
+
+    fn image(asset: &str, edit: Option<PictureEdit>) -> ItemData {
+        ItemData::Image(ImageData {
+            geom: BoxGeom {
+                x: 1.0,
+                y: 2.0,
+                w: 30.0,
+                h: 40.0,
+                rot: 0.5,
+            },
+            asset: asset.into(),
+            media: None,
+            edit,
+        })
+    }
+
+    #[test]
+    fn picture_edits_text_styles_and_locks_round_trip_in_one_undo_step() {
+        let mut l = Lesson::new("t", 0.0);
+        let p = l.page_id_at(0).unwrap();
+        let edit = PictureEdit {
+            src: "original.png".into(),
+            crop: Some([0.1, 0.2, 0.5, 0.25]),
+            flip: Some("h".into()),
+            invert: true,
+            white: Some(0.15),
+            brightness: Some(1.2),
+            contrast: None,
+            opacity: Some(0.5),
+            radius: Some(0.1),
+        };
+        let pic = l.add_item(&p, &image("original.png", None), 1.0).unwrap();
+        let ink = l.add_item(&p, &stroke(0.0), 2.0).unwrap();
+        let words = l
+            .add_item(
+                &p,
+                &ItemData::Text(TextData {
+                    geom: BoxGeom::default(),
+                    text: "ক".into(),
+                    size: 40.0,
+                    color: 0xff,
+                    latex: false,
+                    hand: false,
+                    stamp: None,
+                    style: TextStyle::default(),
+                }),
+                3.0,
+            )
+            .unwrap();
+        let style = TextStyle {
+            font: Some("serif".into()),
+            weight: Some(700),
+            align: Some("center".into()),
+            line: Some(1.5),
+            spacing: Some(-0.05),
+        };
+        let e = Edits {
+            pictures: vec![(pic.clone(), "baked.png".into(), Some(edit.clone()))],
+            text_styles: vec![(words.clone(), style.clone(), true)],
+            locks: vec![(ink.clone(), true), (pic.clone(), true)],
+            ..Default::default()
+        };
+        assert!(!e.is_empty());
+        l.apply_edits(&p, &e).unwrap();
+        let bytes = l.save();
+        let l2 = Lesson::load(&bytes).unwrap();
+        let ItemData::Image(i) = l2.item(&p, &pic).unwrap().data else {
+            panic!()
+        };
+        assert_eq!((i.asset.as_str(), i.edit), ("baked.png", Some(edit)));
+        let ItemData::Text(t) = l2.item(&p, &words).unwrap().data else {
+            panic!()
+        };
+        assert_eq!((t.style, t.hand), (style, true));
+        assert!(l2.item(&p, &ink).unwrap().locked && l2.item(&p, &pic).unwrap().locked);
+        assert!(l.undo().unwrap());
+        let ItemData::Image(i) = l.item(&p, &pic).unwrap().data else {
+            panic!()
+        };
+        assert_eq!((i.asset.as_str(), i.edit), ("original.png", None));
+        assert!(!l.item(&p, &ink).unwrap().locked);
+    }
+
+    #[test]
+    fn a_malformed_recipe_or_style_reads_as_absent() {
+        let mut l = Lesson::new("t", 0.0);
+        let p = l.page_id_at(0).unwrap();
+        let id = l.add_item(&p, &image("a.png", None), 1.0).unwrap();
+        let m = item_map(&l.items_map(&p).unwrap(), &id).unwrap();
+        let mut cases: Vec<LoroValue> = vec!["no".into(), 7i64.into()];
+        for (key, v) in [
+            ("src", LoroValue::from("../x.png")),
+            ("crop", LoroValue::from(vec![LoroValue::Double(0.5); 3])),
+            ("crop", LoroValue::from(vec![LoroValue::Double(0.8); 4])),
+            (
+                "crop",
+                LoroValue::from(vec![LoroValue::Double(f64::NAN); 4]),
+            ),
+            ("opacity", LoroValue::Double(9.0)),
+            ("flip", LoroValue::from("sideways")),
+        ] {
+            let mut f = ValueFields::default();
+            f.set("src", "a.png");
+            f.set(key, v);
+            cases.push(f.into_value());
+        }
+        for v in cases {
+            m.insert("edit", v.clone()).unwrap();
+            let ItemData::Image(i) = l.item(&p, &id).unwrap().data else {
+                panic!()
+            };
+            assert_eq!(i.edit, None, "{v:?}");
+        }
+        let odd = TextStyle {
+            font: Some("a/b".into()),
+            weight: Some(5),
+            align: Some("justify".into()),
+            line: Some(f64::NAN),
+            spacing: Some(50.0),
+        };
+        assert!(odd.cleaned().is_plain());
+    }
 }
 
 #[cfg(test)]
@@ -2788,6 +3048,7 @@ mod stamp_def_tests {
 
     fn text(s: &str) -> ItemData {
         ItemData::Text(TextData {
+            style: Default::default(),
             hand: false,
             geom: BoxGeom {
                 x: 0.0,

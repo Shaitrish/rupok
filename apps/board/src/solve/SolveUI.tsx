@@ -5,7 +5,7 @@
 import { For, Show, createMemo, createSignal, onCleanup, onMount } from "solid-js";
 import { controller } from "../controller";
 import { renderMarkdown, onMathReady } from "../markdown";
-import { isView, mode } from "../state";
+import { isView } from "../state";
 import { Icon } from "../components/Icon";
 import {
   CALIBRATION_CHARS, SAMPLES_PER_CHAR, type PendingSolution, type Sample, calibrateOpen, glyphs, pending, reveal,
@@ -152,18 +152,6 @@ export function SolveButton() {
       <button class="btn totext solve-btn" title="Ask your AI to solve this, written in handwriting" disabled={solving()} onClick={() => void solve()}>
         <Icon name="smartink" size={18} />
         <span>{solving() ? "Asking…" : "Solve this"}</span>
-      </button>
-    </Show>
-  );
-}
-
-/** "Solve what I select" next to the Teach chip. */
-export function SolveChipAction() {
-  return (
-    <Show when={mode() === "teach"}>
-      <button class="solve-peek" onClick={() => void solve()} title="Lasso a problem and the AI solves it">
-        <Icon name="smartink" size={16} />
-        <span>Solve what I select</span>
       </button>
     </Show>
   );

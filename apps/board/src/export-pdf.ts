@@ -25,6 +25,7 @@
 // Exporting only reads the document: it never changes the lesson or its
 // undo history.
 
+import { type TextStyle, lineHeight, textCss } from "./handFont";
 import { renderTex } from "./katex";
 import { PDFDocument, PDFHexString, type PDFRef, StandardFonts, rgb } from "pdf-lib";
 import type { Controller } from "./controller";
@@ -68,8 +69,8 @@ type Rect = [number, number, number, number];
 /** A pen style's vector layers (`fills`, painted instead of `outline`). */
 interface Fill { outline: number[][]; color: number; opacity: number }
 interface StrokeItem { kind: "stroke"; color: number; opacity: number; tool: string; shape: string | null; outline: number[][]; brush?: string; fills?: Fill[] }
-interface TextItem { kind: "text"; rect: Rect; text: string; size: number; color: number; latex?: boolean; hand?: boolean; stamp?: string; rot?: number }
-interface ImageItem { kind: "image"; rect: Rect; asset: string; media?: ExportMedia }
+interface TextItem { kind: "text"; rect: Rect; text: string; size: number; color: number; latex?: boolean; hand?: boolean; stamp?: string; style?: TextStyle; rot?: number }
+interface ImageItem { kind: "image"; rect: Rect; rot?: number; asset: string; media?: ExportMedia }
 interface ObjectItem { kind: "object"; id: string; rect: Rect; title: string; bundle: string; step: number; steps: number; state: string | null }
 /** A shape's fill (export.rs `Fill`), drawn under the ink like on the board. */
 interface FillItem { kind: "fill"; color: number; poly: number[] }
@@ -380,6 +381,14 @@ class Exporter {
     ops.push(`q ${num(w)} 0 0 ${num(-h)} ${num(x)} ${num(y + h)} cm /${name} Do Q`);
   }
 
+  /** Turn what follows about the middle of `rect` (inside `q … Q`). */
+  private turn(ops: string[], [x, y, w, h]: Rect, rot?: number) {
+    if (!rot) return;
+    const [c, s] = [Math.cos(rot), Math.sin(rot)];
+    const [cx, cy] = [x + w / 2, y + h / 2];
+    ops.push(`${num(c)} ${num(s)} ${num(-s)} ${num(c)} ${num(cx - c * cx + s * cy)} ${num(cy - s * cx - c * cy)} cm`);
+  }
+
   // -------------------------------------------------------------- text
 
   private async drawText(ops: string[], res: Resources, t: TextItem, paper: boolean) {
@@ -390,6 +399,7 @@ class Exporter {
     const ref = await this.embedMask(r.canvas, color);
     ops.push("q");
     if (alphaOf(color) < 0.995) ops.push(this.alpha(alphaOf(color), res));
+    this.turn(ops, t.rect, t.rot);
     this.placeImage(ops, this.xobject(ref, res), ...r.rect);
     ops.push("Q");
   }
@@ -402,11 +412,7 @@ class Exporter {
     if (!canvas) return;
     const ref = await this.embedPixels(canvas, false);
     ops.push("q");
-    if (t.rot) {
-      const [c, s] = [Math.cos(t.rot), Math.sin(t.rot)];
-      const [cx, cy] = [x + w / 2, y + h / 2];
-      ops.push(`${num(c)} ${num(s)} ${num(-s)} ${num(c)} ${num(cx - c * cx + s * cy)} ${num(cy - s * cx - c * cy)} cm`);
-    }
+    this.turn(ops, t.rect, t.rot);
     this.placeImage(ops, this.xobject(ref, res), x, y, w, h);
     ops.push("Q");
   }
@@ -555,7 +561,12 @@ class Exporter {
     for (const it of p.items) {
       if (it.kind === "image") {
         const img = await this.asset(it.asset);
-        if (img) this.placeImage(ops, this.xobject(img.ref, res), ...it.rect);
+        if (img) {
+          ops.push("q");
+          this.turn(ops, it.rect, it.rot);
+          this.placeImage(ops, this.xobject(img.ref, res), ...it.rect);
+          ops.push("Q");
+        }
         // A video or embed: its poster plus what it is, the link and a QR code.
         const cap = it.media && mediaCaption(it.media, it.rect);
         if (cap) this.placeImage(ops, this.xobject(await this.embedPixels(cap.canvas, false), res), ...cap.rect);
@@ -794,8 +805,9 @@ async function rasterText(t: TextItem): Promise<{ canvas: HTMLCanvasElement; rec
   el.className = t.hand ? "item text hand" : "item text";
   el.style.left = `${x}px`;
   el.style.top = `${y}px`;
-  el.style.minWidth = `${w}px`;
+  el.style[t.style?.align ? "width" : "minWidth"] = `${w}px`;
   el.style.fontSize = `${size}px`;
+  for (const [k, v] of Object.entries(textCss({ size, hand: t.hand, style: t.style }))) if (v) el.style.setProperty(k, v);
   el.textContent = t.text;
   measureRoot.appendChild(el);
   try {
@@ -803,8 +815,10 @@ async function rasterText(t: TextItem): Promise<{ canvas: HTMLCanvasElement; rec
     const font = `${getComputedStyle(el).fontWeight} ${size}px ${family}`;
     await document.fonts.load(font, t.text).catch(() => []);
     const box = el.getBoundingClientRect();
-    const lh = size * 1.25;
+    const lh = lineHeight({ size, style: t.style });
     const lines: string[] = [];
+    /** Where each line starts (centred and right-aligned text). */
+    const starts: number[] = [];
     const node = el.firstChild as Text;
     const range = document.createRange();
     for (const { index, segment } of segments(t.text)) {
@@ -816,6 +830,7 @@ async function rasterText(t: TextItem): Promise<{ canvas: HTMLCanvasElement; rec
       if (!r || (!r.width && !r.height)) continue;
       const li = Math.max(0, Math.floor(((r.top + r.bottom) / 2 - box.top) / lh));
       lines[li] = (lines[li] ?? "") + clean;
+      starts[li] = Math.min(starts[li] ?? Infinity, r.left - box.left);
     }
     const pad = Math.ceil(size * 0.6);
     const W = box.width + 2 * pad, H = Math.max(box.height, lines.length * lh) + 2 * pad;
@@ -830,12 +845,13 @@ async function rasterText(t: TextItem): Promise<{ canvas: HTMLCanvasElement; rec
     g.font = font;
     g.fillStyle = "#000";
     g.textBaseline = "alphabetic";
-    // The board centres the font's ascent + descent in each 1.25 line box.
+    if ("letterSpacing" in g) g.letterSpacing = `${(t.style?.spacing ?? 0) * size}px`;
+    // The board centres the font's ascent + descent in each line box.
     const m = g.measureText("Hg");
     const asc = m.fontBoundingBoxAscent || size * 0.97;
     const desc = m.fontBoundingBoxDescent || size * 0.24;
     const base = (lh - (asc + desc)) / 2 + asc;
-    lines.forEach((line, i) => line && g.fillText(line, 0, i * lh + base));
+    lines.forEach((line, i) => line && g.fillText(line, t.style?.align ? starts[i] : 0, i * lh + base));
     return { canvas, rect: [x - pad, y - pad, W, H] };
   } finally {
     el.remove();

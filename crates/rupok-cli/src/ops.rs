@@ -1054,6 +1054,7 @@ pub fn add_media(
     let warnings = placement_warning(&geom, page.frame).into_iter().collect();
     let (kind, src, title) = (media.kind.clone(), media.src.clone(), media.title.clone());
     let data = ItemData::Image(rupok_core::ImageData {
+        edit: None,
         geom,
         asset: poster,
         media: Some(media),
@@ -1244,6 +1245,7 @@ pub fn add_text(path: &Path, nt: NewText) -> Result<AddedText> {
     }
     warnings.extend(placement_warning(&geom, page.frame));
     let data = ItemData::Text(TextData {
+        style: Default::default(),
         hand: nt.hand,
         latex: false,
         geom,
@@ -1350,6 +1352,7 @@ pub fn replace_strokes_with_text(
         });
     }
     let data = ItemData::Text(TextData {
+        style: Default::default(),
         hand: false,
         latex: false,
         geom,
@@ -1383,6 +1386,11 @@ pub fn delete_item(path: &Path, page: usize, item_id: &str) -> Result<DeletedIte
         }
         Err(e) => return Err(e.into()),
     };
+    if item.locked {
+        return Err(OpError::Invalid(format!(
+            "item `{item_id}` is locked; unlock it with lock_items (locked: false) first, if the teacher agrees"
+        )));
+    }
     lesson.remove_items(&p.id, std::slice::from_ref(&item.id))?;
     save(path, &mut pkg, &lesson)?;
     Ok(DeletedItem {

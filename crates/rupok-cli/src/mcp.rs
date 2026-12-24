@@ -59,8 +59,10 @@ circuit): the magic pen draws it live, layer by layer, within a second. Prefer i
 Draw it as SVG; keep the content area calm, ink readable (light ink on dark pages) and the logo small in a \
 corner; read the current design first by calling the tool with only `path`.\n\
 - Agent-first: you can do anything the teacher can. Pages (`list_pages`, `move_pages`, `duplicate_pages`, \
-`delete_pages`), items (`select_items`, `move_items`, `align_items`, `restyle_items`, `scale_items`, `group_items`, \
-`delete_items`, `draw_stroke`, `update_text`), stamps (`add_stamp`, `create_stamp` incl. Smart stamps with sandboxed \
+`delete_pages`), items (`select_items`, `move_items`, `align_items`, `restyle_items`, `scale_items`, `rotate_items`, \
+`group_items`, `lock_items`, `duplicate_items`, `delete_items`, `draw_stroke`, `update_text`), words inside a Smart Object (`edit_object_text`: \
+only those words change), pictures (`edit_image`: \
+crop, invert for a dark page, remove white, flip, replace; look at `get_page_snapshot` before you crop), stamps (`add_stamp`, `create_stamp` incl. Smart stamps with sandboxed \
 logic), modes and view (`set_mode`, `zoom_to`, `start_replay`, `celebrate`), `export_pdf`, the Library \
 (`library_*`), settings (`get_settings`/`set_setting`, an allowlist), the Smart Dock (`set_dock_layout`) and \
 the class panel the teacher turned on (`open_partner_panel`/`close_partner_panel`), floating over other apps \

@@ -4,7 +4,7 @@
 // you draw. Keyboard-first: Enter sends, Shift+Enter new line, ↑ recalls,
 // @ mentions board context, / runs commands, Esc closes menus.
 
-import { For, Match, Show, Switch, createEffect, createMemo, createResource, createSignal, on, onCleanup, onMount, type JSX } from "solid-js";
+import { For, Match, Show, Switch, createEffect, createMemo, createSignal, on, onCleanup, onMount, type JSX } from "solid-js";
 import { controller } from "../controller";
 import { isView, mode, pageIndex } from "../state";
 import { livePairError, livePhase, liveHasChat, liveWaiting, live, liveAgent, liveActivity, liveEditing } from "../live";
@@ -17,11 +17,10 @@ import {
   setChatOpen, setChatWidth, setMode, setModel, startRelay, stopChat, unqueue, setChatAgent, type ChatItem,
 } from "../chat";
 import {
-  API_PROVIDERS, CLAUDE_MODELS, apiKey, apiLabel, apiOn, apiPrefs, apiProviderName, chatOnline, choosingAi, defaultModel, setChoosingAi, setApiKey, startApiChat, stopApiChat,
+  API_PROVIDERS, CLAUDE_MODELS, apiKey, apiOn, apiPrefs, apiProviderName, chatOnline, choosingAi, defaultModel, setChoosingAi, setApiKey, startApiChat, stopApiChat,
   type ApiProvider,
 } from "../apiChat";
 import { DOWNLOAD_PAGE } from "../connectAi";
-import { keyVersion, pickProvider } from "../handwriting";
 import {
   MAX_FILE_BYTES, RUPOK_COMMANDS, fileAttachment, mentionSuggestions,
   type Attachment, type SlashCommand, type Suggestion,
@@ -32,7 +31,6 @@ import { setAiPanelOpen } from "./AiStatus";
 import { openConnectSetup } from "./LivePanel";
 import { Icon } from "./Icon";
 import { MicButton } from "./MicButton";
-import { SolveChipAction } from "../solve/SolveUI";
 import { openSettings } from "../settings/open";
 import { classModeOn } from "../aiAction/state";
 import "../chat.css";
@@ -213,24 +211,6 @@ function CliSetup() {
       <p class="chat-p">Rupok starts it for you. It uses your own login.</p>
       <button class="btn solid" onClick={go}><span class="label">Start</span></button>
     </Show>
-  );
-}
-
-/** Which AI does what, in one glance: the chat, live edits from an AI app, handwriting to text. */
-function AiRoutes() {
-  const [hw] = createResource(keyVersion, () => pickProvider());
-  const chatVia = () => {
-    if (apiOn()) return `${apiLabel()} · your API key`;
-    if (liveHasChat() && chatStatus().label) return `${chatStatus().label} · on this computer`;
-    return "not set up";
-  };
-  const app = () => (livePhase() === "connected" && !liveHasChat() ? liveAgent() : null);
-  return (
-    <div class="chat-routes" aria-label="Which AI does what">
-      <span><b>Chat</b> {chatVia()}</span>
-      <Show when={app()}><span><b>Live edits</b> {app()} · its own app</span></Show>
-      <span><b>Handwriting → text</b> {hw()?.label ?? "off"}</span>
-    </div>
   );
 }
 
@@ -914,6 +894,8 @@ export default function ChatPanel() {
   createEffect(on([docked, chatWidth, side], ([d, w, sd]) => {
     controller.chatSide = sd as "left" | "right";
     controller.chatInset = d ? (w as number) + 12 : 0;
+    // Classic's islands stand beside the docked chat, not under it (classic.css).
+    for (const at of ["left", "right"]) document.documentElement.style.setProperty(`--chat-${at}`, `${sd === at ? controller.chatInset : 0}px`);
     controller.updateInsets(true);
   }));
   // A relay that offers chat (or asks for its code) opens the chat panel.
@@ -925,7 +907,7 @@ export default function ChatPanel() {
     const down = (e: PointerEvent) => {
       if (!teach() || !chatOpen()) return;
       const t = e.target as Element;
-      if (t.closest?.(".chat-panel, .chat-peek, [data-ai-toggle], .topbar, .dock, .ai-float, .aia-card, .aia-toast, .aia-confirm, .solve-peek-row")) return;
+      if (t.closest?.(".chat-panel, .chat-peek, [data-ai-toggle], .topbar, .dock, .ai-float, .aia-card, .aia-toast, .aia-confirm")) return;
       setHidden(true);
     };
     const key = (e: KeyboardEvent) => {
@@ -960,13 +942,14 @@ export default function ChatPanel() {
       <Show
         when={!(teach() && hidden())}
         fallback={
-          <div class="solve-peek-row">
-            <SolveChipAction />
-            <button class="chat-peek surface" onClick={() => setHidden(false)} aria-label="Show the AI chat">
-              <span class="chat-dot live" classList={{ busy: chatBusy() }} />
-              <span>{pendingPermissions().length ? "AI needs your OK" : chatBusy() ? `${chatStatus().label ?? "AI"} is working…` : "AI chat"}</span>
+          // Tucked away, nothing stays on the board: the Ask AI button has the
+          // AI's dot and brings the chat back. Only a question waits here.
+          <Show when={pendingPermissions().length}>
+            <button class="chat-peek surface" onClick={() => setHidden(false)}>
+              <span class="chat-dot live" />
+              <span>AI needs your OK</span>
             </button>
-          </div>
+          </Show>
         }
       >
         <aside class="chat-panel surface" classList={{ overlay: teach(), left: side() === "left" }} style={{ width: `${chatWidth()}px` }} role="complementary" aria-label="AI chat">
@@ -992,8 +975,6 @@ export default function ChatPanel() {
               <AutoApproveChip />
             </div>
           </Show>
-          {/* Which AI does what: useful while setting up, noise once chatting. */}
-          <Show when={!isView() && !chatReady()}><AiRoutes /></Show>
           <Switch>
             <Match when={isView()}>
               <div class="chat-center"><p class="chat-lead">Chat is off in Student view.</p><p class="chat-p">Switch to Prepare or Teach to use your assistant.</p></div>

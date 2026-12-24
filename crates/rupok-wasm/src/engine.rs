@@ -9,8 +9,8 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 use rupok_core::{
     BoxGeom, Branding, Frame, ImageData, Item, ItemData, ItemId, Lesson, MediaData, NewItem,
-    ObjectData, PageBackground, PageId, PageSpec, PageStyle, Pattern, Scene, ShapeGeom, StrokeData,
-    TextData,
+    ObjectData, PageBackground, PageId, PageSpec, PageStyle, Pattern, PictureEdit, Scene,
+    ShapeGeom, StrokeData, TextData, TextStyle,
 };
 use rupok_format::package::OUTLINE_MAX_AGE_MS;
 use rupok_format::{ObjectBundle, ObjectManifest, Package};
@@ -34,6 +34,7 @@ pub mod insert;
 mod restyle;
 mod reveal;
 mod smart;
+mod snap;
 #[cfg(test)]
 mod ux_tests;
 pub use duster::EraserMode;
@@ -314,6 +315,14 @@ pub struct DomItem<'a> {
     /// A text item that is a classroom stamp (`stamp` key).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub stamp: Option<&'a str>,
+    /// A text item's font, weight, alignment and spacing, when it sets any.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub style: Option<&'a TextStyle>,
+    /// How an edited picture was made from its original.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub edit: Option<&'a PictureEdit>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub locked: bool,
     pub selected: bool,
 }
 
@@ -370,6 +379,8 @@ pub struct Engine<S: InkSink> {
     pinch: Option<Pinch>,
     selection: Vec<ItemId>,
     drag_offset: [f32; 2],
+    /// Guides a drag lines up with (`snap.rs`).
+    snap: snap::Snap,
     lasers: Vec<LaserTrail>,
     magic: Vec<MagicTrail>,
     replay: Option<Replay>,
@@ -426,6 +437,15 @@ struct Preview<'a> {
     items: Vec<PreviewItem<'a>>,
 }
 
+fn is_zero(v: &f64) -> bool {
+    *v == 0.0
+}
+
+/// A text item's style, when it sets any.
+pub(crate) fn styled(t: &TextData) -> Option<&TextStyle> {
+    (!t.style.is_plain()).then_some(&t.style)
+}
+
 #[derive(Serialize)]
 #[serde(tag = "kind", rename_all = "lowercase")]
 enum PreviewItem<'a> {
@@ -455,10 +475,17 @@ enum PreviewItem<'a> {
         hand: bool,
         #[serde(skip_serializing_if = "Option::is_none")]
         stamp: Option<&'a str>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        style: Option<&'a TextStyle>,
+        /// Radians about the centre of `rect`.
+        #[serde(skip_serializing_if = "is_zero")]
+        rot: f64,
     },
     Image {
         rect: [f64; 4],
         asset: &'a str,
+        #[serde(skip_serializing_if = "is_zero")]
+        rot: f64,
     },
     Object {
         rect: [f64; 4],
@@ -748,6 +775,7 @@ impl<S: InkSink> Engine<S> {
             pinch: None,
             selection: Vec::new(),
             drag_offset: [0.0, 0.0],
+            snap: snap::Snap::default(),
             lasers: Vec::new(),
             magic: Vec::new(),
             replay: None,
@@ -1392,6 +1420,9 @@ impl<S: InkSink> Engine<S> {
     }
 
     fn inside_selection(&self, w: [f32; 2]) -> bool {
+        if self.any_locked(&self.selection) {
+            return false;
+        }
         let pad = 8.0 / self.camera.zoom;
         self.scene.bounds_of(&self.selection).is_some_and(|b| {
             w[0] >= b[0] - pad && w[0] <= b[2] + pad && w[1] >= b[1] - pad && w[1] <= b[3] + pad
@@ -1439,7 +1470,10 @@ impl<S: InkSink> Engine<S> {
         {
             match self.gestures.remove(&fid) {
                 Some(Gesture::Erase { hits, .. }) => self.commit_erase(hits),
-                Some(Gesture::MoveSelection { .. }) => self.preview_move([0.0, 0.0]),
+                Some(Gesture::MoveSelection { .. }) => {
+                    self.snap_end();
+                    self.preview_move([0.0, 0.0]);
+                }
                 _ => {}
             }
             self.touches.insert(fid, pos);
@@ -1577,6 +1611,7 @@ impl<S: InkSink> Engine<S> {
         let hit = self.scene.hit_test(w[0], w[1], tol / self.camera.zoom);
         // Inside a filled shape (above any box item there) grabs the shape.
         if let Some(f) = self.filled_hit(w)
+            && !self.any_locked(std::slice::from_ref(&f))
             && hit.is_none_or(|it| {
                 !matches!(it.data, ItemData::Stroke(_))
                     && self.scene.get(&f).is_some_and(|fi| fi.z > it.z)
@@ -1585,6 +1620,10 @@ impl<S: InkSink> Engine<S> {
             return Some(f);
         }
         let it = hit?;
+        // Locked: a drag over it lassos what lies on it, a tap picks it.
+        if it.locked {
+            return None;
+        }
         if !matches!(it.data, ItemData::Stroke(_))
             && let Some(f) = self.lesson.page(&self.page).ok().and_then(|p| p.frame)
         {
@@ -1761,6 +1800,8 @@ impl<S: InkSink> Engine<S> {
         }
         if let Some(Gesture::MoveSelection { total, .. }) = self.gestures.get(&id) {
             let t = self.clamp_move(*total);
+            let t = self.snap_move(t);
+            let t = self.clamp_move(t);
             self.preview_move(t);
         }
         self.update_wet(now_ms);
@@ -1853,6 +1894,9 @@ impl<S: InkSink> Engine<S> {
             Gesture::MoveSelection { total, .. } => {
                 self.drag_offset = [0.0, 0.0];
                 let total = self.clamp_move(total);
+                let total = self.snap_move(total);
+                let total = self.clamp_move(total);
+                self.snap_end();
                 if total != [0.0, 0.0] {
                     let sel = self.selection.clone();
                     self.translate_with_connectors(&sel, f64::from(total[0]), f64::from(total[1]));
@@ -1882,6 +1926,7 @@ impl<S: InkSink> Engine<S> {
         if let Some(Gesture::Erase { hits, .. }) = self.gestures.remove(&id) {
             self.commit_erase(hits);
         }
+        self.snap_end();
         self.preview_move([0.0, 0.0]);
         self.update_wet(now_ms);
     }
@@ -1965,6 +2010,7 @@ impl<S: InkSink> Engine<S> {
         }
         let z = self.lesson.item(&page, &id).map(|i| i.z).unwrap_or(0.0);
         self.scene.insert(Item {
+            locked: false,
             id: id.clone(),
             z,
             created,
@@ -2054,6 +2100,7 @@ impl<S: InkSink> Engine<S> {
             let w = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
             for it in self.scene.query([w[0], w[1], w[0], w[1]]) {
                 if !matches!(it.data, ItemData::Stroke(_))
+                    && !it.locked
                     && !page_sized(it.data.aabb())
                     && !out.contains(&it.id)
                 {
@@ -2062,6 +2109,7 @@ impl<S: InkSink> Engine<S> {
             }
             if let Some(f) = self.filled_hit(w)
                 && !out.contains(&f)
+                && !self.any_locked(std::slice::from_ref(&f))
             {
                 out.push(f);
             }
@@ -2184,6 +2232,13 @@ impl<S: InkSink> Engine<S> {
         self.bump();
     }
 
+    /// Is any of these locked? A locked item is not moved, changed or
+    /// erased until it is unlocked.
+    fn any_locked(&self, ids: &[ItemId]) -> bool {
+        ids.iter()
+            .any(|id| self.scene.get(id).is_some_and(|i| i.locked))
+    }
+
     pub fn select(&mut self, ids: Vec<ItemId>) {
         self.selection = self.expand_groups(&ids);
         self.bump();
@@ -2263,6 +2318,7 @@ impl<S: InkSink> Engine<S> {
             "boxes": items.len() - strokes,
             "groups": groups.len(),
             "grouped": grouped,
+            "locked": items.iter().any(|i| i.locked),
             // Resizable shapes (Smart Ink templates with their labels): the
             // bounds and the first shape's name.
             "shape": self.selected_shapes(),
@@ -2281,13 +2337,19 @@ impl<S: InkSink> Engine<S> {
         .to_string()
     }
 
+    fn unlocked_ids(&self) -> Vec<ItemId> {
+        let items = self.scene.ordered();
+        let free = items.iter().filter(|i| !i.locked);
+        free.map(|i| i.id.clone()).collect()
+    }
+
     pub fn select_all(&mut self) {
-        self.selection = self.scene.ordered().iter().map(|i| i.id.clone()).collect();
+        self.selection = self.unlocked_ids();
         self.bump();
     }
 
     pub fn delete_selection(&mut self) {
-        if self.read_only {
+        if self.read_only || self.any_locked(&self.selection) {
             return;
         }
         let sel = std::mem::take(&mut self.selection);
@@ -2299,7 +2361,7 @@ impl<S: InkSink> Engine<S> {
     }
 
     pub fn delete_item(&mut self, id: &str) {
-        if self.read_only {
+        if self.read_only || self.any_locked(&[id.to_string()]) {
             return;
         }
         let _ = self
@@ -2309,7 +2371,7 @@ impl<S: InkSink> Engine<S> {
     }
 
     pub fn move_items(&mut self, ids: &[ItemId], dx: f64, dy: f64) {
-        if self.read_only {
+        if self.read_only || self.any_locked(ids) {
             return;
         }
         self.translate_with_connectors(ids, dx, dy);
@@ -2358,7 +2420,7 @@ impl<S: InkSink> Engine<S> {
         if self.read_only {
             return;
         }
-        let ids: Vec<ItemId> = self.scene.ordered().iter().map(|i| i.id.clone()).collect();
+        let ids = self.unlocked_ids();
         let _ = self.lesson.remove_items(&self.page.clone(), &ids);
         self.resync();
     }
@@ -2424,7 +2486,8 @@ impl<S: InkSink> Engine<S> {
                 }
                 ItemData::Image(i) => {
                     let src = i.media.as_ref().and_then(MediaData::src_asset);
-                    for name in std::iter::once(i.asset.as_str()).chain(src) {
+                    let original = i.edit.as_ref().map(|e| e.src.as_str());
+                    for name in std::iter::once(i.asset.as_str()).chain(src).chain(original) {
                         if let Some(a) = self.pkg.assets.get(name) {
                             clip.assets.insert(name.to_string(), a.clone());
                         }
@@ -2520,6 +2583,14 @@ impl<S: InkSink> Engine<S> {
                         }
                         if !self.pkg.assets.contains_key(&m.src) {
                             img.media = None;
+                        }
+                    }
+                    if let Some(e) = img.edit.as_mut() {
+                        if let Some(n) = asset_names.get(&e.src) {
+                            e.src = n.clone();
+                        }
+                        if !self.pkg.assets.contains_key(&e.src) {
+                            img.edit = None;
                         }
                     }
                     self.pkg.assets.contains_key(&img.asset)
@@ -2670,6 +2741,7 @@ impl<S: InkSink> Engine<S> {
     ) -> Option<ItemId> {
         let w = self.place_on_page(self.world(x, y), text, size);
         let data = ItemData::Text(TextData {
+            style: Default::default(),
             hand: false,
             latex: false,
             geom: BoxGeom {
@@ -2721,6 +2793,7 @@ impl<S: InkSink> Engine<S> {
             y = y.clamp(r[1], (r[3] - h).max(r[1]));
         }
         let data = ItemData::Text(TextData {
+            style: Default::default(),
             hand: false,
             latex: false,
             geom: BoxGeom {
@@ -2772,6 +2845,7 @@ impl<S: InkSink> Engine<S> {
             cy = cy.clamp(*ry.start(), *ry.end());
         }
         let data = ItemData::Text(TextData {
+            style: Default::default(),
             hand: false,
             latex: false,
             geom: BoxGeom {
@@ -2819,7 +2893,11 @@ impl<S: InkSink> Engine<S> {
         if text.trim().is_empty() {
             let _ = self.lesson.remove_items(&page, &[id.to_string()]);
         } else {
-            let _ = self.lesson.set_text(&page, id, text);
+            // The words and the height they take are one undo step.
+            let mut e = rupok_core::Edits {
+                texts: vec![(id.to_string(), text.to_string())],
+                ..Default::default()
+            };
             if let (
                 Some(h),
                 Ok(Item {
@@ -2828,9 +2906,26 @@ impl<S: InkSink> Engine<S> {
                 }),
             ) = (h, self.lesson.item(&page, id))
             {
-                let _ = self.lesson.set_geom(&page, id, BoxGeom { h, ..t.geom });
+                e.boxes
+                    .push((id.to_string(), BoxGeom { h, ..t.geom }, None));
             }
+            let _ = self.lesson.apply_edits(&page, &e);
         }
+        self.resync();
+    }
+
+    /// A box item's place, size and angle, and a text item's font size, in
+    /// one undo step (the handles of a turned item).
+    pub fn set_box(&mut self, id: &str, g: BoxGeom, size: Option<f64>) {
+        let ok = finite_geom(&g) && g.w > 0.0 && g.h > 0.0;
+        if self.read_only || !ok || self.any_locked(&[id.to_string()]) {
+            return;
+        }
+        let e = rupok_core::Edits {
+            boxes: vec![(id.to_string(), g, size.map(|s| s.clamp(4.0, 2000.0)))],
+            ..Default::default()
+        };
+        let _ = self.lesson.apply_edits(&self.page.clone(), &e);
         self.resync();
     }
 
@@ -2849,6 +2944,7 @@ impl<S: InkSink> Engine<S> {
         let geom = self.centered_geom(w, h);
         self.add_box_item(
             ItemData::Image(ImageData {
+                edit: None,
                 geom,
                 asset,
                 media: None,
@@ -2888,6 +2984,7 @@ impl<S: InkSink> Engine<S> {
         let geom = self.centered_geom(w, h);
         self.add_box_item(
             ItemData::Image(ImageData {
+                edit: None,
                 geom,
                 asset,
                 media: Some(media),
@@ -3101,6 +3198,10 @@ impl<S: InkSink> Engine<S> {
                         if let Some(src) = i.media.as_ref().and_then(MediaData::src_asset) {
                             used.insert(src.to_string());
                         }
+                        // The original of an edited picture: Crop opens it.
+                        if let Some(e) = i.edit {
+                            used.insert(e.src);
+                        }
                         used.insert(i.asset);
                     }
                     _ => {}
@@ -3194,6 +3295,9 @@ impl<S: InkSink> Engine<S> {
                     media: None,
                     path: None,
                     stamp: None,
+                    style: None,
+                    edit: None,
+                    locked: it.locked,
                     selected,
                 };
                 Some(match &it.data {
@@ -3212,11 +3316,13 @@ impl<S: InkSink> Engine<S> {
                         latex: t.latex.then_some(true),
                         hand: t.hand.then_some(true),
                         stamp: t.stamp.as_deref(),
+                        style: styled(t),
                         ..base(&t.geom, "text")
                     },
                     ItemData::Image(i) => DomItem {
                         asset: Some(&i.asset),
                         media: i.media.as_ref(),
+                        edit: i.edit.as_ref(),
                         ..base(&i.geom, "image")
                     },
                     ItemData::Stroke(s) => {
@@ -3313,10 +3419,13 @@ impl<S: InkSink> Engine<S> {
                     latex: t.latex,
                     hand: t.hand,
                     stamp: t.stamp.as_deref(),
+                    style: styled(t),
+                    rot: t.geom.rot,
                 },
                 ItemData::Image(i) => PreviewItem::Image {
                     rect: rect(&i.geom),
                     asset: &i.asset,
+                    rot: i.geom.rot,
                 },
                 ItemData::Object(o) => PreviewItem::Object {
                     rect: rect(&o.geom),
@@ -3763,6 +3872,21 @@ pub(crate) mod tests {
             assert!(e.undo());
             assert_eq!(e.lesson.items(&e.page.clone()).unwrap().len(), 3);
         }
+    }
+
+    #[test]
+    fn typing_in_a_text_is_one_undo_step() {
+        let mut e = engine();
+        let id = e.add_text(200.0, 300.0, "Before", 32.0, 0.0).unwrap();
+        let words = |e: &Engine<MockSink>| match e.lesson.item(&e.page, &id).unwrap().data {
+            ItemData::Text(t) => (t.text, t.geom.h),
+            _ => unreachable!(),
+        };
+        let was = words(&e);
+        e.set_text(&id, "After, on two lines", Some(96.0));
+        assert_eq!(words(&e), ("After, on two lines".to_string(), 96.0));
+        assert!(e.undo());
+        assert_eq!(words(&e), was);
     }
 
     #[test]

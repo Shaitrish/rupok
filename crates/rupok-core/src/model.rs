@@ -499,6 +499,56 @@ pub struct TextData {
     /// emoji or the label.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stamp: Option<String>,
+    /// Font, weight, alignment and spacing (optional keys of the item).
+    #[serde(default, skip_serializing_if = "TextStyle::is_plain")]
+    pub style: TextStyle,
+}
+
+/// How a text item is set, beyond its size and colour (the optional `font`,
+/// `weight`, `align`, `line` and `spacing` keys of a text item; proposed,
+/// pending RFC). `None` is the board's own look; readers that don't know a
+/// key show the text in it.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct TextStyle {
+    /// `serif`, `geometric` or `mono`; unknown names show the usual face.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub font: Option<String>,
+    /// CSS weight, 100 to 900.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub weight: Option<u32>,
+    /// `left`, `center` or `right`: the text is set in its box and wraps at
+    /// its width. Without the key it starts at the left and runs as far as
+    /// the page.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub align: Option<String>,
+    /// Line height as a multiple of the font size, 0.8 to 3.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub line: Option<f64>,
+    /// Extra space between letters as a fraction of the font size, -0.1 to 1.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub spacing: Option<f64>,
+}
+
+impl TextStyle {
+    pub const FONTS: &'static [&'static str] = &["serif", "geometric", "mono"];
+
+    pub fn is_plain(&self) -> bool {
+        *self == Self::default()
+    }
+
+    /// Drops what a reader treats as absent: bad names, numbers out of range.
+    pub fn cleaned(self) -> Self {
+        let within = |v: Option<f64>, lo: f64, hi: f64| v.filter(|v| (lo..=hi).contains(v));
+        Self {
+            font: self.font.filter(|f| crate::doc::valid_name(f)),
+            weight: self.weight.filter(|w| (100..=900).contains(w)),
+            align: self
+                .align
+                .filter(|a| matches!(a.as_str(), "left" | "center" | "right")),
+            line: within(self.line, 0.8, 3.0),
+            spacing: within(self.spacing, -0.1, 1.0),
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -512,6 +562,71 @@ pub struct ImageData {
     /// poster as a plain image.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub media: Option<MediaData>,
+    /// How `asset` was made from the picture the teacher put in (the
+    /// optional `edit` key). Readers show `asset` and need not know it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub edit: Option<PictureEdit>,
+}
+
+/// The recipe of an edited picture (the `edit` map of an image item;
+/// proposed, pending RFC). `asset` always holds the finished picture; an
+/// editor starts again from `src`. Applied in this order: crop, remove
+/// white, invert, brightness, contrast, flip, corners, opacity.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct PictureEdit {
+    /// Asset name of the original picture.
+    pub src: String,
+    /// The part of the original that shows, `[x, y, w, h]` as fractions.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub crop: Option<[f64; 4]>,
+    /// `h`, `v` or `hv`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub flip: Option<String>,
+    /// Light becomes dark and dark light; hues stay.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub invert: bool,
+    /// White becomes see-through. How far from white still counts, 0 to 1.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub white: Option<f64>,
+    /// 1 leaves the picture as it is, 0 to 3.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub brightness: Option<f64>,
+    /// 1 leaves the picture as it is, 0 to 3.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub contrast: Option<f64>,
+    /// 0 to 1.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub opacity: Option<f64>,
+    /// Corner radius as a fraction of the shorter side, 0 to 0.5.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub radius: Option<f64>,
+}
+
+impl PictureEdit {
+    /// An asset name and numbers in range. Anything else reads as no recipe:
+    /// the item is then just its finished picture.
+    pub fn is_valid(&self) -> bool {
+        let within = |v: Option<f64>, hi: f64| v.is_none_or(|v| (0.0..=hi).contains(&v));
+        !self.src.is_empty()
+            && self.src.len() <= 128
+            && !self.src.contains(['/', '\\'])
+            && !self.src.chars().any(char::is_control)
+            && self.crop.is_none_or(|[x, y, w, h]| {
+                [x, y].iter().all(|v| (0.0..1.0).contains(v))
+                    && [w, h].iter().all(|v| *v > 0.0 && *v <= 1.0)
+                    && x + w <= 1.000_001
+                    && y + h <= 1.000_001
+            })
+            && self
+                .flip
+                .as_deref()
+                .is_none_or(|f| matches!(f, "h" | "v" | "hv"))
+            && within(self.white, 1.0)
+            && within(self.brightness, 3.0)
+            && within(self.contrast, 3.0)
+            && within(self.opacity, 1.0)
+            && within(self.radius, 0.5)
+    }
 }
 
 /// What a media item plays (the `media` map of an image item; proposed,
@@ -631,6 +746,9 @@ pub struct Item {
     /// Group id: items sharing one select, move, copy and delete together.
     /// Optional `group` key in the document; opaque, unique within a page.
     pub group: Option<String>,
+    /// Kept as it is: not moved, changed or erased until it is unlocked (the
+    /// optional `locked` key; proposed, pending RFC).
+    pub locked: bool,
     pub data: ItemData,
 }
 
@@ -655,6 +773,14 @@ pub struct Edits {
     pub text_colors: Vec<(ItemId, u32)>,
     /// Replace the text of text items; other kinds are skipped.
     pub texts: Vec<(ItemId, String)>,
+    /// Restyle text items (font, weight, …) and set or clear their
+    /// handwritten face (`hand`); other kinds are skipped.
+    pub text_styles: Vec<(ItemId, TextStyle, bool)>,
+    /// Give image items a new picture and its recipe (`None`: the picture as
+    /// it was put in); other kinds are skipped.
+    pub pictures: Vec<(ItemId, String, Option<PictureEdit>)>,
+    /// Lock or unlock items.
+    pub locks: Vec<(ItemId, bool)>,
     /// Set (`Some(json)`) or remove (`None`) custom stamp definitions in the
     /// lesson's root `stamps` map (see [`crate::Lesson::stamp_defs`]), so a
     /// stamp placed with a new definition is one change.
@@ -671,6 +797,9 @@ impl Edits {
             && self.add.is_empty()
             && self.text_colors.is_empty()
             && self.texts.is_empty()
+            && self.text_styles.is_empty()
+            && self.pictures.is_empty()
+            && self.locks.is_empty()
             && self.stamp_defs.is_empty()
     }
 }

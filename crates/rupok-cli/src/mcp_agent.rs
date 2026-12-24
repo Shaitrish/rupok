@@ -167,6 +167,132 @@ pub struct RestyleParams {
     /// Font size of text boxes, slide pixels.
     #[serde(default)]
     pub text_size: Option<f64>,
+    /// Text face: default, serif, geometric, mono or hand (handwritten).
+    /// Bangla is shaped correctly in each.
+    #[serde(default)]
+    pub font: Option<String>,
+    /// Text weight 100–900: 500 is the usual one, 700 bold.
+    #[serde(default)]
+    pub weight: Option<u32>,
+    /// Text alignment inside its box: left, center or right (set the box's
+    /// width with update_text `w`).
+    #[serde(default)]
+    pub align: Option<String>,
+    /// Line height as a multiple of the size, 0.8–3 (1.25 is usual).
+    #[serde(default)]
+    pub line_height: Option<f64>,
+    /// Extra space between letters as a fraction of the size, -0.1–1. Keep
+    /// 0 for Bangla: spacing breaks its joined headline.
+    #[serde(default)]
+    pub letter_spacing: Option<f64>,
+}
+
+/// A rectangle in slide pixels.
+#[derive(Clone, Copy, Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct AreaArg {
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+}
+
+#[derive(Clone, Debug, Default, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct EditImageParams {
+    #[serde(default)]
+    pub page: Option<u32>,
+    /// The picture (an item of kind `image`).
+    pub item_id: String,
+    /// Keep only the part of the picture under this rectangle, in slide
+    /// pixels, as you see it in get_page_snapshot. The rest is hidden, not
+    /// deleted.
+    #[serde(default)]
+    pub crop: Option<AreaArg>,
+    /// Show the whole picture again.
+    #[serde(default)]
+    pub uncrop: bool,
+    /// Swap light and dark, keeping hues: a white textbook scan on a dark
+    /// page.
+    #[serde(default)]
+    pub invert: Option<bool>,
+    /// Make a plain white background see-through.
+    #[serde(default)]
+    pub remove_white: Option<bool>,
+    /// How far from white still counts as white, 0–1 (default 0.15).
+    #[serde(default)]
+    pub white_tolerance: Option<f64>,
+    /// none, h (mirror left to right), v (upside down) or hv.
+    #[serde(default)]
+    pub flip: Option<String>,
+    /// 1 is unchanged, 0–3.
+    #[serde(default)]
+    pub brightness: Option<f64>,
+    /// 1 is unchanged, 0–3.
+    #[serde(default)]
+    pub contrast: Option<f64>,
+    /// 0–1.
+    #[serde(default)]
+    pub opacity: Option<f64>,
+    /// Rounded corners: the radius as a fraction of the shorter side, 0–0.5.
+    #[serde(default)]
+    pub corners: Option<f64>,
+    /// Put the picture of another image item on this page in its place.
+    #[serde(default)]
+    pub replace_with_item: Option<String>,
+    /// Put this picture in its place: PNG or JPEG bytes, base64.
+    #[serde(default)]
+    pub replace_with_image: Option<String>,
+    /// Drop every edit: the picture as the teacher put it in.
+    #[serde(default)]
+    pub reset: bool,
+}
+
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RotateParams {
+    /// `"live"` (default) or a `.rpk` path.
+    #[serde(default)]
+    pub path: Option<String>,
+    #[serde(default)]
+    pub page: Option<u32>,
+    pub item_ids: Vec<String>,
+    /// The angle to stand at, degrees clockwise (0 is upright).
+    #[serde(default)]
+    pub to: Option<f64>,
+    /// Or: how much further to turn, degrees clockwise.
+    #[serde(default)]
+    pub by: Option<f64>,
+}
+
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct LockParams {
+    /// `"live"` (default) or a `.rpk` path.
+    #[serde(default)]
+    pub path: Option<String>,
+    #[serde(default)]
+    pub page: Option<u32>,
+    pub item_ids: Vec<String>,
+    /// false unlocks. Default true.
+    #[serde(default)]
+    pub locked: Option<bool>,
+}
+
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DuplicateParams {
+    /// `"live"` (default) or a `.rpk` path.
+    #[serde(default)]
+    pub path: Option<String>,
+    #[serde(default)]
+    pub page: Option<u32>,
+    pub item_ids: Vec<String>,
+    /// How far from the originals the copies go, slide pixels (32, 32).
+    #[serde(default)]
+    pub dx: Option<f64>,
+    #[serde(default)]
+    pub dy: Option<f64>,
 }
 
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
@@ -247,6 +373,25 @@ pub struct UpdateTextParams {
     pub y: Option<f64>,
     #[serde(default)]
     pub w: Option<f64>,
+}
+
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct EditObjectTextParams {
+    /// `"live"` (default) or a `.rpk` path.
+    #[serde(default)]
+    pub path: Option<String>,
+    #[serde(default)]
+    pub page: Option<u32>,
+    /// The Smart Object.
+    pub item_id: String,
+    /// The words to change, exactly as the slide shows them: one piece of text
+    /// between two tags, all of it.
+    pub text: String,
+    pub new_text: String,
+    /// Which one, from 1, when the slide has the same words more than once.
+    #[serde(default)]
+    pub nth: Option<u32>,
 }
 
 /// A stamp's behaviour (no code).
@@ -978,8 +1123,9 @@ handwritten word) move as one. One undo step.",
 
     #[tool(
         description = "Restyle items: colour (ink, text, stamps), line width, pen style (brush), shape fill \
-(`#rrggbbaa` or none), dashed outline, ink opacity and text size. Highlighter ink stays translucent. Images and \
-Smart Objects are skipped. One undo step.",
+(`#rrggbbaa` or none), dashed outline, ink opacity, and for text its size, font, weight, alignment, line height \
+and letter spacing. Highlighter ink stays translucent. Images (use edit_image) and Smart Objects are skipped. One \
+undo step.",
         annotations(
             read_only_hint = false,
             destructive_hint = false,
@@ -1000,6 +1146,119 @@ Smart Objects are skipped. One undo step.",
                 opacity: p.opacity,
                 dashed: p.dashed,
                 text_size: p.text_size,
+                font: p.font,
+                weight: p.weight,
+                align: p.align,
+                line_height: p.line_height,
+                letter_spacing: p.letter_spacing,
+            },
+        )
+        .await
+    }
+
+    #[tool(
+        description = "Edit a picture on the live board: crop, invert (a white scan on a dark page), remove a \
+plain white background, flip, brightness, contrast, opacity, rounded corners, replace, or reset. What you do not \
+give stays as it is, and the original is kept, so every edit can be changed later. To crop, look at \
+get_page_snapshot and give the rectangle to keep in slide pixels. Turn a picture with rotate_items. One undo step.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
+    async fn edit_image(&self, Parameters(p): Parameters<EditImageParams>) -> CallToolResult {
+        self.live_call(Op::EditImage(Box::new(rupok_live::EditImageArgs {
+            page: p.page,
+            item_id: p.item_id,
+            crop: p.crop.map(|r| rupok_live::Rect {
+                x: r.x,
+                y: r.y,
+                w: r.w,
+                h: r.h,
+            }),
+            uncrop: p.uncrop,
+            invert: p.invert,
+            remove_white: p.remove_white,
+            white_tolerance: p.white_tolerance,
+            flip: p.flip,
+            brightness: p.brightness,
+            contrast: p.contrast,
+            opacity: p.opacity,
+            corners: p.corners,
+            replace_with_item: p.replace_with_item,
+            replace_with_image: p.replace_with_image,
+            reset: p.reset,
+            baked: None,
+        })))
+        .await
+    }
+
+    #[tool(
+        description = "Turn text, stamps, pictures and Smart Objects about their own centre, in degrees \
+clockwise: `to` an angle, or `by` some more. Ink and shapes are skipped. One undo step.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
+    )]
+    async fn rotate_items(&self, Parameters(p): Parameters<RotateParams>) -> CallToolResult {
+        self.doc(
+            p.path,
+            Op::RotateItems {
+                page: p.page,
+                item_ids: p.item_ids,
+                to: p.to,
+                by: p.by,
+            },
+        )
+        .await
+    }
+
+    #[tool(
+        description = "Lock items so nobody moves, changes or erases them by accident (a background picture, a \
+template), or unlock them with `locked: false`. A group locks as a whole. Items the teacher locked refuse every \
+other tool: ask before you unlock them. One undo step.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
+    async fn lock_items(&self, Parameters(p): Parameters<LockParams>) -> CallToolResult {
+        self.doc(
+            p.path,
+            Op::LockItems {
+                page: p.page,
+                item_ids: p.item_ids,
+                locked: p.locked,
+            },
+        )
+        .await
+    }
+
+    #[tool(
+        description = "Copy items on the same page, (dx, dy) slide pixels away. The copies become the selection; \
+returns their ids. One undo step.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
+    )]
+    async fn duplicate_items(&self, Parameters(p): Parameters<DuplicateParams>) -> CallToolResult {
+        self.doc(
+            p.path,
+            Op::DuplicateItems {
+                page: p.page,
+                item_ids: p.item_ids,
+                dx: p.dx,
+                dy: p.dy,
             },
         )
         .await
@@ -1190,6 +1449,35 @@ or tick; for shapes prefer add_shape, for words add_text or write_handwriting. O
                 x: p.x,
                 y: p.y,
                 w: p.w,
+            },
+        )
+        .await
+    }
+
+    #[tool(
+        description = "Change words inside a Smart Object slide (a title, a bullet, a label) and nothing else: \
+its look, build step and saved state stay. Use this, not update_smart_object, to fix or reword text. For a \
+text box use update_text. One undo step.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
+    )]
+    async fn edit_object_text(
+        &self,
+        Parameters(p): Parameters<EditObjectTextParams>,
+    ) -> CallToolResult {
+        self.doc(
+            p.path,
+            Op::EditObjectText {
+                page: p.page,
+                item_id: p.item_id,
+                text: p.text,
+                new_text: p.new_text,
+                nth: p.nth,
+                of: None,
             },
         )
         .await

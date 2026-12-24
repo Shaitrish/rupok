@@ -52,7 +52,7 @@ export interface BoardOpResult {
 
 /** Ops this module handles (the rest go to the core's `live_apply`). */
 export const BOARD_OPS = new Set([
-  "set_mode", "zoom_to", "fit_page", "start_replay", "stop_replay", "celebrate", "set_tool", "undo", "tidy_shapes", "export_pdf",
+  "set_mode", "zoom_to", "fit_page", "start_replay", "stop_replay", "celebrate", "set_tool", "undo", "tidy_shapes", "edit_image", "export_pdf",
   "library_list", "library_open", "library_create_lesson", "library_move", "library_rename", "library_trash",
   "get_settings", "set_setting", "get_dock_layout", "set_dock_layout", "list_dock_items", "save_dock_preset", "apply_dock_preset",
   "swap_islands", "move_island", "show_pages_panel", "open_partner_panel", "close_partner_panel", "set_float_mode",
@@ -157,6 +157,11 @@ export async function runBoardOp(c: Controller, op: any, agent: string, lastAgen
       const made = c.board.tidy_selection();
       if (!made) fail("nothing there reads as a shape: pass item_ids of the strokes of a rough box, circle, triangle, line or arrow (get_current_page lists them), or ask the teacher to select it");
       return { result: { shapes: made, page: c.board.page_index() + 1 }, changed: true };
+    }
+    case "edit_image": {
+      // The board draws the finished picture, then the core writes it (pictures.ts).
+      const { editImage } = await import("./pictures");
+      return { result: await editImage(c, op, agent), changed: true };
     }
     case "celebrate": {
       const k = (op.kind ?? "stars") as CelebrateKind;

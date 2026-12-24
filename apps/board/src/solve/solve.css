@@ -87,15 +87,6 @@
 :root[data-theme="dark"] .solve-hand, .dark .solve-hand { --solve-paper: #1b1c1f; --solve-pen: #edeef0; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .solve-hand { --solve-paper: #1b1c1f; --solve-pen: #edeef0; } }
 
-/* Teach: "Solve what I select" beside the tucked-away chat chip. */
-.solve-peek-row { position: absolute; right: var(--inset); bottom: var(--inset); z-index: 13; display: flex; gap: var(--s2); align-items: center; }
-.solve-peek-row .chat-peek { position: static; }
-.solve-peek {
-  height: 40px; padding: 0 14px; border-radius: 20px; border: 0; display: inline-flex; align-items: center; gap: 6px;
-  cursor: pointer; color: var(--accent-11); font: 600 13px/1 var(--font); background: var(--surface-solid); box-shadow: var(--shadow-1);
-}
-.solve-peek:hover { background: var(--accent-3); }
-
 .solve-change { display: flex; gap: var(--s2); align-items: center; }
 .solve-change-input {
   flex: 1; min-width: 0; height: 36px; border-radius: 10px; border: 1px solid var(--gray-a5); padding: 0 10px;

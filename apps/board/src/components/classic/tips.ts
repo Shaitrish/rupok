@@ -16,6 +16,8 @@ export interface Tip {
 export const TIPS: Record<string, Tip> = {
   "Main menu": { en: "Menu: files, export, settings, help", bn: "মেনু: ফাইল, এক্সপোর্ট, সেটিংস, সাহায্য" },
   Mode: { en: "Present or prepare", bn: "উপস্থাপন বা প্রস্তুতি", keys: ["F5"] },
+  "Done editing": { en: "Go back to what you were doing", bn: "সম্পাদনা শেষ, আগের জায়গায় ফিরুন" },
+  "Edit slide": { en: "Change the words and pictures on this slide", bn: "স্লাইডের লেখা ও ছবি বদলান" },
   Tools: { en: "More tools: text, highlighter, pictures, video", bn: "আরও টুল: লেখা, হাইলাইটার, ছবি, ভিডিও" },
   Share: { en: "Share the lesson", bn: "পাঠ শেয়ার করুন" },
   Zoom: { en: "Zoom in or out", bn: "বড় বা ছোট করে দেখুন", keys: ["+", "−"] },
@@ -33,6 +35,9 @@ export const TIPS: Record<string, Tip> = {
   "New page": { en: "Add page", bn: "পৃষ্ঠা যোগ করুন" },
   "Previous page": { en: "Previous page", bn: "আগের পৃষ্ঠা", keys: ["←"] },
   "Next page": { en: "Next page", bn: "পরের পৃষ্ঠা", keys: ["→"] },
+  "Start slide again": { en: "Start this slide again", bn: "স্লাইডটা আবার শুরু থেকে দেখান" },
+  "Previous step": { en: "Previous step", bn: "আগের ধাপ" },
+  "Next step": { en: "Next step", bn: "পরের ধাপ" },
   "All pages": { en: "All pages", bn: "সব পৃষ্ঠা", keys: ["G"] },
   "Swap the side islands": { en: "Move to the other side", bn: "অন্য পাশে সরান" },
   Close: { en: "Close", bn: "বন্ধ করুন", keys: ["Esc"] },
