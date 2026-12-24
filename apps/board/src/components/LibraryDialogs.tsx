@@ -9,7 +9,7 @@ import { COPIES_DIR, basename, isInside, split, stem } from "../library/paths";
 import { TEMPLATES, type TemplateId, startLook } from "../library/templates";
 import { cssColor, designDefault } from "../design";
 import { inkFor, isDarkColor } from "../inkColor";
-import { BOARD_COLORS } from "../state";
+import { BOARD_COLORS, NO_FILE, showToast } from "../state";
 import type { FileLibrary } from "../library/store";
 
 export function LibDialog(props: { icon: LibIconName; title: string; sub?: JSX.Element; width?: number; onClose: () => void; children: JSX.Element }) {
@@ -146,7 +146,13 @@ export function NewLessonDialog(props: {
         class="lib-pdf"
         onClick={pickPdf}
         onDragOver={(e) => { e.preventDefault(); e.stopPropagation(); }}
-        onDrop={(e) => { e.preventDefault(); e.stopPropagation(); fromPdf(e.dataTransfer?.files[0]); }}
+        onDrop={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const f = e.dataTransfer?.files[0];
+          if (f) fromPdf(f);
+          else showToast(`${NO_FILE} Tap here to choose it.`, 6000);
+        }}
       >
         <span class="ico"><Icon name="pdf" /></span>
         <span class="tx">

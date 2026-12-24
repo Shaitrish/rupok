@@ -9,7 +9,7 @@ import { PagesEdgeTab } from "./components/PagesTab";
 import { ObjectDialog } from "./components/Dialogs";
 import { SettingsDialog } from "./components/settings/SettingsDialog";
 import { closeSettings, openSettings, settingsRequest } from "./settings/open";
-import { embedEntry, isView, prefs, showToast, sizes, title, toast, tool } from "./state";
+import { embedEntry, isView, NO_FILE, prefs, showToast, sizes, title, toast, tool } from "./state";
 import { handleLink } from "./components/MediaDialog";
 import { Icon, Mark } from "./components/Icon";
 import { APP_NAME, FILE_EXT, TAGLINE, WORDMARK } from "./brand";
@@ -173,7 +173,9 @@ export default function App() {
       e.preventDefault();
       setDragging(false);
       if (e.dataTransfer?.files.length) controller.importFiles(Array.from(e.dataTransfer.files));
-      else if (!isView()) handleLink(e.dataTransfer?.getData("text/uri-list").split("\n")[0] || e.dataTransfer?.getData("text/plain") || "");
+      else if (isView() || !handleLink(e.dataTransfer?.getData("text/uri-list").split("\n")[0] || e.dataTransfer?.getData("text/plain") || "")) {
+        showToast(`${NO_FILE} Choose it from the menu: ${isView() ? "Open" : "Import or Open"}.`, 6000);
+      }
     });
     window.addEventListener("paste", (e) => {
       const t = e.target as HTMLElement;

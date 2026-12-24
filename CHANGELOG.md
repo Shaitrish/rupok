@@ -5,6 +5,14 @@ notes come after each list. Downloads are on
 [rupok.app/download](https://rupok.app/download/) and on
 [GitHub Releases](https://github.com/Shaitrish/rupok/releases).
 
+## Unreleased
+
+### For teachers
+
+- **Dropping a file that did not come along:** on some Linux desktops a drag
+  hands Rupok only the file's address. The Library and the board now say so and
+  point to Import, instead of doing nothing.
+
 ## v0.2.14 (20 December 2026)
 
 ### For teachers

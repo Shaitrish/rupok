@@ -122,6 +122,10 @@ export function showToast(msg: string, ms = 2600) {
   toastTimer = window.setTimeout(() => setToast(null), ms);
 }
 
+/** A drop with only the file's address (some file managers and browsers on
+ * Linux) or with nothing: a page may not read a file by its address. */
+export const NO_FILE = "This drag did not include the file.";
+
 const PREF_KEY = `${APP_SLUG}.prefs`;
 export type Accent = "mint" | "graphite" | "blue" | "grass" | "coral" | "sun";
 export type SmartShapes = "off" | "auto" | "hold";
