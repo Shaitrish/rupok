@@ -5,6 +5,41 @@ notes come after each list. Downloads are on
 [rupok.app/download](https://rupok.app/download/) and on
 [GitHub Releases](https://github.com/Shaitrish/rupok/releases).
 
+## Unreleased
+
+### For teachers
+
+- **Edit pictures in Prepare:** select a picture and Crop it, or open Adjust
+  to invert it (a white textbook scan becomes light lines on your dark page),
+  remove its white background, flip it, change brightness, contrast and
+  opacity, or round its corners. Your original is kept: Crop opens again with
+  the whole picture, and Original picture takes every change back.
+- **Replace a picture** and the new one takes the same place and size.
+- **More for text:** five looks (Plain, Round, Book, Code, Hand), weight, left,
+  centre and right, line and letter spacing. Drag a side handle to make a text
+  wider or narrower and it wraps to fit. Bangla letters stay joined.
+- **Turn things:** drag the round handle above a picture, text or Smart Object.
+- **Guides:** while you drag in Prepare, things snap to the slide's middle and
+  edges and to each other.
+- **Arrange:** line up with the slide or with each other, spread evenly, send to
+  front or back, and lock something so it cannot move or be erased by accident.
+- **Ask the AI for any of it:** "invert this picture", "crop to the diagram",
+  "make the title bigger". The chat does the same as the buttons, and Ctrl+Z
+  takes it back.
+- **Classic shows which mode you are in:** the button beside ☰ now says Prepare,
+  Teach or Student. Tap it and choose Prepare to edit your slides.
+- Typing over a text is one Ctrl+Z, not two.
+- Teach mode is unchanged: these controls show in Prepare only.
+
+### For developers
+
+- New live operations and MCP tools `edit_image`, `rotate_items`, `lock_items`,
+  `duplicate_items`; `restyle_items` takes font, weight, align, line height and
+  letter spacing. The toolbar runs the same operations.
+- Format, proposed and pending RFC 0002: `locked`, text style keys, and `edit`
+  on images. `asset` is always the finished picture, so older versions show it
+  right.
+
 ## v0.2.14 (20 December 2026)
 
 ### For teachers

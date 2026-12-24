@@ -88,6 +88,7 @@ changes alike (Auto-approve covers them the same way).
 | Tidy shape (a rough drawing becomes the clean shape) | ✗ | ✅ | `tidy_shapes` | – | ✅ |
 | Add text | ✅ | ✅ | `add_text` | ✅ | ✅ |
 | Edit text, size, colour, position | ✗ | ✅ | `update_text`, `restyle_items` (text_size, color) | ✅ | ✅ |
+| Text font, weight, alignment, line height, letter spacing, box width | ✗ | ✅ | `restyle_items` (font, weight, align, line_height, letter_spacing), `update_text` (w) | ✅ | ✅ |
 | Ink to text | ✅ | ✅ | `replace_items_with_text`, `replace_strokes_with_text` | ✅ | ✅ |
 | Maths (LaTeX) text | ◐ | ◐ | `write_handwriting` with `$…$`; typeset LaTeX text boxes are made by the recogniser (below). | | |
 
@@ -114,6 +115,7 @@ changes alike (Auto-approve covers them the same way).
 | Smart Objects: add, update, step | ✅ | ✅ | `add_smart_object`, `update_smart_object`, `step_object` | ✅ | ✅ / ✅ / live |
 | Smart Object presets | ◐ | ◐ | Agents write their own objects (`read_object_spec`). | | |
 | Insert a picture, import a PDF | ✗ | 🔒 | Teacher only: files from the teacher's computer or clipboard. (Agents draw diagrams as SVG Smart Objects or stamps.) | | |
+| Crop, invert, remove white, flip, brightness, contrast, opacity, corners, replace, reset a picture | ✗ | ✅ | `edit_image` (the board draws the finished picture; `replace_with_item` or `replace_with_image` instead of the teacher's file picker) | – | ✅ |
 | Move, resize, delete media and objects | ◐ delete | ✅ | `move_items`, `scale_items`, `delete_items` | ✅ | ✅ |
 
 ## Selection, arranging, undo
@@ -124,10 +126,14 @@ changes alike (Auto-approve covers them the same way).
 | Select items | ✗ | ✅ | `select_items` | – | ✅ |
 | Group, ungroup | ✗ | ✅ | `group_items`, `ungroup_items` | ✅ | ✅ |
 | Move | ✗ | ✅ | `move_items` | ✅ | ✅ |
-| Align, distribute | ✗ | ✅ | `align_items` (also new for teachers' agents; no button yet) | ✅ | ✅ |
+| Align, distribute | ✗ | ✅ | `align_items` | ✅ | ✅ |
 | Bring to front, send to back | ✗ | ✅ | `bring_to_front`, `send_to_back` (`reorder_items`) | ✅ | ✅ |
 | Delete | ◐ one | ✅ | `delete_items`, `delete_item` | ✅ | ✅ |
-| Copy and paste, duplicate items | ✗ | ◐ | Agents read items and add them again; the clipboard is the teacher's. | | |
+| Turn | ✗ | ✅ | `rotate_items` (text, stamps, pictures, Smart Objects) | ✅ | ✅ |
+| Lock, unlock | ✗ | ✅ | `lock_items`; a locked item refuses every other tool | ✅ | ✅ |
+| Snapping guides while dragging | ✗ | 🔒 | Teacher only: physical input; agents place exactly (`align_items`, `move_items` x/y). | | |
+| Duplicate items | ✗ | ✅ | `duplicate_items` | ✅ | ✅ |
+| Copy and paste | ✗ | 🔒 | Teacher only: the clipboard is the teacher's; agents use `duplicate_items`. | | |
 | Undo | ✗ | ✅ | `undo_last_change` (`undo`): only the agent's own newest change | – | ✅ |
 | Undo / redo the teacher's history | ✗ | 🔒 | Teacher only: an agent must never take back the teacher's own work. | | |
 
@@ -255,7 +261,8 @@ board and on files; **board** operations run in the board app
 | `list_pages` | document | read |
 | `move_pages`, `delete_pages`, `duplicate_pages`, `set_page_title` | document | write |
 | `select_items` | document (the board selects) | control |
-| `move_items`, `align_items`, `restyle_items`, `scale_items`, `group_items`, `ungroup_items`, `reorder_items`, `delete_items`, `draw_stroke`, `update_text` | document | write |
+| `move_items`, `align_items`, `restyle_items`, `scale_items`, `rotate_items`, `group_items`, `ungroup_items`, `lock_items`, `duplicate_items`, `reorder_items`, `delete_items`, `draw_stroke`, `update_text` | document | write |
+| `edit_image` | board (`pictures.ts` draws the finished picture), then document | write |
 | `list_stamps` | document + board library | read |
 | `create_stamp`, `update_stamp`, `delete_stamp`, `add_stamp` | document + board library | write |
 | `set_mode`, `zoom_to`, `fit_page`, `start_replay`, `stop_replay`, `celebrate`, `set_tool`, `export_pdf`, `library_open` | board | control |

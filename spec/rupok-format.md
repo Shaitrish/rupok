@@ -280,6 +280,7 @@ Every item map has these keys:
 | `kind` | `String` | yes | none | `stroke`, `text`, `image` or `object`. |
 | `z` | `f64` | yes | `0` | Stacking order. Higher is drawn on top. |
 | `created` | `f64` | yes | `0` | Wall-clock creation time. Drives replay order. |
+| `locked` | `bool` | no | `false` | *Proposed, pending RFC.* The item is kept as it is: editors MUST NOT move, change, erase or delete it until the user unlocks it. It is drawn and replayed like any item. Writers omit it when false. |
 
 **Stacking.** Items are drawn in ascending `z`. Ties are broken by item id,
 compared as byte strings, so every replica agrees on the order. A new item
@@ -424,6 +425,26 @@ Box geometry, plus:
 | `latex` | `bool` | no | `false` | `text` is LaTeX maths (no delimiters), shown typeset (KaTeX subset). Readers that can't typeset show `text` as is. Writers omit it when false. |
 | `hand` | `bool` | no | `false` | Shown in a handwritten face (Rupok uses Atma Light). Readers without one show the text in their usual face. Writers omit it when false. |
 | `stamp` | `String` | no | absent | A classroom stamp (proposed, pending RFC; see [Stamps](#stamps)). `text` holds what a reader without stamps shows. |
+| `font`, `weight`, `align`, `line`, `spacing` | | no | absent | How the text is set (proposed, pending RFC; see [Text style](#text-style)). |
+
+##### Text style
+
+> **Status: proposed, pending RFC.** Additive, optional keys
+> ([draft RFC 0002](../rfcs/0002-prepare-editing.md)). A reader that does not
+> know them shows the same words in its usual look.
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `font` | `String` | absent | `serif`, `geometric` or `mono`: a kind of face, not a font file. Absent is the reader's usual face. Readers MUST show unknown names in the usual face. |
+| `weight` | `i64` | absent | Weight, 100 to 900 as in CSS. Absent is the reader's usual weight. |
+| `align` | `String` | absent | `left`, `center` or `right`. The text is set in its box: each line is aligned in the width `w`, and lines wrap at `w`. Absent: lines start at the left edge and `w` does not limit them. |
+| `line` | `f64` | absent | Line height as a multiple of `size`, 0.8 to 3. |
+| `spacing` | `f64` | absent | Extra space after each letter as a fraction of `size`, -0.1 to 1. |
+
+- A value of the wrong type or out of range reads as absent.
+- `hand` wins over `font`. Stamps and `latex` text ignore these keys.
+- Letter spacing MUST NOT break shaping: scripts that join letters (Bangla)
+  are spaced between clusters, or not at all.
 
 #### `kind: "image"`
 
@@ -433,6 +454,37 @@ Box geometry, plus:
 |---|---|---|---|---|
 | `asset` | `String` | yes | `""` | Asset name `<blake3>.<ext>`; the bytes are at `assets/<asset>`. |
 | `media` | `Map` | no | absent | Makes the image the poster of a video, an audio clip or a web embed. See [Media items](#media-items). |
+| `edit` | `Map` | no | absent | How `asset` was made from an original picture (proposed, pending RFC; see [Edited pictures](#edited-pictures)). |
+
+##### Edited pictures
+
+> **Status: proposed, pending RFC.** An additive, optional key
+> ([draft RFC 0002](../rfcs/0002-prepare-editing.md)). A reader that does not
+> know it shows `asset`, which is the finished picture.
+
+`asset` always holds the **finished** picture: cropped, inverted and so on.
+Every reader draws `asset` and nothing else, so a reader never needs `edit` to
+show the page. `edit` lets an editor open the picture again with nothing lost.
+
+| Key | Type | Req. | Default | Meaning |
+|---|---|---|---|---|
+| `src` | `String` | yes | none | Asset name of the original picture. |
+| `crop` | `List` of 4 `f64` | no | the whole picture | `[x, y, w, h]`: the part of the original that shows, as fractions of its width and height. |
+| `white` | `f64` | no | absent | White becomes see-through. The value, 0 to 1, is how far from white still counts. |
+| `invert` | `bool` | no | `false` | Light becomes dark and dark light; hues stay. |
+| `brightness`, `contrast` | `f64` | no | `1` | 0 to 3; 1 changes nothing. |
+| `flip` | `String` | no | absent | `h` (left and right swapped), `v` (top and bottom) or `hv`. |
+| `radius` | `f64` | no | `0` | Corner radius as a fraction of the finished picture's shorter side, 0 to 0.5. |
+| `opacity` | `f64` | no | `1` | 0 to 1. |
+
+- The steps apply in the order of the table. Turning is not a step: it is the
+  item's `rot`.
+- Writers MUST write `asset` and `edit` together, MUST omit steps that change
+  nothing, and MUST omit `edit` when `asset` is the original itself.
+- Readers MUST treat a malformed `edit` (no `src`, a wrong type, a number out
+  of range) as absent.
+- When `src` is not in the package, an editor starts from `asset`.
+- `edit` on an item with `media` has no meaning; readers ignore it.
 
 ##### Media items
 
@@ -789,7 +841,8 @@ assets/<hash>.<ext>
 - Readers SHOULD NOT trust that the name matches the content. A reader MAY
   verify the hash and MUST then treat a mismatch as a missing asset.
 - An asset that nothing references (no item, page `background` or
-  branding `logo`) is garbage. Writers MAY drop it.
+  branding `logo`) is garbage. Writers MAY drop it. The `src` of an image's
+  `edit` counts as a reference.
 - Readers MUST NOT pick a decoder from the extension alone. They MUST sniff
   the content and refuse types they do not support.
 
