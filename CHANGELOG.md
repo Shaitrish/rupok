@@ -13,6 +13,8 @@ notes come after each list. Downloads are on
   the AI makes) used to be a green star, so a whole AI-made lesson looked like
   the same page again and again. Now each one shows a small picture of the
   slide with all its parts in place.
+- **The Pages panel matches Classic:** a clear title row, and its buttons on
+  their own row. With ten pages or more, Pin and Close used to fall outside it.
 - **AI-made slides come out right in PDFs and shared pictures:** some were cut
   off at the right and bottom, or turned white on a dark page.
 

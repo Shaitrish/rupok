@@ -293,9 +293,19 @@
 
 /* Heavier strokes on the islands: thin 1.5px line icons fade at the back of a classroom. */
 .island .icon [stroke-width="1.5"], .cl-panel .icon [stroke-width="1.5"], .cl-menu .icon [stroke-width="1.5"] { stroke-width: 1.85; }
-.pages.drawer.edge { width: min(360px, calc(100vw - 2 * var(--inset))); }
+/* The slide panel wears the Classic panel's frame (.cl-title): a titled first
+ * row with pin and close, and what you do to pages on a second row. */
+.pages.drawer.edge { width: min(360px, calc(100vw - 2 * var(--inset))); padding: 0; gap: 0; overflow: visible; }
+.pages.drawer.edge .pages-head { height: auto; min-height: 52px; padding: var(--s1) var(--s2) var(--s1) var(--s5); border-bottom: 1px solid var(--hairline); }
+.pages.drawer.edge .pages-head:not(.pages-select) {
+  flex-wrap: wrap; gap: 2px; font: 650 17px/24px var(--font); color: var(--text); text-transform: none; letter-spacing: 0;
+}
 .pages.drawer.edge .pages-head > span:first-child { white-space: nowrap; }
-.pages.drawer.edge .pages-head { gap: 2px; }
+.pages.drawer.edge .page-goto { margin-left: var(--s3); }
+.pages.drawer.edge .pages-head:not(.pages-select) > .btn { order: 3; flex: 1; border-radius: 12px; }
+.pages.drawer.edge .pages-head > .btn[aria-label="Keep the pages open"], .pages.drawer.edge .pages-head > .btn[aria-label="Close pages"] { order: 1; flex: none; }
+.pages.drawer.edge .pages-head:not(.pages-select)::after { content: ""; order: 2; flex: 0 0 100%; } /* the second row starts here */
+.pages.drawer.edge .pages-list { margin: 0; padding: var(--s3); overflow-x: hidden; border-radius: 0 0 20px 20px; }
 
 /* Very large screens at 100% scaling (a 4K panel): the islands grow, so a
  * 56px button is not a fingertip-sized speck at the back of the room. */
