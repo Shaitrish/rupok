@@ -16,7 +16,7 @@ import { controller } from "../controller";
 import { type SnapObject, thumbSnapshot } from "../objectSnapshot";
 import { pages, revision } from "../state";
 import { ThumbPictures } from "../thumbPictures";
-import { penBusy } from "../wetInk";
+import { boardBusy } from "../wetInk";
 import {
   type Branding, type PageBackground, DIM_ALPHA, bgPlacements, brandInk, brandLine, brandTextBox, cssColor, frameOf, hasBranding, logoRect,
 } from "../design";
@@ -106,7 +106,7 @@ function imageFor(asset: string, onLoad: () => void): HTMLImageElement | null {
 const PICTURE_WIDTH = 560;
 
 const pictures = new ThumbPictures<{ o: SnapObject; bg: string }, ImageBitmap, HTMLCanvasElement>({
-  busy: penBusy,
+  busy: boardBusy,
   take: async ({ o, bg }, signal) => {
     const img = await thumbSnapshot(controller, o, bg, PICTURE_WIDTH, signal);
     return img && createImageBitmap(img);

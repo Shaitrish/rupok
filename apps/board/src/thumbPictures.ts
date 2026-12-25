@@ -1,16 +1,17 @@
 // Pictures of Smart Objects for the page thumbnails (components/PageThumb.tsx).
 // Taking one costs a hidden frame on the board's own thread, so they are taken
 // one at a time, only for thumbnails on screen, and never while the pen
-// writes: one that is under way when the pen comes down is dropped and taken
-// again after a pause. The same goes for a window that is not being painted
-// (covered, minimised): objects that draw in animation frames would be
-// pictured empty. No DOM here, so node can test it.
+// writes or the slide moves on: one that is under way when the pen comes down
+// or a step is taken is dropped, and taken again after a pause. The same goes
+// for a window that is not being painted (covered, minimised): objects that
+// draw in animation frames would be pictured empty. No DOM here, so node can
+// test it.
 
 /** Where the pictures come from, and when the queue has to wait. */
 export interface PictureSource<T, P> {
   /** Take the picture; null when the object did not answer or `signal` fired. */
   take(what: T, signal: AbortSignal): Promise<P | null>;
-  /** The pen wrote within the last `ms` (0: is down now). */
+  /** The pen wrote or the slide moved on within the last `ms` (0: the pen is down now). */
   busy(ms: number): boolean;
   /** Watch the window's frames; the returned function says whether they kept coming. */
   frames(): () => boolean;
@@ -18,7 +19,7 @@ export interface PictureSource<T, P> {
 
 /** Pictures kept: about 0.6 MB each at thumbnail size. */
 const KEEP = 72;
-/** Wait after the last stroke before the first picture starts. */
+/** Wait after the last stroke or step before the first picture starts. */
 const QUIET_MS = 1200;
 /** An object already pictured (its state keeps changing in class) waits this long. */
 const AGAIN_MS = 1500;
@@ -116,15 +117,17 @@ export class ThumbPictures<T, P, W> {
 
   private async run(key: string, job: Job<T, W>) {
     this.running = true;
+    const from = Date.now();
+    const disturbed = () => this.src.busy(Date.now() - from);
     const painted = await this.painted();
-    if (!painted || this.src.busy(0) || !this.jobs.has(key)) {
+    if (!painted || disturbed() || !this.jobs.has(key)) {
       this.running = false;
       this.timer = setTimeout(() => this.pump(), painted ? 0 : UNPAINTED_MS);
       return;
     }
     const flowing = this.src.frames();
     const stop = new AbortController();
-    const watch = setInterval(() => this.src.busy(0) && stop.abort(), 30);
+    const watch = setInterval(() => disturbed() && stop.abort(), 30);
     const pic = await this.src.take(job.what, stop.signal).catch(() => null);
     clearInterval(watch);
     this.running = false;
