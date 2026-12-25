@@ -60,7 +60,7 @@ test("a note between two marks follows the nearer; a page of writing is its own"
 
 test("a Bangla 1 is a small loop, not a circle round the words it is half over", () => {
   const one = [960, 250, 945, 290, 965, 320, 990, 290, 960, 262, 940, 240, 985, 235];
-  const marks = marksOf([mark("circle", circle(1160, 300, 130)), mark("one", one)]);
+  const marks = marksOf([mark("circle", circle(1140, 300, 130)), mark("one", one)]);
   assert.deepEqual(goners(marks, [GONE, 0.4], slide), [true, true]);
   assert.deepEqual(goners(marks, [GONE, 0.9], slide), [true, false]);
 });
