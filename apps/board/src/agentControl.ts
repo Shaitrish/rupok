@@ -603,6 +603,11 @@ export const isStampOp = (name: string) => ["list_stamps", "create_stamp", "upda
 if (typeof navigator !== "undefined" && navigator.webdriver) {
   (window as any).rupokBoardOp = async (op: unknown) => {
     const { controller } = await import("./controller");
+    if (!BOARD_OPS.has((op as { op: string }).op)) {
+      const r = JSON.parse(controller.board.live_apply(JSON.stringify(op), "e2e"));
+      controller.sync(true);
+      return r;
+    }
     return (await runBoardOp(controller, op, "e2e", () => false)).result;
   };
 }

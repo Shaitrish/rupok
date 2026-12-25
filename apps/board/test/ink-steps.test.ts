@@ -3,7 +3,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { EMPTY, GONE, STAY, goners, inkShows, lookAt, marksOf, questions } from "../src/inkSteps.ts";
+import { BRUSH, EMPTY, GONE, STAY, goners, inkShows, lookAt, marksOf, questions } from "../src/inkSteps.ts";
 
 const slide = { w: 1920, h: 1080 };
 const line = (...pts: number[]) => pts;
@@ -43,6 +43,9 @@ test("the number and the arrow go with the circle; what stands alone stays", () 
     mark("alone", line(1500, 900, 1600, 900)),
   ]);
   assert.deepEqual(goners(marks, [GONE, EMPTY, EMPTY, EMPTY], slide), [true, true, true, false]);
+  // The number touches the words beside it; a circle has little in it.
+  assert.deepEqual(goners(marks, [GONE, EMPTY, BRUSH, EMPTY], slide), [true, true, true, false]);
+  assert.deepEqual(goners(marks, [BRUSH, GONE, EMPTY, BRUSH], slide), [false, true, true, false]);
   assert.deepEqual(goners(marks, [STAY, EMPTY, EMPTY, EMPTY], slide), [false, false, false, false]);
 });
 

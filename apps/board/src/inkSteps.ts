@@ -6,8 +6,9 @@
 /** A stroke, or a group of them, on the page: points in world units. */
 export interface Mark { ids: string[]; lines: number[][] }
 
-/** What a step did to the things under a mark, as the frame counts them. */
-export const EMPTY = 0, STAY = 1, GONE = 2;
+/** What a step did to the things under a mark, as the frame counts them.
+ * BRUSH: something stays there, under less than a third of the mark. */
+export const EMPTY = 0, STAY = 1, GONE = 2, BRUSH = 3;
 
 /** Marks this near (world units; a slide is 1920 wide) belong together: a
  * number, its arrow, the circle the arrow points at. */
@@ -48,6 +49,13 @@ function boxOf(lines: number[][]): Box {
   return b;
 }
 
+/** Is a line drawn round something? */
+function isRing(l: number[]): boolean {
+  const [x0, y0, x1, y1] = boxOf([l]);
+  const [w, h] = [x1 - x0, y1 - y0];
+  return Math.min(w, h) > 30 && Math.hypot(l[0] - l[l.length - 2], l[1] - l[l.length - 1]) < Math.max(w, h) * 0.4;
+}
+
 /** Where to look for what a mark is about: under its line, inside a circle or
  * a box, and above an underline. At most `n` points for each of its lines. */
 export function lookAt(m: Mark, n: number): number[] {
@@ -59,16 +67,14 @@ export function lookAt(m: Mark, n: number): number[] {
     for (let i = 0; i < count; i += every) line.push(l[2 * i], l[2 * i + 1]);
     if ((count - 1) % every) line.push(l[l.length - 2], l[l.length - 1]); // where an arrow points
     const [x0, y0, x1, y1] = boxOf([l]);
-    const [w, h] = [x1 - x0, y1 - y0];
-    const open = Math.hypot(l[0] - l[l.length - 2], l[1] - l[l.length - 1]);
-    if (Math.min(w, h) > 30 && open < Math.max(w, h) * 0.4) {
+    if (isRing(l)) {
       // Round something: what is inside counts, and the line itself hardly.
       const [cx, cy] = [(x0 + x1) / 2, (y0 + y1) / 2];
       out.push(cx, cy);
       for (let i = 0; i < line.length; i += 2) {
         for (const t of [0.35, 0.7]) out.push(cx + (line[i] - cx) * t, cy + (line[i + 1] - cy) * t);
       }
-    } else if (w > 40 && h < w / 4) {
+    } else if (x1 - x0 > 40 && y1 - y0 < (x1 - x0) / 4) {
       for (let i = 0; i < line.length; i += 2) out.push(line[i], line[i + 1], line[i], line[i + 1] - 24);
     } else out.push(...line);
   }
@@ -121,11 +127,14 @@ function gap(a: Mark, b: Mark, ab: Box, bb: Box): number {
 /** Which marks go with the step, given the fate of what is under each. A mark
  * on empty slide follows the one it belongs to: the number and arrow go with
  * the circle. What stands on its own stays. */
-export function goners(marks: Mark[], fates: number[], frame: { w: number; h: number }): boolean[] {
+export function goners(marks: Mark[], answer: number[], frame: { w: number; h: number }): boolean[] {
+  // A number that brushes the words beside it is not about them. A circle is
+  // about what is in it, however little.
+  const fates = marks.map((m, i) => (answer[i] === BRUSH ? (m.lines.some(isRing) ? STAY : EMPTY) : answer[i] ?? EMPTY));
   const gone = marks.map((_, i) => fates[i] === GONE);
   if (!gone.includes(true)) return gone;
   const boxes = marks.map((m) => boxOf(m.lines));
-  const loose = marks.map((_, i) => i).filter((i) => (fates[i] ?? EMPTY) === EMPTY);
+  const loose = marks.map((_, i) => i).filter((i) => fates[i] === EMPTY);
   // Notes: loose marks that touch or sit side by side.
   const left = new Set(loose);
   for (const first of loose) {
