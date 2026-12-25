@@ -11,7 +11,7 @@ Select your writing and ask the AI to solve, fix or draw it. The magic pen draws
 
 <p align="center"><a href="https://rupok.app"><b>rupok.app</b></a> · works in Chrome, Edge and Safari, installable as an app · desktop app for Windows, macOS and Linux</p>
 
-> **Status: early alpha (v0.2.14).** Use it in the browser at
+> **Status: early alpha (v0.2.15).** Use it in the browser at
 > [rupok.app](https://rupok.app), or download the desktop apps for Windows,
 > macOS and Linux (unsigned for now) from
 > [Releases](https://github.com/Shaitrish/rupok/releases/latest) or
@@ -94,6 +94,7 @@ classes, and a free alternative to paid board apps like Note3.
 | ✅ | Magic pen and the AI menu with any AI: Claude, ChatGPT, Gemini, Grok, OpenRouter, Groq, DeepSeek, Mistral or a local model (v0.2.13) |
 | ✅ | Hand eraser: one wipe with the side of a fist or a flat hand; a clearer board calibration; Smart repeat (v0.2.13) |
 | ✅ | Magic pen and Solve this through the AI assistant you connected (Claude, ChatGPT, Gemini subscription), with no API key; exact graphs; handwritten-style Bangla; Tidy shape (v0.2.14) |
+| ✅ | Edit pictures, text and AI-made slides on the board; one Next button for steps and pages; ink that goes with its step; PDF with a page per step (v0.2.15) |
 | ✅ | Organisations in Rupok Cloud: invite teachers, roles, seats, shared storage and AI credits, audit log (v0.2.13) |
 | 🚧 | Rupok Cloud AI credits, so the magic pen works with no key at all (with paid plans) |
 | 🚧 | Self-hosting the whole of Rupok with Docker |

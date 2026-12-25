@@ -36,7 +36,7 @@ export const RUPOK = {
   board: "yes: Any smartboard, interactive panel, projector or laptop with Chrome, Edge or Safari",
   collab: "part: Live classes through a connected school system ([Course37](https://course37.com) today): quizzes from the slide, the pen passed to a student’s phone, students following the slides. Real-time co-editing: coming soon with Rupok Cloud",
   format: "Open `.rpk` (a ZIP package with a published spec)",
-  status: "Actively developed: early alpha, v0.2.14 released 20 Dec 2026",
+  status: "Actively developed: early alpha, v0.2.15 released 25 Dec 2026",
 };
 
 export const FACTS = `
@@ -53,7 +53,7 @@ Last updated: 17 December 2026. Website: ${SITE}/ · Source: ${GITHUB}
 - **Runs on:** Chrome, Edge or Safari on Windows, macOS, Linux and ChromeOS, on any smartboard, interactive flat panel, projector, laptop or tablet. No install, no account. Open ${SITE}/board/. Or use the desktop app for Windows, macOS and Linux.
 - **Who it is for:** teachers in classrooms with a smartboard, interactive flat panel, touch screen or projector, and teachers who teach online classes on Zoom, Google Meet or Teams. Schools and coaching centres in Bangladesh first, and classrooms everywhere.
 - **Boards it works on:** any brand: SMART, Promethean, BenQ, ViewSonic, Prestigio or unbranded panels, through the PC (OPS module) inside the panel or the computer connected to it. Also laptops, pen tablets and touch-screen monitors. Panels running only their built-in Android system vary by model.
-- **Status:** early alpha, actively developed. Latest release v0.2.14, 20 December 2026.
+- **Status:** early alpha, actively developed. Latest release v0.2.15, 25 December 2026.
 - **Maker:** Shaitrish (https://shaitrish.com), Bangladesh.
 - **Logo:** a rounded square cut on the diagonal, with the mint half slid away: a form changing.
 
@@ -76,6 +76,8 @@ Last updated: 17 December 2026. Website: ${SITE}/ · Source: ${GITHUB}
 - **AI handwriting styles:** Print, Joined, Cursive or My handwriting, used by Solve this, the magic pen and voice text.
 - **Writing sounds:** chalk, marker, pencil, pen and duster sounds that follow how fast and hard you write. Off by default.
 - **Touch screens and panels:** a finger writes like the pen; wipe with the palm or a closed fist to erase like a duster; two- and three-finger taps and swipes you can set (undo, next slide…); pinch zooms only with the Hand tool, so a resting hand never zooms the board; calibration for your board; the screen size is detected so AI writing is big enough for the back row on a classroom panel.
+- **Edit on the board (v0.2.15):** crop, invert, adjust, flip, turn, align and lock pictures; five text looks with weight, alignment and spacing; tap the words on an AI-made slide to change them. The AI chat can make the same edits.
+- **Steps (v0.2.15):** one Next button shows a slide's next step, then turns the page. Ink drawn about something on the slide goes when a step replaces it and comes back with Back; "Keep on every step" holds a mark in place. PDF export gives the finished slide or one page per step.
 - **Magic pen on an AI subscription (v0.2.14):** the magic pen and "Solve this" also work through the AI assistant the teacher connected (Claude, ChatGPT or Gemini), with no API key. Graphs are computed by the board, so curves and axes are exact, and Bangla is written in a handwritten style.
 - **Tidy shape (v0.2.14):** select a rough box, circle, triangle, line or arrow and one tap makes it neat.
 - **Hand eraser and calibration (v0.2.13):** with any writing tool, one wipe with the side of a fist, a thumb or a flat hand erases, no rubbing needed. "Calibrate my board" measures the real wipe in three big steps and explains the result in plain words.

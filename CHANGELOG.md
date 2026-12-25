@@ -5,7 +5,7 @@ notes come after each list. Downloads are on
 [rupok.app/download](https://rupok.app/download/) and on
 [GitHub Releases](https://github.com/Shaitrish/rupok/releases).
 
-## Unreleased
+## v0.2.15 (25 December 2026)
 
 ### For teachers
 
@@ -42,7 +42,7 @@ notes come after each list. Downloads are on
   it go too. Press Back and they are there again. Marks on something that is
   still on the slide stay, and so does writing on an empty part of it. To keep a
   mark whatever changes, select it and tap **Keep on every step**. A PDF with a
-  page per step shows each step with its own writing.
+  page per step shows each step you have been to with its own writing.
 - **Start this slide again:** the ↻ button beside Back hides everything the
   slide revealed and plays its entrance animation again. Your writing is kept,
   and comes back with its step.
@@ -65,7 +65,18 @@ notes come after each list. Downloads are on
   hands Rupok only the file's address. The Library and the board now say so and
   point to Import, instead of doing nothing.
 - Typing over a text is one Ctrl+Z, not two.
-- Teach mode is unchanged: these controls show in Prepare only.
+- **The Pages panel shows your slides:** a page made of a Smart Object (what
+  the AI makes) used to be a green star, so a whole AI-made lesson looked like
+  the same page again and again. Now each one shows a small picture of the
+  slide with all its parts in place.
+- **The Pages panel matches Classic:** a clear title row, and its buttons on
+  their own row. With ten pages or more, Pin and Close used to fall outside it.
+- **AI-made slides come out right in PDFs and shared pictures:** some were cut
+  off at the right and bottom, or turned white on a dark page.
+- **The web board starts after an update, also offline:** the copy saved in your
+  browser could miss a part and stop with an error.
+- Teach stays calm: the editing controls show in Prepare only. In Classic, tap
+  Edit to get them.
 
 ### For developers
 
@@ -79,17 +90,10 @@ notes come after each list. Downloads are on
 - Format, proposed and pending RFC 0002: `locked`, text style keys, and `edit`
   on images. `asset` is always the finished picture, so older versions show it
   right.
-- **The Pages panel shows your slides:** a page made of a Smart Object (what
-  the AI makes) used to be a green star, so a whole AI-made lesson looked like
-  the same page again and again. Now each one shows a small picture of the
-  slide with all its parts in place.
-- **The Pages panel matches Classic:** a clear title row, and its buttons on
-  their own row. With ten pages or more, Pin and Close used to fall outside it.
-- **AI-made slides come out right in PDFs and shared pictures:** some were cut
-  off at the right and bottom, or turned white on a dark page.
-
-### For developers
-
+- New live operation and MCP tool `keep_ink`; ink of another step is marked
+  `hidden` in page outlines. Format, proposed and pending RFC 0003: an optional
+  `ink_steps` map says which build steps ink belongs to. Older versions show all
+  ink.
 - `thumbPictures.ts` queues the pictures: one at a time, only for thumbnails on
   screen, never while the pen writes or while the window is not being painted.
   A thumbnail shows the object's last step, so stepping through a slide in

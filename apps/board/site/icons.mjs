@@ -17,7 +17,7 @@ export const RELEASES_URL = "https://github.com/Shaitrish/rupok/releases/latest"
 export const RELEASES_API = "https://api.github.com/repos/Shaitrish/rupok/releases/latest";
 /** Asset kinds, picked from a release by file-name suffix. */
 /** The released desktop version the site links to: bump with every release. */
-export const LATEST_VERSION = "0.2.14";
+export const LATEST_VERSION = "0.2.15";
 /** Installer file names in a release (see desktop.yml): direct links without the GitHub API. */
 export const ASSET_FILE = {
   exe: (v) => `Rupok_${v}_x64-setup.exe`, msi: (v) => `Rupok_${v}_x64_en-US.msi`, deb: (v) => `Rupok_${v}_amd64.deb`,

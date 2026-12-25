@@ -24,7 +24,7 @@ Explain Everything, now part of Promethean, records polished video lessons on ta
 | Offline | ✓ The desktop app works without internet (AI features need internet). In the browser, the board starts offline too after the first visit (it is an installable web app) | ◐ Tablet apps work offline with some features missing; the browser app is online-only[^4] |
 | Real-time collaboration | ◐ Live classes through a connected school system ([Course37](https://course37.com) today): quizzes from the slide, the pen passed to a student’s phone, students following the slides. Real-time co-editing: coming soon with Rupok Cloud | ✓ Real-time collaboration; one-to-one sessions of 15 minutes on the free plan[^1] |
 | File format | Open `.rpk` (a ZIP package with a published spec) | `.explain`[^2] |
-| Status | Actively developed: early alpha, v0.2.14 released 20 Dec 2026 | Actively developed; owned by Promethean since November 2022[^3] |
+| Status | Actively developed: early alpha, v0.2.15 released 25 Dec 2026 | Actively developed; owned by Promethean since November 2022[^3] |
 
 ## Where Explain Everything is stronger
 
