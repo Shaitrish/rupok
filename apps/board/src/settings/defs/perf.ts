@@ -59,17 +59,17 @@ registerSettings([
     default: true,
   },
   {
-    id: "about.nativeWetInk", category: "about", group: LAB, order: 230, type: "toggle", label: "Native wet ink · prototype",
+    id: "about.nativeWetInk", category: "about", group: LAB, order: 230, type: "toggle", label: "Native ink",
     get description() {
       const why = nativeInkFailure();
       return why
         ? `It switched itself off: ${why}`
-        : "The Windows app draws the stroke being written in its own layer over the board, outside the browser's frame pipeline. A plain line for the pen and ballpoint styles; it switches itself off if anything fails.";
+        : "The Windows app reads the board's pen and touch itself and draws the stroke being written straight to the screen, so the ink keeps up with your hand. For the pen and ballpoint styles, unless Smart shapes is set to hold to snap; if anything fails, the board draws the ink as before. When you share or record only the Rupok window, viewers may see each stroke when the pen lifts: share the whole screen, or switch this off.";
     },
-    keywords: ["native", "direct2d", "directcomposition", "wet ink", "latency", "windows", "prototype"],
+    keywords: ["native", "direct2d", "directcomposition", "wet ink", "latency", "lag", "smartboard", "windows"],
     when: () => nativeInkAvailable,
     ...live("nativeWetInk"),
-    default: false,
+    default: true,
   },
   {
     id: "about.flatPanels", category: "about", group: LAB, order: 240, type: "toggle", label: "Flat panels",

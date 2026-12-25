@@ -199,3 +199,23 @@ fn stamps_stay_on_a_slide_page() {
     };
     assert!(t.geom.x >= 0.0 && t.geom.y >= 0.0, "{:?}", t.geom);
 }
+
+#[test]
+fn hidden_ink_leaves_the_other_wet_ink_and_is_still_stored() {
+    let mut e = engine();
+    e.set_brush(Brush::Magic);
+    draw(&mut e, 1, PointerKind::Pen, [100.0, 100.0], [300.0, 100.0]);
+    let fading = e.sink.wet.len();
+    assert!(fading > 0);
+    e.set_brush(Brush::Pen);
+    e.pointer_down(2, 100.0, 300.0, 0.5, 0.0, PointerKind::Pen, 0, 0.0);
+    e.pointer_move(2, &[300.0, 300.0, 0.5, 8.0], &[], 8.0);
+    assert_eq!(e.sink.wet.len(), fading + 1);
+    // The native layer of the Windows app shows the stroke.
+    e.set_ink_hidden(true, 8.0);
+    assert_eq!(e.sink.wet.len(), fading);
+    e.set_ink_hidden(false, 8.0);
+    assert_eq!(e.sink.wet.len(), fading + 1);
+    e.pointer_up(2, 16.0);
+    assert_eq!(strokes(&e).len(), 1);
+}

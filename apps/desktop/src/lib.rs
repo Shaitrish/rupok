@@ -13,6 +13,7 @@ pub mod cloud_auth;
 pub mod display;
 pub mod files;
 pub mod geometry;
+pub mod ink_track;
 pub mod library;
 pub mod partner;
 pub mod present;
@@ -39,8 +40,10 @@ mod perf_cmd;
 #[cfg(feature = "app")]
 mod present_cmd;
 
-// The native wet-ink layer: Windows only, experimental (Settings → About →
-// Performance lab). Its commands exist everywhere and say so elsewhere.
+// The native ink layer: Windows only (Settings → About → Performance lab).
+// Its commands exist everywhere and say so elsewhere.
+#[cfg(all(feature = "app", windows))]
+mod digitiser;
 #[cfg(all(feature = "app", windows))]
 mod native_ink;
 #[cfg(feature = "app")]

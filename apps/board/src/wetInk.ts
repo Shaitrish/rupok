@@ -47,7 +47,7 @@ let requested = false;
 let trailFailed = false;
 
 /** Delegated ink trail state, for the latency overlay. "off": switched off
- * in Settings → About → Performance lab, or the native wet-ink layer leads. */
+ * in Settings → About → Performance lab, or the native ink layer leads. */
 export function trailState(): "on" | "available" | "unsupported" | "failed" | "off" {
   if (trailFailed) return "failed";
   if (!ink) return "unsupported";

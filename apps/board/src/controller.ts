@@ -9,7 +9,7 @@ import {
   setCamera, setCanRedo, setCanUndo, setItems, setPageIndex, setPages, setReplay, setSelection, setStats,
   setTitle, setRevision, guides, setGuides, items, prefs, setPrefs, showToast, tool, setTool, setEditingText, revision, setSavedRevision, color, setColor,
   editingText, selectionIds, setSelectionIds, setSelectionMeta, studentEntry, embedEntry, isView, setLessonOpened, mode, setModeSignal, modeConfig,
-  smartFamilies,
+  smartFamilies, sizes, width,
 } from "./state";
 import { type Mode, type ToolbarItem, hasTopBar, layoutPins } from "./modes";
 import { isClassic } from "./layout";
@@ -24,9 +24,9 @@ import { attachTrackpadPinch } from "./pinch";
 import * as inkSound from "./inkSound";
 import { pageKey, recallPage, rememberPage } from "./lastPage";
 import { autosaveLoad, autosaveStore, designDefaultLoad } from "./storage";
-import { graphicsAdapter, noteFrame, noteSamples, notePen } from "./inkLatency";
+import { dropPending, graphicsAdapter, noteFrame, noteSamples, notePen } from "./inkLatency";
 import { gov, markGpuStart, renderScale, resetAutoScale, startOnWebgl, tileSize } from "./perf";
-import { applyNativeInk, nativeInkDown, nativeInkRaw, nativeInkUp } from "./nativeInk";
+import { applyNativeInk, nativeInkDown, nativeInkMoved, nativeInkRaw, nativeInkState, nativeInkUp } from "./nativeInk";
 import { attachTrail, drawsInk, notePointerDown, notePointerUp, penBusy, predictedFor, setPointerKind, trailAfterMove } from "./wetInk";
 import { APP_NAME, FILE_EXT, LESSON_MIME } from "./brand";
 import { forgetLessonPath, openLessonFiles, openLessonInto, saveLessonBytes } from "./platform";
@@ -314,7 +314,7 @@ export class Controller {
   // ------------------------------------------------------------------ loop
 
   /** Apply the Performance lab settings (render scale, wet-ink layer, flat
-   * panels, native wet ink) now, without a reload. */
+   * panels, native ink) now, without a reload. */
   applyPerf() {
     resetAutoScale();
     document.documentElement.toggleAttribute("data-flat-panels", prefs().flatPanels);
@@ -404,6 +404,7 @@ export class Controller {
   sync(force: boolean) {
     const cam = this.board.camera();
     const key = cam.join(",");
+    if (key !== this.lastCam) nativeInkMoved();
     if (force || key !== this.lastCam) {
       this.lastCam = key;
       const [x, y, z] = cam;
@@ -463,6 +464,12 @@ export class Controller {
       else if (t === "text" || t === "stamp" || t === "voice" || t === "magic") this.board.select_json("[]");
     } else {
       this.board.set_tool(t === "shape" ? shapeToolName() : t);
+      // A colour or size picked with another tool went to that tool's style
+      // in the engine: the pen writes with what the dock shows.
+      if (t === "pen") {
+        this.board.set_color(color());
+        this.board.set_width(sizes().pen ?? width());
+      }
     }
   }
 
@@ -652,6 +659,12 @@ export class Controller {
       setPointerKind(e.pointerType);
       this.rect = null;
       const [x, y] = pos(e);
+      if (e.pointerType === "touch") this.fingers.add(e.pointerId);
+      else this.fingers.delete(e.pointerId);
+      // The hand landed before the pen: the engine drops what it began.
+      if (e.pointerType === "pen" && prefs().touchMode === "auto") {
+        for (const id of this.fingers) if (this.inking.has(id)) this.inking.set(id, false);
+      }
       this.inking.set(e.pointerId, drawsInk(e, x, y));
       this.board.pointer_down(e.pointerId, x, y, e.pressure, e.timeStamp, e.pointerType, e.button);
       // Smart repeat follows the stroke (samples only; it looks after pen-up).
@@ -661,8 +674,11 @@ export class Controller {
         const k = inkSound.kindForTool(tool(), this.inking.get(e.pointerId) ?? false);
         if (k) inkSound.down(e.pointerId, k, x, y, e.timeStamp);
       }
-      // Experimental: the Windows app's native layer draws this stroke wet.
-      if (this.inking.get(e.pointerId)) nativeInkDown(e, this.rootRect());
+      // The Windows app's native layer draws this stroke wet.
+      // A finger with another one down navigates, whatever the tool.
+      const inks = this.inking.get(e.pointerId) ?? false;
+      const others = [...this.inking].filter(([id, ink]) => id !== e.pointerId && (ink || e.pointerType === "touch"));
+      nativeInkDown(e, this.rootRect(), inks, inks && !others.length && !this.board.replay_state().length);
       e.preventDefault();
       this.armQuickMenu(e, x, y);
     });
@@ -679,17 +695,20 @@ export class Controller {
       const samples = c.length ? c : [e];
       this.board.pointer_move(e.pointerId, flat(samples), flat(predictedFor(e)));
       noteSamples(e, samples);
+      // No frame of the board shows these: they would wait for the pen-up's.
+      if (nativeInkState() === "drawing") dropPending();
       const [tx, ty] = pos(e);
       trailAfterMove(e, this.inking.get(e.pointerId) ?? false, tx, ty);
       inkSound.move(e.pointerId, tx, ty, e.timeStamp, e.pressure);
       repeatMove(e.pointerId, tx, ty);
       this.hover(e);
     });
-    // Raw samples, ahead of the frame: only the native wet-ink layer uses them.
+    // Raw samples, ahead of the frame: only the native ink layer uses them.
     el.addEventListener("pointerrawupdate", (e) => nativeInkRaw(e as PointerEvent));
     const released = (e: PointerEvent) => {
       inkSound.up(e.pointerId);
       this.inking.delete(e.pointerId);
+      this.fingers.delete(e.pointerId);
       nativeInkUp(e.pointerId);
       notePointerUp(e.pointerId);
       this.pointersDown = Math.max(0, this.pointersDown - 1);
@@ -724,6 +743,7 @@ export class Controller {
     this.openQuickMenu = (id: number) => {
       if (el.hasPointerCapture(id)) el.releasePointerCapture(id);
       this.inking.delete(id);
+      this.fingers.delete(id);
       nativeInkUp(id);
       notePointerUp(id);
       this.pointersDown = Math.max(0, this.pointersDown - 1);
@@ -831,6 +851,8 @@ export class Controller {
 
   /** Pointer ids whose press draws ink (for the OS ink trail). */
   private inking = new Map<number, boolean>();
+  /** Pointer ids that are touches (they are not reused while down). */
+  private fingers = new Set<number>();
   /** The board's client rect, read once per frame (cleared in the loop). */
   private rect: DOMRect | null = null;
   private rootRect(): DOMRect {

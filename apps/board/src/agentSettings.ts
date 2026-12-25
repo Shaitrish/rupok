@@ -36,7 +36,7 @@ export const AGENT_SETTINGS: readonly string[] = [
   "ai.progress", "ai.celebrate", "ai.sound", "ai.streamSolve",
   // Statistics overlay, and how the ink is drawn (sharpness, the wet-ink
   // layer, the OS ink trail, panel blur): all apply at once and undo cleanly.
-  // Not the renderer (a reload) or the native wet-ink prototype.
+  // Not the renderer (a reload) or native ink (a failure needs someone at the board).
   "about.stats", "about.renderScale", "about.wetLayer", "about.inkTrail", "about.flatPanels",
 ];
 

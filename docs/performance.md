@@ -461,8 +461,12 @@ Write for a few seconds; it updates every second.
 - **OS ink trail**: `on` means Windows is drawing the trail ahead of our frames.
   `ready` means it starts on the first stroke. `not on this system` outside
   Windows; `off` when switched off in the Performance lab or while the
-  native wet-ink layer leads.
-- **Native wet ink** (Windows app): `off`, `ready`, `drawing` or `failed`.
+  native ink layer leads.
+- While native ink draws, **Pen → frame** and **Frames while writing** have
+  nothing to measure: the browser draws no frames for the stroke.
+- **Native ink** (Windows app): `off`, `starting`, `ready`, `drawing` or
+  `failed`, and where the last stroke's samples came from (`digitiser` or
+  `browser`).
 - **Renderer** and the graphics adapter. Red "Software rendering" (SwiftShader,
   Microsoft Basic Render Driver, WARP, llvmpipe) means no GPU: everything will
   lag. Update the graphics driver; Settings → About → Graphics shows the same.
@@ -489,46 +493,76 @@ measures drawing and presenting, not the digitiser, the OS or the browser's
 event delivery, and it cannot use the native layer; the hand-written runs
 cover those. The lesson is saved to memory first and loaded back after.
 
-## Native wet ink
+## Native ink
 
-A prototype, in the Windows app, **off by default** (Settings → About →
-Performance lab → Native wet ink). It exists to answer one question on a
-real board: is the browser's frame pipeline still what the teacher feels
-once the web path draws a tenth of the screen?
+On in the Windows app (Settings → About → Performance lab → Native ink): the
+stroke being written is drawn by the app itself, not by the browser.
 
-How it works (`apps/desktop/src/native_ink.rs`, `apps/board/src/nativeInk.ts`):
+**Why.** Filmed at 60 fps on an 86-inch 4K Windows board (December 2026, one
+stroke of each read frame by frame, both on the same board: Note 3's overlay
+pen drew on top of Rupok), the ink reached the place where the pen had been:
 
-- A transparent, click-through window owned by the board window, over its
-  client area, with a DirectComposition surface drawn by Direct2D. It is
-  shown only while a stroke is being written.
-- Input stays with the webview (the window never takes a pointer), so every
-  tool, gesture and palm rule works as before. The board forwards each pen
-  sample from `pointerrawupdate`, which fires when the browser receives it,
-  not at the next frame.
-- Each batch of samples redraws only the rectangle around its new
-  segments; DWM recomposes that rectangle. Nothing in it scales with the
-  screen, and nothing waits for the webview's GPU work.
+| | Behind the pen |
+|---|---|
+| Rupok v0.2.14, in the browser | about 110 to 125 ms |
+| Note 3 | about 65 to 75 ms |
+
+The digitiser, DWM and the panel are in both numbers. The 50 ms between them
+is the browser: Windows' pointer message to the browser process, to the page,
+the page's frame, its GPU work, its compositor.
+
+**How it works** (`apps/desktop/src/native_ink.rs`, `digitiser.rs`,
+`ink_track.rs`; the board's side is `apps/board/src/nativeInk.ts`):
+
+- A thread of its own, above normal priority, reads the touch screen's and
+  pen's reports as raw HID input. Raw input is a second copy: the webview
+  gets every pointer event as before, so tools, gestures and palm rules work
+  as they did.
+- The board announces a press that writes. The thread matches it with the
+  digitiser contact pressed at that place and draws the contact's whole path
+  since the press, then every report as it arrives.
+- The line is made by `rupok_ink::StrokeBuilder` with the board's own
+  smoothing, pressure curve and zoom, so at the hand-off it is the line the
+  board draws.
+- The ink is drawn up to 20 ms ahead of the newest report
+  (`ink_track::ahead`), less when the pen slows down or turns, and drawn again
+  with every report. Only the wet end is predicted: nothing predicted is ever
+  stored, and it is gone at the lift.
+- Each batch redraws the rectangle around what changed with Direct2D, in a
+  DirectComposition virtual surface of a transparent, click-through window
+  owned by the board window. DWM shows it at its next refresh. Tiles without
+  ink do not exist, so between strokes there is nothing to blend.
+- The browser's samples check the digitiser's. When they do not lie on the
+  contact's path, or no contact matched (a mouse, a board that reports itself
+  as a mouse, a digitiser that cannot be read), the stroke follows the
+  browser's samples: still outside the page's frame, still predicted. After
+  three strokes that left their contact this way raw input is ignored until
+  the layer starts again (Native ink off and on, or the app restarted).
 - The engine receives every sample as always and builds the stroke; the
-  renderer just does not draw it wet (`Board.set_wet_hidden`). At pen-up
-  the dry stroke appears in the board's own frame, and two frames later the
+  engine just does not draw it wet (`Board.set_wet_hidden`; laser, fading ink
+  and the AI's line still show). At pen-up the
+  dry stroke appears in the board's own frame, and two frames later the
   native copy is removed. Ink kept on the page is clipped to the page.
-- It fails safe: any error from the native side destroys the layer, tells
-  the board, and the board draws wet ink itself again for the rest of the
-  session.
+- It fails safe: any error destroys the layer and the board draws wet ink
+  itself again. The board tries the layer again three times (a graphics
+  driver that restarted, a computer that slept); a stroke that goes well
+  gives it all three again.
 
-Known limits of the prototype: a plain solid line, so only the pen and
-ballpoint styles in an opaque colour use it; the raw pen samples, so the
-board's smoothing shows as a small settle at the hand-off; one pen at a
-time; hold-to-snap shapes show at pen-up; it has compiled on Windows in CI
-and has **not been run on Windows** by us.
+The performance overlay's **Native ink** row says `drawing` while it works and
+where the last stroke came from: `digitiser` (the direct path) or `browser`.
 
-What decides its future is the board test: if the web path with the wet
-tile holds the display's rate with Pen → frame under ~20 ms, the native
-layer stays a prototype (two renderers that must look identical is the
-cost that produced the pen-up bugs above). If the board is still behind
-with small frames at 60 fps, or cannot reach 60, the native layer is the
-way, and the next steps are: the engine's smoothed points instead of raw
-samples, the brush radii from `rupok_ink`, and then the styles.
+**Known limits.** The pen and ballpoint styles in an opaque colour; other
+styles, every stroke while Smart shapes is set to hold to snap, two hands
+writing at the same time, and the rest of a stroke during which the page
+moves are drawn by the board. **Sharing or recording only the Rupok window** (not the
+whole screen) can leave out the native layer, which is a window of its own:
+viewers then see each stroke when the pen lifts. Share the whole screen, or
+switch Native ink off. While a stroke crosses the dock, its wet ink is over the
+dock. The draw-over-any-app window still draws in the browser.
+
+**Not measured yet:** this build on a real board. The model says one to two
+refreshes behind the pen before prediction; [the board test](board-test.md)
+and a film like the one above decide.
 
 ## WebKitGTK notes (the Linux app)
 

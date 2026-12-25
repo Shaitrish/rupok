@@ -165,8 +165,6 @@ pub struct InkRenderer {
     appended_since_sort: usize,
 
     wet: Vec<InkVertex>,
-    /// The wet ink is shown by something else (a native layer): not drawn.
-    wet_hidden: bool,
     wet_buf: wgpu::Buffer,
     wet_cap: usize,
 
@@ -751,7 +749,6 @@ impl InkRenderer {
             next_depth: 0,
             appended_since_sort: 0,
             wet: Vec::new(),
-            wet_hidden: false,
             wet_buf,
             wet_cap,
             layer: None,
@@ -1020,13 +1017,7 @@ impl InkRenderer {
 
     /// Whether there is wet ink to draw.
     pub fn has_wet(&self) -> bool {
-        !self.wet_hidden && self.wet.len() > 3
-    }
-
-    /// Stop (or resume) drawing the wet ink while something else shows it:
-    /// the native wet-ink layer of the Windows app. The strokes are kept.
-    pub fn set_wet_hidden(&mut self, hidden: bool) {
-        self.wet_hidden = hidden;
+        self.wet.len() > 3
     }
 
     /// Whether a frame must be drawn for this view (everything in one

@@ -1,5 +1,5 @@
 // Where the partner panel covers the board, in CSS px of the window, or null.
-// A plain variable, no imports: the native wet-ink layer (nativeInk.ts) reads
+// A plain variable, no imports: the native ink layer (nativeInk.ts) reads
 // it on pen-down to keep a stroke's wet ink off the panel, which on desktop is
 // a separate webview the layer would otherwise draw over.
 
