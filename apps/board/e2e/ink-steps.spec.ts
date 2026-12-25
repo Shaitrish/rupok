@@ -109,7 +109,13 @@ test("ink goes with what a step replaces, and is back with it", async ({ page })
   // Keep on every step: named, in the bar of the selected ink.
   await back.click();
   await expect.poll(now).toBe(6);
-  await op(page, { op: "select_items", item_ids: [item_ids[0]] });
+  await page.getByRole("button", { name: "Select & move" }).click();
+  const f = (await page.locator(".page-frame").first().boundingBox())!;
+  const [first, ...rest] = ring(760, 520, 270, 155).map(([x, y]) => [f.x + (x / 1920) * f.width, f.y + (y / 1920) * f.width] as const);
+  await page.mouse.move(...first);
+  await page.mouse.down();
+  for (const p of rest) await page.mouse.move(...p);
+  await page.mouse.up();
   const keep = page.getByRole("button", { name: "Keep on every step" });
   await keep.click();
   await expect(keep).toHaveAttribute("aria-pressed", "true");
