@@ -8,7 +8,11 @@ import type { Controller } from "./controller";
 import { type Mark, goners, marksOf, questions } from "./inkSteps";
 import { type DomItem, isView } from "./state";
 
-interface Ask { id: string; from: number; to: number; marks: Mark[]; frame: { w: number; h: number } }
+interface Ask {
+  id: string; from: number; to: number; marks: Mark[]; frame: { w: number; h: number };
+  /** What waits for the first answer, or for none. */
+  first?: () => void;
+}
 
 /** A frame that says nothing this long will not: ink held for it goes. */
 const PATIENCE_MS = 1000;
@@ -19,18 +23,29 @@ export class ObjectInk {
 
   constructor(private c: Controller, private post: (id: string, msg: Record<string, unknown>) => void) {}
 
-  /** Call before the object gets its new step; run the result after it has. */
-  before(o: DomItem, from: number, to: number): () => void {
-    if (isView() || from === to) return () => {};
+  /** Call before the object gets its new step; run the result after it has.
+   * `then` runs when the frame has said what it knows. */
+  before(o: DomItem, from: number, to: number, then?: () => void): () => void {
+    const nothing = () => then?.();
+    if (isView() || from === to) return nothing;
     const marks = marksOf(JSON.parse(this.c.board.ink_marks_json(32)));
-    if (!marks.length) return () => {};
+    if (!marks.length) return nothing;
     // Going back, ink made since is off by default: not before we know.
     if (to < from) this.c.board.hold_ink();
     const ask = ++this.last;
-    this.asks.set(ask, { id: o.id, from, to, marks, frame: { w: o.w, h: o.h } });
+    const a: Ask = { id: o.id, from, to, marks, frame: { w: o.w, h: o.h } };
+    a.first = () => {
+      a.first = undefined;
+      then?.();
+    };
+    this.asks.set(ask, a);
     this.asks.delete(ask - 8);
     this.post(o.id, { type: "ink", marks: questions(marks, o) });
-    setTimeout(() => { if (this.asks.has(ask)) this.c.board.step_ink(o.id, from, to, [], []); }, PATIENCE_MS);
+    setTimeout(() => {
+      if (!a.first) return;
+      if (ask === this.last) this.c.board.step_ink(o.id, from, to, [], []);
+      a.first();
+    }, PATIENCE_MS);
     return () => this.post(o.id, { type: "ink", ask });
   }
 
@@ -42,5 +57,6 @@ export class ObjectInk {
     const gone = goners(a.marks, msg.fates, a.frame);
     const ids = (on: boolean) => a.marks.filter((_, i) => gone[i] === on).flatMap((m) => m.ids);
     this.c.board.step_ink(id, a.from, a.to, ids(true), ids(false));
+    a.first?.();
   }
 }

@@ -90,14 +90,21 @@ test("ink goes with what a step replaces, and is back with it", async ({ page })
   await next.click();
   await expect.poll(shown).toBe(kept);
 
-  // New ink on the picture is of this step only.
-  await op(page, { op: "draw_stroke", points: ring(1000, 600, 200, 120), color: "#ff00ff" });
+  // New ink on the picture is of this step only; on empty slide it stays.
+  await op(page, { op: "draw_stroke", strokes: [{ points: ring(1000, 600, 200, 120), color: "#ff00ff" }, { points: [[1700, 100], [1800, 110]], color: "#0000ff" }] });
   const now = async () => (await op(page, { op: "get_page" })).items.filter((i: any) => i.kind === "stroke" && !i.hidden).length;
-  expect(await now()).toBe(4);
+  expect(await now()).toBe(5);
   await back.click();
-  await expect.poll(now).toBe(6);
+  await expect.poll(now).toBe(7);
   await next.click();
-  await expect.poll(now).toBe(4);
+  await expect.poll(now).toBe(5);
+  await pager.getByRole("button", { name: "Start slide again", exact: true }).click();
+  await expect.poll(now).toBe(7);
+  await page.waitForTimeout(1200);
+  expect(await now()).toBe(7);
+  await expect(frame.getByText("Camera")).toBeVisible();
+  await next.click();
+  await expect.poll(now).toBe(5);
 
   // A page per step: each with its own ink.
   const pdf = await op(page, { op: "export_pdf", steps: "each" });
@@ -105,10 +112,13 @@ test("ink goes with what a step replaces, and is back with it", async ({ page })
   expect(pages).toHaveLength(3);
   const has = (s: string) => ["1.000 0.000 0.000 rg", "0.000 1.000 0.000 rg", "1.000 0.000 1.000 rg"].map((c) => s.includes(c));
   expect(pages.map(has).slice(0, 2)).toEqual([[true, true, false], [false, true, true]]);
+  const done = await op(page, { op: "export_pdf" });
+  const finished = (await PDFDocument.load(Buffer.from(done.pdf_base64, "base64"))).getPages().map((p) => painted(p.node));
+  expect(finished.map((s) => has(s).slice(0, 2))).toEqual([[false, true]]); // without what a step took away
 
   // Keep on every step: named, in the bar of the selected ink.
   await back.click();
-  await expect.poll(now).toBe(6);
+  await expect.poll(now).toBe(7);
   await page.getByRole("button", { name: "Select & move" }).click();
   const f = (await page.locator(".page-frame").first().boundingBox())!;
   const [first, ...rest] = ring(760, 520, 270, 155).map(([x, y]) => [f.x + (x / 1920) * f.width, f.y + (y / 1920) * f.width] as const);

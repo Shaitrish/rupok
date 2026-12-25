@@ -376,24 +376,30 @@ export class ObjectHost {
     for (const f of this.frames.values()) if (f.ready) this.post(f, { type: "theme", theme: t });
   }
 
-  setStep(id: string, step: number) {
+  setStep(id: string, step: number, then?: () => void) {
     const f = this.frames.get(id);
     const max = f ? this.stepsOf(f.item) : 500;
     const s = Math.max(0, Math.min(max, step | 0));
     const from = f?.item.step ?? 0;
     const change = () => this.c.board.set_object_step(id, s);
-    if (!f) return change();
-    if (f.ready) this.toStep(f, from, s, change);
-    else change();
+    if (!f) {
+      change();
+      return then?.();
+    }
+    if (f.ready) this.toStep(f, from, s, change, then);
+    else {
+      change();
+      then?.();
+    }
     f.item = { ...f.item, step: s };
   }
 
   /** Show a frame its new step, and find out what that does to the ink. */
-  private toStep(f: Frame, from: number, to: number, change?: () => void) {
-    const then = this.ink.before(f.item, from, to);
+  private toStep(f: Frame, from: number, to: number, change?: () => void, then?: () => void) {
+    const ask = this.ink.before(f.item, from, to, then);
     change?.();
     this.post(f, { type: "step", step: to });
-    then();
+    ask();
   }
 
   /** Start the page's objects again (or one of them): build steps back to 0,
@@ -402,10 +408,9 @@ export class ObjectHost {
    * in the engine if a page with several ever needs a single Ctrl+Z. */
   startAgain(only?: string) {
     for (const it of items.filter((i) => i.kind === "object" && (!only || i.id === only))) {
-      const f = this.frames.get(it.id);
-      if (f) f.ready = false; // step 0 is for the new document only
-      if ((it.step ?? 0) > 0) this.setStep(it.id, 0);
-      this.reload(it.id);
+      // The old document says which ink is on step 0 too, then goes.
+      if ((it.step ?? 0) > 0) this.setStep(it.id, 0, () => this.reload(it.id));
+      else this.reload(it.id);
     }
   }
 

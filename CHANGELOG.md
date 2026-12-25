@@ -44,7 +44,8 @@ notes come after each list. Downloads are on
   mark whatever changes, select it and tap **Keep on every step**. A PDF with a
   page per step shows each step with its own writing.
 - **Start this slide again:** the ↻ button beside Back hides everything the
-  slide revealed and plays its entrance animation again. Your writing stays.
+  slide revealed and plays its entrance animation again. Your writing is kept,
+  and comes back with its step.
 - **Nothing about the AI on your board:** the "AI chat" and "Solve what I
   select" labels in Teach are gone. Ask AI brings the chat back, and Solve this
   is in the bar you get when you select something. You see a note only when the
