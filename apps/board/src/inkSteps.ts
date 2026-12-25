@@ -17,7 +17,7 @@ const NEAR = 40;
  * slide each way is work of its own, and stays. */
 const NOTE = 1 / 3;
 /** Points asked about, at most: a busy slide on a slow board. */
-const MAX_POINTS = 900;
+const MAX_POINTS = 400;
 
 /** The strokes from `Board.ink_marks_json`, with groups made one. */
 export function marksOf(strokes: { id: string; group: string | null; pts: number[] }[]): Mark[] {

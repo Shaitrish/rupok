@@ -10,8 +10,8 @@ import { type DomItem, isView } from "./state";
 
 interface Ask { id: string; from: number; to: number; marks: Mark[]; frame: { w: number; h: number } }
 
-/** A frame that says nothing this long is busy: the ink stops waiting. */
-const PATIENCE_MS = 400;
+/** A frame that says nothing this long will not: ink held for it goes. */
+const PATIENCE_MS = 1000;
 
 export class ObjectInk {
   private asks = new Map<number, Ask>();

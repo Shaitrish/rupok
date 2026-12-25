@@ -37,55 +37,54 @@
     const sheet = new CSSStyleSheet();
     sheet.replaceSync("*{pointer-events:auto!important}");
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
-    const styles = new Map(), shown = new Map(), lines = new Map();
-    const style = (el) => {
-      let s = styles.get(el);
-      if (!s) styles.set(el, (s = getComputedStyle(el)));
-      return s;
-    };
+    const shown = new Map();
     const opacity = (el) => {
       if (!el) return 1;
       let o = shown.get(el);
-      if (o === undefined) shown.set(el, (o = Number(style(el).opacity) * opacity(el.parentElement)));
+      if (o === undefined) shown.set(el, (o = Number(getComputedStyle(el).opacity) * opacity(el.parentElement)));
       return o;
     };
     const range = document.createRange();
     /** The element's own words, each with where its lines are. */
     const words = (el) => {
-      let w = lines.get(el);
-      if (!w) {
-        w = [];
-        for (const n of el.childNodes) {
-          if (n.nodeType !== 3 || !n.data.trim()) continue;
-          range.selectNodeContents(n);
-          w.push({ text: n.data.trim().replace(/\s+/g, " "), rects: [...range.getClientRects()] });
-        }
-        lines.set(el, w);
+      const out = [];
+      const s = getComputedStyle(el);
+      if (alpha(s.color) < FAINT && s.webkitBackgroundClip !== "text") return out;
+      for (const n of el.childNodes) {
+        if (n.nodeType !== 3 || !n.data.trim()) continue;
+        range.selectNodeContents(n);
+        const thing = { el, key: `t:${n.data.trim().replace(/\s+/g, " ")}`, solid: true };
+        for (const r of range.getClientRects()) out.push([r.left - 6, r.top - 6, r.right + 6, r.bottom + 6, thing]);
       }
-      return w;
+      return out;
     };
     const area = innerWidth * innerHeight;
-    const thing = (el, x, y) => {
-      if (opacity(el) < FAINT) return null;
-      const s = style(el);
-      if (alpha(s.color) >= FAINT || s.webkitBackgroundClip === "text") {
-        const w = words(el).find((n) => n.rects.some((r) => x > r.left - 6 && x < r.right + 6 && y > r.top - 6 && y < r.bottom + 6));
-        if (w) return { el, key: `t:${w.text}`, solid: true };
-      }
+    /** What the element is without its words: a picture, a drawing, a box. */
+    const body = (el) => {
       const tag = el.localName;
       if (/^(img|image|video|canvas|input|textarea|select|progress|meter)$/.test(tag)) {
         return { el, key: `${tag}:${el.currentSrc || el.getAttribute("href") || el.getAttribute("src") || idOf(el)}`, solid: true };
       }
       if (el.ownerSVGElement) return tag === "svg" || tag === "g" ? null : { el, key: `s:${tag}:${el.getAttribute("d") || idOf(el)}`, solid: true };
+      const s = getComputedStyle(el);
       const bg = alpha(s.backgroundColor), pic = s.backgroundImage !== "none";
       const edge = ["Top", "Right", "Bottom", "Left"].some((d) => parseFloat(s[`border${d}Width`]) > 0 && alpha(s[`border${d}Color`]) >= FAINT);
       if (bg < FAINT && !pic && !edge) return null;
       const r = el.getBoundingClientRect();
-      const big = r.width * r.height > area * GROUND;
-      const url = /url\(/.test(s.backgroundImage);
       // The slide's own colour changing is not something arriving.
-      if (r.width * r.height > area * 0.9 && !url) return null;
-      return { el, key: `p:${s.backgroundColor}:${s.backgroundImage}:${Math.round(r.width / 16)}x${Math.round(r.height / 16)}`, solid: bg > 0.5 || pic, big };
+      if (r.width * r.height > area * 0.9 && !/url\(/.test(s.backgroundImage)) return null;
+      return {
+        el, solid: bg > 0.5 || pic, big: r.width * r.height > area * GROUND,
+        key: `p:${s.backgroundColor}:${s.backgroundImage}:${Math.round(r.width / 16)}x${Math.round(r.height / 16)}`,
+      };
+    };
+    // Each element is worked out once, however many points are on it.
+    const known = new Map();
+    const thing = (el, x, y) => {
+      let k = known.get(el);
+      if (!k) known.set(el, (k = opacity(el) < FAINT ? { words: [], body: null } : { words: words(el), body: body(el) }));
+      const w = k.words.find((r) => x > r[0] && y > r[1] && x < r[2] && y < r[3]);
+      return w ? w[4] : k.body;
     };
     try {
       return marks.map((pts) => {
