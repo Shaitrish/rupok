@@ -3,7 +3,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { BRUSH, EMPTY, GONE, STAY, goners, inkShows, lookAt, marksOf, questions } from "../src/inkSteps.ts";
+import { EMPTY, GONE, STAY, goners, inkShows, lookAt, marksOf, questions } from "../src/inkSteps.ts";
 
 const slide = { w: 1920, h: 1080 };
 const line = (...pts: number[]) => pts;
@@ -43,9 +43,10 @@ test("the number and the arrow go with the circle; what stands alone stays", () 
     mark("alone", line(1500, 900, 1600, 900)),
   ]);
   assert.deepEqual(goners(marks, [GONE, EMPTY, EMPTY, EMPTY], slide), [true, true, true, false]);
-  // The number touches the words beside it; a circle has little in it.
-  assert.deepEqual(goners(marks, [GONE, EMPTY, BRUSH, EMPTY], slide), [true, true, true, false]);
-  assert.deepEqual(goners(marks, [BRUSH, GONE, EMPTY, BRUSH], slide), [false, true, true, false]);
+  // The number is half over the words beside it; a circle has little in it.
+  assert.deepEqual(goners(marks, [GONE, EMPTY, 0.5, EMPTY], slide), [true, true, true, false]);
+  assert.deepEqual(goners(marks, [0.1, GONE, EMPTY, 0.5], slide), [false, true, true, false]);
+  assert.deepEqual(goners(marks, [GONE, EMPTY, 0.9, EMPTY], slide), [true, true, false, false]);
   assert.deepEqual(goners(marks, [STAY, EMPTY, EMPTY, EMPTY], slide), [false, false, false, false]);
 });
 
@@ -55,6 +56,13 @@ test("a note between two marks follows the nearer; a page of writing is its own"
   assert.deepEqual(goners(near, [STAY, GONE, EMPTY], slide), [false, true, false]);
   const long = marksOf([mark("gone", line(100, 100, 200, 100)), mark("work", line(210, 100, 1100, 100))]);
   assert.deepEqual(goners(long, [GONE, EMPTY], slide), [true, false]);
+});
+
+test("a Bangla 1 is a small loop, not a circle round the words it is half over", () => {
+  const one = [960, 250, 945, 290, 965, 320, 990, 290, 960, 262, 940, 240, 985, 235];
+  const marks = marksOf([mark("circle", circle(1160, 300, 130)), mark("one", one)]);
+  assert.deepEqual(goners(marks, [GONE, 0.4], slide), [true, true]);
+  assert.deepEqual(goners(marks, [GONE, 0.9], slide), [true, false]);
 });
 
 test("a frame that answers nonsense hides nothing", () => {

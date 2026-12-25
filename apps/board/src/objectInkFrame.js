@@ -12,7 +12,7 @@
   const FAINT = 0.1;
   /** Another look, for steps that are animated or built by a script. */
   const SETTLED_MS = 900;
-  const EMPTY = 0, STAY = 1, GONE = 2, BRUSH = 3;
+  const EMPTY = 0, STAY = 1, GONE = 2;
 
   /** A canvas has nothing to compare but itself. */
   const ids = new WeakMap();
@@ -136,7 +136,7 @@
       const n = [0, 0, 0];
       points.forEach((was, j) => { n[fate(was, now[i][j])]++; });
       if (n[GONE] > n[STAY] && n[GONE] >= points.length * 0.08) return GONE;
-      return n[STAY] ? (n[STAY] * 3 < points.length ? BRUSH : STAY) : EMPTY;
+      return n[STAY] / Math.max(1, points.length); // how much of it is on what stays
     });
     board.postMessage({ rupok: 1, type: "ink", ask: m.ask, fates }, "*");
   }
