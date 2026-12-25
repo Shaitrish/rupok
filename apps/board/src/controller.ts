@@ -28,7 +28,7 @@ import { autosaveLoad, autosaveStore, designDefaultLoad } from "./storage";
 import { graphicsAdapter, noteFrame, noteSamples, notePen } from "./inkLatency";
 import { gov, markGpuStart, renderScale, resetAutoScale, startOnWebgl, tileSize } from "./perf";
 import { applyNativeInk, nativeInkDown, nativeInkRaw, nativeInkUp } from "./nativeInk";
-import { attachTrail, drawsInk, noteMove, notePointerDown, notePointerUp, penBusy, predictedFor, setPointerKind, trailAfterMove } from "./wetInk";
+import { attachTrail, boardBusy, drawsInk, noteMove, notePointerDown, notePointerUp, penBusy, predictedFor, setPointerKind, trailAfterMove } from "./wetInk";
 import { APP_NAME, FILE_EXT, LESSON_MIME } from "./brand";
 import { forgetLessonPath, openLessonFiles, openLessonInto, saveLessonBytes } from "./platform";
 import { attachMedia, fileKind, insertFile as insertMediaOrModel, mediaKey } from "./media/media";
@@ -162,7 +162,7 @@ export class Controller {
     setSavedRevision(this.board.revision());
     this.loop();
     if (!studentEntry) {
-      setInterval(autosaveTick(() => this.autosave(), penBusy, () => performance.now() - this.lastAutosave), AUTOSAVE_LOOK_MS);
+      setInterval(autosaveTick(() => this.autosave(), boardBusy, () => performance.now() - this.lastAutosave), AUTOSAVE_LOOK_MS);
       window.addEventListener("beforeunload", () => this.autosave());
     }
     // Clicking into a Smart Object to use it dismisses the selection frame.
