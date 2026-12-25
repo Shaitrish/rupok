@@ -11,6 +11,7 @@ import inkFrameSource from "./objectInkFrame.js?raw";
 import { ObjectText } from "./objectText";
 import textFrameSource from "./objectTextFrame.js?raw";
 import { type DomItem, isView, items, pageIndex, pages, setActiveObject, showToast, setTool } from "./state";
+import { noteMove } from "./wetInk";
 
 /** Theme for objects. Objects sit on the slide, so they follow the *page*
  * colour: a white page gets a light object, a chalkboard or blackboard page a
@@ -396,6 +397,7 @@ export class ObjectHost {
 
   /** Show a frame its new step, and find out what that does to the ink. */
   private toStep(f: Frame, from: number, to: number, change?: () => void, then?: () => void) {
+    noteMove();
     const ask = this.ink.before(f.item, from, to, then);
     change?.();
     this.post(f, { type: "step", step: to });

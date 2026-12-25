@@ -5,6 +5,21 @@ notes come after each list. Downloads are on
 [rupok.app/download](https://rupok.app/download/) and on
 [GitHub Releases](https://github.com/Shaitrish/rupok/releases).
 
+## Unreleased
+
+### For teachers
+
+- **Big lessons are fast again.** A lesson with many Smart Object slides could
+  make the board slow for minutes: steps came late and the computer worked hard
+  and filled its memory. The board was saving the lesson over and over. It now
+  saves once, in a pause after your last step.
+
+### For developers
+
+- Autosave never starts while the last one is still being stored
+  (`autosaveTick.ts`). Build steps and page changes hold off autosave and the
+  slide pictures in the Pages panel, as the pen does.
+
 ## v0.2.15 (25 December 2026)
 
 ### For teachers

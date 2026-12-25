@@ -23,11 +23,12 @@ import { ObjectHost } from "./objects";
 import { attachTrackpadPinch } from "./pinch";
 import * as inkSound from "./inkSound";
 import { pageKey, recallPage, rememberPage } from "./lastPage";
+import { AUTOSAVE_LOOK_MS, autosaveTick } from "./autosaveTick";
 import { autosaveLoad, autosaveStore, designDefaultLoad } from "./storage";
 import { graphicsAdapter, noteFrame, noteSamples, notePen } from "./inkLatency";
 import { gov, markGpuStart, renderScale, resetAutoScale, startOnWebgl, tileSize } from "./perf";
 import { applyNativeInk, nativeInkDown, nativeInkRaw, nativeInkUp } from "./nativeInk";
-import { attachTrail, drawsInk, notePointerDown, notePointerUp, penBusy, predictedFor, setPointerKind, trailAfterMove } from "./wetInk";
+import { attachTrail, drawsInk, noteMove, notePointerDown, notePointerUp, penBusy, predictedFor, setPointerKind, trailAfterMove } from "./wetInk";
 import { APP_NAME, FILE_EXT, LESSON_MIME } from "./brand";
 import { forgetLessonPath, openLessonFiles, openLessonInto, saveLessonBytes } from "./platform";
 import { attachMedia, fileKind, insertFile as insertMediaOrModel, mediaKey } from "./media/media";
@@ -161,15 +162,7 @@ export class Controller {
     setSavedRevision(this.board.revision());
     this.loop();
     if (!studentEntry) {
-      // Never mid-stroke: a save serialises the whole lesson (tens to
-      // hundreds of ms on a big one) and would also delay the next stroke's
-      // first frame. Wait for a 1 s pause in the writing; after 30 s without
-      // a save, a 0.4 s pause (longer than the gaps between strokes of a
-      // word) will do; after 2 min, any gap (docs/performance.md).
-      setInterval(() => {
-        const due = performance.now() - this.lastAutosave;
-        if (!penBusy(due > 120000 ? 0 : due > 30000 ? 400 : 1000)) void this.autosave();
-      }, 250);
+      setInterval(autosaveTick(() => this.autosave(), penBusy, () => performance.now() - this.lastAutosave), AUTOSAVE_LOOK_MS);
       window.addEventListener("beforeunload", () => this.autosave());
     }
     // Clicking into a Smart Object to use it dismisses the selection frame.
@@ -415,6 +408,7 @@ export class Controller {
     if (force || rev !== this.lastRev) {
       // A page change refits in the engine: remember Teach's fitted camera.
       if (mode() === "teach" && this.board.page_index() !== this.lastPage) this.fitCam = key;
+      if (this.board.page_index() !== this.lastPage) noteMove();
       this.lastPage = this.board.page_index();
       this.lastRev = rev;
       setRevision(rev);
