@@ -346,7 +346,9 @@ The SDK answers automatically; authors do nothing:
    `preserveDrawingBuffer`.
 2. It clones the document, freezes form values, replaces each canvas with an
    image of its copy, inlines images it can read, removes scripts and
-   frames, and draws the clone through an SVG `<foreignObject>`.
+   frames, and draws the clone through an SVG `<foreignObject>`. Finite CSS
+   animations of up to 3 s are finished first; longer ones are drawn as they
+   stand. `rem` units and `:root` rules follow the object's own root element.
    Stylesheets and fonts loaded from other URLs (including `rupoklib://`) do
    not load inside an SVG image, so inline styles and inline SVG render best.
 3. If the browser refuses that picture (a tainted canvas, no

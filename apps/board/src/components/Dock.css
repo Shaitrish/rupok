@@ -91,6 +91,19 @@
 .dock-shell.vertical .dock-steps, .dock-shell.vertical .viewer-count { min-width: 0; padding: 4px 0; font-size: 12px; }
 .dock-shell.teach .viewer-count { min-width: 56px; font-size: 13px; }
 
+/* The page's build steps under its number: a dot each, a gap between objects;
+ * a bar when there are too many. Next is mint while it has a step to show. */
+button.viewer-count { display: inline-grid; place-content: center; justify-items: center; gap: 5px; }
+.step-dots { --dot: 6px; display: flex; gap: 8px; }
+.step-dots > span { display: flex; gap: 3px; }
+.step-dots i { display: block; width: var(--dot); height: var(--dot); border-radius: var(--dot); box-shadow: inset 0 0 0 1.5px var(--text-3); transition: background-color 160ms var(--ease), box-shadow 160ms var(--ease); }
+.step-dots i.on { background: var(--accent-11); box-shadow: none; }
+.step-dots .step-bar { width: 48px; border-radius: var(--dot); background: var(--gray-a5); overflow: hidden; }
+.step-bar i { background: var(--accent-11); box-shadow: none; transition: width 160ms var(--ease); }
+.dock-shell.vertical .step-dots .step-bar { width: 32px; }
+:is(.dock-shell, .island) .dock-next.reveals { background: var(--accent-9); color: var(--accent-contrast); }
+:is(.dock-shell, .island) .dock-next.reveals:hover { background: var(--accent-10); }
+
 /* Contextual sections open and close by animating their width (height when vertical). */
 .dock-reveal {
   display: grid; grid-template-columns: 0fr; opacity: 0; flex: none;

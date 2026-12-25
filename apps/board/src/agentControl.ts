@@ -12,6 +12,7 @@
 import type { Controller } from "./controller";
 import { type DockGroup, ISLAND_PLACES, type Mode, type ToolbarItem, DEFAULT_MODES, DOCK_PRESETS, TOOLBAR_ITEMS, CORE_TOOLS, SHAPES_PIN, dockWarnings, sanitizeMode, type DockConfig } from "./modes";
 import { type Prefs, isView, mode, savedModeConfig, pages, prefs, setColor, setHlColor, setPrefs, setSizes, showToast, sizes, title, tool, type Tool } from "./state";
+import { nextFrame } from "./objectSnapshot";
 import { celebrate, type CelebrateKind, freshStamps } from "./stamps";
 import { agentSettings, setAgentSetting } from "./agentSettings";
 import { applyPreset, placeable, resetIslands, saveDock, savePreset, savedPresets } from "./components/DockEditor";
@@ -52,7 +53,7 @@ export interface BoardOpResult {
 
 /** Ops this module handles (the rest go to the core's `live_apply`). */
 export const BOARD_OPS = new Set([
-  "set_mode", "zoom_to", "fit_page", "start_replay", "stop_replay", "celebrate", "set_tool", "undo", "tidy_shapes", "export_pdf",
+  "set_mode", "zoom_to", "fit_page", "start_replay", "stop_replay", "celebrate", "set_tool", "undo", "tidy_shapes", "edit_image", "export_pdf",
   "library_list", "library_open", "library_create_lesson", "library_move", "library_rename", "library_trash",
   "get_settings", "set_setting", "get_dock_layout", "set_dock_layout", "list_dock_items", "save_dock_preset", "apply_dock_preset",
   "swap_islands", "move_island", "show_pages_panel", "open_partner_panel", "close_partner_panel", "set_float_mode",
@@ -158,6 +159,11 @@ export async function runBoardOp(c: Controller, op: any, agent: string, lastAgen
       if (!made) fail("nothing there reads as a shape: pass item_ids of the strokes of a rough box, circle, triangle, line or arrow (get_current_page lists them), or ask the teacher to select it");
       return { result: { shapes: made, page: c.board.page_index() + 1 }, changed: true };
     }
+    case "edit_image": {
+      // The board draws the finished picture, then the core writes it (pictures.ts).
+      const { editImage } = await import("./pictures");
+      return { result: await editImage(c, op, agent), changed: true };
+    }
     case "celebrate": {
       const k = (op.kind ?? "stars") as CelebrateKind;
       if (!["stars", "confetti", "hearts"].includes(k)) fail("kind must be stars, confetti or hearts");
@@ -202,14 +208,20 @@ export async function runBoardOp(c: Controller, op: any, agent: string, lastAgen
       const n = pages().length;
       const sel = parsePages(String(op.pages ?? "all"), c.board.page_index(), n);
       const layout = ({ slides: "slides", "handout-2": "handout2", "handout-3": "handout3", handout2: "handout2", handout3: "handout3" } as const)[String(op.layout ?? "slides") as "slides"] ?? fail("layout must be slides, handout-2 or handout-3");
+      const steps = ({ finished: "finished", each: "each" } as const)[String(op.steps ?? "finished") as "each"] ?? fail("steps must be finished or each");
+      // Slides are pictured in frames the browser only lays out while the board is in view.
+      const inView = await Promise.race([nextFrame().then(() => true), new Promise<false>((r) => setTimeout(() => r(false), 2000))]);
+      if (!inView) fail("Rupok's window is hidden, so its slides cannot be pictured. Ask the teacher to bring it to the front, then try again.");
       const { exportPdf } = await import("./export-pdf");
-      const bytes = await exportPdf(c, { pages: sel, layout, printFriendly: !!op.print_friendly, includeInk: op.ink !== false, title: title() }, () => {}, new AbortController().signal);
+      const { bytes, pages: made } = await exportPdf(c, { pages: sel, layout, steps, printFriendly: !!op.print_friendly, includeInk: op.ink !== false, title: title() }, () => {}, new AbortController().signal);
+      // The answer travels as base64 in one message (protocol.rs MAX_MESSAGE_BYTES, 64 MiB).
+      if (bytes.length > 45 * 1024 * 1024) fail(`The PDF is ${Math.round(bytes.length / 1024 / 1024)} MB, too large to send. Export fewer pages at a time${steps === "each" ? ", or the finished slides" : ""}.`);
       let saved: string | null = null;
       if (op.download) {
         const { savePdfBytes } = await import("./platform");
         saved = await savePdfBytes(`${title().replace(/[\\/:*?"<>|]+/g, "-") || "lesson"}.pdf`, bytes);
       }
-      return { result: { title: title(), pages: sel.length, layout: op.layout ?? "slides", bytes: bytes.length, saved_on_board: saved, pdf_base64: b64(bytes) } };
+      return { result: { title: title(), pages: sel.length, pdf_pages: made, layout: op.layout ?? "slides", steps, bytes: bytes.length, saved_on_board: saved, pdf_base64: b64(bytes) } };
     }
 
     // ---------------------------------------------------------- library

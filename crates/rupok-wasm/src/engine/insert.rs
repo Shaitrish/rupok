@@ -190,6 +190,7 @@ impl<S: InkSink> Engine<S> {
             let chars = text.chars().count().max(1) as f64;
             let w = 0.62 * size * chars + 0.4 * size;
             add.push(ItemData::Text(TextData {
+                style: Default::default(),
                 hand: false,
                 latex: false,
                 geom: BoxGeom {
@@ -207,6 +208,7 @@ impl<S: InkSink> Engine<S> {
         }
         for (geom, text, size, color) in texts {
             add.push(ItemData::Text(TextData {
+                style: Default::default(),
                 hand: false,
                 latex: false,
                 geom: *geom,
@@ -430,6 +432,7 @@ impl<S: InkSink> Engine<S> {
         };
         e.add.push(NewItem {
             data: ItemData::Text(TextData {
+                style: Default::default(),
                 hand: false,
                 latex: false,
                 geom,

@@ -646,6 +646,7 @@ impl<S: InkSink> Engine<S> {
             let w = 0.62 * size * chars + 0.4 * size;
             e.add.push(NewItem {
                 data: ItemData::Text(TextData {
+                    style: Default::default(),
                     hand: false,
                     latex: false,
                     geom: BoxGeom {
@@ -1584,6 +1585,7 @@ impl<S: InkSink> Engine<S> {
         let size = size.clamp(4.0, 2000.0);
         let lines = text.lines().count().max(1) as f64;
         let data = ItemData::Text(TextData {
+            style: Default::default(),
             hand: false,
             latex,
             geom: BoxGeom {

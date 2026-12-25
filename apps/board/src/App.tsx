@@ -1,5 +1,6 @@
 import { initShapes } from "./shapes";
 import { Show, createEffect, createSignal, onMount } from "solid-js";
+import { editingWords } from "./objectText";
 import { controller } from "./controller";
 import World from "./components/World";
 import Dock from "./components/Dock";
@@ -9,7 +10,7 @@ import { PagesEdgeTab } from "./components/PagesTab";
 import { ObjectDialog } from "./components/Dialogs";
 import { SettingsDialog } from "./components/settings/SettingsDialog";
 import { closeSettings, openSettings, settingsRequest } from "./settings/open";
-import { embedEntry, isView, prefs, showToast, sizes, title, toast, tool } from "./state";
+import { embedEntry, isView, NO_FILE, prefs, showToast, sizes, title, toast, tool } from "./state";
 import { handleLink } from "./components/MediaDialog";
 import { Icon, Mark } from "./components/Icon";
 import { APP_NAME, FILE_EXT, TAGLINE, WORDMARK } from "./brand";
@@ -173,7 +174,9 @@ export default function App() {
       e.preventDefault();
       setDragging(false);
       if (e.dataTransfer?.files.length) controller.importFiles(Array.from(e.dataTransfer.files));
-      else if (!isView()) handleLink(e.dataTransfer?.getData("text/uri-list").split("\n")[0] || e.dataTransfer?.getData("text/plain") || "");
+      else if (isView() || !handleLink(e.dataTransfer?.getData("text/uri-list").split("\n")[0] || e.dataTransfer?.getData("text/plain") || "")) {
+        showToast(`${NO_FILE} Choose it from the menu: ${isView() ? "Open" : "Import or Open"}.`, 6000);
+      }
     });
     window.addEventListener("paste", (e) => {
       const t = e.target as HTMLElement;
@@ -199,7 +202,7 @@ export default function App() {
         <canvas class="ink" ref={canvas} />
         {/* The wet tile: the ink being written, a small canvas the renderer moves under the pen. */}
         <canvas class="ink-wet" ref={wet} width="16" height="16" />
-        <div class="input-layer" classList={{ interact: tool() === "interact" }} ref={input} style={{ cursor: cursorFor(tool()) }} />
+        <div class="input-layer" classList={{ interact: tool() === "interact" || !!editingWords() }} ref={input} style={{ cursor: cursorFor(tool()) }} />
         <div class="eraser-cursor" ref={eraser} style={{ display: "none", width: `${sizes().eraser ?? 64}px`, height: `${sizes().eraser ?? 64}px` }} />
         <GestureLayer onSettings={openSettings} />
         {/* Voice text: speak, and the words go on the board (voice/board.ts). */}

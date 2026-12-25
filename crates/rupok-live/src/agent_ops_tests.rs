@@ -811,6 +811,7 @@ fn student_view_refuses_every_new_write_and_board_ops_are_not_document_ops() {
         json!({"op": "set_mode", "mode": "teach"}),
         json!({"op": "fit_page"}),
         json!({"op": "export_pdf"}),
+        json!({"op": "export_pdf", "steps": "each"}),
         json!({"op": "library_list"}),
         json!({"op": "get_settings"}),
         json!({"op": "set_dock_layout", "layout": {}}),
@@ -835,4 +836,268 @@ fn student_view_refuses_every_new_write_and_board_ops_are_not_document_ops() {
     );
     assert_eq!(access(json!({"op": "get_dock_layout"})), Access::Read);
     assert_eq!(access(json!({"op": "undo"})), Access::Write);
+}
+
+#[test]
+fn text_takes_a_font_weight_alignment_and_spacing_and_gives_them_back() {
+    let mut b = Board::new();
+    let id = b.text("শিরোনাম Title", 200.0, 200.0);
+    let look = |b: &Board| match b.item(&id).data {
+        ItemData::Text(t) => (t.style, t.hand),
+        _ => panic!(),
+    };
+    b.ok(json!({
+        "op": "restyle_items", "item_ids": [id], "font": "serif", "weight": 700,
+        "align": "center", "line_height": 1.5, "letter_spacing": 0.05,
+    }));
+    let (s, hand) = look(&b);
+    assert_eq!(s.font.as_deref(), Some("serif"));
+    assert_eq!((s.weight, s.align.as_deref()), (Some(700), Some("center")));
+    assert_eq!((s.line, s.spacing, hand), (Some(1.5), Some(0.05), false));
+    let page = b.ok(json!({"op": "get_page"}));
+    assert_eq!(page["items"][0]["text_style"]["weight"], 700);
+    // The board's own look is no key at all.
+    b.ok(json!({
+        "op": "restyle_items", "item_ids": [id], "font": "hand", "weight": 500,
+        "line_height": 1.25, "letter_spacing": 0,
+    }));
+    let (s, hand) = look(&b);
+    assert_eq!(
+        (s.font, s.weight, s.line, s.spacing, hand),
+        (None, None, None, None, true)
+    );
+    // One undo step each.
+    assert!(b.lesson.undo().unwrap());
+    assert_eq!(look(&b).0.weight, Some(700));
+    assert!(b.lesson.undo().unwrap());
+    assert!(look(&b).0.is_plain());
+    for bad in [
+        json!({"op": "restyle_items", "item_ids": [id], "font": "comic"}),
+        json!({"op": "restyle_items", "item_ids": [id], "align": "justify"}),
+        json!({"op": "restyle_items", "item_ids": [id], "weight": 5}),
+        json!({"op": "restyle_items", "item_ids": [id], "line_height": 40}),
+    ] {
+        b.err(bad);
+    }
+}
+
+#[test]
+fn a_text_box_keeps_the_width_it_is_given() {
+    let mut b = Board::new();
+    let id = b.text("one two three four five six seven eight", 200.0, 200.0);
+    b.ok(json!({"op": "update_text", "item_id": id, "w": 260.0}));
+    let ItemData::Text(t) = b.item(&id).data else {
+        panic!()
+    };
+    assert_eq!((t.geom.w, t.style.align.as_deref()), (260.0, Some("left")));
+    assert!(t.geom.h > 2.0 * t.size, "it wraps: {:?}", t.geom);
+    b.ok(json!({"op": "restyle_items", "item_ids": [id], "text_size": 60}));
+    let ItemData::Text(t) = b.item(&id).data else {
+        panic!()
+    };
+    assert_eq!((t.geom.w, t.size), (260.0, 60.0));
+}
+
+#[test]
+fn rotate_turns_boxes_and_leaves_ink() {
+    let mut b = Board::new();
+    let id = b.text("Turn me", 200.0, 200.0);
+    let ink = b.ok(json!({"op": "draw_stroke", "points": [[10, 10], [90, 10]]}));
+    let ink = ink["item_ids"][0].as_str().unwrap().to_string();
+    let out = b.ok(json!({"op": "rotate_items", "item_ids": [id, ink], "to": 90}));
+    assert_eq!(
+        (&out["turned"], &out["rot_degrees"]),
+        (&json!(1), &json!(90.0))
+    );
+    assert_eq!(out["skipped"][0]["item_id"], json!(ink));
+    b.ok(json!({"op": "rotate_items", "item_ids": [id], "by": 270}));
+    let ItemData::Text(t) = b.item(&id).data else {
+        panic!()
+    };
+    assert!(
+        t.geom.rot.abs() < 1e-9,
+        "a full turn is none: {}",
+        t.geom.rot
+    );
+    b.err(json!({"op": "rotate_items", "item_ids": [id]}));
+    b.err(json!({"op": "rotate_items", "item_ids": [id], "to": 1, "by": 1}));
+    b.err(json!({"op": "rotate_items", "item_ids": [ink], "to": 5}));
+}
+
+#[test]
+fn locked_items_refuse_every_change_until_unlocked() {
+    let mut b = Board::new();
+    let (a, c) = (b.text("A", 200.0, 200.0), b.text("B", 700.0, 200.0));
+    b.ok(json!({"op": "group_items", "item_ids": [a, c]}));
+    // Its group is locked with it.
+    let out = b.ok(json!({"op": "lock_items", "item_ids": [a]}));
+    assert_eq!(out["items"], 2);
+    assert!(b.item(&c).locked);
+    assert_eq!(b.ok(json!({"op": "get_page"}))["items"][0]["locked"], true);
+    for op in [
+        json!({"op": "move_items", "item_ids": [a], "dx": 5}),
+        json!({"op": "delete_items", "item_ids": [a]}),
+        json!({"op": "delete_item", "item_id": a}),
+        json!({"op": "restyle_items", "item_ids": [a], "color": "#ff0000"}),
+        json!({"op": "scale_items", "item_ids": [a], "factor": 2}),
+        json!({"op": "rotate_items", "item_ids": [a], "to": 9}),
+        json!({"op": "update_text", "item_id": a, "text": "no"}),
+        json!({"op": "replace_items_with_text", "item_ids": [a], "text": "no"}),
+        json!({"op": "ungroup_items", "item_ids": [a]}),
+    ] {
+        let e = b.err(op.clone());
+        assert!(e.contains("lock_items"), "{op}: {e}");
+    }
+    b.ok(json!({"op": "select_items", "item_ids": [a]}));
+    b.err(json!({"op": "lock_items", "item_ids": [a]}));
+    b.ok(json!({"op": "lock_items", "item_ids": [a], "locked": false}));
+    assert!(!b.item(&c).locked);
+    b.ok(json!({"op": "move_items", "item_ids": [a], "dx": 5}));
+}
+
+#[test]
+fn duplicate_copies_in_place_with_groups_of_their_own() {
+    let mut b = Board::new();
+    let (a, c) = (b.text("A", 200.0, 200.0), b.text("B", 700.0, 200.0));
+    let g = b.ok(json!({"op": "group_items", "item_ids": [a, c]}))["group"].clone();
+    b.ok(json!({"op": "lock_items", "item_ids": [a]}));
+    let out = b
+        .run(json!({"op": "duplicate_items", "item_ids": [a, c], "dy": 100, "dx": 0}))
+        .unwrap();
+    let new = out.select.unwrap();
+    assert_eq!(new.len(), 2);
+    let (x, y) = (b.item(&new[0]), b.item(&new[1]));
+    assert!(x.group.is_some() && x.group == y.group && json!(x.group) != g);
+    assert!(!x.locked, "a copy can be moved");
+    let ItemData::Text(t) = &x.data else { panic!() };
+    assert_eq!((t.geom.x, t.geom.y), (200.0, 300.0));
+    assert!(b.lesson.undo().unwrap());
+    assert_eq!(b.lesson.items(&b.page).unwrap().len(), 2);
+}
+
+#[test]
+fn a_finished_picture_is_written_with_its_recipe_in_one_step() {
+    let mut b = Board::new();
+    let original = b.pkg.add_asset(b"original".to_vec(), "png");
+    let baked = b.pkg.add_asset(b"inverted".to_vec(), "png");
+    let geom = rupok_core::BoxGeom {
+        x: 100.0,
+        y: 100.0,
+        w: 400.0,
+        h: 300.0,
+        rot: 0.0,
+    };
+    let data = ItemData::Image(rupok_core::ImageData {
+        geom,
+        asset: original.clone(),
+        media: None,
+        edit: None,
+    });
+    let id = b.lesson.add_item(&b.page, &data, 1.0).unwrap();
+    let words = b.text("not a picture", 200.0, 600.0);
+    // Without the finished picture the board has to draw it first.
+    assert!(matches!(
+        b.run(json!({"op": "edit_image", "item_id": id, "invert": true})),
+        Err(LiveError::Unsupported("edit_image"))
+    ));
+    let op = |item: &str, asset: &str, src: &str| {
+        json!({"op": "edit_image", "item_id": item, "invert": true, "baked": {
+            "asset": asset, "edit": {"src": src, "invert": true, "crop": [0.0, 0.0, 0.5, 1.0]},
+            "geom": {"x": 100.0, "y": 100.0, "w": 200.0, "h": 300.0},
+        }})
+    };
+    let out = b.ok(op(&id, &baked, &original));
+    assert_eq!(out["edit"]["invert"], true);
+    let ItemData::Image(i) = b.item(&id).data else {
+        panic!()
+    };
+    assert_eq!((&i.asset, i.geom.w), (&baked, 200.0));
+    assert_eq!(i.edit.unwrap().src, original);
+    let page = b.ok(json!({"op": "get_page"}));
+    assert!(
+        page["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|i| i["edit"]["src"] == json!(original))
+    );
+    assert!(b.lesson.undo().unwrap());
+    let ItemData::Image(i) = b.item(&id).data else {
+        panic!()
+    };
+    assert_eq!((i.asset, i.geom, i.edit), (original.clone(), geom, None));
+    // Without a box it keeps its own.
+    b.ok(json!({"op": "edit_image", "item_id": id, "baked": {"asset": baked, "edit": {"src": original, "invert": true}}}));
+    let ItemData::Image(i) = b.item(&id).data else {
+        panic!()
+    };
+    assert_eq!((&i.asset, i.geom), (&baked, geom));
+    b.err(op(&id, "missing.png", &original));
+    b.err(op(&id, &baked, "missing.png"));
+    b.err(op(&words, &baked, &original));
+    let o: Op = serde_json::from_value(op(&id, &baked, &original)).unwrap();
+    assert!(o.board_only() && o.access() == Access::Write);
+}
+
+#[test]
+fn edit_object_text_changes_the_words_of_one_slide_only() {
+    let mut b = Board::new();
+    let html = "<!doctype html><title>Leaf</title><h1>The leaf</h1><li>Yes</li><li>Yes</li>\
+<script>rupok.steps.onChange(() => {}); let q = \"What is a root?\"</script>";
+    let add = json!({"op": "add_smart_object", "html": html, "title": "Leaf", "steps": 3});
+    let a = b.ok(add)["item_id"].as_str().unwrap().to_string();
+    b.ok(json!({"op": "step_object", "item_id": a, "step": 2}));
+    let copy = b
+        .run(json!({"op": "duplicate_items", "item_ids": [a]}))
+        .unwrap()
+        .select
+        .unwrap()
+        .remove(0);
+    let bundle = |b: &Board, id: &str| {
+        let ItemData::Object(o) = b.item(id).data else {
+            panic!()
+        };
+        (
+            o.step,
+            b.pkg.objects[&o.bundle].entry_html().unwrap().to_string(),
+        )
+    };
+
+    let edit =
+        json!({"op": "edit_object_text", "item_id": a, "text": "The leaf", "new_text": "A <root>"});
+    let out = b.one_step(edit);
+    assert_eq!(
+        (&out["in"], &out["changed"]),
+        (&json!("markup"), &json!(true))
+    );
+    let want = html.replace("The leaf", "A &lt;root&gt;");
+    assert_eq!(bundle(&b, &a), (2, want.clone()), "the step stays");
+    assert_eq!(
+        bundle(&b, &copy),
+        (2, html.to_string()),
+        "a copy keeps its words"
+    );
+
+    // The same words again: nothing is written.
+    let out = b.run(json!({"op": "edit_object_text", "item_id": a, "text": "A <root>", "new_text": "A <root>"})).unwrap();
+    assert!(!out.changed);
+
+    let e = b.err(json!({"op": "edit_object_text", "item_id": a, "text": "Yes", "new_text": "No"}));
+    assert!(e.contains("nth"), "{e}");
+    b.ok(json!({"op": "edit_object_text", "item_id": a, "text": "Yes", "new_text": "No", "nth": 2, "of": 2}));
+    let out = b.ok(json!({"op": "edit_object_text", "item_id": a, "text": "What is a root?", "new_text": "Why?"}));
+    assert_eq!(out["in"], "script");
+    let want = want
+        .replace("<li>Yes</li><script>", "<li>No</li><script>")
+        .replace("What is a root?", "Why?");
+    assert_eq!(bundle(&b, &a).1, want);
+
+    let t = b.text("Words", 100.0, 100.0);
+    let e =
+        b.err(json!({"op": "edit_object_text", "item_id": t, "text": "Words", "new_text": "x"}));
+    assert!(e.contains("update_text"), "{e}");
+    b.err(json!({"op": "edit_object_text", "item_id": a, "text": "Why?", "new_text": "x".repeat(5_001)}));
+    b.ok(json!({"op": "lock_items", "item_ids": [a]}));
+    let e = b.err(json!({"op": "edit_object_text", "item_id": a, "text": "Why?", "new_text": "x"}));
+    assert!(e.contains("lock_items"), "{e}");
 }

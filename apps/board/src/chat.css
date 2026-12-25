@@ -196,9 +196,10 @@ button.chat-link { background: none; border: 0; cursor: pointer; margin-top: var
 .chat-stop { width: 32px; height: 32px; border-radius: 10px; flex: none; background: var(--gray-a3); }
 .chat-stop-sq { width: 12px; height: 12px; border-radius: 3px; background: var(--text); }
 
-/* Teach, tucked away: a small chip in the corner. */
+/* Teach, tucked away: a chip only while the AI waits for an answer, under the
+ * Ask AI button's corner and clear of the page buttons. */
 .chat-peek {
-  position: absolute; right: var(--inset); bottom: var(--inset); z-index: 13; height: 40px; padding: 0 14px; border-radius: 20px; border: 0;
+  position: absolute; right: var(--inset); top: calc(var(--inset) + 60px); z-index: 13; height: 44px; padding: 0 14px; border-radius: 20px; border: 0;
   display: inline-flex; align-items: center; gap: 8px; cursor: pointer; color: var(--text); font: 600 13px/1 var(--font);
   background: var(--surface-solid); box-shadow: var(--shadow-1);
 }
@@ -330,6 +331,3 @@ button.chat-link { background: none; border: 0; cursor: pointer; margin-top: var
 .chat-saved { display: flex; align-items: center; gap: var(--s2); min-height: 40px; }
 .chat-link.inline { padding: 0; font: inherit; }
 a.btn { text-decoration: none; }
-/* Which AI does what (AiRoutes). */
-.chat-routes { display: flex; flex-wrap: wrap; gap: 2px var(--s3); padding: var(--s2) var(--s4); border-bottom: 1px solid var(--hairline); font: 450 12px/18px var(--font); color: var(--text-2); }
-.chat-routes b { font-weight: 650; color: var(--text); margin-right: 2px; }

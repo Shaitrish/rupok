@@ -118,6 +118,7 @@ impl Scene {
     }
 
     /// Strokes touched by an eraser moving from `a` to `b` with radius `r`.
+    /// Locked ones stay.
     pub fn erase_hits(&self, a: [f32; 2], b: [f32; 2], r: f32) -> Vec<ItemId> {
         let bb = [
             a[0].min(b[0]) - r,
@@ -127,6 +128,7 @@ impl Scene {
         ];
         self.query(bb)
             .into_iter()
+            .filter(|it| !it.locked)
             .filter(|it| match &it.data {
                 ItemData::Stroke(s) => {
                     let (ox, oy) = (s.offset[0], s.offset[1]);
@@ -152,7 +154,8 @@ impl Scene {
             .collect()
     }
 
-    /// Items fully enclosed by a lasso polygon (world coordinates).
+    /// Items fully enclosed by a lasso polygon (world coordinates), without
+    /// the locked ones: those are picked by a tap.
     pub fn lasso(&self, poly: &[[f32; 2]]) -> Vec<ItemId> {
         if poly.len() < 3 {
             return Vec::new();
@@ -173,6 +176,7 @@ impl Scene {
         }
         self.query(bb)
             .into_iter()
+            .filter(|it| !it.locked)
             .filter(|it| match &it.data {
                 ItemData::Stroke(s) => {
                     // Mostly-inside rule: ≥ 80% of points inside feels right on boards.
@@ -286,6 +290,7 @@ mod tests {
 
     fn stroke(id: &str, z: f64, x0: f32, y: f32) -> Item {
         Item {
+            locked: false,
             group: None,
             id: id.into(),
             z,
@@ -344,6 +349,7 @@ mod tests {
     #[test]
     fn lasso_selects_enclosed_items() {
         let obj = Item {
+            locked: false,
             group: None,
             id: "o".into(),
             z: 3.0,

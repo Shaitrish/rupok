@@ -1,0 +1,36 @@
+/* Prepare's editing panels (EditControls.tsx): one column under the selection
+ * toolbar, 44px targets, tokens only. */
+.sel-bar .sel-palette.edit-panel { right: auto; bottom: auto; transform: none; }
+.edit-panel { flex-direction: column; gap: var(--s1); width: 360px; max-width: calc(100vw - 2 * var(--inset)); padding: var(--s2); cursor: default; }
+.edit-row { display: flex; align-items: center; flex-wrap: wrap; gap: 2px; }
+.edit-row .edit-gap { flex: 1; }
+.sel-bar .btn.edit-chip { width: auto; padding: 0 var(--s3) 0 10px; gap: var(--s2); font: 600 13px/1 var(--font); }
+.sel-bar.vertical .edit-panel .btn, .sel-bar.vertical .edit-panel .btn.icon { width: 44px; min-width: 44px; height: 44px; }
+.sel-bar.vertical .edit-panel .btn.edit-chip, .sel-bar.vertical .edit-panel .btn.edit-reset { width: auto; }
+.sel-bar.vertical .btn.totext.edit-unlock { width: auto; padding: 0 var(--s3); }
+.sel-bar.vertical .btn.totext.edit-unlock span { display: inline; }
+.edit-seg { display: flex; height: 44px; }
+.edit-seg button { flex: 1; min-width: 0; height: 40px; padding: 0 var(--s1); justify-content: center; font-size: 14px; white-space: nowrap; }
+.edit-slide { display: grid; grid-template-columns: 76px 1fr 44px; align-items: center; gap: var(--s2); height: 44px; padding: 0 var(--s1); font: 550 13px/1 var(--font); color: var(--text-2); }
+.edit-slide .slider { height: 44px; touch-action: none; }
+.edit-slide output { text-align: right; color: var(--text); font-variant-numeric: tabular-nums; }
+.edit-note { margin: 0; padding: var(--s1); font: 550 13px/16px var(--font); color: var(--text-2); }
+.sel-bar .btn.edit-reset { width: 100%; justify-content: center; gap: var(--s2); font: 600 13px/1 var(--font); color: var(--text-2); }
+.edit-reset:disabled { opacity: 0.45; }
+.edit-size { min-width: 32px; text-align: center; font: 650 14px/1 var(--font); font-variant-numeric: tabular-nums; }
+.edit-a { font: 700 21px/1 var(--font); }
+.edit-a.small { font-size: 14px; }
+/* Half light, half dark; and the board everyone knows as "nothing here". */
+.edit-invert { width: 20px; height: 20px; border-radius: 6px; background: linear-gradient(135deg, #fff 50%, #1c2024 50%); box-shadow: inset 0 0 0 1.5px currentColor; }
+.edit-clear { width: 20px; height: 20px; border-radius: 6px; background: repeating-conic-gradient(var(--gray-a6) 0 25%, transparent 0 50%) 0 0 / 10px 10px; box-shadow: inset 0 0 0 1.5px currentColor; }
+
+.crop-layer { position: absolute; inset: 0; z-index: 9; overflow: hidden; pointer-events: auto; touch-action: none; }
+.crop-stage { position: absolute; }
+.crop-stage > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.crop-shade { position: absolute; inset: 0; overflow: hidden; }
+.crop-hole { position: absolute; box-shadow: 0 0 0 9999px color-mix(in srgb, var(--board-page, #fff) 72%, transparent); }
+.crop-window { position: absolute; box-shadow: 0 0 0 2px var(--select); cursor: move; touch-action: none; }
+.crop-bar { transform: translateX(-50%); flex-wrap: nowrap; }
+.crop-bar .btn { padding: 0 var(--s4); width: auto; white-space: nowrap; }
+
+.snap-guide { position: absolute; background: var(--guide, #e5484d); pointer-events: none; }

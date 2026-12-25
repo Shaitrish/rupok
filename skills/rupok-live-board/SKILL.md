@@ -216,14 +216,27 @@ the teacher (full list: `docs/agent-capabilities.md`; document tools take
   `delete_pages` (confirm first), `set_page_title`.
 - **Items**: `select_items` (show the teacher what you mean), `move_items`,
   `align_items` (align and distribute; groups move as one), `restyle_items`
-  (colour, width, pen style, shape fill, opacity, text size), `scale_items`,
+  (colour, width, pen style, shape fill, opacity; for text also size, font,
+  weight, alignment, line height, letter spacing), `scale_items`,
+  `rotate_items`, `duplicate_items`, `lock_items` (a locked item refuses
+  every change: ask before you unlock it),
   `group_items` / `ungroup_items`, `bring_to_front` / `send_to_back`,
   `delete_items` (confirm first), `draw_stroke` (underline, circle, tick),
-  `update_text`.
+  `update_text` (`w` is where the text wraps).
+- **Words inside a Smart Object slide** (a title, a bullet, a typo):
+  `edit_object_text` with the words as the slide shows them. Nothing else on
+  the slide changes. Rewrite the HTML with `update_smart_object` only when the
+  slide itself has to change.
+- **Pictures**: `edit_image`. A white textbook scan on a dark page:
+  `invert: true`, or `remove_white: true` first if the paper should vanish.
+  "Crop to the diagram": call `get_page_snapshot`, then give `crop` the
+  rectangle to keep in slide pixels. Nothing is lost: `uncrop` and `reset`
+  bring the original back.
 - **Presenting**: `set_mode` (prepare, teach, student; never out of Student
   view), `zoom_to` / `fit_page`, `start_replay`, `celebrate`, `set_tool`
   ("give me a red chalk pen"), `undo_last_change` (only your own newest change).
-- **Files**: `export_pdf` (saved in the workspace), `library_list`,
+- **Files**: `export_pdf` (saved in the workspace; `steps: "each"` gives a
+  page per build step instead of the finished slide), `library_list`,
   `library_open`, `library_create_lesson`, `library_move`, `library_rename`,
   `library_trash` (ask first).
 - **Settings**: `get_settings`, then `set_setting(key, value)`. Only the
@@ -399,7 +412,7 @@ set_dock_layout(mode: "teach", layout: {style: "islands", size: "l", groups: [
 | `add_text`, `add_smart_object`, `update_smart_object`, `delete_item`, `set_page_background`, `add_page`, `get_lesson_outline` with `path: "live"` | Edit the open lesson (`add_text` with `w` wraps inside `w` on the board). |
 | `add_youtube`, `add_media`, `add_3d_model` with `path: "live"` | A YouTube video or trusted web embed by link, a video/audio file, or a `.glb` 3D model from the workspace (files are sent to the board). |
 | `replace_items_with_text(item_ids, text, …)` | Ink to text (confirm first). |
-| `step_object(item_id?, step?, delta?)` | Next / back inside a Smart Object. |
+| `step_object(item_id?, step?, delta?)` | Next / back inside a Smart Object. Step 0 starts it again, entrance animation included. |
 | `add_shape(shape, x, y, w, h, color?, fill?, width?, dashed?, text?, page?)` | A clean shape: rect, rrect, square, ellipse, circle, triangle, right-triangle, diamond, pentagon, hexagon, star, parallelogram, trapezoid, line, arrow, double-arrow, dashed-line, curved-arrow, connector, numberline, axes, venn2, venn3, terminator, process, decision, data, callout, brace, brace-down. Lines go from (x, y) to (x + w, y + h). |
 | `add_table(x, y, rows, cols, w?, h?, cells?, color?, header_fill?, text_size?, page?)` | A table (1–10 × 1–10) with cell text, grouped. |
 | `point_at(x, y, w?, h?, label?, seconds?)` | Show the class where to look. |
@@ -411,7 +424,8 @@ set_dock_layout(mode: "teach", layout: {style: "islands", size: "l", groups: [
 | `set_page_design(path, page?, all_pages?, color?, pattern?, background_svg?, background_image?, background_fit?, background_opacity?, background_dim?, remove_background?)` | Page colour, pattern and background image (see Page design). |
 | `set_branding(path, scope?, page?, logo_svg?, logo_image?, logo_corner?, logo_width?, …, school?, teacher?, class?, date?, text_position?, text_align?, hidden?, remove?)` | Logo and header/footer on every page or one. |
 | `list_pages`, `move_pages`, `duplicate_pages`, `delete_pages`, `set_page_title` | Pages (file or live). |
-| `select_items`, `move_items`, `align_items`, `restyle_items`, `scale_items`, `group_items`, `ungroup_items`, `bring_to_front`, `send_to_back`, `delete_items`, `draw_stroke`, `update_text` | Items (file or live; `select_items` live). |
+| `edit_image(item_id, crop?, uncrop?, invert?, remove_white?, white_tolerance?, flip?, brightness?, contrast?, opacity?, corners?, replace_with_item?, replace_with_image?, reset?)` | Edit a picture (live). |
+| `select_items`, `move_items`, `align_items`, `restyle_items`, `scale_items`, `rotate_items`, `lock_items`, `duplicate_items`, `group_items`, `ungroup_items`, `bring_to_front`, `send_to_back`, `delete_items`, `draw_stroke`, `update_text`, `edit_object_text` | Items (file or live; `select_items` live). |
 | `list_stamps`, `add_stamp`, `create_stamp`, `update_stamp`, `delete_stamp`, `celebrate` | Stamps and celebrations. |
 | `set_mode`, `zoom_to`, `fit_page`, `start_replay`, `stop_replay`, `set_tool`, `undo_last_change`, `show_pages_panel(open?, side?)` | Presenting (live); `show_pages_panel` shows or hides the page thumbnails on the left or right edge. |
 | `export_pdf`, `library_list`, `library_open`, `library_create_lesson`, `library_move`, `library_rename`, `library_trash` | Files and the Library (live). |

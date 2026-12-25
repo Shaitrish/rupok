@@ -14,12 +14,89 @@ notes come after each list. Downloads are on
   the screen, instead of waiting for the browser inside the app. For the Pen
   and Ballpoint styles. If a board does not support it, writing works as it
   did. Settings → About → Performance lab → Native ink.
+- **Edit pictures in Prepare:** select a picture and Crop it, or open Adjust
+  to invert it (a white textbook scan becomes light lines on your dark page),
+  remove its white background, flip it, change brightness, contrast and
+  opacity, or round its corners. Your original is kept: Crop opens again with
+  the whole picture, and Original picture takes every change back.
+- **Replace a picture** and the new one takes the same place and size.
+- **More for text:** five looks (Plain, Round, Book, Code, Hand), weight, left,
+  centre and right, line and letter spacing. Drag a side handle to make a text
+  wider or narrower and it wraps to fit. Bangla letters stay joined.
+- **Turn things:** drag the round handle above a picture, text or Smart Object.
+- **Guides:** while you drag in Prepare, things snap to the slide's middle and
+  edges and to each other.
+- **Arrange:** line up with the slide or with each other, spread evenly, send to
+  front or back, and lock something so it cannot move or be erased by accident.
+- **Ask the AI for any of it:** "invert this picture", "crop to the diagram",
+  "make the title bigger". The chat does the same as the buttons, and Ctrl+Z
+  takes it back.
+- **An Edit button in Classic:** tap **Edit** beside ☰, then tap a picture or a
+  text to change it. The button is then **Done**: tap it to go back to teaching.
+- **Change the words on a ready-made slide:** tap Edit, tap any words on the
+  slide and type. Enter or a tap somewhere else keeps them, Esc puts the old
+  ones back, and Ctrl+Z works. The slide's look, steps and buttons stay. The AI
+  can fix a word the same way without making the slide again.
+- **One Next button for steps and pages:** Next shows the slide's next step, and
+  turns the page when nothing is left to show. Dots under the page number tell
+  you how many things the slide will reveal and how many are out. Next is
+  bigger, and filled mint while the slide still has something to show. Back, the
+  arrow keys and your clicker go through steps and pages the same way.
+- **Start this slide again:** the ↻ button beside Back hides everything the
+  slide revealed and plays its entrance animation again. Your writing stays.
+- **Nothing about the AI on your board:** the "AI chat" and "Solve what I
+  select" labels in Teach are gone. Ask AI brings the chat back, and Solve this
+  is in the bar you get when you select something. You see a note only when the
+  AI needs your OK. In Classic the chat no longer covers the page buttons.
+- **Export PDF knows about steps:** a slide that reveals things step by step now
+  comes out finished, with everything on it, instead of however you left it in
+  class. Or choose **One page per step**: every dot under the page number
+  becomes its own PDF page, in the order Next shows them, with your ink and text
+  on each. Works with handouts, page ranges and print-friendly. The dialog tells
+  you how many pages you will get, remembers your choice, and your lesson stays
+  at the step it was on.
+- **A slide's own background colour fills the whole slide in PDFs**, as it does
+  on the board. It could stop where the slide's text ended.
+- **Switch tabs while a PDF is being made** and it waits for you to come back,
+  instead of putting blurred slides in it.
+- **Dropping a file that did not come along:** on some Linux desktops a drag
+  hands Rupok only the file's address. The Library and the board now say so and
+  point to Import, instead of doing nothing.
+- Typing over a text is one Ctrl+Z, not two.
+- Teach mode is unchanged: these controls show in Prepare only.
 
 ### For developers
 
 - Native ink (`apps/desktop/src/native_ink.rs`): an ink thread with raw HID
   input, `rupok_ink`'s stroke builder, prediction and a DirectComposition
   virtual surface; on by default. See docs/performance.md, "Native ink".
+- New live operation and MCP tool `edit_object_text`: changes one piece of text
+  inside a Smart Object's HTML and keeps the item, its step and its state. The
+  board finds the words with a small script in the object's own frame; the
+  sandbox, the content policy, the SDK and the file format are unchanged.
+- New live operations and MCP tools `edit_image`, `rotate_items`, `lock_items`,
+  `duplicate_items`; `restyle_items` takes font, weight, align, line height and
+  letter spacing. The toolbar runs the same operations.
+- Format, proposed and pending RFC 0002: `locked`, text style keys, and `edit`
+  on images. `asset` is always the finished picture, so older versions show it
+  right.
+- **The Pages panel shows your slides:** a page made of a Smart Object (what
+  the AI makes) used to be a green star, so a whole AI-made lesson looked like
+  the same page again and again. Now each one shows a small picture of the
+  slide with all its parts in place.
+- **The Pages panel matches Classic:** a clear title row, and its buttons on
+  their own row. With ten pages or more, Pin and Close used to fall outside it.
+- **AI-made slides come out right in PDFs and shared pictures:** some were cut
+  off at the right and bottom, or turned white on a dark page.
+
+### For developers
+
+- `thumbPictures.ts` queues the pictures: one at a time, only for thumbnails on
+  screen, never while the pen writes or while the window is not being painted.
+  A thumbnail shows the object's last step, so stepping through a slide in
+  class takes no new picture.
+- Object SDK snapshots: `rem` units and `:root` rules now follow the object's
+  own root, and entrance animations are pictured finished.
 
 ## v0.2.14 (20 December 2026)
 

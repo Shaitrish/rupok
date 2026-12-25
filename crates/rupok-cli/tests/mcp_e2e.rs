@@ -213,6 +213,25 @@ fn mcp_server_over_stdio() {
     assert_eq!(items[0]["bundle_id"], bundle_id.as_str());
     assert_eq!(items[0]["steps"], 2);
 
+    // edit_object_text: only the words change, in the same item
+    let item = items[0]["id"].as_str().unwrap();
+    let r = c.call(
+        "edit_object_text",
+        json!({ "path": "units/plants.rpk", "page": 1, "item_id": item, "text": "Water", "new_text": "Rain" }),
+    );
+    assert_ne!(r["isError"], true, "{r}");
+    let edited = structured(&r);
+    assert_eq!(edited["in"], "script", "{edited}");
+    let outline = structured(&c.call("get_lesson_outline", json!({ "path": "units/plants.rpk" })));
+    let after = &outline["pages"][0]["items"][0];
+    assert_eq!(after["id"], item);
+    assert_eq!(after["bundle_id"], edited["bundle_id"]);
+    let r = c.call(
+        "edit_object_text",
+        json!({ "path": "units/plants.rpk", "page": 1, "item_id": item, "text": "Water", "new_text": "x" }),
+    );
+    assert_eq!(r["isError"], true, "{r}");
+
     // sandbox: traversal is refused as a tool error
     let r = c.call(
         "create_lesson",
@@ -242,12 +261,17 @@ fn mcp_server_over_stdio() {
         "align_items",
         "restyle_items",
         "scale_items",
+        "edit_image",
+        "rotate_items",
+        "lock_items",
+        "duplicate_items",
         "group_items",
         "bring_to_front",
         "send_to_back",
         "delete_items",
         "draw_stroke",
         "update_text",
+        "edit_object_text",
         "list_stamps",
         "create_stamp",
         "update_stamp",
@@ -307,6 +331,41 @@ fn mcp_server_over_stdio() {
     let r = c.call(
         "update_text",
         json!({ "path": f, "page": 2, "item_id": text, "text": "Leaf cell" }),
+    );
+    assert_ne!(r["isError"], true, "{r}");
+    let r = c.call(
+        "restyle_items",
+        json!({ "path": f, "page": 2, "item_ids": [text], "font": "serif", "weight": 700, "align": "center" }),
+    );
+    assert_ne!(r["isError"], true, "{r}");
+    let r = c.call(
+        "rotate_items",
+        json!({ "path": f, "page": 2, "item_ids": [text], "to": 12 }),
+    );
+    assert_ne!(r["isError"], true, "{r}");
+    let copy = structured(&c.call(
+        "duplicate_items",
+        json!({ "path": f, "page": 2, "item_ids": [text] }),
+    ));
+    let copy = copy["item_ids"][0].as_str().unwrap().to_string();
+    let r = c.call(
+        "lock_items",
+        json!({ "path": f, "page": 2, "item_ids": [copy] }),
+    );
+    assert_ne!(r["isError"], true, "{r}");
+    // Locked: both delete tools refuse it.
+    let r = c.call(
+        "delete_item",
+        json!({ "path": f, "page": 2, "item_id": copy }),
+    );
+    assert_eq!(r["isError"], true, "{r}");
+    c.call(
+        "lock_items",
+        json!({ "path": f, "page": 2, "item_ids": [copy], "locked": false }),
+    );
+    let r = c.call(
+        "delete_items",
+        json!({ "path": f, "page": 2, "item_ids": [copy] }),
     );
     assert_ne!(r["isError"], true, "{r}");
     // a custom SVG stamp with behaviour, and a Smart stamp, placed in the file

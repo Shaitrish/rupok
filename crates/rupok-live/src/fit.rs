@@ -109,7 +109,7 @@ pub fn wrap(text: &str, size: f64, width: f64) -> Vec<String> {
 }
 
 /// Size of the wrapped block: `(width of the longest line, height)`.
-fn block(lines: &[String], size: f64) -> (f64, f64) {
+pub(crate) fn block(lines: &[String], size: f64) -> (f64, f64) {
     let w = lines
         .iter()
         .map(|l| text_width(l, size))

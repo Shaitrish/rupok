@@ -11,7 +11,7 @@
 // out of the way of ink drawn next to it, and comes to the teacher when
 // summoned (dock.ts → summonDock).
 
-import { type JSX, For, Match, Show, Switch, createEffect, createMemo, createSignal, on, onCleanup, onMount } from "solid-js";
+import { type JSX, For, Index, Match, Show, Switch, createEffect, createMemo, createSignal, on, onCleanup, onMount } from "solid-js";
 import { controller } from "../controller";
 import {
   CORE_TOOLS, TOOLBAR_ITEMS, type DockConfig, type DockGroup, type DockSize, type ModeConfig, type ToolbarItem, layoutPins,
@@ -30,6 +30,7 @@ import {
 import { DockPopover, DockShell, longPress } from "./DockShell";
 import { isPhone, keyboard, pagesDrawer, setPagesDrawer, togglePagesDrawer } from "../viewport";
 import { pagesPanelOpen, setPagesPanel } from "../pagesPanel";
+import { stepDots } from "../stepDots";
 import { addPageLike } from "./Chrome";
 import { type AnyIconName, Icon, IconSet } from "./Icon";
 import { APP_SLUG, FILE_EXT } from "../brand";
@@ -319,6 +320,8 @@ export default function Dock(props: { onSettings?: (section?: string) => void })
   });
   // ------------------------------------------------------------ geometry
   const [viewport, setViewport] = createSignal({ w: window.innerWidth, h: window.innerHeight });
+  /** The page has a Smart Object to start again (Student view cannot). */
+  const startable = () => !isView() && items.some((i) => i.kind === "object");
   /** The room along the dock (px) and its cell sizes, so tools that do not
    * fit go into ⋯ instead of a scrolled strip. Phones: the whole edge.
    * Tablets: a bottom or top dock stays clear of the zoom chip on both sides
@@ -331,12 +334,15 @@ export default function Dock(props: { onSettings?: (section?: string) => void })
     if (isPhone()) return { room: (v ? h - f.top - f.bottom : w - f.left - f.right) - 8, cell: large ? 52 : PHONE_CELL, sep: PHONE_SEP };
     if (v) return { room: Infinity, cell: 0, sep: 0 };
     const teach = mode() === "teach";
-    const tb = teach ? (large ? 48 : 40) : prefs().density === "compact" ? 40 : large ? 56 : 48;
-    const pad = teach ? (large ? 6 : 4) : prefs().density === "compact" ? 4 : large ? 8 : 6;
+    // (Teach's cells are finger-sized on a touch board: Dock.css, any-pointer.)
+    const tb = teach ? (large ? 48 : 40) + (COARSE ? 8 : 0) : prefs().density === "compact" ? 40 : large ? 56 : 48;
+    const pad = teach ? (large ? 6 : 4) + (COARSE ? 2 : 0) : prefs().density === "compact" ? 4 : large ? 8 : 6;
     // Under 1100px the zoom chip floats above a bottom dock (styles.css), as on phones.
     const side = cfg().chrome.zoom && p.edge === "bottom" && w >= 1100 ? 12 + 136 + 8 : Math.max(f.left, f.right);
     const extras = 2 * (Math.max(40, tb - 8) + 2); // grip and minimise
-    return { room: w - 2 * side - 2 * pad - extras, cell: tb + 2, sep: 15 };
+    // Use object, Start again and the dots: the same room on every page with an object, so tools stay put from page to page.
+    const context = startable() ? 2 * (tb + 2) + 15 + 48 : 0;
+    return { room: w - 2 * side - 2 * pad - extras - context, cell: tb + 2, sep: 15 };
   };
   const bucket = () => screenBucket(viewport().w, viewport().h);
   const [dragPlace, setDragPlace] = createSignal<DockPlace | null>(null);
@@ -549,20 +555,13 @@ export default function Dock(props: { onSettings?: (section?: string) => void })
     const x1 = cx + w / z, y1 = cy + h / z;
     return items.filter((i) => i.kind === "object" && i.x < x1 && i.x + i.w > cx && i.y < y1 && i.y + i.h > cy);
   });
-  /** The object a step pager drives: the selected one, else the first unfinished, else the first. */
-  const stepObj = createMemo<DomItem | null>(() => {
-    const objs = visibleObjects().filter((o) => (o.steps ?? 0) > 0);
-    if (!objs.length) return null;
-    const sel = selectionIds();
-    return objs.find((o) => sel.includes(o.id)) ?? objs.find((o) => (o.step ?? 0) < (o.steps ?? 0)) ?? objs[0];
-  });
+  /** The objects with build steps, in the order Next goes through them. */
+  const stepped = createMemo<DomItem[]>(() => (isView() ? [] : items.filter((i) => i.kind === "object" && controller.objects.stepsOf(i) > 0)));
+  /** Next still has a step to show on this page (then it turns the page). */
+  const stepsLeft = () => stepped().some((o) => (o.step ?? 0) < controller.objects.stepsOf(o));
+  const stepsShown = () => stepped().some((o) => (o.step ?? 0) > 0);
   const interactPinned = () => layout().bar.some((e) => e.id === "interact");
   const showUse = () => visibleObjects().length > 0 && !interactPinned();
-  const showSteps = () => !!stepObj() && !isView();
-  const contextOn = () => showUse() || showSteps();
-  // Sticky copies, so the section keeps its content while it animates closed.
-  const stickyUse = createMemo<boolean>((prev) => (contextOn() ? showUse() : prev), false);
-  const stickyStep = createMemo<DomItem | null>((prev) => (contextOn() ? stepObj() ?? prev : prev), null);
   let toolBeforeUse: Tool = "pen";
   const toggleUse = () => {
     if (tool() === "interact") pick(isView() ? "hand" : toolBeforeUse);
@@ -570,10 +569,6 @@ export default function Dock(props: { onSettings?: (section?: string) => void })
       toolBeforeUse = tool();
       controller.setTool("interact");
     }
-  };
-  const step = (d: number) => {
-    const o = stickyStep();
-    if (o) controller.objects.setStep(o.id, (o.step ?? 0) + d);
   };
 
   // ------------------------------------------------------------ sizing
@@ -731,23 +726,31 @@ export default function Dock(props: { onSettings?: (section?: string) => void })
     );
   };
 
-  const pagerSteps = () => showSteps();
   /** Next on the last page adds a page (same look); hold either arrow for more. */
-  const nextAdds = () => pageIndex() >= pages().length - 1 && !isView() && !pagerSteps();
+  const nextAdds = () => pageIndex() >= pages().length - 1 && !isView() && !stepsLeft();
   const holdPrev = longPress(() => !isView() && setPop({ kind: "newpage", anchor: prevBtn }));
   const holdNext = longPress(() => !isView() && setPop({ kind: "newpage", anchor: nextBtn }));
   let prevBtn!: HTMLButtonElement, nextBtn!: HTMLButtonElement;
+  /** The page's steps under its number: a dot each, or a bar when there are many. */
+  const steps = createMemo(() => stepDots(stepped().map((o) => ({ step: o.step ?? 0, steps: controller.objects.stepsOf(o) })), vertical() ? 0 : 10));
+  /** Back and Next go through the page's steps first, then turn the page, as
+   * the arrow keys and clickers do. */
   const Pager = () => (
     <>
+      <Show when={startable()}>
+        <button class="tool" title="Start this slide again" aria-label="Start slide again" onClick={() => controller.objects.startAgain()}>
+          <Icon name="restart" size={iconSize()} />
+        </button>
+      </Show>
       <button
         ref={prevBtn}
         class="tool"
-        disabled={pageIndex() === 0}
+        disabled={pageIndex() === 0 && !stepsShown()}
         onPointerDown={holdPrev.onPointerDown}
         onContextMenu={(e) => e.preventDefault()}
-        onClick={() => holdPrev.consumed() || (pagerSteps() ? controller.board.goto_page(pageIndex() - 1) : controller.prev())}
+        onClick={() => holdPrev.consumed() || controller.prev()}
         title="Back  ·  ←  ·  hold for a new page"
-        aria-label="Previous page"
+        aria-label={stepsShown() ? "Previous step" : "Previous page"}
       >
         <Icon name="prev" size={iconSize()} />
       </button>
@@ -756,21 +759,29 @@ export default function Dock(props: { onSettings?: (section?: string) => void })
         classList={{ on: pagesDrawer() }}
         aria-live="polite"
         title="Show all pages  ·  G"
-        aria-label={`Page ${pageIndex() + 1} of ${pages().length}. Show all pages`}
+        aria-label={`Page ${pageIndex() + 1} of ${pages().length}${steps().of ? `, step ${steps().at} of ${steps().of}` : ""}. Show all pages`}
         aria-expanded={islands() ? pagesPanelOpen() : pagesDrawer()}
         onClick={() => (islands() ? setPagesPanel() : togglePagesDrawer())}
       >
-        {pageIndex() + 1} / {pages().length}
+        <span>{pageIndex() + 1} / {pages().length}</span>
+        <Show when={steps().of}>
+          <span class="step-dots">
+            <Show when={steps().groups} fallback={<span class="step-bar"><i style={{ width: `${(100 * steps().at) / steps().of}%` }} /></span>}>
+              {(groups) => <Index each={groups()}>{(g) => <span><Index each={g()}>{(on) => <i classList={{ on: on() }} />}</Index></span>}</Index>}
+            </Show>
+          </span>
+        </Show>
       </button>
       <button
         ref={nextBtn}
-        class="tool"
-        disabled={pageIndex() >= pages().length - 1 && (isView() || pagerSteps())}
+        class="tool dock-next"
+        classList={{ reveals: stepsLeft() }}
+        disabled={pageIndex() >= pages().length - 1 && isView()}
         onPointerDown={holdNext.onPointerDown}
         onContextMenu={(e) => e.preventDefault()}
-        onClick={() => holdNext.consumed() || (pagerSteps() ? controller.board.goto_page(pageIndex() + 1) : controller.next(true))}
+        onClick={() => holdNext.consumed() || controller.next(true)}
         title={nextAdds() ? "New page (same look)  ·  hold for more" : "Next  ·  →  ·  hold for a new page"}
-        aria-label={nextAdds() ? "New page" : "Next page"}
+        aria-label={stepsLeft() ? "Next step" : nextAdds() ? "New page" : "Next page"}
       >
         <Icon name={nextAdds() ? "nextNew" : "next"} size={iconSize()} />
       </button>
@@ -778,37 +789,18 @@ export default function Dock(props: { onSettings?: (section?: string) => void })
   );
 
   const Context = () => (
-    <Reveal when={contextOn()} class="dock-context">
+    <Reveal when={showUse()} class="dock-context">
       <div class="dock-sep" />
-      <Show when={stickyUse()}>
-        <button
-          class="tool dock-use"
-          classList={{ on: tool() === "interact" }}
-          title="Use the Smart Object (click, drag, type in it)  ·  I"
-          aria-label="Use object"
-          aria-pressed={tool() === "interact"}
-          onClick={toggleUse}
-        >
-          <Icon name="interact" size={iconSize()} active={tool() === "interact"} />
-        </button>
-      </Show>
-      <Show when={stickyStep() && !isView()}>
-        <button class="tool" disabled={(stickyStep()?.step ?? 0) <= 0} onClick={() => step(-1)} title="Previous step" aria-label="Previous step">
-          <Icon name="prev" size={iconSize()} />
-        </button>
-        <span class="dock-steps" aria-live="polite" title={stickyStep()?.title}>
-          {stickyStep()?.step ?? 0}/{stickyStep()?.steps}
-        </span>
-        <button
-          class="tool"
-          disabled={(stickyStep()?.step ?? 0) >= (stickyStep()?.steps ?? 0)}
-          onClick={() => step(1)}
-          title="Next step"
-          aria-label="Next step"
-        >
-          <Icon name="next" size={iconSize()} />
-        </button>
-      </Show>
+      <button
+        class="tool dock-use"
+        classList={{ on: tool() === "interact" }}
+        title="Use the Smart Object (click, drag, type in it)  ·  I"
+        aria-label="Use object"
+        aria-pressed={tool() === "interact"}
+        onClick={toggleUse}
+      >
+        <Icon name="interact" size={iconSize()} active={tool() === "interact"} />
+      </button>
     </Reveal>
   );
 
@@ -833,6 +825,32 @@ export default function Dock(props: { onSettings?: (section?: string) => void })
       </button>
     );
   };
+  /** Edit (Classic): one tap to change what is on the slide, which is Prepare
+   * with Select. It is then Done, which goes back to where Edit was tapped. */
+  const [editFrom, setEditFrom] = createSignal<{ mode: ReturnType<typeof mode>; tool: Tool } | null>(null);
+  createEffect(() => { if (mode() !== "prepare") setEditFrom(null); });
+  const toggleEdit = () => {
+    setPop(null);
+    const back = editFrom();
+    const from = { mode: mode(), tool: tool() };
+    controller.setMode(back?.mode ?? "prepare");
+    controller.setTool(back?.tool ?? "lasso");
+    setEditFrom(back ? null : from);
+    if (back) return;
+    showToast("Tap the words or a picture to change them, then tap Done.", 4000);
+  };
+  /** Never lit like a tool: while editing it is the way out, and only the tool in hand is lit. */
+  const EditButton = () => (
+    <button
+      class="tool named"
+      title={editFrom() ? "Go back to what you were doing" : "Edit the pictures and text on this slide"}
+      aria-label={editFrom() ? "Done editing" : "Edit slide"}
+      onClick={toggleEdit}
+    >
+      <Icon name={editFrom() ? "check" : "edit"} size={iconSize()} />
+      <span class="tool-name">{editFrom() ? "Done" : "Edit"}</span>
+    </button>
+  );
   /** A tool or action from the tools box (or ⋯): what tapping it on the dock does. */
   const runItem = (t: ToolbarItem, anchor?: HTMLElement) => {
     setPop(null);
@@ -943,6 +961,7 @@ export default function Dock(props: { onSettings?: (section?: string) => void })
       </Match>
       <Match when={p.e.kind === "menu" || p.e.kind === "mode" || p.e.kind === "toolbox" || p.e.kind === "zoom" || p.e.kind === "recognize"}>
         <PopButton kind={p.e.kind as "menu"} />
+        <Show when={p.e.kind === "mode" && islands() && !isView()}><EditButton /></Show>
       </Match>
       <Match when={p.e.kind === "share"}>
         <button class="tool" title="Share the lesson: a link, or the file" aria-label="Share" onClick={() => void shareLesson()}>

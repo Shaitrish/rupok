@@ -4,7 +4,7 @@
 // tolerate it missing or stale). Theme-independent: the page is drawn in its
 // own colours, so the same file looks right in light and dark.
 
-import { textFont } from "../handFont";
+import { type TextStyle, drawTextItem, turned } from "../handFont";
 import { BOARD_COLORS } from "../state";
 
 const W = 480;
@@ -14,8 +14,8 @@ const MAX_POINTS = 64;
 type Rect = [number, number, number, number];
 type PreviewItem =
   | { kind: "stroke"; color: string; width: number; opacity: number; pts: number[] }
-  | { kind: "text"; rect: Rect; text: string; size: number; color: string; hand?: boolean }
-  | { kind: "image"; rect: Rect; asset: string }
+  | { kind: "text"; rect: Rect; text: string; size: number; color: string; hand?: boolean; style?: TextStyle; rot?: number }
+  | { kind: "image"; rect: Rect; asset: string; rot?: number }
   | { kind: "object"; rect: Rect; title: string };
 interface Preview {
   frame: { w: number; h: number } | null;
@@ -137,7 +137,7 @@ export async function renderCover(src: PreviewSource, json = coverKey(src)): Pro
     } else if (it.kind === "image") {
       const [x, y, w, h] = it.rect;
       const bmp = await bitmapFor(src, it.asset);
-      if (bmp) ctx.drawImage(bmp, x, y, w, h);
+      if (bmp) turned(ctx, it.rect, it.rot, () => ctx.drawImage(bmp, x, y, w, h));
       else {
         ctx.globalAlpha = 0.12;
         ctx.fillStyle = "#60646c";
@@ -163,12 +163,8 @@ export async function renderCover(src: PreviewSource, json = coverKey(src)): Pro
       ctx.fillText(it.title || "Smart Object", x + w / 2, y + h / 2, w * 0.9);
       ctx.textAlign = "start";
     } else if (it.kind === "text") {
-      const [x, y, w] = it.rect;
       ctx.fillStyle = it.color;
-      ctx.font = textFont(it, '"Inter Variable", Inter, "Hind Siliguri", sans-serif');
-      ctx.textBaseline = "top";
-      const lh = it.size * 1.25;
-      it.text.split("\n").forEach((line, i) => ctx.fillText(line, x, y + i * lh, Math.max(w, it.size)));
+      drawTextItem(ctx, it, '"Inter Variable", Inter, "Hind Siliguri", sans-serif', p.frame?.w);
     }
   }
   const blob = off

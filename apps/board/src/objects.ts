@@ -2,10 +2,13 @@
 // Each object runs in an opaque-origin sandboxed iframe; we inject the SDK and
 // a strict CSP, then talk to it with postMessage.
 
+import { createSignal } from "solid-js";
 import sdkSource from "../../../packages/object-sdk/sdk.js?raw";
 import type { Controller } from "./controller";
 import { objectFontStyle } from "./objectFonts";
-import { type DomItem, isView, pageIndex, pages, setActiveObject, showToast, setTool } from "./state";
+import { ObjectText } from "./objectText";
+import textFrameSource from "./objectTextFrame.js?raw";
+import { type DomItem, isView, items, pageIndex, pages, setActiveObject, showToast, setTool } from "./state";
 
 /** Theme for objects. Objects sit on the slide, so they follow the *page*
  * colour: a white page gets a light object, a chalkboard or blackboard page a
@@ -76,6 +79,8 @@ interface Frame {
   iframe: HTMLIFrameElement;
   item: DomItem;
   ready: boolean;
+  /** The bundle on screen in it. */
+  bundle?: string;
   /** `app` messages from this object: the current one-second window. */
   appWindow?: { start: number; count: number; held?: unknown; timer?: number };
 }
@@ -117,19 +122,53 @@ export class ObjectHost {
   srcCache = new Map<string, string>();
   quizLog: QuizAnswer[] = [];
   /** Step counts objects declared at run time (`steps`), e.g. the 3D
-   * viewer's saved views; they outlive item syncs. */
-  runtimeSteps = new Map<string, number>();
+   * viewer's saved views; they outlive item syncs. A signal, for the step dots. */
+  private runtimeSteps = createSignal<ReadonlyMap<string, number>>(new Map());
 
   /** An object's step count: what it declared at run time, else its manifest's. */
-  stepsOf(it: DomItem): number {
-    return this.runtimeSteps.get(it.id) ?? it.steps ?? 0;
+  stepsOf(it: { id: string; steps?: number }): number {
+    return this.runtimeSteps[0]().get(it.id) ?? it.steps ?? 0;
   }
 
   /** The partner panel's bridge, while one is connected. */
   appListener: AppListener | null = null;
 
+  /** Typing over the words of a slide (objectText.ts). */
+  readonly text: ObjectText;
+
   constructor(private c: Controller) {
     window.addEventListener("message", (e) => this.onMessage(e));
+    this.text = new ObjectText(c, (id, msg) => {
+      const f = this.frames.get(id);
+      if (msg.edit) f?.iframe.focus({ preventScroll: true }); // a sandboxed frame cannot take the keys itself
+      if (f?.ready) this.post(f, { type: "words", ...msg });
+      return !!f?.ready;
+    });
+  }
+
+  /** Show `bundle` in the object's frame, unless it is there already. */
+  show(id: string, bundle: string) {
+    const f = this.frames.get(id);
+    if (!f || f.bundle === bundle) return;
+    f.bundle = bundle;
+    f.ready = false; // the document on its way out hears nothing more
+    f.iframe.srcdoc = this.srcdoc(bundle);
+  }
+
+  /** The object's frame shows what is in `bundle` now, without loading it. */
+  showing(id: string, bundle: string) {
+    const f = this.frames.get(id);
+    if (!f) return;
+    if (f.bundle) this.srcCache.delete(f.bundle);
+    f.bundle = bundle;
+  }
+
+  /** Load the object's document afresh. */
+  reload(id: string) {
+    const f = this.frames.get(id);
+    if (!f) return;
+    f.bundle = undefined;
+    this.show(id, f.item.bundle!);
   }
 
   /** Build the iframe document for a bundle: CSP + SDK + author HTML. */
@@ -163,6 +202,7 @@ export class ObjectHost {
       objectFontStyle(lib) +
       // Tells the SDK where rupoklib is, so built-in LaTeX can load KaTeX.
       `<meta name="rupok-lib" content="${lib}">` +
+      `<script>${textFrameSource}</script>` +
       `<script>${sdkSource.replaceAll("</script", "<\\/script")}</script>`;
     // Put our head first so the CSP and SDK apply before any author code.
     const doc = /<head[^>]*>/i.test(body)
@@ -178,6 +218,7 @@ export class ObjectHost {
   }
 
   unregister(id: string) {
+    this.text.gone(id);
     const f = this.frames.get(id);
     if (f?.appWindow?.timer) clearTimeout(f.appWindow.timer);
     this.frames.delete(id);
@@ -247,7 +288,10 @@ export class ObjectHost {
         break;
       case "steps":
         // Runtime step count: remembered for presenter navigation.
-        if (typeof msg.count === "number") this.runtimeSteps.set(id, Math.max(0, Math.min(500, msg.count | 0)));
+        if (typeof msg.count === "number") {
+          const n = Math.max(0, Math.min(500, msg.count | 0));
+          this.runtimeSteps[1]((m) => (m.get(id) === n ? m : new Map(m).set(id, n)));
+        }
         break;
       case "resize":
         if (typeof msg.w === "number" && typeof msg.h === "number") {
@@ -265,6 +309,9 @@ export class ObjectHost {
         if (msg.key === "PageDown" || msg.key === "ArrowRight" || msg.key === "ArrowDown") this.c.next();
         else if (msg.key === "PageUp" || msg.key === "ArrowLeft" || msg.key === "ArrowUp") this.c.prev();
         else if (msg.key === "Escape") this.c.setTool("pen");
+        break;
+      case "words":
+        this.text.message(id, msg);
         break;
       case "log":
         console.log(`[object ${f.item.title}]`, msg.level, msg.message);
@@ -322,6 +369,19 @@ export class ObjectHost {
     const s = Math.max(0, Math.min(max, step | 0));
     this.c.board.set_object_step(id, s);
     if (f?.ready) this.post(f, { type: "step", step: s });
+  }
+
+  /** Start the page's objects again (or one of them): build steps back to 0,
+   * and each loaded afresh so its entrance animation plays. Saved state stays.
+   * ponytail: one undo step per object that had steps showing; a batch setter
+   * in the engine if a page with several ever needs a single Ctrl+Z. */
+  startAgain(only?: string) {
+    for (const it of items.filter((i) => i.kind === "object" && (!only || i.id === only))) {
+      const f = this.frames.get(it.id);
+      if (f) f.ready = false; // step 0 is for the new document only
+      if ((it.step ?? 0) > 0) this.setStep(it.id, 0);
+      this.reload(it.id);
+    }
   }
 
   activate(id: string) {

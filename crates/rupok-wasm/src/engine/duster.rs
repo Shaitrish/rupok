@@ -123,6 +123,7 @@ impl<S: InkSink> Engine<S> {
                 let pid = format!("{PIECE}{}", self.cut_seq);
                 self.sink.add_stroke(&pid, &data);
                 self.scene.insert(Item {
+                    locked: false,
                     id: pid.clone(),
                     z,
                     created,

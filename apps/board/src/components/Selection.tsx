@@ -22,7 +22,7 @@
 import { For, Show, createEffect, createMemo, createSignal, onCleanup } from "solid-js";
 import { controller } from "../controller";
 import {
-  type DomItem, HL_COLORS, PEN_COLORS, camera, editingText, hex, items, replay, selection, selectionIds, selectionMeta, setItems, isView, showToast,
+  type DomItem, HL_COLORS, PEN_COLORS, camera, editingText, hex, items, replay, selection, selectionIds, selectionMeta, setItems, isView, mode, showToast,
 } from "../state";
 import { Icon } from "./Icon";
 import { ToTextButton } from "./ToText";
@@ -31,6 +31,8 @@ import { PenMenuButton } from "../magicPen/PenMenu";
 import { FillRow, ShapeControls, TableCells, setTableCellMode } from "./ShapeControls";
 import { StyleRow } from "./InkOptions";
 import { isClassic } from "../layout";
+import { turn } from "../pictureEdit";
+import { ArrangePanel, CropLayer, Guides, LockedBar, PictureButtons, PicturePanel, TextPanel, cropping, run, selectedTexts, setCropping } from "./EditControls";
 
 /** Shapes that keep their proportions while resizing (Shift frees them). */
 const KEEP_ASPECT = [
@@ -56,6 +58,8 @@ const MIN_SIZE = 16;
 const LOOSE_PAD = 6;
 /** Gap between the frame and the floating toolbar, screen px. */
 const BAR_GAP = 12;
+/** Room an open panel of Prepare takes beside the toolbar, screen px. */
+const PANEL_W = 368;
 /** Side length below which edge handles hide (corners suffice), screen px. */
 const EDGE_HANDLE_MIN = 72;
 
@@ -109,7 +113,7 @@ export function SelectionOverlay() {
   let bar: HTMLDivElement | undefined;
 
   const show = () =>
-    !isView() && selectionIds().length > 0 && !replay() && !editingText() && controller.selecting();
+    !isView() && selectionIds().length > 0 && !replay() && !editingText() && !cropping() && controller.selecting();
 
   /** The selected item when exactly one box item is selected. */
   const single = createMemo<DomItem | undefined>(() => {
@@ -130,22 +134,22 @@ export function SelectionOverlay() {
   const [shapeDrag, setShapeDrag] = createSignal<Geom | null>(null);
   /** Live bounds while handwriting or a mixed selection is being scaled. */
   const [scaleDrag, setScaleDrag] = createSignal<Geom | null>(null);
-  /** The colour row of the toolbar is open. */
-  const [palette, setPalette] = createSignal(false);
-  /** The fill row of the toolbar is open (shapes, ShapeControls.tsx). */
-  const [fills, setFills] = createSignal(false);
-  /** The table row (rows, columns, type in a cell) is open. */
-  const [tableRow, setTableRow] = createSignal(false);
-  /** The pen-style row of the toolbar is open. */
-  const [styles, setStyles] = createSignal(false);
+  /** The row or panel open on the toolbar, one at a time: colours, fill and
+   * table (ShapeControls.tsx), pen style, Prepare's editing (EditControls.tsx). */
+  type Panel = "palette" | "fills" | "table" | "styles" | "picture" | "text" | "arrange";
+  const [panel, setPanel] = createSignal<Panel | null>(null);
+  const toggle = (p: Panel, on = panel() !== p) => setPanel(on ? p : null);
   createEffect(() => {
     selectionIds();
-    setPalette(false);
-    setFills(false);
-    setTableRow(false);
-    setStyles(false);
+    mode();
+    setPanel(null);
+    setCropping(null);
     setTableCellMode(false);
   });
+  const preparing = () => mode() === "prepare";
+  const locked = () => !!selectionMeta().locked;
+  /** The selected picture, when it can be edited (not a video's poster). */
+  const picture = () => (preparing() && single()?.kind === "image" && !single()!.media ? single() : undefined);
   /** Selected text items (they take a colour and scale their font). */
   const texts = () => {
     const ids = new Set(selectionIds());
@@ -200,7 +204,11 @@ export function SelectionOverlay() {
 
   /** A single stamp: corners scale it about its centre, the knob turns it. */
   const stamp = () => (single()?.stamp ? single() : undefined);
+  /** What the knob turns: a stamp; in Prepare any text, picture or object. */
+  const turnable = () => (locked() ? undefined : stamp() ?? (preparing() && !single()?.media ? single() : undefined));
+  const rot = () => single()?.rot || 0;
   const handles = createMemo<Handle[]>(() => {
+    if (locked()) return [];
     const it = single();
     if (it?.stamp) return SCALE_HANDLES;
     const sh = shapeSel();
@@ -240,8 +248,16 @@ export function SelectionOverlay() {
   /** Floating toolbar: centred above the frame, else below it, else inside
    * its top edge; always on screen and clear of the top bar. */
   const barPos = createMemo(() => {
-    const r = rect();
+    let r = rect();
     if (!r) return null;
+    if (rot()) {
+      // Clear of the corners of a turned item.
+      const c = Math.abs(Math.cos(rot())), s = Math.abs(Math.sin(rot()));
+      const w = r.w * c + r.h * s, h = r.w * s + r.h * c;
+      r = { x: r.x + (r.w - w) / 2, y: r.y + (r.h - h) / 2, w, h };
+    }
+    // The knob stands between the item and the bar.
+    const above = turnable() ? 48 : BAR_GAP;
     const { w: vw, h: vh } = viewport();
     const bw = barSize().w || bar?.offsetWidth || 148;
     const bh = barSize().h || bar?.offsetHeight || 48;
@@ -249,7 +265,10 @@ export function SelectionOverlay() {
     if (vertical()) {
       const gap = BAR_GAP + 14; // clear of the corner brackets
       let left = r.x + r.w + gap;
-      const onLeft = left + bw > vw - rightInset && r.x - gap - bw >= leftInset;
+      // Prepare's panels open beyond the bar, so the side with room for one
+      // comes first: then the panel never covers what is being changed.
+      const beside = (room: number) => (left + bw + room <= vw - rightInset ? false : r.x - gap - bw - room >= leftInset ? true : null);
+      const onLeft = (preparing() ? beside(PANEL_W) : null) ?? beside(0) ?? false;
       if (onLeft) left = r.x - gap - bw;
       left = Math.min(Math.max(left, leftInset), vw - rightInset - bw);
       const top = Math.min(Math.max(r.y + r.h / 2 - bh / 2, topInset), vh - bottomInset - bh);
@@ -257,7 +276,7 @@ export function SelectionOverlay() {
     }
     const minTop = topInset;
     const maxTop = vh - bottomInset - bh;
-    let top = r.y - BAR_GAP - bh;
+    let top = r.y - above - bh;
     if (top < minTop) top = r.y + r.h + BAR_GAP;
     if (top > maxTop) top = Math.min(Math.max(minTop, r.y + BAR_GAP), maxTop);
     let left = r.x + r.w / 2 - bw / 2;
@@ -367,14 +386,16 @@ export function SelectionOverlay() {
 
   /** Scale (`h` set) or turn (`h` null) a stamp about its centre. */
   const startStamp = (h: Handle | null, e: PointerEvent) => {
-    const it = stamp();
+    const it = h ? stamp() : turnable();
     if (!it || e.button > 0) return;
     e.preventDefault();
     e.stopPropagation();
     const el = e.currentTarget as HTMLElement;
     el.setPointerCapture(e.pointerId);
     const id = it.id;
-    const start = { x: it.x, y: it.y, w: it.w, h: it.h, rot: it.rot || 0 };
+    // Text turns about the middle of what is seen, so its box is measured first.
+    const m = !it.stamp && !it.rot && measured()?.id === id ? measured() : null;
+    const start = { x: it.x, y: it.y, w: Math.max(it.w, m?.w ?? 0), h: m?.h ?? it.h, rot: it.rot || 0 };
     const [cx0, cy0, z] = camera();
     const c = [(start.x + start.w / 2 - cx0) * z, (start.y + start.h / 2 - cy0) * z];
     const root = controller.root.getBoundingClientRect();
@@ -411,7 +432,8 @@ export function SelectionOverlay() {
       if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
       setResizing(false);
       if (!moved) return;
-      if (commit) controller.board.set_stamp_geom(id, r1(g.x), r1(g.y), r1(g.w), r1(g.h), g.rot);
+      if (commit && it.stamp) controller.board.set_stamp_geom(id, r1(g.x), r1(g.y), r1(g.w), r1(g.h), g.rot);
+      else if (commit) controller.board.set_box(id, r1(g.x), r1(g.y), r1(g.w), r1(g.h), g.rot, 0);
       else controller.sync(true);
     };
     const up = (ev: PointerEvent) => ev.pointerId === e.pointerId && finish(true);
@@ -445,27 +467,36 @@ export function SelectionOverlay() {
     let size = startSize;
     let moved = false;
     setResizing(true);
+    const angle = it.rot || 0;
+    /** The box a turned item gets: the side across from the handle stays put. */
+    const placed = (n: Geom): Geom => {
+      if (!angle) return n;
+      const cx = start.x + start.w / 2, cy = start.y + it.h / 2;
+      const [ox, oy] = turn(n.x + n.w / 2 - cx, n.y + n.h / 2 - cy, angle);
+      return { x: cx + ox - n.w / 2, y: cy + oy - n.h / 2, w: n.w, h: n.h };
+    };
 
     const move = (ev: PointerEvent) => {
       if (ev.pointerId !== e.pointerId) return;
-      const dx = (ev.clientX - p0[0]) / z, dy = (ev.clientY - p0[1]) / z;
+      const [dx, dy] = turn((ev.clientX - p0[0]) / z, (ev.clientY - p0[1]) / z, -angle);
       if (!moved && Math.hypot(ev.clientX - p0[0], ev.clientY - p0[1]) < 2) return;
       moved = true;
       if (kind === "text") {
         if (h === "e" || h === "w") {
           const n = resizeGeom(start, h, dx, 0, false, Math.max(MIN_SIZE, startSize));
-          g = { ...n, h: start.h };
-          setItems((i) => i.id === id, { x: r1(g.x), w: r1(g.w) });
+          // Dragging a side sets the width the text wraps at.
+          g = placed({ ...n, h: start.h });
+          setItems((i) => i.id === id, { x: r1(g.x), y: r1(g.y), w: r1(g.w), style: { ...it.style, align: it.style?.align ?? "left" } });
         } else {
-          g = resizeGeom(start, h, dx, dy, true, MIN_SIZE);
+          g = placed(resizeGeom(start, h, dx, dy, true, MIN_SIZE));
           size = Math.max(4, startSize * (g.w / start.w));
-          setItems((i) => i.id === id, { x: r1(g.x), y: r1(g.y), w: r1(g.w), size: r1(size) });
+          setItems((i) => i.id === id, { x: r1(g.x), y: r1(g.y), w: r1(g.w), size: r1(size), ...(angle ? { h: r1(g.h) } : {}) });
         }
         return;
       }
       // Images keep their aspect unless Shift is held; other boxes the reverse.
       const lock = kind === "image" ? !ev.shiftKey : ev.shiftKey;
-      g = resizeGeom(start, h, dx, dy, lock);
+      g = placed(resizeGeom(start, h, dx, dy, lock));
       setItems((i) => i.id === id, { x: r1(g.x), y: r1(g.y), w: r1(g.w), h: r1(g.h) });
     };
     const finish = (commit: boolean) => {
@@ -479,7 +510,12 @@ export function SelectionOverlay() {
         controller.sync(true);
         return;
       }
-      if (kind === "text") {
+      if (kind === "text" && (h === "e" || h === "w") && !it.latex) {
+        run({ op: "update_text", item_id: id, x: r1(g.x), y: r1(g.y), w: r1(g.w) });
+        controller.sync(true);
+      } else if (angle) {
+        controller.board.set_box(id, r1(g.x), r1(g.y), r1(g.w), r1(g.h), angle, kind === "text" ? r1(size) : 0);
+      } else if (kind === "text") {
         const h = itemEl(id)?.offsetHeight ?? g.h;
         controller.board.resize_text(id, r1(g.x), r1(g.y), r1(g.w), h, r1(size));
       } else {
@@ -494,6 +530,8 @@ export function SelectionOverlay() {
   };
 
   const n = () => selectionIds().length;
+  /** The toolbar is above the selection: its rows open upwards. */
+  const up = () => (barPos()?.top ?? 0) < (rect()?.y ?? 0);
 
   return (
     <div class="sel-layer" classList={{ classic: vertical() }}>
@@ -502,9 +540,11 @@ export function SelectionOverlay() {
           <>
             <div
               class="sel-frame"
-              classList={{ loose: !single(), resizing: resizing(), stamped: !!stamp() }}
+              classList={{ loose: !single(), resizing: resizing(), locked: locked() }}
               style={{
-                transform: `translate(${r().x}px, ${r().y}px)${stamp()?.rot ? ` rotate(${stamp()!.rot}rad)` : ""}`,
+                transform: `translate(${r().x}px, ${r().y}px)${rot() ? ` rotate(${rot()}rad)` : ""}`,
+                // About the middle of the item's own box, like the item (World.tsx).
+                "transform-origin": rot() ? `${(single()!.w / 2) * camera()[2]}px ${(single()!.h / 2) * camera()[2]}px` : undefined,
                 width: `${r().w}px`,
                 height: `${r().h}px`,
               }}
@@ -518,7 +558,7 @@ export function SelectionOverlay() {
                   />
                 )}
               </For>
-              <Show when={stamp()}>
+              <Show when={turnable()}>
                 <div class="sel-rotate" role="presentation" title="Turn  ·  Shift turns freely" onPointerDown={(e) => startStamp(null, e)} />
               </Show>
             </div>
@@ -535,6 +575,7 @@ export function SelectionOverlay() {
                 aria-label={`${n()} selected`}
                 style={{ left: `${barPos()?.left ?? 0}px`, top: `${barPos()?.top ?? 0}px` }}
               >
+                <Show when={!locked()} fallback={<LockedBar />}>
                 <Show when={selectionMeta().strokes > 0 && !shapeSel()}>
                   <ToTextButton />
                   <button
@@ -579,11 +620,11 @@ export function SelectionOverlay() {
                 <Show when={colorable()}>
                   <button
                     class="btn icon sel-color"
-                    classList={{ on: palette() }}
+                    classList={{ on: panel() === "palette" }}
                     title={selectionMeta().shapeStyle ? "Outline colour" : "Colour"}
                     aria-label="Colour"
-                    aria-expanded={palette()}
-                    onClick={() => (setFills(false), setTableRow(false), setStyles(false), setPalette(!palette()))}
+                    aria-expanded={panel() === "palette"}
+                    onClick={() => toggle("palette")}
                   >
                     <span
                       class="swatch-dot"
@@ -595,16 +636,11 @@ export function SelectionOverlay() {
                 <Show when={selectionMeta().strokes > 0}>
                   <button
                     class="btn icon sel-style"
-                    classList={{ on: styles() }}
+                    classList={{ on: panel() === "styles" }}
                     title="Pen style"
                     aria-label="Pen style"
-                    aria-expanded={styles()}
-                    onClick={() => {
-                      setStyles(!styles());
-                      setPalette(false);
-                      setFills(false);
-                      setTableRow(false);
-                    }}
+                    aria-expanded={panel() === "styles"}
+                    onClick={() => toggle("styles")}
                   >
                     <Icon name="pen" />
                   </button>
@@ -616,25 +652,45 @@ export function SelectionOverlay() {
                   </button>
                 </Show>
                 <ShapeControls
-                  fillsOpen={fills()}
-                  onFills={(o) => (setPalette(false), setTableRow(false), setStyles(false), setFills(o))}
-                  tableOpen={tableRow()}
-                  onTable={(o) => (setPalette(false), setFills(false), setStyles(false), setTableRow(o))}
-                  up={(barPos()?.top ?? 0) < (rect()?.y ?? 0)}
+                  fillsOpen={panel() === "fills"}
+                  onFills={(o) => toggle("fills", o)}
+                  tableOpen={panel() === "table"}
+                  onTable={(o) => toggle("table", o)}
+                  up={up()}
                 />
-                <button class="btn icon" title="Smaller" aria-label="Smaller" onClick={() => controller.board.scale_selection_by(1 / SIZE_STEP)}>
-                  <Icon name="shrink" />
-                </button>
-                <button class="btn icon" title="Bigger" aria-label="Bigger" onClick={() => controller.board.scale_selection_by(SIZE_STEP)}>
-                  <Icon name="grow" />
-                </button>
+                <Show when={preparing() && selectedTexts().length > 0}>
+                  <button class="btn totext" classList={{ on: panel() === "text" }} title="Font, weight, alignment, spacing" aria-expanded={panel() === "text"} onClick={() => toggle("text")}>
+                    <Icon name="totext" />
+                    <span>Text</span>
+                  </button>
+                </Show>
+                <Show when={picture()} keyed={false}>
+                  {(it) => <PictureButtons item={it()} open={panel() === "picture"} onOpen={(o) => toggle("picture", o)} />}
+                </Show>
+                <Show when={!picture()}>
+                  <button class="btn icon" title="Smaller" aria-label="Smaller" onClick={() => controller.board.scale_selection_by(1 / SIZE_STEP)}>
+                    <Icon name="shrink" />
+                  </button>
+                  <button class="btn icon" title="Bigger" aria-label="Bigger" onClick={() => controller.board.scale_selection_by(SIZE_STEP)}>
+                    <Icon name="grow" />
+                  </button>
+                </Show>
                 <div class="vsep" />
                 <button class="btn icon" title="Duplicate  ·  Ctrl D" aria-label="Duplicate" onClick={() => controller.duplicateSelection()}>
                   <Icon name="duplicate" />
                 </button>
-                <button class="btn icon" title="Bring to front" aria-label="Bring to front" onClick={() => controller.bringSelectionToFront()}>
-                  <Icon name="front" />
-                </button>
+                <Show
+                  when={preparing()}
+                  fallback={
+                    <button class="btn icon" title="Bring to front" aria-label="Bring to front" onClick={() => controller.bringSelectionToFront()}>
+                      <Icon name="front" />
+                    </button>
+                  }
+                >
+                  <button class="btn icon" classList={{ on: panel() === "arrange" }} title="Arrange: line up, order, lock" aria-label="Arrange" aria-expanded={panel() === "arrange"} onClick={() => toggle("arrange")}>
+                    <Icon name="arrange" />
+                  </button>
+                </Show>
                 <Show when={selectionMeta().count > 1}>
                   <div class="vsep" />
                   <Show
@@ -659,11 +715,18 @@ export function SelectionOverlay() {
                 <button class="btn icon sel-del" title="Delete  ·  Del" aria-label="Delete" onClick={() => controller.deleteSelection()}>
                   <Icon name="trash" />
                 </button>
-                <Show when={fills() && selectionMeta().shapeStyle?.fillable}>
-                  <FillRow up={(barPos()?.top ?? 0) < (rect()?.y ?? 0)} />
+                <Show when={panel() === "picture" && picture()}>{(it) => <PicturePanel item={it()} />}</Show>
+                <Show when={panel() === "text" && selectedTexts().length > 0}>
+                  <TextPanel />
                 </Show>
-                <Show when={styles() && selectionMeta().strokes > 0}>
-                  <div class="sel-palette sel-styles" classList={{ up: (barPos()?.top ?? 0) < (rect()?.y ?? 0) }}>
+                <Show when={panel() === "arrange"}>
+                  <ArrangePanel onClose={() => setPanel(null)} />
+                </Show>
+                <Show when={panel() === "fills" && selectionMeta().shapeStyle?.fillable}>
+                  <FillRow up={up()} />
+                </Show>
+                <Show when={panel() === "styles" && selectionMeta().strokes > 0}>
+                  <div class="sel-palette sel-styles" classList={{ up: up() }}>
                     <StyleRow
                       current={selectionMeta().style?.brush ?? null}
                       color={currentColor() ? parseInt(currentColor()!.slice(1, 9).padEnd(8, "f"), 16) >>> 0 : 0x1c2024ff}
@@ -671,8 +734,8 @@ export function SelectionOverlay() {
                     />
                   </div>
                 </Show>
-                <Show when={palette() && colorable()}>
-                  <div class="sel-palette" classList={{ up: (barPos()?.top ?? 0) < (rect()?.y ?? 0) }} role="group" aria-label="Colours">
+                <Show when={panel() === "palette" && colorable()}>
+                  <div class="sel-palette" classList={{ up: up() }} role="group" aria-label="Colours">
                     <For each={swatches()}>
                       {(c) => (
                         <button
@@ -688,11 +751,16 @@ export function SelectionOverlay() {
                     </For>
                   </div>
                 </Show>
+                </Show>
               </div>
             </Show>
             <TableCells />
           </>
         )}
+      </Show>
+      <Guides />
+      <Show when={preparing()}>
+        <CropLayer />
       </Show>
     </div>
   );

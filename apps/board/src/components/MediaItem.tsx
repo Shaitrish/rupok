@@ -235,6 +235,7 @@ export function MediaItem(props: { item: DomItem }) {
         top: `${props.item.y}px`,
         width: `${props.item.w}px`,
         height: `${props.item.h}px`,
+        transform: props.item.rot ? `rotate(${props.item.rot}rad)` : undefined,
         "pointer-events": tool() === "interact" ? "auto" : "none",
       }}
     >

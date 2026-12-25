@@ -118,8 +118,8 @@ const LABELS: Record<string, string> = {
   add_shape: "drew a shape", add_table: "drew a table",
   list_pages: "is reading the pages", move_pages: "moved pages", delete_pages: "deleted pages", duplicate_pages: "duplicated pages",
   set_page_title: "renamed a page", select_items: "selected items", move_items: "moved items", align_items: "aligned items",
-  restyle_items: "restyled items", scale_items: "resized items", group_items: "grouped items", ungroup_items: "ungrouped items",
-  reorder_items: "reordered items", delete_items: "deleted items", draw_stroke: "drew on the board", update_text: "edited text",
+  restyle_items: "restyled items", scale_items: "resized items", edit_image: "edited a picture", rotate_items: "turned items", lock_items: "locked or unlocked items", duplicate_items: "duplicated items", group_items: "grouped items", ungroup_items: "ungrouped items",
+  reorder_items: "reordered items", delete_items: "deleted items", draw_stroke: "drew on the board", update_text: "edited text", edit_object_text: "edited text",
   list_stamps: "is reading the stamps", create_stamp: "made a stamp", update_stamp: "changed a stamp", delete_stamp: "deleted a stamp",
   add_stamp: "placed a stamp", set_mode: "changed the mode", zoom_to: "zoomed", fit_page: "fitted the page",
   start_replay: "started a replay", stop_replay: "stopped the replay", celebrate: "celebrated", tidy_shapes: "made a drawing neat", set_tool: "changed the tool",
@@ -600,6 +600,11 @@ class LiveClient {
         }
         if (stamp) result = await finishStampOp(op, result);
         if (op.op === "set_board_theme") this.applyTheme(op);
+        // Step 0 is the object's beginning: its entrance animation plays too.
+        if (op.op === "step_object" && op.step === 0) {
+          this.c.sync(true);
+          this.c.objects.startAgain(result.item_id);
+        }
       }
       this.c.sync(true);
       if (kind === "write" && routed === undefined) {

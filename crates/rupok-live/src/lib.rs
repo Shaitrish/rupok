@@ -32,6 +32,7 @@ pub mod design;
 pub mod fit;
 pub mod handwriting;
 pub mod items;
+mod object_text;
 pub mod op;
 pub mod progress;
 pub mod protocol;
@@ -43,8 +44,8 @@ mod agent_ops_tests;
 pub use apply::{BoardCtx, LiveError, Outcome, apply, apply_with, doc_key};
 pub use attribution::{agent_items, parse_commit_message};
 pub use op::{
-    Access, Anchor, BrandingArgs, Op, PageDesignArgs, PatternName, Rect, StampBehavior, StampDef,
-    StrokeArg,
+    Access, Anchor, BakedPicture, BrandingArgs, EditImageArgs, Op, PageDesignArgs, PatternName,
+    Rect, StampBehavior, StampDef, StrokeArg,
 };
 
 /// Prefix of the Loro commit message of every change an agent makes:

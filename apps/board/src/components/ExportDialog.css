@@ -6,6 +6,7 @@
 .export-range { width: 140px; height: 36px; font-variant-numeric: tabular-nums; }
 .export-hint { font: 450 12px/18px var(--font); color: var(--text-3); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .export-hint.error { color: var(--danger); white-space: normal; }
+.export-count b { font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
 
 .layout-cards { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }
 .layout-card {

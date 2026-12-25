@@ -1,4 +1,4 @@
-// Export as PDF: the dialog (pages, layout, print-friendly, ink), the
+// Export as PDF: the dialog (pages, layout, steps, print-friendly, ink), the
 // Ctrl+Shift+E shortcut and progress. The exporter itself (and pdf-lib) is
 // loaded on first use, so the board's first load does not grow.
 
@@ -8,7 +8,7 @@ import { isView, pageIndex, pages, showToast, title } from "../state";
 import { savePdfBytes } from "../platform";
 import { APP_SLUG } from "../brand";
 import { Icon } from "./Icon";
-import type { ExportProgress, Layout } from "../export-pdf";
+import type { ExportProgress, Layout, Steps } from "../export-pdf";
 import "./ExportDialog.css";
 
 const [open, setOpen] = createSignal(false);
@@ -19,15 +19,17 @@ export const openExport = () => setOpen(true);
 const PREFS_KEY = `${APP_SLUG}.export`;
 interface Saved {
   layout: Layout;
+  steps: Steps;
   printFriendly: boolean;
   includeInk: boolean;
 }
 function loadSaved(): Saved {
-  const d: Saved = { layout: "slides", printFriendly: false, includeInk: true };
+  const d: Saved = { layout: "slides", steps: "finished", printFriendly: false, includeInk: true };
   try {
     const s = JSON.parse(localStorage.getItem(PREFS_KEY) || "{}");
     return {
       layout: ["slides", "handout3", "handout2"].includes(s.layout) ? s.layout : d.layout,
+      steps: s.steps === "each" ? "each" : d.steps,
       printFriendly: typeof s.printFriendly === "boolean" ? s.printFriendly : d.printFriendly,
       includeInk: typeof s.includeInk === "boolean" ? s.includeInk : d.includeInk,
     };
@@ -60,6 +62,13 @@ export function parseRange(text: string, count: number): number[] | string {
   return out;
 }
 
+/** Build steps on each page of the lesson, as Next goes through them. */
+const stepsPerPage = (): number[] =>
+  pages().map((_, i) => {
+    const p = JSON.parse(controller.board.page_export_json(i, false)) as { items: { kind: string; id: string; steps?: number }[] } | null;
+    return (p?.items ?? []).reduce((n, it) => n + (it.kind === "object" ? controller.objects.stepsOf(it) : 0), 0);
+  });
+
 const fileName = () => `${(title() || "lesson").replace(/[\\/:*?"<>|]+/g, "-").trim() || "lesson"}.pdf`;
 const mb = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
 
@@ -82,6 +91,7 @@ function ExportDialog(props: { onClose: () => void }) {
   const [which, setWhich] = createSignal<"all" | "current" | "range">("all");
   const [range, setRange] = createSignal(`1-${Math.max(1, pages().length)}`);
   const [layout, setLayout] = createSignal<Layout>(saved.layout);
+  const [steps, setSteps] = createSignal<Steps>(saved.steps);
   const [printFriendly, setPrintFriendly] = createSignal(saved.printFriendly);
   const [includeInk, setIncludeInk] = createSignal(saved.includeInk);
   const [busy, setBusy] = createSignal(false);
@@ -99,9 +109,21 @@ function ExportDialog(props: { onClose: () => void }) {
     return parseRange(range(), n);
   });
 
+  const stepsOn = createMemo(stepsPerPage);
+  /** Steps on the chosen pages. */
+  const stepCount = () => {
+    const sel = selection();
+    return typeof sel === "string" ? 0 : sel.reduce((n, i) => n + (stepsOn()[i] ?? 0), 0);
+  };
+  /** How many pages the PDF gets. */
+  const pdfPages = () => {
+    const slides = selection().length + (steps() === "each" ? stepCount() : 0);
+    return Math.ceil(slides / (layout() === "handout2" ? 2 : layout() === "handout3" ? 3 : 1));
+  };
+
   const persist = () => {
     try {
-      localStorage.setItem(PREFS_KEY, JSON.stringify({ layout: layout(), printFriendly: printFriendly(), includeInk: includeInk() }));
+      localStorage.setItem(PREFS_KEY, JSON.stringify({ layout: layout(), steps: steps(), printFriendly: printFriendly(), includeInk: includeInk() }));
     } catch { /* storage unavailable */ }
   };
 
@@ -117,14 +139,14 @@ function ExportDialog(props: { onClose: () => void }) {
     try {
       const { exportPdf } = await import("../export-pdf");
       const t0 = performance.now();
-      const bytes = await exportPdf(
+      const { bytes, pages: made } = await exportPdf(
         controller,
-        { pages: sel, layout: layout(), printFriendly: printFriendly(), includeInk: includeInk(), title: title() },
+        { pages: sel, layout: layout(), steps: steps(), printFriendly: printFriendly(), includeInk: includeInk(), title: title() },
         setProgress,
         ac.signal,
       );
       if (ac.signal.aborted) return;
-      console.info(`rupok: exported ${sel.length} page(s) as PDF in ${Math.round(performance.now() - t0)} ms, ${bytes.length} bytes`);
+      console.info(`rupok: exported ${sel.length} page(s) as a PDF of ${made} in ${Math.round(performance.now() - t0)} ms, ${bytes.length} bytes`);
       setProgress({ done: sel.length, total: sel.length, label: "Saving…" });
       const where = await savePdfBytes(fileName(), bytes);
       if (where) {
@@ -220,6 +242,16 @@ function ExportDialog(props: { onClose: () => void }) {
           </Show>
         </div>
 
+        <Show when={stepCount() > 0}>
+          <div class="field">
+            <label>Slides with steps</label>
+            <div class="export-row">
+              <Seg label="Slides with steps" value={steps()} options={[["finished", "Finished slide"], ["each", "One page per step"]] as const} onChange={setSteps} />
+            </div>
+            <span class="export-hint">{steps() === "each" ? "A page for every dot, in the order Next shows them." : "Each slide once, with everything on it shown."}</span>
+          </div>
+        </Show>
+
         <div class="export-checks">
           <label class="check">
             <input type="checkbox" checked={includeInk()} onChange={(e) => setIncludeInk(e.currentTarget.checked)} />
@@ -239,7 +271,11 @@ function ExportDialog(props: { onClose: () => void }) {
         </Show>
 
         <div class="actions export-actions">
-          <Show when={progress()} fallback={<span class="export-hint">{fileName()}</span>}>
+          <Show when={progress()} fallback={
+            <Show when={typeof selection() !== "string"}>
+              <span class="export-hint export-count"><b>{pdfPages()} PDF {pdfPages() === 1 ? "page" : "pages"}</b> · {fileName()}</span>
+            </Show>
+          }>
             {(p) => (
               <div class="export-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct()} aria-label="Export progress">
                 <div class="bar"><div style={{ width: `${pct()}%` }} /></div>

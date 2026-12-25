@@ -532,6 +532,57 @@ test("snapshot: the DOM is drawn through an SVG foreignObject", async () => {
   assert.match(svg, /<foreignObject x="0" y="0" width="400" height="300"><html xmlns="http:\/\/www.w3.org\/1999\/xhtml">/);
 });
 
+test("snapshot: rem units and :root rules hold, and an entrance animation is pictured finished", async () => {
+  const env = makeEnv();
+  env.fromHost(INIT);
+  await env.rupok.ready;
+  const f = withPage(env, { serializer: true });
+  const card = { tagName: "DIV", getBoundingClientRect: () => ({ width: 50, height: 50 }) };
+  const copy = { tagName: "DIV", style: {} };
+  const added = [];
+  const root = env.ctx.document.documentElement;
+  root.getElementsByTagName = () => [card];
+  root.cloneNode = () => ({ style: {}, querySelectorAll: () => [], getElementsByTagName: () => [copy], appendChild: (n) => added.push(n) });
+  root.attributes = [{ name: "data-scheme", value: "dark" }, { name: "class", value: 'a"b<' }, { name: "onclick", value: "x()" }];
+  root.style = { 0: "--rupok-color-bg", 1: "width", length: 2, getPropertyValue: (n) => (n === "--rupok-color-bg" ? "#131313" : "1px") };
+  let opacity = "0"; // the frame is not painted, so the animation has not moved
+  const animation = (endTime, finish) => ({
+    finish,
+    effect: { target: card, pseudoElement: null, getComputedTiming: () => ({ endTime }), getKeyframes: () => [{ offset: 0, easing: "linear", opacity: "0" }, { offset: 1, opacity: "1" }] },
+  });
+  let endless = 0;
+  env.ctx.document.getAnimations = () => [animation(600, () => (opacity = "1")), animation(Infinity, () => endless++)];
+  env.ctx.getComputedStyle = () => ({ display: "block", overflow: "visible", fontSize: "10px", opacity });
+  env.fromHost({ rupok: 1, type: "snapshot", id: "rem" });
+  await sleep(30);
+  const svg = decodeURIComponent(f.made.at(-1).ops[0][1].loaded);
+  assert.match(svg, /viewBox="0 0 400 300" data-scheme="dark" class="a&quot;b&lt;" style="font-size:10px;--rupok-color-bg:#131313">/);
+  assert.deepEqual(copy.style, { opacity: "1" });
+  assert.equal(endless, 0);
+  assert.match(added[0].textContent, /animation:none!important/);
+});
+
+test("snapshot: the body's background fills the picture, as it does on screen", async () => {
+  const picture = async (html, body) => {
+    const env = makeEnv();
+    env.fromHost(INIT);
+    await env.rupok.ready;
+    withPage(env, { serializer: true });
+    const { document } = env.ctx;
+    const bodyCopy = { style: {} };
+    const clone = { style: {}, querySelectorAll: (sel) => (sel === "body" ? [bodyCopy] : []), getElementsByTagName: () => [] };
+    document.body = {};
+    document.documentElement.cloneNode = () => clone;
+    env.ctx.getComputedStyle = (el) => ({ backgroundColor: el === document.body ? body : html });
+    env.fromHost({ rupok: 1, type: "snapshot", id: "bg" });
+    await sleep(30);
+    return [clone.style.backgroundColor, bodyCopy.style.backgroundColor];
+  };
+  assert.deepEqual(await picture("rgba(0, 0, 0, 0)", "rgb(17, 17, 17)"), ["rgb(17, 17, 17)", "transparent"]);
+  assert.deepEqual(await picture("rgb(1, 2, 3)", "rgb(17, 17, 17)"), [undefined, undefined], "<html> has its own");
+  assert.deepEqual(await picture("rgba(0, 0, 0, 0)", "rgba(0, 0, 0, 0)"), [undefined, undefined], "a see-through object stays so");
+});
+
 test("snapshot: failures are replied, bad requests ignored, nothing throws", async () => {
   const env = makeEnv();
   env.fromHost(INIT);

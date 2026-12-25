@@ -430,6 +430,10 @@ impl LiveHub {
         // Making a PDF of a long lesson takes the board a while; so does the
         // magic pen drawing in front of the class.
         let timeout = match &op {
+            // A picture of every build step takes longer still.
+            Op::ExportPdf { steps: Some(s), .. } if s == "each" => {
+                self.cfg.op_timeout.max(Duration::from_secs(600))
+            }
             Op::ExportPdf { .. } => self.cfg.op_timeout.max(Duration::from_secs(180)),
             Op::MagicDraw { .. } => self.cfg.op_timeout.max(Duration::from_secs(120)),
             _ => self.cfg.op_timeout,

@@ -1080,6 +1080,28 @@ mod web {
             self.engine.set_stamp_geom(id, BoxGeom { x, y, w, h, rot });
         }
 
+        /// Place, size and turn (radians) a box item; `size` is a text
+        /// item's new font size, or 0 to keep it. One undo step.
+        #[allow(clippy::too_many_arguments)]
+        pub fn set_box(&mut self, id: &str, x: f64, y: f64, w: f64, h: f64, rot: f64, size: f64) {
+            self.engine.set_box(
+                id,
+                BoxGeom { x, y, w, h, rot },
+                (size > 0.0).then_some(size),
+            );
+        }
+
+        /// Line a dragged selection up with the page and other items.
+        pub fn set_snap(&mut self, on: bool) {
+            self.engine.set_snap(on);
+        }
+
+        /// Guides to draw during a drag, flat `[x0, y0, x1, y1, …]`, world
+        /// units.
+        pub fn guides(&self) -> Vec<f32> {
+            self.engine.guides().to_vec()
+        }
+
         /// Recolour a text item, 0xRRGGBBAA (one undo step).
         pub fn set_text_color(&mut self, id: &str, rgba: u32) {
             self.engine.set_text_color(id, rgba);
