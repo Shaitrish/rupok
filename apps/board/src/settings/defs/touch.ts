@@ -9,6 +9,8 @@ import { gestures, resetHints, setGestures } from "../../gesturePrefs";
 import { prefs, setPrefs, showToast } from "../../state";
 import { GestureCalibration } from "../../components/settings/GestureCalibration";
 import { demo } from "../../components/settings/GestureDemo";
+import { floatSteps } from "../../components/FloatSteps";
+import { FLOAT_PLACES, FLOAT_STEPS, floatPlace } from "../../floatSteps";
 import { pref } from "../bind";
 import { type SettingDef, registerSettings } from "../registry";
 
@@ -128,6 +130,37 @@ const defs: SettingDef[] = [
     keywords: ["swipe", "strict", "eager"],
     min: 0, max: 1, step: 0.05, format: (s) => (s < 0.34 ? "Strict" : s > 0.66 ? "Eager" : "Normal"), enabled: swipeOn,
     demo: demo("sensitivity"), ...g("swipeSensitivity"),
+  },
+
+  // The floating Back and Next (components/FloatSteps.tsx)
+  {
+    id: "touch.floatSteps", category: "touch", group: "Floating Back and Next", order: 250, type: "toggle", label: "Floating Back and Next · ভাসমান আগে ও পরে বোতাম",
+    description: "Two see-through buttons on the board while you teach, beside the dock's own. Tap for one step; drag them to any place your hand reaches.",
+    keywords: ["next", "previous", "back", "float", "overlay", "arrows", "move", "smartboard", "clicker", "পরের", "আগের", "বোতাম", "ভাসমান", "স্লাইড"],
+    get: () => floatSteps.read().on, set: (v) => floatSteps.write({ on: v }), default: FLOAT_STEPS.on,
+  },
+  {
+    id: "touch.floatStepsPlace", category: "touch", group: "Floating Back and Next", order: 252, type: "segmented", label: "Where they are",
+    description: "Or drag them on the board: the place is kept, also on another screen.",
+    keywords: ["next", "previous", "position", "left", "right", "কোথায়"],
+    options: [{ value: "left", label: "Left" }, { value: "right", label: "Right" }, { value: "own", label: "Where I put them" }],
+    get: () => floatPlace(floatSteps.read()),
+    set: (v) => { if (v === "left" || v === "right") floatSteps.write(FLOAT_PLACES[v]); },
+    default: "right", enabled: () => floatSteps.read().on,
+  },
+  {
+    id: "touch.floatStepsFill", category: "touch", group: "Floating Back and Next", order: 254, type: "slider", label: "How solid they are",
+    description: "Lower shows more of the slide through them. The arrows stay clear, and a button turns solid while you press it.",
+    keywords: ["opacity", "transparent", "see-through", "next", "previous", "স্বচ্ছ"],
+    min: 0, max: 1, step: 0.05, format: (v) => `${Math.round(v * 100)}%`, enabled: () => floatSteps.read().on,
+    get: () => floatSteps.read().fill, set: (v) => floatSteps.write({ fill: v }), default: FLOAT_STEPS.fill,
+  },
+  {
+    id: "touch.floatStepsSize", category: "touch", group: "Floating Back and Next", order: 256, type: "slider", label: "Their size",
+    description: "On an 86-inch board, 80 px is about 8 cm.",
+    keywords: ["size", "big", "large", "next", "previous", "আকার"],
+    min: 48, max: 144, step: 4, format: (v) => `${Math.round(v)} px`, enabled: () => floatSteps.read().on,
+    get: () => floatSteps.read().size, set: (v) => floatSteps.write({ size: v }), default: FLOAT_STEPS.size,
   },
 
   // Taps

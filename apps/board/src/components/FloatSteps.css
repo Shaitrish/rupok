@@ -1,0 +1,28 @@
+/* The floating Back and Next (FloatSteps.tsx). They lie over the slide, whose
+ * colours do not follow the app's theme, so their colours do not either:
+ * light arrows with a dark outline read on white, black and pictures alike. */
+.float-steps {
+  position: absolute; z-index: 11; pointer-events: none;
+  inset: calc(var(--inset) + env(safe-area-inset-top, 0px)) calc(var(--inset) + env(safe-area-inset-right, 0px))
+    calc(var(--inset) + env(safe-area-inset-bottom, 0px)) calc(var(--inset) + env(safe-area-inset-left, 0px));
+}
+/* A share of the free room: at 0 against the left or top, at 1 the right or bottom. */
+.fs-pair {
+  position: absolute; display: flex; gap: var(--s3);
+  left: calc(var(--x) * 100%); top: calc(var(--y) * 100%);
+  transform: translate(calc(var(--x) * -100%), calc(var(--y) * -100%));
+}
+.fs-btn {
+  pointer-events: auto; touch-action: none; cursor: grab; flex: none; display: grid; place-items: center;
+  width: var(--fs); height: var(--fs); padding: 0; border: 0; border-radius: 50%;
+  background: rgba(20, 22, 26, var(--fill));
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.7), 0 0 0 1px rgba(20, 22, 26, 0.55);
+  transition: background-color 120ms var(--ease);
+}
+.fs-btn.down { background: rgb(20, 22, 26); }
+.fs-pair.moving .fs-btn { cursor: grabbing; box-shadow: inset 0 0 0 2px #fff, 0 0 0 1px rgba(20, 22, 26, 0.55), var(--shadow-2); }
+.fs-btn:focus-visible { outline: 3px solid var(--accent-9); outline-offset: 3px; }
+.fs-btn[aria-disabled="true"] svg { opacity: 0.35; }
+.fs-btn svg { width: 56%; height: 56%; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.fs-btn path { stroke: rgba(20, 22, 26, 0.75); stroke-width: 5; }
+.fs-btn path + path { stroke: #fff; stroke-width: 2.6; }

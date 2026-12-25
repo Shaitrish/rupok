@@ -341,6 +341,10 @@ the AI chip's Undo puts it back.
 | `touch.swipeAction` | agent | `set_setting` |
 | `touch.flick` | agent | `set_setting` |
 | `touch.swipeSensitivity` | agent | `set_setting` |
+| `touch.floatSteps` | agent | `set_setting` (extra Back and Next that float on the board in Teach) |
+| `touch.floatStepsPlace` | agent | `set_setting` (left or right; dragging is the teacher's) |
+| `touch.floatStepsFill` | agent | `set_setting` |
+| `touch.floatStepsSize` | agent | `set_setting` |
 | `touch.tapUndo` | agent | `set_setting` |
 | `touch.tap2Action` | agent | `set_setting` |
 | `touch.tapRedo` | agent | `set_setting` |
