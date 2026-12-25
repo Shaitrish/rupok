@@ -7,6 +7,7 @@
 //   `course` and `library` keys) and a fresh `thumbs/0.png`, copying every
 //   other entry byte for byte. The engine writes the document; this adds
 //   what only the Library knows.
+// - `readPictures` reads the pictures of Smart Objects kept in `pictures/`.
 // - `writeZip` builds a stored ZIP (folder export).
 
 import type { CourseRef, LessonLibraryMeta, LessonSummary } from "./types";
@@ -301,6 +302,81 @@ export interface LessonPatch {
   course?: CourseRef;
   /** New cover thumbnail (`thumbs/0.png`); stale page thumbnails are dropped. Undefined keeps them. */
   thumb?: Uint8Array | null;
+  /** The pictures of Smart Objects (`pictures/`), by item id. Undefined keeps them. */
+  pictures?: ReadonlyMap<string, ObjectPicture>;
+}
+
+// ---------------------------------------- pictures of Smart Objects
+
+/** What a Smart Object looks like at its last step, small. Taking one means
+ * running the object, so it is done once and kept in the lesson. */
+export interface ObjectPicture {
+  /** The object's bundle. */
+  bundle: string;
+  /** What it was taken of (`pictureMark`): another mark, and the picture is out of date. */
+  mark: string;
+  /** Taken since the lesson was opened: what `mark` is made of besides the
+   * bundle's files, which only the package can tell. */
+  look?: string;
+  type: "webp" | "png";
+  bytes: Uint8Array;
+}
+
+const PICTURES = "pictures/";
+const PICTURE_INDEX = "pictures/index.json";
+const PICTURE_ID = /^[\w-]{1,64}$/;
+const MAX_PICTURE = 2 << 20;
+const MAX_PICTURES = 5000;
+
+/** The files of each bundle, by content (its manifest aside: every writer
+ * formats that its own way). */
+export function bundleFiles(entries: ZipEntry[]): Map<string, string> {
+  const by = new Map<string, string[]>();
+  for (const e of entries) {
+    const m = /^objects\/([^/]+)\/(.+)$/.exec(e.name);
+    if (!m) continue;
+    const files = by.get(m[1]) ?? [];
+    if (m[2] !== "manifest.json") files.push(`${m[2]}:${e.crc}`);
+    by.set(m[1], files);
+  }
+  return new Map([...by].map(([id, files]) => [id, files.sort().join("|")]));
+}
+
+export const pictureMark = (files: string, look: string) => crc32(enc.encode(`${files}\n${look}`)).toString(36);
+
+/** The pictures in a package, by item id, and the files of its bundles. The
+ * file may come from anyone: what does not fit is left out. */
+export async function readPictures(bytes: Uint8Array): Promise<{ items: Map<string, ObjectPicture>; files: Map<string, string> }> {
+  const read: RangeReader = async (s, e) => bytes.subarray(s, Math.min(e, bytes.length));
+  const entries = await readCentral(bytes.length, read);
+  const items = new Map<string, ObjectPicture>();
+  const files = bundleFiles(entries);
+  const byName = new Map(entries.map((e) => [e.name, e]));
+  const ie = byName.get(PICTURE_INDEX);
+  if (!ie) return { items, files };
+  const index: unknown = JSON.parse(utf8.decode(await readEntry(ie, read, MAX_MANIFEST)));
+  for (const [id, v] of Object.entries(index ?? {}).slice(0, MAX_PICTURES)) {
+    const { bundle, mark, type } = (v ?? {}) as Record<string, unknown>;
+    if (!PICTURE_ID.test(id) || typeof bundle !== "string" || typeof mark !== "string" || (type !== "webp" && type !== "png")) continue;
+    const e = byName.get(`${PICTURES}${id}.${type}`);
+    const data = e && (await readEntry(e, read, MAX_PICTURE).catch(() => null));
+    if (data) items.set(id, { bundle, mark, type, bytes: data.slice() });
+  }
+  return { items, files };
+}
+
+/** `pictures/` for a package with these entries: only of bundles that are in it. */
+function pictureEntries(entries: ZipEntry[], pictures: ReadonlyMap<string, ObjectPicture>): OutEntry[] {
+  const files = bundleFiles(entries);
+  const index: Record<string, { bundle: string; mark: string; type: string }> = {};
+  const out: OutEntry[] = [];
+  for (const [id, p] of pictures) {
+    const f = files.get(p.bundle);
+    if (f === undefined || !PICTURE_ID.test(id) || p.bytes.length > MAX_PICTURE) continue;
+    index[id] = { bundle: p.bundle, mark: p.look === undefined ? p.mark : pictureMark(f, p.look), type: p.type };
+    out.push(stored(`${PICTURES}${id}.${p.type}`, p.bytes));
+  }
+  return out.length ? [stored(PICTURE_INDEX, enc.encode(JSON.stringify(index))), ...out] : [];
 }
 
 /**
@@ -334,6 +410,7 @@ export async function patchLesson(bytes: Uint8Array, patch: LessonPatch): Promis
       continue;
     }
     if (patch.thumb !== undefined && e.name.startsWith("thumbs/")) continue;
+    if (patch.pictures && e.name.startsWith(PICTURES)) continue;
     const start = await dataOffset(e, read);
     out.push({
       name: enc.encode(e.name),
@@ -348,5 +425,6 @@ export async function patchLesson(bytes: Uint8Array, patch: LessonPatch): Promis
     });
   }
   if (patch.thumb) out.push(stored("thumbs/0.png", patch.thumb));
+  if (patch.pictures) out.push(...pictureEntries(entries, patch.pictures));
   return serialize(out) ?? bytes;
 }

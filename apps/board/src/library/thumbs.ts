@@ -66,8 +66,9 @@ export function coverKey(src: PreviewSource): string {
   }
 }
 
-/** Render page 1 as PNG bytes, or null if there is nothing to draw. */
-export async function renderCover(src: PreviewSource, json = coverKey(src)): Promise<Uint8Array | null> {
+/** Render page 1 as PNG bytes, or null if there is nothing to draw. `objects`:
+ * pictures of its Smart Objects, in order (slidePictures.ts), where there are any. */
+export async function renderCover(src: PreviewSource, json = coverKey(src), objects: (ImageBitmap | null)[] = []): Promise<Uint8Array | null> {
   const p = (json ? JSON.parse(json) : null) as Preview | null;
   if (!p) return null;
   let area: Rect | null = p.frame ? [0, 0, p.frame.w, p.frame.h] : null;
@@ -114,6 +115,7 @@ export async function renderCover(src: PreviewSource, json = coverKey(src)): Pro
   const minLine = 1 / s;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
+  let nth = 0;
   for (const it of p.items) {
     ctx.globalAlpha = 1;
     if (it.kind === "stroke") {
@@ -145,6 +147,11 @@ export async function renderCover(src: PreviewSource, json = coverKey(src)): Pro
       }
     } else if (it.kind === "object") {
       const [x, y, w, h] = it.rect;
+      const pic = objects[nth++];
+      if (pic) {
+        ctx.drawImage(pic, x, y, w, h);
+        continue;
+      }
       ctx.beginPath();
       ctx.roundRect(x, y, w, h, Math.min(w, h) * 0.04);
       ctx.fillStyle = "#20c997";
