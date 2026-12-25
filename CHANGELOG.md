@@ -5,6 +5,25 @@ notes come after each list. Downloads are on
 [rupok.app/download](https://rupok.app/download/) and on
 [GitHub Releases](https://github.com/Shaitrish/rupok/releases).
 
+## Unreleased
+
+### For teachers
+
+- **Floating Next and Back for a big board:** open **Tools**, tap **Floating
+  Next**, and two see-through buttons float on the slide while you teach. Tap
+  for one step, as the dock's Next and Back do; drag them to any place your
+  hand reaches, and they are there next time too. They read on light and dark
+  slides, a pen line may run right across them, and a hand that rests on them
+  presses nothing. On the last slide Next never adds a page. Settings → Touch &
+  gestures sets how solid and how big they are.
+
+### For developers
+
+- `floatSteps.ts` has the rules (what a press is, where the pair goes),
+  `components/FloatSteps.tsx` the buttons; stored in `rupok.floatSteps`. Agents
+  set `touch.floatSteps`, `touch.floatStepsPlace`, `touch.floatStepsFill` and
+  `touch.floatStepsSize` with `set_setting`.
+
 ## v0.2.15 (25 December 2026)
 
 ### For teachers

@@ -34,6 +34,7 @@ import { openLibrary } from "../../library/session";
 import { pickImage, pickPdf, shareLesson } from "../Header";
 import { insertVideo, insertWebEmbed, pickMedia, pickModel } from "../MediaDialog";
 import { openPageDesign } from "../PageDesign";
+import { floatSteps } from "../FloatSteps";
 import { openObjectDialog } from "./requests";
 import { ToTextButton } from "../ToText";
 import { PenMenuButton } from "../../magicPen/PenMenu";
@@ -430,6 +431,14 @@ export function ToolsBox(props: { overflow: ToolbarItem[]; run: (t: ToolbarItem)
     { id: "voice", label: "Voice text", icon: "voiceText", run: go(() => void import("../../voice/board").then((m) => m.pickVoiceTool())), on: tool() === "voice" },
     { id: "magic", label: "Magic pen", icon: "magicPen", run: go(() => controller.setTool("magic")), on: tool() === "magic" },
     { id: "laser", label: "Laser pointer", icon: "laser", key: "L", run: go(() => props.run("laser")), on: tool() === "laser" },
+    {
+      id: "float-steps", label: "Floating Next", icon: "next", on: floatSteps.read().on,
+      run: go(() => {
+        const on = !floatSteps.read().on;
+        floatSteps.write({ on });
+        if (on && mode() !== "teach") showToast("Back and Next will float on the board when you teach.");
+      }),
+    },
     { id: "table", label: "Table", icon: "layers", run: go(() => openShapesPicker("table")) },
     { id: "image", label: "Image", icon: "image", run: go(() => void pickImage()) },
     { id: "object", label: "Smart Object", icon: "object", run: go(openObjectDialog) },

@@ -25,6 +25,7 @@ export const AGENT_SETTINGS: readonly string[] = [
   "touch.swipe", "touch.swipeFingers", "touch.swipeAction", "touch.flick", "touch.swipeSensitivity", "touch.tapUndo",
   "touch.tap2Action", "touch.tapRedo", "touch.tap3Action", "touch.doubleTapFit", "touch.longPressDock", "touch.largeTargets",
   "touch.hints", "touch.boardSize",
+  "touch.floatSteps", "touch.floatStepsPlace", "touch.floatStepsFill", "touch.floatStepsSize",
   // PDF defaults
   "files.pdfLayout", "files.pdfSteps", "files.pdfInk", "files.pdfPrintFriendly",
   // Voice (language and style only; the microphone and providers stay the teacher's)

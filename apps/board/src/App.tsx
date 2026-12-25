@@ -22,6 +22,7 @@ import { registerSettingsOpener } from "./components/ToText";
 import LivePanel from "./components/LivePanel";
 import ChatPanel from "./components/ChatPanel";
 import PartnerPanel from "./components/PartnerPanel";
+import { FloatSteps } from "./components/FloatSteps";
 import EmbedBar from "./components/EmbedBar";
 import { SharedLessonBar } from "./components/SharedLessonBar";
 import { ExportHost } from "./components/ExportDialog";
@@ -229,6 +230,8 @@ export default function App() {
         <PageDesignHost />
         {/* The Smart Dock; it also holds the replay controls while a replay runs. */}
         <Dock onSettings={openSettings} />
+        {/* Extra Back and Next in Teach, wherever the teacher drags them. */}
+        <FloatSteps />
         <QuickMenu />
         <Celebrate />
         <DockEditor />
