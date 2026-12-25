@@ -49,7 +49,7 @@ test("floating Back and Next: tap, drag, resize, and out of the way of writing",
   await next.click();
   await expect(counter).toHaveText("2 / 2");
   await expect(next).toHaveAttribute("aria-disabled", "true");
-  await next.click();
+  await next.click({ force: true }); // Playwright waits for ever on aria-disabled
   await expect(counter).toHaveText("2 / 2");
   await back.click();
   await expect(counter).toHaveText("1 / 2");
