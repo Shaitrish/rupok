@@ -234,6 +234,15 @@ impl StrokeBuilder {
         }
     }
 
+    /// How many of [`wet`]'s points are final: a later call changes only
+    /// what follows them. What draws the stroke piece by piece (the native
+    /// ink layer) keeps everything before this.
+    ///
+    /// [`wet`]: StrokeBuilder::wet
+    pub fn settled(&self) -> usize {
+        self.curve.len()
+    }
+
     /// The pen's newest raw position, when the smoothed points trail it.
     ///
     /// Wet ink is `points()` + `tip()`: the smoothed body catches up behind
@@ -356,6 +365,31 @@ mod tests {
         let dry = b.clone().finish();
         assert_eq!(dry.last().unwrap().x, tip.x);
         assert_eq!(dry.last().unwrap().p, tip.p);
+    }
+
+    #[test]
+    fn settled_points_never_change() {
+        let cfg = BuilderConfig {
+            filter: OneEuroParams::from_smoothing(0.05),
+            ..Default::default()
+        };
+        let mut b = StrokeBuilder::begin(StrokeStyle::default(), cfg, sparse_arc(0), true);
+        let (mut before, mut now) = (Vec::new(), Vec::new());
+        b.wet(&[], &mut before);
+        for i in 1..40 {
+            let keep = b.settled();
+            b.push(sparse_arc(i));
+            // Drawn ahead of the pen, as the native layer does.
+            let tip = *b.points().last().unwrap();
+            let ahead = StrokePoint {
+                x: tip.x + 9.0,
+                ..tip
+            };
+            b.wet(&[ahead], &mut now);
+            // The last settled point is where the redrawn stretch starts.
+            assert_eq!(before[..keep - 1], now[..keep - 1], "sample {i}");
+            std::mem::swap(&mut before, &mut now);
+        }
     }
 
     #[test]

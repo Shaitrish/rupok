@@ -5,6 +5,22 @@ notes come after each list. Downloads are on
 [rupok.app/download](https://rupok.app/download/) and on
 [GitHub Releases](https://github.com/Shaitrish/rupok/releases).
 
+## Unreleased
+
+### For teachers
+
+- **Ink that keeps up with your hand on Windows smartboards:** the Windows app
+  now reads the board's pen and touch itself and draws the line straight to
+  the screen, instead of waiting for the browser inside the app. For the Pen
+  and Ballpoint styles. If a board does not support it, writing works as it
+  did. Settings → About → Performance lab → Native ink.
+
+### For developers
+
+- Native ink (`apps/desktop/src/native_ink.rs`): an ink thread with raw HID
+  input, `rupok_ink`'s stroke builder, prediction and a DirectComposition
+  virtual surface; on by default. See docs/performance.md, "Native ink".
+
 ## v0.2.15 (25 December 2026)
 
 ### For teachers

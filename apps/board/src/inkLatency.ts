@@ -114,7 +114,8 @@ export function noteFrame(drew: boolean, ms: number, kind = 1) {
   pending = [];
 }
 
-/** Drop samples of a frame that will never be drawn (pointer cancelled). */
+/** Drop samples of a frame that will never be drawn (pointer cancelled, or the
+ * native layer drew them). */
 export function dropPending() {
   pending = [];
 }

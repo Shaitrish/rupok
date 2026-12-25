@@ -4959,6 +4959,7 @@ dependencies = [
  "rupok-cli",
  "rupok-core",
  "rupok-format",
+ "rupok-ink",
  "serde",
  "serde_json",
  "sha2 0.11.3",

@@ -14,6 +14,9 @@ What the numbers mean is in [performance.md](performance.md).
 
 ## 2. Look at the overlay (2 minutes)
 
+First switch **Native ink** off (Settings → About → Performance lab): while
+it draws, the browser has no frames to time. Put it back on after this step.
+
 Settings → About → Troubleshooting → **Performance and pen latency
 overlay**: on. Write a sentence, as in class, and read the corner:
 
@@ -33,7 +36,7 @@ Settings → About → Troubleshooting → **Run board speed test**.
 
 1. The board writes by itself, seven modes of 10 seconds. Do not touch it.
 2. "Your turn": write on the board as in class for 10 seconds, four
-   times (the last one is the native wet-ink layer). It starts when you
+   times (the last one is the native ink layer). It starts when you
    touch. "Skip the writing part" leaves these out.
 3. The board reloads by itself, writes the seven modes again with the
    other renderer, reloads once more and shows the report.
@@ -46,14 +49,17 @@ Settings → About → **Performance lab**. Every switch applies at once, no
 restart. Write the same sentence each time, and one long underline. Put
 each back before the next.
 
+For b, c, d, e and h switch **Native ink** off first and compare them with
+each other: native ink does not go through them. Put it back on for f and g.
+
 | # | Switch | Try | What to notice |
 |---|---|---|---|
-| a | (nothing) | The defaults: Ink sharpness Auto, Wet-ink layer Medium | This is the candidate. Is the ink glued to the pen? |
+| a | (nothing) | The defaults: Ink sharpness Auto, Wet-ink layer Medium, Native ink on | This is the candidate. Is the ink glued to the pen? |
 | b | Wet-ink layer | **Off** | The old way. It should feel clearly worse; if it does not, tell us. |
 | c | Wet-ink layer | **Small**, then **Large** | Long strokes and fast scribbles: any stutter? |
 | d | Ink sharpness | **100 %**, then **50 %** | 100 %: slower when you pan, zoom or erase? 50 %: is the ink too soft from the back of the room? |
 | e | Windows ink trail | **Off** | Does the tip fall behind the pen without it? |
-| f | Native wet ink · prototype | **On**, pen or ballpoint style, a solid colour | The overlay says `Native wet ink: drawing` while you write. More glued than (a)? Anything wrong: ink in the wrong place, a jump or flicker when you lift the pen, ink left on screen? If it switches itself off, Settings shows why. |
+| f | Native ink | **Off**, then **on** again: pen or ballpoint style, a solid colour | On, the overlay says `Native ink: drawing` while you write, and `digitiser` or `browser` after: write down which. It is on in (a) too. How much more glued is it than off? Anything wrong: ink in the wrong place, a jump or flicker when you lift the pen, ink left on screen? If the overlay says `failed`, even for a few seconds, open Settings at once and note the reason: it goes away when the layer starts again. |
 | g | Flat panels | **On** | Any difference when writing near the dock? |
 | h | Renderer (under Troubleshooting) | **WebGL2** (the board reloads) | Only by feel; the speed test has measured both. Put it back on Auto. |
 
@@ -73,6 +79,6 @@ Then write the same sentence in Note3 on the same board, and compare with (a).
 
 - The board stays blank after changing the renderer: Settings → About →
   Renderer → WebGL2.
-- Ink stays on screen with the native layer on: switch Native wet ink off.
+- Ink stays on screen with the native layer on: switch Native ink off.
 - To undo everything: Settings → About → reset the Performance lab
-  switches to Auto, Medium, on, off, off.
+  switches to Auto, Medium, on, on, off.

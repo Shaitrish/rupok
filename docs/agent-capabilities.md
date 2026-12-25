@@ -417,7 +417,7 @@ the AI chip's Undo puts it back.
 | `about.wetLayer` | agent | `set_setting` |
 | `about.inkTrail` | agent | `set_setting` |
 | `about.flatPanels` | agent | `set_setting` |
-| `about.nativeWetInk` | teacher only | An experimental native layer of the Windows app: a failure needs someone at the board. |
+| `about.nativeWetInk` | teacher only | A native layer of the Windows app: a failure needs someone at the board. |
 | `about.graphics` | teacher only | Read-only information. |
 
 ## Dock buttons

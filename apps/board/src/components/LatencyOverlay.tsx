@@ -7,7 +7,7 @@ import { controller } from "../controller";
 import { graphicsAdapter, snapshot, type LatencySnapshot } from "../inkLatency";
 import { refreshHz, renderScaleLabel } from "../perf";
 import { trailState } from "../wetInk";
-import { nativeInkState } from "../nativeInk";
+import { nativeInkSource, nativeInkState } from "../nativeInk";
 import { setPrefs } from "../state";
 import { Icon } from "./Icon";
 
@@ -25,6 +25,8 @@ export default function LatencyOverlay() {
       const v = snapshot();
       setS(v);
       if (Number.isFinite(v.writeFps)) setWriting({ fps: v.writeFps, main: v.mainFrames, tile: v.tileFrames, hz: v.inputHz });
+      // Native ink: pen samples, but no frames of the browser.
+      else if (v.inputHz > 0) setWriting((w) => ({ ...w, hz: v.inputHz }));
       try {
         const st = JSON.parse(controller.board.stats_json());
         setInfo({ backend: String(st.backend), strokes: Number(st.strokes), canvas: st.canvas ?? [0, 0], tile: st.tile ?? null });
@@ -74,7 +76,7 @@ export default function LatencyOverlay() {
           <div class="lat-row"><span>Canvas</span><b>{canvas()}</b></div>
           <div class="lat-row"><span>OS ink trail</span><b>{trail()}</b></div>
           <Show when={nativeInkState() !== "unsupported"}>
-            <div class="lat-row"><span>Native wet ink</span><b>{nativeInkState()}</b></div>
+            <div class="lat-row"><span>Native ink</span><b>{nativeInkState()}{nativeInkSource() ? ` · ${nativeInkSource()}` : ""}</b></div>
           </Show>
           <div class="lat-row"><span>Renderer</span><b>{backend()} · {info().strokes} strokes</b></div>
           <div class="lat-row lat-gpu" classList={{ bad: adapter.software }} title={adapter.name}>
