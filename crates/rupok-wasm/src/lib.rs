@@ -1034,6 +1034,31 @@ mod web {
             self.engine.set_object_step(id, step);
         }
 
+        /// The ink on screen that follows build steps, as JSON:
+        /// `[{id, group, pts: [x0, y0, …]}]` in world units.
+        pub fn ink_marks_json(&self, max_points: usize) -> String {
+            self.engine.ink_marks_json(max_points)
+        }
+
+        /// Keep all ink on screen over the next step change, until
+        /// `step_ink` (going back, so nothing blinks).
+        pub fn hold_ink(&mut self) {
+            self.engine.hold_ink();
+        }
+
+        /// What a step change of an object did to the ink over it: `gone`
+        /// lost what it was about, `stay` did not. Not an undo step.
+        pub fn step_ink(
+            &mut self,
+            object: &str,
+            from: u32,
+            to: u32,
+            gone: Vec<String>,
+            stay: Vec<String>,
+        ) {
+            self.engine.step_ink(object, from, to, &gone, &stay);
+        }
+
         pub fn set_object_state(&mut self, id: &str, state_json: &str) {
             self.engine.set_object_state(id, state_json);
         }

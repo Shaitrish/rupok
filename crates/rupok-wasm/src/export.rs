@@ -19,11 +19,15 @@
 //! Pencil grain and chalk dust are drawn as the plain shape at a lower
 //! opacity.
 
-use rupok_core::{BoxGeom, Branding, Frame, ItemData, Lesson, PageBackground, TextStyle};
+use rupok_core::{
+    BoxGeom, Branding, Frame, InkSteps, Item, ItemData, Lesson, PageBackground, TextStyle,
+    loose_ink,
+};
 use rupok_format::Package;
 use rupok_ink::brush::GLOW_RADII;
 use rupok_ink::{Brush, StrokePoint};
 use serde::Serialize;
+use std::collections::HashSet;
 use std::f32::consts::{PI, TAU};
 
 /// Largest distance (world units) between the round outline and its polygon.
@@ -496,6 +500,10 @@ enum ExportItem<'a> {
         /// Layers to paint instead of `outline` for a brush ([`brush_fills`]).
         #[serde(skip_serializing_if = "Option::is_none")]
         fills: Option<Vec<Fill>>,
+        /// The build steps it shows on (`rupok_core::InkSteps`); absent when
+        /// it was made at the step the page is at now.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        steps: Option<InkSteps>,
     },
     /// A closed shape's fill, drawn under the ink like the board's DOM
     /// layer: one polygon, flat `[x0, y0, …]`, in the stroke's place.
@@ -503,6 +511,9 @@ enum ExportItem<'a> {
         /// 0xRRGGBBAA
         color: u32,
         poly: Vec<f32>,
+        /// Its stroke's.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        steps: Option<InkSteps>,
     },
     Text {
         rect: [f64; 4],
@@ -576,6 +587,14 @@ pub fn page_export_json(lesson: &Lesson, pkg: &Package, index: usize, strokes: b
         return "null".into();
     };
     let items = lesson.items(&id).unwrap_or_default();
+    let loose: HashSet<&str> = loose_ink(items.iter())
+        .iter()
+        .map(|i| i.id.as_str())
+        .collect();
+    let steps_of = |it: &Item| match loose.contains(it.id.as_str()) {
+        true => lesson.ink_steps(&it.id),
+        false => Some(InkSteps::Keep),
+    };
     let mut bounds: Option<[f32; 4]> = None;
     let mut out = Vec::with_capacity(items.len());
     for it in &items {
@@ -600,6 +619,7 @@ pub fn page_export_json(lesson: &Lesson, pkg: &Package, index: usize, strokes: b
                     .iter()
                     .flat_map(|p| [round1(p[0] as f32), round1(p[1] as f32)])
                     .collect(),
+                steps: steps_of(it),
             });
         }
         out.push(match &it.data {
@@ -638,6 +658,7 @@ pub fn page_export_json(lesson: &Lesson, pkg: &Package, index: usize, strokes: b
                             })
                             .collect()
                     }),
+                    steps: steps_of(it),
                 }
             }
             ItemData::Text(t) => ExportItem::Text {

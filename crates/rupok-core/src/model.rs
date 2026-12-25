@@ -752,6 +752,38 @@ pub struct Item {
     pub data: ItemData,
 }
 
+/// The build steps a stroke shows on (the root `ink_steps` map; proposed,
+/// pending RFC). Ink made on one step of a slide goes when a later step
+/// replaces what it was about, and is back when that is back.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum InkSteps {
+    /// The teacher's choice: on every step.
+    Keep,
+    /// While the page's Smart Object `object` is at step `from` to `to`
+    /// (`None`: to its last).
+    On {
+        object: ItemId,
+        from: u32,
+        to: Option<u32>,
+    },
+}
+
+/// The strokes among a page's items that follow its build steps: all but
+/// those grouped with something else, so a labelled drawing stays whole.
+pub fn loose_ink<'a>(items: impl Iterator<Item = &'a Item> + Clone) -> Vec<&'a Item> {
+    let ink = |i: &&Item| matches!(i.data, ItemData::Stroke(_));
+    let mixed: std::collections::HashSet<&str> = items
+        .clone()
+        .filter(|i| !ink(i))
+        .filter_map(|i| i.group.as_deref())
+        .collect();
+    items
+        .filter(ink)
+        .filter(|i| i.group.as_deref().is_none_or(|g| !mixed.contains(g)))
+        .collect()
+}
+
 /// Several document edits applied as **one** change (one undo step) with
 /// [`crate::Lesson::apply_edits`]: a Smart Ink composite (strokes rewritten,
 /// raw ink removed, labels added in a group), a move that drags attached

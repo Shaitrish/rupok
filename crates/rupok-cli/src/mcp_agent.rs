@@ -281,6 +281,21 @@ pub struct LockParams {
 
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+pub struct KeepInkParams {
+    /// `"live"` (default) or a `.rpk` path.
+    #[serde(default)]
+    pub path: Option<String>,
+    #[serde(default)]
+    pub page: Option<u32>,
+    /// Strokes (ink, highlighter, drawn shapes).
+    pub item_ids: Vec<String>,
+    /// false lets it follow the steps again. Default true.
+    #[serde(default)]
+    pub keep: Option<bool>,
+}
+
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct DuplicateParams {
     /// `"live"` (default) or a `.rpk` path.
     #[serde(default)]
@@ -1241,6 +1256,29 @@ other tool: ask before you unlock them. One undo step.",
                 page: p.page,
                 item_ids: p.item_ids,
                 locked: p.locked,
+            },
+        )
+        .await
+    }
+
+    #[tool(
+        description = "Show ink on every build step of a slide. Ink drawn on one step of a Smart Object goes when a \
+later step replaces what it was drawn about, and is back on that step (`hidden: true` in get_current_page); use this \
+when the teacher wants a mark to stay. `keep: false` lets it follow the steps again. One undo step.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
+    async fn keep_ink(&self, Parameters(p): Parameters<KeepInkParams>) -> CallToolResult {
+        self.doc(
+            p.path,
+            Op::KeepInk {
+                page: p.page,
+                item_ids: p.item_ids,
+                keep: p.keep,
             },
         )
         .await

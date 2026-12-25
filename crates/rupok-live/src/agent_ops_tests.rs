@@ -956,6 +956,32 @@ fn locked_items_refuse_every_change_until_unlocked() {
 }
 
 #[test]
+fn ink_goes_with_its_build_step_unless_kept() {
+    let mut b = Board::new();
+    let add =
+        json!({"op": "add_smart_object", "html": "<h1>Slide</h1>", "title": "Slide", "steps": 2});
+    let slide = b.ok(add)["item_id"].as_str().unwrap().to_string();
+    let ink = b.stroke(&[(100.0, 100.0), (300.0, 100.0)]);
+    b.ok(json!({"op": "step_object", "item_id": slide, "step": 1}));
+    b.lesson
+        .step_ink(&slide, 0, 1, std::slice::from_ref(&ink), &[])
+        .unwrap();
+    let hidden = |b: &mut Board| {
+        let page = b.ok(json!({"op": "get_page"}));
+        let items = page["items"].as_array().unwrap().clone();
+        items.iter().any(|i| i["hidden"] == true)
+    };
+    assert!(hidden(&mut b));
+    b.err(json!({"op": "keep_ink", "item_ids": [slide]}));
+    b.err(json!({"op": "keep_ink", "item_ids": [ink], "keep": false}));
+    let r = b.one_step(json!({"op": "keep_ink", "item_ids": [ink]}));
+    assert_eq!(r["keep"], true);
+    assert!(!hidden(&mut b));
+    b.ok(json!({"op": "keep_ink", "item_ids": [ink], "keep": false}));
+    assert!(!hidden(&mut b), "it follows the steps from here on");
+}
+
+#[test]
 fn duplicate_copies_in_place_with_groups_of_their_own() {
     let mut b = Board::new();
     let (a, c) = (b.text("A", 200.0, 200.0), b.text("B", 700.0, 200.0));

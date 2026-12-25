@@ -54,9 +54,16 @@ impl std::fmt::Debug for Lesson {
     }
 }
 
+/// Root map of the build steps each stroke shows on ([`InkSteps`]).
+const INK_STEPS: &str = "ink_steps";
+/// Origin of changes that follow from an action and are not one: Undo
+/// passes over them.
+const BOOKKEEPING: &str = "rupok:bookkeeping";
+
 impl Lesson {
     fn fresh_undo(doc: &LoroDoc) -> UndoManager {
         let mut undo = UndoManager::new(doc);
+        undo.add_exclude_origin_prefix(BOOKKEEPING);
         undo.set_merge_interval(0);
         undo.set_max_undo_steps(500);
         undo
@@ -419,10 +426,10 @@ impl Lesson {
                 }
             }
         }
-        let mut entries: Vec<(LoroValue, bool)> = Vec::new();
-        src_items.for_each(|_, v| {
+        let mut entries: Vec<(ItemId, LoroValue, bool)> = Vec::new();
+        src_items.for_each(|k, v| {
             let container = matches!(v, ValueOrContainer::Container(_));
-            entries.push((v.get_deep_value(), container));
+            entries.push((k.to_string(), v.get_deep_value(), container));
         });
         let id = self.new_id();
         let page = self
@@ -433,8 +440,10 @@ impl Lesson {
             page.insert(&k, v)?;
         }
         let items = page.insert_container("items", LoroMap::new())?;
-        for (v, container) in entries {
+        let mut copies = std::collections::HashMap::new();
+        for (old, v, container) in entries {
             let item_id = self.new_id();
+            copies.insert(old, item_id.clone());
             if container {
                 let m = items.insert_container(&item_id, LoroMap::new())?;
                 if let LoroValue::Map(fields) = v {
@@ -445,6 +454,19 @@ impl Lesson {
             } else {
                 items.insert(&item_id, v)?;
             }
+        }
+        // The copied ink shows on the same steps, of the copied object.
+        for (old, new) in &copies {
+            let steps = match self.ink_steps(old) {
+                Some(InkSteps::On { object, from, to }) => InkSteps::On {
+                    object: copies.get(&object).cloned().unwrap_or(object),
+                    from,
+                    to,
+                },
+                Some(keep) => keep,
+                None => continue,
+            };
+            self.write_ink_steps(new, &steps)?;
         }
         Ok(id)
     }
@@ -1029,9 +1051,180 @@ impl Lesson {
     }
 
     pub fn set_object_step(&mut self, page_id: &str, id: &str, step: u32) -> Result<()> {
+        let items = self.items(page_id)?;
         item_map(&self.items_map(page_id)?, id)?.insert("step", i64::from(step))?;
         self.doc.commit();
+        // Ink made since the last step change belongs to the step before
+        // this one.
+        let from = items.iter().find_map(|i| match &i.data {
+            ItemData::Object(o) if i.id == id => Some(o.step),
+            _ => None,
+        });
+        if let Some(from) = from.filter(|f| *f != step) {
+            let new: Vec<ItemId> = loose_ink(items.iter())
+                .into_iter()
+                .filter(|i| self.ink_steps(&i.id).is_none())
+                .map(|i| i.id.clone())
+                .collect();
+            for ink in &new {
+                let steps = InkSteps::On {
+                    object: id.to_string(),
+                    from,
+                    to: None,
+                };
+                self.write_ink_steps(ink, &steps)?;
+            }
+            if !new.is_empty() {
+                self.commit_bookkeeping();
+            }
+        }
         Ok(())
+    }
+
+    /// Commit something Undo passes over. Call it after a write: with
+    /// nothing to commit, the next change would take the mark.
+    fn commit_bookkeeping(&mut self) {
+        self.doc.set_next_commit_origin(BOOKKEEPING);
+        self.doc.commit();
+    }
+
+    // -------------------------------------------------- ink and build steps
+
+    /// The build steps a stroke shows on; `None` when it was made since the
+    /// step last changed, or on a page without steps: it shows.
+    pub fn ink_steps(&self, id: &str) -> Option<InkSteps> {
+        let v = self.doc.get_map(INK_STEPS).get(id)?;
+        let ValueOrContainer::Value(LoroValue::Map(m)) = v else {
+            return None;
+        };
+        if matches!(value_of(&m, "keep"), Some(LoroValue::Bool(true))) {
+            return Some(InkSteps::Keep);
+        }
+        Some(InkSteps::On {
+            object: str_of(&m, "object")?,
+            from: u32_of(&m, "from").unwrap_or(0),
+            to: u32_of(&m, "to"),
+        })
+    }
+
+    fn write_ink_steps(&self, id: &str, steps: &InkSteps) -> Result<()> {
+        let mut f = ValueFields::default();
+        match steps {
+            InkSteps::Keep => f.set("keep", true),
+            InkSteps::On { object, from, to } => {
+                f.set("object", object.as_str());
+                f.set("from", i64::from(*from));
+                if let Some(to) = to {
+                    f.set("to", i64::from(*to));
+                }
+            }
+        }
+        self.doc.get_map(INK_STEPS).insert(id, f.into_value())?;
+        Ok(())
+    }
+
+    /// The strokes among a page's `items` that belong to other steps than
+    /// the ones its objects are at (`step_of`).
+    pub fn hidden_ink(
+        &self,
+        items: &[Item],
+        step_of: impl Fn(&ObjectData) -> u32,
+    ) -> std::collections::HashSet<ItemId> {
+        let steps: std::collections::HashMap<&str, u32> = items
+            .iter()
+            .filter_map(|i| match &i.data {
+                ItemData::Object(o) => Some((i.id.as_str(), step_of(o))),
+                _ => None,
+            })
+            .collect();
+        if steps.is_empty() {
+            return Default::default();
+        }
+        let hidden = |i: &&Item| match self.ink_steps(&i.id) {
+            // Its object is gone, or on another page: nothing hides it.
+            Some(InkSteps::On { object, from, to }) => steps
+                .get(object.as_str())
+                .is_some_and(|s| *s < from || to.is_some_and(|t| *s > t)),
+            _ => false,
+        };
+        loose_ink(items.iter())
+            .into_iter()
+            .filter(hidden)
+            .map(|i| i.id.clone())
+            .collect()
+    }
+
+    /// What going from step `from` to step `to` of `object` did to the ink
+    /// over it: `gone` lost what it was about, `stay` did not. Not an undo
+    /// step. Returns whether anything changed.
+    pub fn step_ink(
+        &mut self,
+        object: &str,
+        from: u32,
+        to: u32,
+        gone: &[ItemId],
+        stay: &[ItemId],
+    ) -> Result<bool> {
+        let mut changed = false;
+        for (id, gone) in gone
+            .iter()
+            .map(|i| (i, true))
+            .chain(stay.iter().map(|i| (i, false)))
+        {
+            let old = self.ink_steps(id);
+            let (mut first, mut last) = match &old {
+                Some(InkSteps::Keep) => continue,
+                Some(InkSteps::On {
+                    object: o,
+                    from,
+                    to,
+                }) if o == object => (*from, *to),
+                // Another object's: it stays so unless this one hides it.
+                Some(_) if !gone => continue,
+                _ => (0, None),
+            };
+            match (to > from, gone) {
+                (true, true) => last = Some(from),
+                (true, false) if last == Some(from) => last = None,
+                (false, true) => first = first.max(from),
+                (false, false) => first = first.min(to),
+                _ => {}
+            }
+            let new = InkSteps::On {
+                object: object.to_string(),
+                from: first,
+                to: last,
+            };
+            if old.as_ref() != Some(&new) {
+                self.write_ink_steps(id, &new)?;
+                changed = true;
+            }
+        }
+        if changed {
+            self.commit_bookkeeping();
+        }
+        Ok(changed)
+    }
+
+    /// Show strokes on every build step, or (`on` false) let them follow
+    /// the steps again. One undo step. Returns how many changed.
+    pub fn keep_ink(&mut self, ids: &[ItemId], on: bool) -> Result<usize> {
+        let mut n = 0;
+        for id in ids {
+            if (self.ink_steps(id) == Some(InkSteps::Keep)) == on {
+                continue;
+            }
+            if on {
+                self.write_ink_steps(id, &InkSteps::Keep)?;
+            } else {
+                self.doc.get_map(INK_STEPS).delete(id)?;
+            }
+            n += 1;
+        }
+        if n > 0 {
+            self.doc.commit();
+        }
+        Ok(n)
     }
 
     /// Show another bundle in the same Smart Object: its id, place, step and
@@ -2410,6 +2603,109 @@ mod tests {
         assert!(l.undo().unwrap());
         assert!(l.undo().unwrap());
         assert_eq!(l.page_count(), 2, "duplicating is one undo step");
+    }
+
+    #[test]
+    fn ink_follows_the_build_steps() {
+        let mut l = Lesson::new("t", 0.0);
+        let p = l.page_id_at(0).unwrap();
+        let object = ItemData::Object(ObjectData {
+            geom: BoxGeom {
+                x: 0.0,
+                y: 0.0,
+                w: 1920.0,
+                h: 1080.0,
+                rot: 0.0,
+            },
+            bundle: "slide".into(),
+            title: "Slide".into(),
+            step: 0,
+            state: None,
+        });
+        let o = l.add_item(&p, &object, 1.0).unwrap();
+        let shown = |l: &Lesson, page: &str| -> Vec<ItemId> {
+            let items = l.items(page).unwrap();
+            let hidden = l.hidden_ink(&items, |o| o.step);
+            let ink = items.iter().filter(|i| i.data.kind() == "stroke");
+            ink.filter(|i| !hidden.contains(&i.id))
+                .map(|i| i.id.clone())
+                .collect()
+        };
+        let circle = l.add_item(&p, &stroke(0.0), 2.0).unwrap();
+        let line = l.add_item(&p, &stroke(9.0), 3.0).unwrap();
+        // Next replaces what the circle was about; the line's is still there.
+        l.set_object_step(&p, &o, 1).unwrap();
+        assert_eq!(shown(&l, &p).len(), 2, "until the board has looked");
+        let (gone, stay) = (vec![circle.clone()], vec![line.clone()]);
+        assert!(l.step_ink(&o, 0, 1, &gone, &stay).unwrap());
+        assert!(!l.step_ink(&o, 0, 1, &gone, &stay).unwrap(), "known");
+        assert_eq!(shown(&l, &p), vec![line.clone()]);
+        // Ink made on step 1 is not on step 0, unless it fits there too.
+        let late = l.add_item(&p, &stroke(20.0), 4.0).unwrap();
+        l.set_object_step(&p, &o, 0).unwrap();
+        assert_eq!(shown(&l, &p), vec![circle.clone(), line.clone()]);
+        l.step_ink(&o, 1, 0, &[], std::slice::from_ref(&late))
+            .unwrap();
+        assert_eq!(shown(&l, &p).len(), 3);
+        // A second look can take a first one back.
+        l.step_ink(&o, 0, 1, &[], &gone).unwrap();
+        l.set_object_step(&p, &o, 1).unwrap();
+        assert_eq!(shown(&l, &p).len(), 3);
+        l.step_ink(&o, 0, 1, &gone, &[]).unwrap();
+        // A copy of the page follows its own object.
+        let copy = l.duplicate_page(&p).unwrap();
+        assert_eq!(shown(&l, &copy).len(), 2);
+        let items = l.items(&copy).unwrap();
+        let theirs = items.iter().find(|i| i.data.kind() == "object").unwrap();
+        l.set_object_step(&copy, &theirs.id, 0).unwrap();
+        assert_eq!((shown(&l, &copy).len(), shown(&l, &p).len()), (3, 2));
+        l.remove_page(&copy).unwrap();
+        // The teacher's own choice, and Undo: the choice, then the actions
+        // before it, never the bookkeeping between them.
+        assert_eq!(l.keep_ink(&gone, true).unwrap(), 1);
+        assert_eq!(shown(&l, &p).len(), 3);
+        l.step_ink(&o, 0, 1, &gone, &[]).unwrap();
+        assert_eq!(l.ink_steps(&circle), Some(InkSteps::Keep));
+        let l2 = Lesson::load(&l.save()).unwrap();
+        assert_eq!(l2.ink_steps(&circle), Some(InkSteps::Keep));
+        assert_eq!(l2.ink_steps(&late), l.ink_steps(&late));
+        l.undo().unwrap();
+        assert_eq!(shown(&l, &p).len(), 2);
+        for _ in 0..3 {
+            l.undo().unwrap(); // the copy removed, its step, the copy
+        }
+        assert_eq!(l.page_count(), 1);
+        let step = |l: &Lesson| match l.item(&p, &o).unwrap().data {
+            ItemData::Object(o) => o.step,
+            _ => unreachable!(),
+        };
+        l.undo().unwrap();
+        assert_eq!(step(&l), 0);
+        l.undo().unwrap();
+        assert_eq!(step(&l), 1);
+        l.undo().unwrap();
+        assert!(l.item(&p, &late).is_err(), "the stroke itself");
+        l.undo().unwrap();
+        assert_eq!(step(&l), 0);
+        l.undo().unwrap();
+        assert!(l.item(&p, &line).is_err());
+    }
+
+    #[test]
+    fn ink_in_a_labelled_drawing_stays_with_its_words() {
+        let mut l = Lesson::new("t", 0.0);
+        let p = l.page_id_at(0).unwrap();
+        let ink = l.add_item(&p, &stroke(0.0), 1.0).unwrap();
+        let words = l.add_item(&p, &text_item(0.0), 2.0).unwrap();
+        let items = l.items(&p).unwrap();
+        assert_eq!(loose_ink(items.iter()).len(), 1);
+        let e = Edits {
+            groups: vec![(ink, Some("g".into())), (words, Some("g".into()))],
+            ..Default::default()
+        };
+        l.apply_edits(&p, &e).unwrap();
+        let items = l.items(&p).unwrap();
+        assert!(loose_ink(items.iter()).is_empty());
     }
 
     #[test]

@@ -264,6 +264,7 @@ fn mcp_server_over_stdio() {
         "edit_image",
         "rotate_items",
         "lock_items",
+        "keep_ink",
         "duplicate_items",
         "group_items",
         "bring_to_front",

@@ -460,3 +460,74 @@ fn several_pages_at_once_keep_the_current_page_sensible() {
     // Every page at once is refused.
     assert_eq!(e.delete_pages(&[0, 1, 2]), 0);
 }
+
+// ------------------------------------------------- ink and build steps
+
+#[test]
+fn ink_of_another_build_step_is_off_the_page() {
+    let mut e = engine();
+    let slide = e
+        .add_object_html("<h1>Slide</h1>", "Slide", 640.0, 360.0, 3, 1.0)
+        .unwrap();
+    draw(&mut e, 1, PointerKind::Pen, [100.0, 100.0], [400.0, 100.0]);
+    draw(&mut e, 2, PointerKind::Pen, [100.0, 300.0], [400.0, 300.0]);
+    let marks: serde_json::Value = serde_json::from_str(&e.ink_marks_json(8)).unwrap();
+    let marks = marks.as_array().unwrap();
+    assert_eq!(marks.len(), 2);
+    assert!(marks[0]["pts"].as_array().unwrap().len() <= 18);
+    let id = |i: usize| marks[i]["id"].as_str().unwrap().to_string();
+    let (circle, line) = (id(0), id(1));
+    let on_screen = |e: &Engine<MockSink>| {
+        assert_eq!(
+            e.sink.strokes.len() + 1,
+            e.scene.len(),
+            "drawn, and there to touch"
+        );
+        e.sink.strokes.len()
+    };
+    // Next takes the circle with it; Back brings it back.
+    e.set_object_step(&slide, 1);
+    e.step_ink(
+        &slide,
+        0,
+        1,
+        std::slice::from_ref(&circle),
+        std::slice::from_ref(&line),
+    );
+    assert_eq!(on_screen(&e), 1);
+    let thumb = |e: &Engine<MockSink>| {
+        let p: serde_json::Value = serde_json::from_str(&e.page_preview_json(0, 8)).unwrap();
+        let items = p["items"].as_array().unwrap().clone();
+        items.iter().filter(|i| i["kind"] == "stroke").count()
+    };
+    assert_eq!(thumb(&e), 1, "the finished slide");
+    // Going back with new ink: it stays until the board knows.
+    draw(&mut e, 3, PointerKind::Pen, [100.0, 500.0], [400.0, 500.0]);
+    e.hold_ink();
+    e.set_object_step(&slide, 0);
+    assert_eq!(on_screen(&e), 3);
+    e.step_ink(&slide, 1, 0, &[], std::slice::from_ref(&line));
+    assert_eq!(on_screen(&e), 2, "the new ink belongs to step 1");
+    assert_eq!(thumb(&e), 2);
+    // The eraser leaves alone what is not there.
+    e.set_object_step(&slide, 1);
+    e.set_tool(ToolKind::Eraser);
+    e.set_width(40.0);
+    draw(&mut e, 4, PointerKind::Pen, [250.0, 50.0], [250.0, 150.0]);
+    assert_eq!(items(&e).len(), 4);
+    // The export has it all, and says which steps each is on.
+    let json = crate::export::page_export_json(&e.lesson, &e.pkg, 0, true);
+    let page: serde_json::Value = serde_json::from_str(&json).unwrap();
+    let steps: Vec<&serde_json::Value> = page["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|i| i["kind"] == "stroke")
+        .map(|i| &i["steps"])
+        .collect();
+    assert_eq!(
+        *steps[0],
+        serde_json::json!({ "on": { "object": slide, "from": 0, "to": 0 } })
+    );
+    assert_eq!(steps[1]["on"]["to"], serde_json::Value::Null);
+}

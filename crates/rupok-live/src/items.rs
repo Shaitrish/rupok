@@ -9,7 +9,7 @@
 
 use std::collections::BTreeMap;
 
-use rupok_core::{BoxGeom, Edits, Frame, Item, ItemData, NewItem, StrokeData, TextStyle};
+use rupok_core::{BoxGeom, Edits, Frame, InkSteps, Item, ItemData, NewItem, StrokeData, TextStyle};
 use rupok_ink::{Brush, StrokePoint};
 use serde_json::{Value, json};
 
@@ -132,6 +132,11 @@ pub(crate) fn run(ctx: &mut BoardCtx<'_>, op: &Op, msg: &str, now: f64) -> Resul
             item_ids,
             locked,
         } => lock(ctx, *page, item_ids, locked.unwrap_or(true), msg),
+        Op::KeepInk {
+            page,
+            item_ids,
+            keep,
+        } => keep_ink(ctx, *page, item_ids, keep.unwrap_or(true), msg),
         Op::DuplicateItems {
             page,
             item_ids,
@@ -1091,6 +1096,40 @@ fn lock(
         "page": idx + 1,
         "items": e.locks.len(),
         "locked": on,
+    })))
+}
+
+/// Keep ink on every build step, or let it follow the steps again.
+fn keep_ink(
+    ctx: &mut BoardCtx<'_>,
+    page: Option<u32>,
+    ids: &[String],
+    on: bool,
+    msg: &str,
+) -> Result<Outcome> {
+    let (idx, _, chosen) = resolve_allow_empty(ctx, page, ids)?;
+    let ink: Vec<String> = chosen
+        .iter()
+        .filter(|i| matches!(i.data, ItemData::Stroke(_)))
+        .filter(|i| (ctx.lesson.ink_steps(&i.id) == Some(InkSteps::Keep)) != on)
+        .map(|i| i.id.clone())
+        .collect();
+    if ink.is_empty() {
+        return Err(LiveError::Invalid(format!(
+            "nothing to change: give ink (strokes) that {}",
+            if on {
+                "does not show on every step yet"
+            } else {
+                "is kept on every step"
+            }
+        )));
+    }
+    tag(ctx.lesson, msg);
+    ctx.lesson.keep_ink(&ink, on)?;
+    Ok(Outcome::changed(json!({
+        "page": idx + 1,
+        "items": ink.len(),
+        "keep": on,
     })))
 }
 

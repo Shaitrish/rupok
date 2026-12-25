@@ -253,6 +253,7 @@ fn run(ctx: &mut BoardCtx<'_>, op: &Op, msg: &str, now: f64) -> Result<Outcome> 
         | Op::EditImage(_)
         | Op::RotateItems { .. }
         | Op::LockItems { .. }
+        | Op::KeepInk { .. }
         | Op::DuplicateItems { .. }
         | Op::ScaleItems { .. }
         | Op::GroupItems { .. }
@@ -1121,6 +1122,9 @@ pub struct ItemOutline {
     /// Locked: refuse to change it until `lock_items` unlocks it.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub locked: bool,
+    /// Ink of another build step of the slide: not on screen now.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub hidden: bool,
     /// A text item's font, weight, alignment and spacing, when it sets any.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub text_style: Option<rupok_core::TextStyle>,
@@ -1181,6 +1185,7 @@ pub fn item_outline(item: &Item, pkg: &Package, now_ms: f64) -> ItemOutline {
         points: None,
         group: item.group.clone(),
         locked: item.locked,
+        hidden: false,
         text_style: None,
         edit: None,
         age_s: ((now_ms - item.created) / 1000.0).max(0.0).round(),
@@ -1234,6 +1239,8 @@ pub fn page_outline(
     p: &PageInfo,
     now_ms: f64,
 ) -> Result<PageOutline> {
+    let items = lesson.items(&p.id)?;
+    let hidden = lesson.hidden_ink(&items, |o| o.step);
     Ok(PageOutline {
         page: idx + 1,
         id: p.id.clone(),
@@ -1242,10 +1249,12 @@ pub fn page_outline(
         pattern: p.pattern.as_str(),
         background: color_hex(p.bg_color),
         scheme: scheme(p.bg_color),
-        items: lesson
-            .items(&p.id)?
+        items: items
             .iter()
-            .map(|i| item_outline(i, pkg, now_ms))
+            .map(|i| ItemOutline {
+                hidden: hidden.contains(&i.id),
+                ..item_outline(i, pkg, now_ms)
+            })
             .collect(),
     })
 }

@@ -8,9 +8,9 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use rupok_core::{
-    BoxGeom, Branding, Frame, ImageData, Item, ItemData, ItemId, Lesson, MediaData, NewItem,
-    ObjectData, PageBackground, PageId, PageSpec, PageStyle, Pattern, PictureEdit, Scene,
-    ShapeGeom, StrokeData, TextData, TextStyle,
+    BoxGeom, Branding, Frame, ImageData, InkSteps, Item, ItemData, ItemId, Lesson, MediaData,
+    NewItem, ObjectData, PageBackground, PageId, PageSpec, PageStyle, Pattern, PictureEdit, Scene,
+    ShapeGeom, StrokeData, TextData, TextStyle, loose_ink,
 };
 use rupok_format::package::OUTLINE_MAX_AGE_MS;
 use rupok_format::{ObjectBundle, ObjectManifest, Package};
@@ -378,6 +378,9 @@ pub struct Engine<S: InkSink> {
     touch_gesture: Option<(i32, [f32; 2])>,
     pinch: Option<Pinch>,
     selection: Vec<ItemId>,
+    /// Ink kept on screen while the board finds out whether it belongs to
+    /// the step just gone back to ([`Engine::hold_ink`]).
+    held: HashSet<ItemId>,
     drag_offset: [f32; 2],
     /// Guides a drag lines up with (`snap.rs`).
     snap: snap::Snap,
@@ -774,6 +777,7 @@ impl<S: InkSink> Engine<S> {
             touch_gesture: None,
             pinch: None,
             selection: Vec::new(),
+            held: HashSet::new(),
             drag_offset: [0.0, 0.0],
             snap: snap::Snap::default(),
             lasers: Vec::new(),
@@ -982,10 +986,19 @@ impl<S: InkSink> Engine<S> {
 
     // ---------------------------------------------------------------- pages
 
+    /// The current page's items that show: ink of other build steps does not.
+    fn shown_items(&self) -> Vec<Item> {
+        let mut items = self.lesson.items(&self.page).unwrap_or_default();
+        let hidden = self.lesson.hidden_ink(&items, |o| o.step);
+        items.retain(|i| !hidden.contains(&i.id) || self.held.contains(&i.id));
+        items
+    }
+
     fn load_page(&mut self) {
         // A page change shows any writing still being revealed in full.
         self.reveal = None;
-        let items = self.lesson.items(&self.page).unwrap_or_default();
+        self.held.clear();
+        let items = self.shown_items();
         self.sink.clear();
         for it in &items {
             if let ItemData::Stroke(s) = &it.data {
@@ -1009,7 +1022,7 @@ impl<S: InkSink> Engine<S> {
             self.load_page();
             return;
         }
-        let items = self.lesson.items(&self.page).unwrap_or_default();
+        let items = self.shown_items();
         let ids: HashSet<&str> = items.iter().map(|i| i.id.as_str()).collect();
         let stale: Vec<ItemId> = self
             .scene
@@ -2319,6 +2332,9 @@ impl<S: InkSink> Engine<S> {
             "groups": groups.len(),
             "grouped": grouped,
             "locked": items.iter().any(|i| i.locked),
+            // All of it is ink the teacher keeps on every build step.
+            "keep": !items.is_empty()
+                && items.iter().all(|i| self.lesson.ink_steps(&i.id) == Some(InkSteps::Keep)),
             // Resizable shapes (Smart Ink templates with their labels): the
             // bounds and the first shape's name.
             "shape": self.selected_shapes(),
@@ -3128,6 +3144,59 @@ impl<S: InkSink> Engine<S> {
         self.resync();
     }
 
+    /// The ink on screen that follows build steps, for the board to ask the
+    /// page's Smart Object about: `[{id, group?, pts: [x0, y0, …]}]` in world
+    /// units, each with about `max_points` points at most.
+    pub fn ink_marks_json(&self, max_points: usize) -> String {
+        let items = self.scene.ordered();
+        let marks: Vec<serde_json::Value> = loose_ink(items.iter().copied())
+            .into_iter()
+            .filter(|i| self.lesson.ink_steps(&i.id) != Some(InkSteps::Keep))
+            .filter_map(|i| {
+                let ItemData::Stroke(s) = &i.data else {
+                    return None;
+                };
+                let n = s.points.len();
+                let every = n.div_ceil(max_points.max(2)).max(1);
+                let last = s.points.last().filter(|_| n > 1 && (n - 1) % every != 0);
+                let pts: Vec<f32> = s
+                    .points
+                    .iter()
+                    .step_by(every)
+                    .chain(last)
+                    .flat_map(|p| [(p.x + s.offset[0]).round(), (p.y + s.offset[1]).round()])
+                    .collect();
+                Some(serde_json::json!({ "id": i.id, "group": i.group, "pts": pts }))
+            })
+            .collect();
+        serde_json::Value::from(marks).to_string()
+    }
+
+    /// Keep the ink on screen over the next step change, until
+    /// [`Engine::step_ink`]: going back, the board has to find out first
+    /// which of it belongs there, and it must not blink.
+    pub fn hold_ink(&mut self) {
+        if self.read_only {
+            return;
+        }
+        let items = self.scene.ordered();
+        let ink = items.iter().filter(|i| i.data.kind() == "stroke");
+        self.held = ink.map(|i| i.id.clone()).collect();
+    }
+
+    /// What going from step `from` to step `to` of an object did to the ink
+    /// over it (see [`Lesson::step_ink`]). Ends [`Engine::hold_ink`].
+    pub fn step_ink(&mut self, object: &str, from: u32, to: u32, gone: &[ItemId], stay: &[ItemId]) {
+        if self.read_only {
+            return;
+        }
+        let held = !std::mem::take(&mut self.held).is_empty();
+        let changed = self.lesson.step_ink(object, from, to, gone, stay);
+        if held || changed.unwrap_or(false) {
+            self.resync();
+        }
+    }
+
     pub fn set_object_state(&mut self, id: &str, state: &str) {
         if self.read_only {
             return;
@@ -3358,6 +3427,8 @@ impl<S: InkSink> Engine<S> {
     /// A light drawing list for the page thumbnail at `index`: stroke
     /// polylines decimated to at most `max_points` points (offset applied),
     /// plus box item rects, in stacking order. `"null"` for a bad index.
+    /// The slide as finished: without the ink an earlier build step took
+    /// with it.
     pub fn page_preview_json(&self, index: usize, max_points: usize) -> String {
         let Ok(id) = self.lesson.page_id_at(index) else {
             return "null".into();
@@ -3365,7 +3436,9 @@ impl<S: InkSink> Engine<S> {
         let Ok(info) = self.lesson.page(&id) else {
             return "null".into();
         };
-        let items = self.lesson.items(&id).unwrap_or_default();
+        let mut items = self.lesson.items(&id).unwrap_or_default();
+        let hidden = self.lesson.hidden_ink(&items, |_| u32::MAX);
+        items.retain(|i| !hidden.contains(&i.id));
         let max_points = max_points.max(2);
         let r1 = |v: f64| (v * 10.0).round() / 10.0;
         let mut bounds: Option<[f32; 4]> = None;
@@ -3600,7 +3673,7 @@ impl<S: InkSink> Engine<S> {
 
     pub fn replay_start(&mut self) -> f64 {
         self.reveal_finish();
-        let items = self.lesson.items(&self.page).unwrap_or_default();
+        let items = self.shown_items();
         let r = Replay::new(items);
         let d = r.duration;
         self.replay = Some(r);

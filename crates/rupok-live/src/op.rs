@@ -727,6 +727,15 @@ pub enum Op {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         locked: Option<bool>,
     },
+    /// Show ink on every build step of the slide, or (`keep: false`) let it
+    /// go with what it was drawn about, as new ink does.
+    KeepInk {
+        #[serde(default)]
+        page: Option<u32>,
+        item_ids: Vec<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        keep: Option<bool>,
+    },
     /// Copy items on the same page, moved by (`dx`, `dy`).
     DuplicateItems {
         #[serde(default)]
@@ -1187,6 +1196,7 @@ impl Op {
             Op::EditImage(_) => "edit_image",
             Op::RotateItems { .. } => "rotate_items",
             Op::LockItems { .. } => "lock_items",
+            Op::KeepInk { .. } => "keep_ink",
             Op::DuplicateItems { .. } => "duplicate_items",
             Op::ScaleItems { .. } => "scale_items",
             Op::GroupItems { .. } => "group_items",
@@ -1382,6 +1392,7 @@ impl Op {
                 ..
             } => "unlocked items",
             Op::LockItems { .. } => "locked items",
+            Op::KeepInk { .. } => "set which steps ink shows on",
             Op::DuplicateItems { .. } => "duplicated items",
             Op::ScaleItems { .. } => "resized items",
             Op::GroupItems { .. } => "grouped items",
