@@ -39,6 +39,7 @@ import {
   type Branding, type PageBackground, DIM_ALPHA, bgPlacements, brandInkRgba, brandLine, brandTextBox, frameOf, hasBranding, imageSize, logoRect,
 } from "./design";
 import { stampCanvas } from "./stamps";
+import { type InkSteps, inkShows } from "./inkSteps";
 import { stepStates } from "./stepDots";
 
 export type Layout = "slides" | "handout3" | "handout2";
@@ -74,12 +75,12 @@ export class ExportCancelled extends Error {
 type Rect = [number, number, number, number];
 /** A pen style's vector layers (`fills`, painted instead of `outline`). */
 interface Fill { outline: number[][]; color: number; opacity: number }
-interface StrokeItem { kind: "stroke"; color: number; opacity: number; tool: string; shape: string | null; outline: number[][]; brush?: string; fills?: Fill[] }
+interface StrokeItem { kind: "stroke"; color: number; opacity: number; tool: string; shape: string | null; outline: number[][]; brush?: string; fills?: Fill[]; steps?: InkSteps }
 interface TextItem { kind: "text"; rect: Rect; text: string; size: number; color: number; latex?: boolean; hand?: boolean; stamp?: string; style?: TextStyle; rot?: number }
 interface ImageItem { kind: "image"; rect: Rect; rot?: number; asset: string; media?: ExportMedia }
 interface ObjectItem { kind: "object"; id: string; rect: Rect; title: string; bundle: string; step: number; steps: number; state: string | null }
 /** A shape's fill (export.rs `Fill`), drawn under the ink like on the board. */
-interface FillItem { kind: "fill"; color: number; poly: number[] }
+interface FillItem { kind: "fill"; color: number; poly: number[]; steps?: InkSteps }
 type Item = StrokeItem | TextItem | ImageItem | ObjectItem | FillItem;
 interface PageData {
   title: string;
@@ -572,7 +573,7 @@ class Exporter {
     }
     const [ax, ay, aw, ah] = area;
     // The page from back to front: its objects, and all that is drawn between them.
-    const parts: (Layer | ObjectItem)[] = [];
+    const parts: (Layer | ObjectItem | FillItem)[] = [];
     let { ops, res } = layer();
     ops.push(`${rgbOps(bg)} rg ${num(ax)} ${num(ay)} ${num(aw)} ${num(ah)} re f`);
     // A dark page printed as paper leaves out its background image (a chalkboard texture).
@@ -596,34 +597,52 @@ class Exporter {
         parts.push({ ops, res }, it);
         ({ ops, res } = layer());
       } else if (it.kind === "fill") {
-        this.drawFill(ops, res, it);
+        // It goes with its outline, which may be ink of some steps only.
+        if (it.steps === "keep" || !p.items.some((o) => o.kind === "object")) this.drawFill(ops, res, it);
+        else {
+          parts.push({ ops, res }, it);
+          ({ ops, res } = layer());
+        }
       }
     }
     // Branding sits above the items and under the ink, as on the board.
     if (hasBranding(p.branding)) await this.drawBranding(ops, res, p.branding, frameOf(p), bg, index);
-    this.drawStrokes(ops, res, p.items, paper);
     parts.push({ ops, res });
     const pics = (o: ObjectItem) => this.pictures.get(`${index}:${o.id}`) ?? [];
-    const objects = parts.filter((x): x is ObjectItem => "kind" in x);
+    const objects = parts.filter((x): x is ObjectItem => "kind" in x && x.kind === "object");
     const states = stepStates(objects.map((o) => pics(o).length - 1));
     // Several steps: what stays the same goes into the PDF once.
-    if (states.length > 1) {
-      for (const [i, x] of parts.entries()) {
-        if ("kind" in x || !x.ops.length) continue;
-        const once = layer();
-        once.ops.push(`/${this.xobject(await this.form(x, [ax, ay, ax + aw, ay + ah]), once.res)} Do`);
-        parts[i] = once;
-      }
-    }
+    const once = async (x: Layer) => {
+      if (states.length < 2 || !x.ops.length) return x;
+      const use = layer();
+      use.ops.push(`/${this.xobject(await this.form(x, [ax, ay, ax + aw, ay + ah]), use.res)} Do`);
+      return use;
+    };
+    for (const [i, x] of parts.entries()) if (!("kind" in x)) parts[i] = await once(x);
+    const inks = new Map<string, Layer>();
     for (const state of states) {
       this.check();
       await yieldToUi();
       const all = layer();
       // World coordinates (y down) inside the form (y up).
       all.ops.push(`1 0 0 -1 ${num(-ax)} ${num(ah + ay)} cm`);
-      for (const x of parts) {
+      // The ink of this step (objectInk.ts); one picture is the finished slide.
+      const stepOf = (id: string) => {
+        const i = objects.findIndex((o) => o.id === id);
+        return pics(objects[i]).length > 1 ? state[i] : Infinity;
+      };
+      const strokes = p.items.filter((it): it is StrokeItem => it.kind === "stroke" && inkShows(it.steps, objects, stepOf));
+      const key = strokes.map((it) => p.items.indexOf(it)).join();
+      let ink = inks.get(key);
+      if (!ink) {
+        ink = layer();
+        this.drawStrokes(ink.ops, ink.res, strokes, paper);
+        inks.set(key, (ink = await once(ink)));
+      }
+      for (const x of [...parts, ink]) {
         if ("kind" in x) {
-          await this.drawObject(all, pics(x)[state[objects.indexOf(x)]], x);
+          if (x.kind === "object") await this.drawObject(all, pics(x)[state[objects.indexOf(x)]], x);
+          else if (inkShows(x.steps, objects, stepOf)) this.drawFill(all.ops, all.res, x);
           continue;
         }
         if (x.ops.length) all.ops.push(x.ops.join("\n"));

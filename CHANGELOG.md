@@ -37,6 +37,12 @@ notes come after each list. Downloads are on
   you how many things the slide will reveal and how many are out. Next is
   bigger, and filled mint while the slide still has something to show. Back, the
   arrow keys and your clicker go through steps and pages the same way.
+- **Your writing goes with its step:** circle something on a slide, press Next,
+  and when the slide puts something else there, the circle and the notes beside
+  it go too. Press Back and they are there again. Marks on something that is
+  still on the slide stay, and so does writing on an empty part of it. To keep a
+  mark whatever changes, select it and tap **Keep on every step**. A PDF with a
+  page per step shows each step with its own writing.
 - **Start this slide again:** the ↻ button beside Back hides everything the
   slide revealed and plays its entrance animation again. Your writing stays.
 - **Nothing about the AI on your board:** the "AI chat" and "Solve what I

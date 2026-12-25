@@ -6,6 +6,8 @@ import { createSignal } from "solid-js";
 import sdkSource from "../../../packages/object-sdk/sdk.js?raw";
 import type { Controller } from "./controller";
 import { objectFontStyle } from "./objectFonts";
+import { ObjectInk } from "./objectInk";
+import inkFrameSource from "./objectInkFrame.js?raw";
 import { ObjectText } from "./objectText";
 import textFrameSource from "./objectTextFrame.js?raw";
 import { type DomItem, isView, items, pageIndex, pages, setActiveObject, showToast, setTool } from "./state";
@@ -135,9 +137,15 @@ export class ObjectHost {
 
   /** Typing over the words of a slide (objectText.ts). */
   readonly text: ObjectText;
+  /** Ink that goes with the step it was drawn on (objectInk.ts). */
+  private readonly ink: ObjectInk;
 
   constructor(private c: Controller) {
     window.addEventListener("message", (e) => this.onMessage(e));
+    this.ink = new ObjectInk(c, (id, msg) => {
+      const f = this.frames.get(id);
+      if (f?.ready) this.post(f, msg);
+    });
     this.text = new ObjectText(c, (id, msg) => {
       const f = this.frames.get(id);
       if (msg.edit) f?.iframe.focus({ preventScroll: true }); // a sandboxed frame cannot take the keys itself
@@ -203,6 +211,7 @@ export class ObjectHost {
       // Tells the SDK where rupoklib is, so built-in LaTeX can load KaTeX.
       `<meta name="rupok-lib" content="${lib}">` +
       `<script>${textFrameSource}</script>` +
+      `<script>${inkFrameSource}</script>` +
       `<script>${sdkSource.replaceAll("</script", "<\\/script")}</script>`;
     // Put our head first so the CSP and SDK apply before any author code.
     const doc = /<head[^>]*>/i.test(body)
@@ -237,9 +246,10 @@ export class ObjectHost {
     for (const it of list) {
       const f = this.frames.get(it.id);
       if (!f) continue;
-      const prevStep = f.item.step;
+      const prevStep = f.item.step ?? 0;
       f.item = it;
-      if (f.ready && prevStep !== it.step) this.post(f, { type: "step", step: it.step ?? 0 });
+      // Stepped by an AI, Undo or another device; setStep() has told the frame.
+      if (f.ready && prevStep !== (it.step ?? 0)) this.toStep(f, prevStep, it.step ?? 0);
     }
   }
 
@@ -313,6 +323,9 @@ export class ObjectHost {
       case "words":
         this.text.message(id, msg);
         break;
+      case "ink":
+        this.ink.message(id, msg);
+        break;
       case "log":
         console.log(`[object ${f.item.title}]`, msg.level, msg.message);
         break;
@@ -367,8 +380,20 @@ export class ObjectHost {
     const f = this.frames.get(id);
     const max = f ? this.stepsOf(f.item) : 500;
     const s = Math.max(0, Math.min(max, step | 0));
-    this.c.board.set_object_step(id, s);
-    if (f?.ready) this.post(f, { type: "step", step: s });
+    const from = f?.item.step ?? 0;
+    const change = () => this.c.board.set_object_step(id, s);
+    if (!f) return change();
+    if (f.ready) this.toStep(f, from, s, change);
+    else change();
+    f.item = { ...f.item, step: s };
+  }
+
+  /** Show a frame its new step, and find out what that does to the ink. */
+  private toStep(f: Frame, from: number, to: number, change?: () => void) {
+    const then = this.ink.before(f.item, from, to);
+    change?.();
+    this.post(f, { type: "step", step: to });
+    then();
   }
 
   /** Start the page's objects again (or one of them): build steps back to 0,

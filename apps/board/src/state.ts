@@ -92,6 +92,8 @@ export const [selectionMeta, setSelectionMeta] = createSignal<{
   count: number; strokes: number; boxes: number; groups: number; grouped: boolean;
   /** Something in it is locked. */
   locked?: boolean;
+  /** Ink kept on every build step. */
+  keep?: boolean;
   /** One resizable shape stroke: its geometric bounds [x0, y0, x1, y1] (world) and name. */
   shape?: number[] | null; shapeName?: string | null;
   /** An axes-and-curve graph "Make it live" can replace. */

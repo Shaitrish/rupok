@@ -8,6 +8,7 @@
 
 import { drawTextItem, textFont, turned } from "./handFont";
 import type { Controller } from "./controller";
+import { inkShows } from "./inkSteps";
 import { cachedObjectSnapshot, type SnapObject } from "./objectSnapshot";
 import {
   type Branding, type PageBackground, DIM_ALPHA, bgPlacements, brandInk, brandLine, brandTextBox, hasBranding, logoRect,
@@ -256,7 +257,10 @@ export async function drawSnapshot(c: Controller, op: any, agent: string, enc: E
   ctx.lineJoin = "round";
 
   // Items, then branding, then ink: the board's (and the PDF's) order.
-  const all: any[] = data.items ?? [];
+  const objects = (data.items ?? []).filter((it: any) => it.kind === "object");
+  const stepOf = (id: string) => objects.find((o: any) => o.id === id)?.step ?? 0;
+  // As on screen: without the ink of the slide's other steps.
+  const all: any[] = (data.items ?? []).filter((it: any) => (it.kind !== "stroke" && it.kind !== "fill") || inkShows(it.steps, objects, stepOf));
   const passes: any[][] = [all.filter((it) => it.kind !== "stroke"), all.filter((it) => it.kind === "stroke")];
   for (const [pass, list] of passes.entries()) {
    if (pass === 1 && frame && hasBranding(data.branding)) {

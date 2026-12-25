@@ -112,6 +112,7 @@ export const TOOLS: ToolDef[] = [
   tool("ungroup_items", "Take a group apart.", { page, item_ids: ids }, ["item_ids"], true),
   tool("reorder_items", "Bring items to the front or send them to the back.", { page, item_ids: ids, to: { type: "string", enum: ["front", "back"] } }, ["item_ids", "to"], true),
   tool("lock_items", "Lock items so nothing moves, changes or erases them, or unlock them (locked false). Don't unlock what the teacher locked unless they ask.", { page, item_ids: ids, locked: { type: "boolean", description: "Default true" } }, ["item_ids"], true),
+  tool("keep_ink", "Show ink on every build step of a slide. Ink drawn on one step goes when a later step replaces what it was about (hidden: true in the page's items) and is back on that step; use this when the teacher wants a mark to stay. keep false: it follows the steps again.", { page, item_ids: ids, keep: { type: "boolean", description: "Default true" } }, ["item_ids"], true),
   tool("undo_last_change", "Take back your own last change.", {}, [], true),
   tool("delete_items", "Delete items. Never delete the teacher's work without asking first.", { page, item_ids: ids }, ["item_ids"], true),
   // ------------------------------------------------------------- organisation (Rupok Cloud)

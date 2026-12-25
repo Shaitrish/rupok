@@ -156,6 +156,7 @@ the full operation history. It MUST NOT be empty.
 meta   : Map          { format, title, created }
 pages  : MovableList  [ Map page, ... ]      presentation order
 stamps : Map          { <stamp id>: String JSON, ... }   custom stamps (proposed; see Custom stamps)
+ink_steps : Map       { <stroke id>: Map value, ... }    ink of build steps (proposed; see Ink and build steps)
 ```
 
 Other root containers are reserved. Readers MUST ignore unknown root
@@ -542,6 +543,37 @@ Box geometry, plus:
 | `state` | `String` | no | absent | JSON text the object saved with `rupok.state.save()`. At most 256 KiB. |
 
 Several items MAY share one bundle. Each item has its own `step` and `state`.
+
+#### Ink and build steps
+
+> **Status: proposed, pending RFC**
+> ([RFC 0003](../rfcs/0003-ink-and-build-steps.md)). The container is additive
+> and optional; a reader that does not know it shows all ink on every step.
+
+A step of a Smart Object can replace what the user drew about. The root map
+`ink_steps` says which steps a stroke is about. Its key is the stroke's item
+id; its value is a Map **value** (not a container), one of:
+
+| Value | The stroke shows |
+|---|---|
+| `{ keep: true }` | always. The user chose this. |
+| `{ object: String, from: i64, to?: i64 }` | while `from <= step <= to`, where `step` is that of the item `object` on the same page. Without `to`: from `from` on. |
+| none | always. |
+
+- Readers MUST show a stroke whose `object` is not a Smart Object on the same
+  page, and MUST ignore an entry whose id is not a stroke.
+- A stroke in a group that also has an item of another kind (a label, a
+  picture) MUST be shown whatever its entry says: the drawing is one thing.
+- A stroke that does not show stays in the document. Readers MUST NOT let it
+  be selected, erased or moved while it does not show, and SHOULD keep it in
+  exports of the step it belongs to.
+- When `step` changes from `p`, writers SHOULD give each such stroke of the
+  page that has no entry `{ object, from: p }`: until then a stroke without one
+  was made at the current step.
+- How a writer finds out what a step replaced is up to it. The entries it
+  writes for this follow from the step and SHOULD NOT be undo steps of their
+  own; `keep` is one.
+- Duplicating a page copies the entries, with the ids of the copies.
 
 ### Ids
 

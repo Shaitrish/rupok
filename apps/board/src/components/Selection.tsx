@@ -675,6 +675,20 @@ export function SelectionOverlay() {
                     <Icon name="grow" />
                   </button>
                 </Show>
+                {/* On a slide with steps, ink goes with what it was drawn about. */}
+                <Show when={selectionMeta().strokes > 0 && !selectionMeta().boxes && items.some((i) => i.kind === "object" && controller.objects.stepsOf(i) > 0)}>
+                  <div class="vsep" />
+                  <button
+                    class="btn totext"
+                    classList={{ on: !!selectionMeta().keep }}
+                    aria-pressed={!!selectionMeta().keep}
+                    title={selectionMeta().keep ? "This ink shows on every step of the slide. Tap to let it go with its step again" : "Show this ink on every step of the slide, whatever changes under it"}
+                    onClick={() => run({ op: "keep_ink", item_ids: selectionIds(), keep: !selectionMeta().keep })}
+                  >
+                    <Icon name="pin" />
+                    <span>Keep on every step</span>
+                  </button>
+                </Show>
                 <div class="vsep" />
                 <button class="btn icon" title="Duplicate  ·  Ctrl D" aria-label="Duplicate" onClick={() => controller.duplicateSelection()}>
                   <Icon name="duplicate" />

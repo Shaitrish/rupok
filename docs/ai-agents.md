@@ -567,7 +567,7 @@ edit a lesson file with the same code. Board tools need a paired board.
 | Area | Tools | File | Live |
 |---|---|---|---|
 | Pages | `list_pages`, `move_pages(pages, to)`, `delete_pages(pages)`, `duplicate_pages(pages)`, `set_page_title(page?, title)` | ✅ | ✅ |
-| Select and arrange | `select_items(item_ids)` (live), `move_items(item_ids, dx/dy or x/y)`, `align_items(item_ids, align?, distribute?, relative_to?)`, `rotate_items(item_ids, to or by)`, `lock_items(item_ids, locked?)`, `duplicate_items(item_ids, dx?, dy?)`, `group_items`, `ungroup_items`, `bring_to_front`, `send_to_back`, `delete_items` | ✅ | ✅ |
+| Select and arrange | `select_items(item_ids)` (live), `move_items(item_ids, dx/dy or x/y)`, `align_items(item_ids, align?, distribute?, relative_to?)`, `rotate_items(item_ids, to or by)`, `lock_items(item_ids, locked?)`, `keep_ink(item_ids, keep?)` (ink that stays on every build step of the slide; other ink goes when a step replaces what it was drawn about, and is `hidden: true` on the page), `duplicate_items(item_ids, dx?, dy?)`, `group_items`, `ungroup_items`, `bring_to_front`, `send_to_back`, `delete_items` | ✅ | ✅ |
 | Ink and style | `draw_stroke(points or strokes, color?, width?, brush?, opacity?, tool?)`, `restyle_items(item_ids, color?, width?, brush?, fill?, opacity?, dashed?, text_size?, font?, weight?, align?, line_height?, letter_spacing?)`, `scale_items(item_ids, factor)`, `tidy_shapes(item_ids?)` (live: rough strokes become the clean shape; default the teacher's selection), `update_text(item_id, text?, size?, color?, x?, y?, w?)` | ✅ | ✅ |
 | Words in a Smart Object | `edit_object_text(item_id, text, new_text, nth?)`: `text` is one piece of text as the slide shows it, all of it. Only these words change in the HTML; the item, its step and its saved state stay, and a copy of the slide on another page keeps its words. `nth` says which one when the same words are there more than once. Words that a script puts together are refused: use `update_smart_object`. | ✅ | ✅ |
 | Pictures | `edit_image(item_id, crop?, uncrop?, invert?, remove_white?, white_tolerance?, flip?, brightness?, contrast?, opacity?, corners?, replace_with_item?, replace_with_image?, reset?)`: `crop` is the rectangle to keep, in slide pixels as in `get_page_snapshot`. The original is kept, so each edit can be changed or undone later. | – | ✅ |
@@ -1074,7 +1074,7 @@ An operation is `{"op": "<name>", …fields}`; the names and fields are the
 `add_table`, `show_progress`, `list_pages`, `move_pages`, `delete_pages`,
 `duplicate_pages`, `set_page_title`, `select_items`, `move_items`,
 `align_items`, `restyle_items`, `scale_items`, `rotate_items`,
-`group_items`, `ungroup_items`, `lock_items`, `duplicate_items`,
+`group_items`, `ungroup_items`, `lock_items`, `keep_ink`, `duplicate_items`,
 `reorder_items`, `delete_items`, `draw_stroke`, `update_text`,
 `edit_object_text`,
 `edit_image` (drawn by the board), `list_stamps`, `create_stamp`, `update_stamp`,

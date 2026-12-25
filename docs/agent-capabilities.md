@@ -132,6 +132,7 @@ changes alike (Auto-approve covers them the same way).
 | Delete | ◐ one | ✅ | `delete_items`, `delete_item` | ✅ | ✅ |
 | Turn | ✗ | ✅ | `rotate_items` (text, stamps, pictures, Smart Objects) | ✅ | ✅ |
 | Lock, unlock | ✗ | ✅ | `lock_items`; a locked item refuses every other tool | ✅ | ✅ |
+| Keep ink on every build step | ✗ | ✅ | `keep_ink`; ink not on the current step has `hidden: true` | ✅ | ✅ |
 | Snapping guides while dragging | ✗ | 🔒 | Teacher only: physical input; agents place exactly (`align_items`, `move_items` x/y). | | |
 | Duplicate items | ✗ | ✅ | `duplicate_items` | ✅ | ✅ |
 | Copy and paste | ✗ | 🔒 | Teacher only: the clipboard is the teacher's; agents use `duplicate_items`. | | |
@@ -262,7 +263,7 @@ board and on files; **board** operations run in the board app
 | `list_pages` | document | read |
 | `move_pages`, `delete_pages`, `duplicate_pages`, `set_page_title` | document | write |
 | `select_items` | document (the board selects) | control |
-| `move_items`, `align_items`, `restyle_items`, `scale_items`, `rotate_items`, `group_items`, `ungroup_items`, `lock_items`, `duplicate_items`, `reorder_items`, `delete_items`, `draw_stroke`, `update_text`, `edit_object_text` | document | write |
+| `move_items`, `align_items`, `restyle_items`, `scale_items`, `rotate_items`, `group_items`, `ungroup_items`, `lock_items`, `keep_ink`, `duplicate_items`, `reorder_items`, `delete_items`, `draw_stroke`, `update_text`, `edit_object_text` | document | write |
 | `edit_image` | board (`pictures.ts` draws the finished picture), then document | write |
 | `list_stamps` | document + board library | read |
 | `create_stamp`, `update_stamp`, `delete_stamp`, `add_stamp` | document + board library | write |

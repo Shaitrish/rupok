@@ -1184,10 +1184,11 @@ impl Lesson {
                 _ => (0, None),
             };
             match (to > from, gone) {
-                (true, true) => last = Some(from),
+                (true, true) => last = Some(last.map_or(from, |l| l.min(from))),
                 (true, false) if last == Some(from) => last = None,
                 (false, true) => first = first.max(from),
-                (false, false) => first = first.min(to),
+                // (Not one that was off already: two quick presses of Back.)
+                (false, false) if first <= from => first = first.min(to),
                 _ => {}
             }
             let new = InkSteps::On {
