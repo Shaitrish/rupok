@@ -9,6 +9,11 @@
 .sel-bar.vertical .edit-panel .btn.edit-chip, .sel-bar.vertical .edit-panel .btn.edit-reset { width: auto; }
 .sel-bar.vertical .btn.totext.edit-unlock { width: auto; padding: 0 var(--s3); }
 .sel-bar.vertical .btn.totext.edit-unlock span { display: inline; }
+/* Its name stays in the upright bar too: a pin alone does not say what it keeps. */
+.keep-ink i { font-style: normal; }
+.sel-bar.vertical .btn.keep-ink { flex-direction: column; gap: 3px; padding: 0; }
+.sel-bar.vertical .btn.keep-ink span { display: block; font: 600 12px/1 var(--font); }
+.sel-bar.vertical .btn.keep-ink i { display: none; }
 .edit-seg { display: flex; height: 44px; }
 .edit-seg button { flex: 1; min-width: 0; height: 40px; padding: 0 var(--s1); justify-content: center; font-size: 14px; white-space: nowrap; }
 .edit-slide { display: grid; grid-template-columns: 76px 1fr 44px; align-items: center; gap: var(--s2); height: 44px; padding: 0 var(--s1); font: 550 13px/1 var(--font); color: var(--text-2); }
