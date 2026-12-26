@@ -48,6 +48,9 @@ pub struct Package {
     pub objects: BTreeMap<String, ObjectBundle>,
     pub thumbs: BTreeMap<String, Vec<u8>>,
     pub layers: BTreeMap<String, Vec<u8>>,
+    /// Entries this version does not know, by full name, written back as they
+    /// came (spec: Versioning, rule 3).
+    pub other: BTreeMap<String, Vec<u8>>,
     /// Readable outline for `README.md` / `content.md` / `content.json`,
     /// refreshed by [`Package::update_lesson`]. When `None` (a package read
     /// from disk), [`Package::write`] reads it from `doc` instead.
@@ -233,6 +236,15 @@ impl Package {
             zw.start_file(format!("layers/{name}"), deflated)?;
             zw.write_all(bytes)?;
         }
+        for (name, bytes) in &self.other {
+            let opts = if is_precompressed(name) {
+                stored
+            } else {
+                deflated
+            };
+            zw.start_file(name.as_str(), opts)?;
+            zw.write_all(bytes)?;
+        }
         Ok(zw.finish()?.into_inner())
     }
 
@@ -294,8 +306,10 @@ impl Package {
                         p.thumbs.insert(rest.to_string(), buf);
                     } else if let Some(rest) = name.strip_prefix("layers/") {
                         p.layers.insert(rest.to_string(), buf);
+                    } else {
+                        // Not understood, so kept for whoever does.
+                        p.other.insert(name, buf);
                     }
-                    // Unknown entries are ignored for forward compatibility.
                 }
             }
         }
@@ -675,6 +689,18 @@ mod tests {
         ));
         let md = entry(&pkg.write().unwrap(), "content.md").unwrap();
         assert!(md.contains("Added later"), "{md}");
+    }
+
+    #[test]
+    fn unknown_entries_survive_read_then_write() {
+        let mut pkg = sample_package();
+        for name in ["pictures/index.json", "pictures/a-1.webp", "x-future.bin"] {
+            pkg.other.insert(name.into(), name.as_bytes().to_vec());
+        }
+        let back = Package::read(&pkg.write().unwrap()).unwrap();
+        assert_eq!(back.other, pkg.other);
+        let again = Package::read(&back.write().unwrap()).unwrap();
+        assert_eq!(again.other, pkg.other);
     }
 
     #[test]

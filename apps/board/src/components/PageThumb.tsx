@@ -7,16 +7,14 @@
 // queue that draws a single page per idle slice, so a long lesson never
 // blocks the pen.
 //
-// A Smart Object shows its spark at once, then a picture of itself at its
-// last step (thumbPictures.ts: one at a time, never while the pen writes).
+// A Smart Object shows a picture of itself at its last step, kept in the
+// lesson file (slidePictures.ts), or its spark until it has one.
 
 import { type TextStyle, drawTextItem, turned } from "../handFont";
 import { createEffect, on, onCleanup, onMount } from "solid-js";
 import { controller } from "../controller";
-import { type SnapObject, thumbSnapshot } from "../objectSnapshot";
+import { forgetPictures, objectsOn, pictureFor, showPictures } from "../slidePictures";
 import { pages, revision } from "../state";
-import { ThumbPictures } from "../thumbPictures";
-import { boardBusy } from "../wetInk";
 import {
   type Branding, type PageBackground, DIM_ALPHA, bgPlacements, brandInk, brandLine, brandTextBox, cssColor, frameOf, hasBranding, logoRect,
 } from "../design";
@@ -100,47 +98,6 @@ function imageFor(asset: string, onLoad: () => void): HTMLImageElement | null {
   return null;
 }
 
-// ---------------------------------------------------------- Smart Objects
-
-/** Picture width: a drawer thumbnail (about 220 px) at 2.5 device pixels. */
-const PICTURE_WIDTH = 560;
-
-const pictures = new ThumbPictures<{ o: SnapObject; bg: string }, ImageBitmap, HTMLCanvasElement>({
-  busy: boardBusy,
-  take: async ({ o, bg }, signal) => {
-    const img = await thumbSnapshot(controller, o, bg, PICTURE_WIDTH, signal);
-    return img && createImageBitmap(img);
-  },
-  // A covered or minimised window gets a few frames a second, or none.
-  frames: () => {
-    const from = performance.now();
-    let n = 0;
-    let id = requestAnimationFrame(function next() {
-      n++;
-      id = requestAnimationFrame(next);
-    });
-    return () => {
-      cancelAnimationFrame(id);
-      return n >= (performance.now() - from) / 100;
-    };
-  },
-});
-
-/** The page's objects, in the order of the preview's (both are in stacking order). */
-function objectsOn(index: number): SnapObject[] {
-  const page = JSON.parse(controller.board.page_export_json(index, false)) as { items: ({ kind: string } & SnapObject)[] } | null;
-  return page?.items.filter((it) => it.kind === "object") ?? [];
-}
-
-/** The object's picture, or null while it is taken (`redraw` then runs). A new
- * bundle id comes with every edit of the object's HTML. */
-function pictureFor(o: SnapObject, p: Preview, canvas: HTMLCanvasElement, redraw: () => void): ImageBitmap | null {
-  const bg = `#${(p.bg >>> 8).toString(16).padStart(6, "0")}`;
-  const [, , w, h] = o.rect;
-  const key = [o.bundle, o.state ?? "", Math.round(w), Math.round(h), bg, document.documentElement.dataset.accent].join("|");
-  return pictures.get(o.id, key, { o, bg }, canvas, redraw);
-}
-
 // ---------------------------------------------------------------- drawing
 
 function draw(canvas: HTMLCanvasElement, p: Preview, redraw: () => void, index: number) {
@@ -178,7 +135,7 @@ function draw(canvas: HTMLCanvasElement, p: Preview, redraw: () => void, index: 
   drawBackground(ctx, p, redraw);
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
-  pictures.forget(canvas);
+  forgetPictures(canvas);
   const objects = p.items.some((it) => it.kind === "object") ? objectsOn(index) : [];
   let nth = 0;
   for (const it of p.items) {
@@ -227,7 +184,7 @@ function draw(canvas: HTMLCanvasElement, p: Preview, redraw: () => void, index: 
     } else if (it.kind === "object") {
       const [x, y, w, h] = it.rect;
       const o = objects[nth++];
-      const pic = o && pictureFor(o, p, canvas, redraw);
+      const pic = o && pictureFor(o, p.bg, canvas, redraw);
       if (pic) {
         ctx.drawImage(pic, x, y, w, h);
         continue;
@@ -373,7 +330,7 @@ export function ThumbCanvas(props: { index: number; current: boolean; itemCount:
     const io = new IntersectionObserver(
       ([e]) => {
         visible = e.isIntersecting;
-        pictures.show(canvas, visible);
+        showPictures(canvas, visible);
         if (visible && stale) request();
       },
       { root: canvas.closest(".pages-list"), rootMargin: "120px 0px" },
@@ -383,8 +340,8 @@ export function ThumbCanvas(props: { index: number; current: boolean; itemCount:
       io.disconnect();
       clearTimeout(timer);
       queue.delete(canvas);
-      pictures.forget(canvas);
-      pictures.show(canvas, false);
+      forgetPictures(canvas);
+      showPictures(canvas, false);
     });
   });
 

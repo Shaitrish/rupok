@@ -162,7 +162,7 @@ function LibraryHome() {
     async (k): Promise<{ folders: Entry[]; lessons: Item[] }> => {
       if (!k.s || (k.pf && k.s === store())) return { folders: [], lessons: [] };
       const sortLessons = (l: Entry[]) =>
-        k.sort === "name" ? l.sort((a, b) => naturalCompare(a.name, b.name)) : l.sort((a, b) => b.modified - a.modified || naturalCompare(a.name, b.name));
+        k.sort === "name" ? l.sort((a, b) => naturalCompare(a.name, b.name)) : l.sort((a, b) => (b.edited ?? b.modified) - (a.edited ?? a.modified) || naturalCompare(a.name, b.name));
       if (k.sec === "trash") return { folders: [], lessons: await k.s.listTrash() };
       if (k.q) {
         const scope = k.sec === "shared" || k.sec === "copies" ? SECTIONS[k.sec].base : "";
@@ -512,7 +512,8 @@ function LibraryHome() {
   const meta = (e: Item) => {
     const where = section() === "recent" || query() ? (dirname(e.path) ? basename(dirname(e.path)) : "My lessons") : null;
     if (isTrash(e)) return `Deleted ${ago(e.trashedAt)} · from ${dirname(e.from) || "My lessons"}`;
-    return [where, e.modified ? `Edited ${/^(Just now|Yesterday)$/.test(ago(e.modified)) ? ago(e.modified).toLowerCase() : ago(e.modified)}` : null].filter(Boolean).join(" · ");
+    const when = ago(e.edited ?? e.modified);
+    return [where, e.modified ? `Edited ${/^(Just now|Yesterday)$/.test(when) ? when.toLowerCase() : when}` : null].filter(Boolean).join(" · ");
   };
 
   const Thumb = (p: { e: Item }) => (
