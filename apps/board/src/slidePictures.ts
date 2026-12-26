@@ -35,6 +35,8 @@ let items = new Map<string, ObjectPicture>();
 let files = new Map<string, string>();
 let taken = 0;
 let saved = 0;
+/** The file's pictures are being read: a save that did not wait would drop them. */
+let reading: Promise<void> = Promise.resolve();
 
 const lookOf = ({ o, bg }: What) => JSON.stringify([o.state ?? "", Math.round(o.rect[2]), Math.round(o.rect[3]), bg]);
 
@@ -77,7 +79,9 @@ async function remember(what: What, pic: ImageBitmap) {
 }
 
 /** A lesson was loaded on the board from these bytes. */
-export async function lessonLoaded(bytes: Uint8Array) {
+export const lessonLoaded = (bytes: Uint8Array) => (reading = read(bytes));
+
+async function read(bytes: Uint8Array) {
   const mine = (items = new Map());
   files = new Map();
   saved = taken;
@@ -91,7 +95,10 @@ export async function lessonLoaded(bytes: Uint8Array) {
 }
 
 /** For the save: every picture (none: leave the file's), and what to tell `picturesSaved` afterwards. */
-export const lessonPictures = () => ({ items: items.size ? (items as ReadonlyMap<string, ObjectPicture>) : undefined, taken });
+export async function lessonPictures() {
+  await reading;
+  return { items: items.size ? (items as ReadonlyMap<string, ObjectPicture>) : undefined, taken };
+}
 export const picturesSaved = (n: number) => void (saved = n);
 export const picturesToSave = () => taken !== saved;
 
@@ -163,7 +170,8 @@ export function pictureFor(o: SnapObject, bg: number, canvas: HTMLCanvasElement,
 }
 
 /** The pictures page 1's objects have now (the cover never waits for one), and a key that changes with them. */
-export function coverPictures(preview: string): { key: string; load(): Promise<(ImageBitmap | null)[]> } {
+export async function coverPictures(preview: string): Promise<{ key: string; load(): Promise<(ImageBitmap | null)[]> }> {
+  await reading;
   if (!preview.includes('"kind":"object"')) return { key: "", load: async () => [] };
   const bg = (JSON.parse(preview) as { bg: number }).bg;
   const have = objectsOn(0).map((o) => inFile(whatOf(o, bg))?.pic ?? null);

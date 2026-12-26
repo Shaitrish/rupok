@@ -25,7 +25,7 @@ const colors = (page: Page) =>
     }));
 
 test("slide pictures are taken once and kept in the lesson", async ({ page }) => {
-  test.setTimeout(150_000);
+  test.setTimeout(180_000);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.addInitScript(() => {
@@ -56,12 +56,15 @@ test("slide pictures are taken once and kept in the lesson", async ({ page }) =>
   await expect.poll(() => taken(page), { timeout: 40_000 }).toBeGreaterThanOrEqual(before + 2);
   await page.waitForTimeout(14_000); // the last one, and into the file
 
-  // The next time they are there, and no slide runs again.
-  await open(page);
-  await page.locator('.island[data-island="right"] .viewer-count').click();
-  await expect(page.locator("aside.pages .page-thumb")).toHaveCount(2);
-  await expect.poll(() => colors(page), { timeout: 10_000 }).toEqual(["red", "blue"]);
-  await page.waitForTimeout(9000);
-  expect(await taken(page)).toBe(0);
+  // The next times they are there, and no slide runs again. Twice: the first
+  // opening leaves a newer recovery copy, which has no pictures in it.
+  for (let i = 0; i < 2; i++) {
+    await open(page);
+    if (!(await page.locator("aside.pages").isVisible())) await page.locator('.island[data-island="right"] .viewer-count').click();
+    await expect(page.locator("aside.pages .page-thumb")).toHaveCount(2);
+    await expect.poll(() => colors(page), { timeout: 10_000 }).toEqual(["red", "blue"]);
+    await page.waitForTimeout(9000);
+    expect(await taken(page)).toBe(0);
+  }
   expect(errors).toEqual([]);
 });

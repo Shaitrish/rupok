@@ -340,7 +340,8 @@ async function openNow(path: string, opts: { quiet?: boolean; lib?: FileLibrary 
   }
   try {
     await closeLesson();
-    let bytes = await s.read(path);
+    const file = await s.read(path);
+    let bytes = file;
     const sum = await summaryFromBytes(bytes);
     let recovered = false;
     // A save that did not finish (tab killed, disk full): the recovery copy is newer.
@@ -355,7 +356,7 @@ async function openNow(path: string, opts: { quiet?: boolean; lib?: FileLibrary 
     }
     pageKey(path);
     ctl.board.load(bytes);
-    void lessonLoaded(bytes);
+    void lessonLoaded(file); // not `bytes`: a recovery copy has no pictures
     ctl.board.goto_page(recallPage((JSON.parse(ctl.board.pages_json()) as unknown[]).length));
     ctl.fileHandle = null;
     forgetLessonPath();
@@ -456,7 +457,7 @@ export function pushCloudNow(): Promise<void> {
 /** The cover, drawn again only when page 1 or a picture on it changed. */
 async function cover(): Promise<Uint8Array | null> {
   const page = coverKey(ctl.board);
-  const objects = coverPictures(page);
+  const objects = await coverPictures(page);
   const key = `${page}\n${objects.key}`;
   if (key !== lastCover.key) lastCover = { key, png: await objects.load().then((pics) => renderCover(ctl.board, page, pics)).catch(() => null) };
   return lastCover.png;
@@ -481,7 +482,7 @@ function savePictures(): Promise<void> {
     if (!same(await s.driver.stat(cur.path))) return;
     const bytes = await s.read(cur.path);
     const thumb = await cover();
-    const pics = lessonPictures();
+    const pics = await lessonPictures();
     const out = await patchLesson(bytes, { ...(thumb ? { thumb } : {}), pictures: pics.items });
     // Changed by someone else meanwhile: theirs stays.
     if (!same(await s.driver.stat(cur.path))) return;
@@ -544,7 +545,7 @@ async function saveBytes(bytes: Uint8Array, rev: number, force = false): Promise
     }
   }
   const thumb = await cover();
-  const pics = lessonPictures();
+  const pics = await lessonPictures();
   const lib: LessonLibraryMeta = { id: cur.id };
   if (cur.author) lib.author = cur.author;
   if (cur.copiedFrom) lib.copiedFrom = cur.copiedFrom;
