@@ -11,7 +11,7 @@ Select your writing and ask the AI to solve, fix or draw it. The magic pen draws
 
 <p align="center"><a href="https://rupok.app"><b>rupok.app</b></a> · works in Chrome, Edge and Safari, installable as an app · desktop app for Windows, macOS and Linux</p>
 
-> **Status: early alpha (v0.2.15).** Use it in the browser at
+> **Status: early alpha (v0.2.16).** Use it in the browser at
 > [rupok.app](https://rupok.app), or download the desktop apps for Windows,
 > macOS and Linux (unsigned for now) from
 > [Releases](https://github.com/Shaitrish/rupok/releases/latest) or
