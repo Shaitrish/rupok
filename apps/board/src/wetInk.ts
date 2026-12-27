@@ -179,3 +179,15 @@ export function notePointerUp(id?: number) {
 export function penBusy(idleMs = 0): boolean {
   return downCount > 0 || performance.now() - lastActive < idleMs;
 }
+
+let movedAt = -Infinity;
+/** The slide just moved on (a build step, another page). */
+export function noteMove() {
+  movedAt = performance.now();
+}
+
+/** `penBusy`, or the slide moved on within `idleMs`: for work the class does
+ * not wait for (autosave, slide pictures). What students get is not that. */
+export function boardBusy(idleMs = 0): boolean {
+  return penBusy(idleMs) || performance.now() - movedAt < idleMs;
+}

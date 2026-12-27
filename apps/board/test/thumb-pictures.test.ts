@@ -10,9 +10,9 @@ const LOOK = 400;
 const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 
 function setup(take?: (what: string, signal: AbortSignal) => Promise<string | null>) {
-  const s = { pen: false, painting: true, taken: [] as string[], atOnce: 0, most: 0 };
+  const s = { pen: false, moved: -Infinity, painting: true, taken: [] as string[], atOnce: 0, most: 0 };
   const pics = new ThumbPictures<string, string, string>({
-    busy: () => s.pen,
+    busy: (ms) => s.pen || Date.now() - s.moved < ms,
     frames: () => () => s.painting,
     take: async (what, signal) => {
       s.taken.push(what);
@@ -57,6 +57,25 @@ test("the pen stops a picture and none starts while it writes", async () => {
   assert.equal(done, 0);
   s.pen = false;
   await tick(750);
+  assert.equal(s.taken.length, 2);
+  assert.equal(done, 1);
+});
+
+test("a step drops the picture under way, and the next waits for a pause", async () => {
+  const { s, pics } = setup((what, signal) => new Promise((r) => {
+    const t = setTimeout(() => r(`pic ${what}`), 200);
+    signal.addEventListener("abort", () => (clearTimeout(t), r(null)));
+  }));
+  let done = 0;
+  pics.show("c", true);
+  pics.get("o", "k", "o", "c", () => done++);
+  await tick(LOOK);
+  assert.equal(s.taken.length, 1);
+  s.moved = Date.now(); // over at once, unlike the pen
+  await tick(900);
+  assert.equal(done, 0);
+  assert.equal(s.taken.length, 1); // still in the pause after the step
+  await tick(1300);
   assert.equal(s.taken.length, 2);
   assert.equal(done, 1);
 });

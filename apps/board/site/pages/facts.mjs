@@ -36,7 +36,7 @@ export const RUPOK = {
   board: "yes: Any smartboard, interactive panel, projector or laptop with Chrome, Edge or Safari",
   collab: "part: Live classes through a connected school system ([Course37](https://course37.com) today): quizzes from the slide, the pen passed to a student’s phone, students following the slides. Real-time co-editing: coming soon with Rupok Cloud",
   format: "Open `.rpk` (a ZIP package with a published spec)",
-  status: "Actively developed: early alpha, v0.2.15 released 25 Dec 2026",
+  status: "Actively developed: early alpha, v0.2.16 released 27 Dec 2026",
 };
 
 export const FACTS = `
@@ -53,7 +53,7 @@ Last updated: 17 December 2026. Website: ${SITE}/ · Source: ${GITHUB}
 - **Runs on:** Chrome, Edge or Safari on Windows, macOS, Linux and ChromeOS, on any smartboard, interactive flat panel, projector, laptop or tablet. No install, no account. Open ${SITE}/board/. Or use the desktop app for Windows, macOS and Linux.
 - **Who it is for:** teachers in classrooms with a smartboard, interactive flat panel, touch screen or projector, and teachers who teach online classes on Zoom, Google Meet or Teams. Schools and coaching centres in Bangladesh first, and classrooms everywhere.
 - **Boards it works on:** any brand: SMART, Promethean, BenQ, ViewSonic, Prestigio or unbranded panels, through the PC (OPS module) inside the panel or the computer connected to it. Also laptops, pen tablets and touch-screen monitors. Panels running only their built-in Android system vary by model.
-- **Status:** early alpha, actively developed. Latest release v0.2.15, 25 December 2026.
+- **Status:** early alpha, actively developed. Latest release v0.2.16, 27 December 2026.
 - **Maker:** Shaitrish (https://shaitrish.com), Bangladesh.
 - **Logo:** a rounded square cut on the diagonal, with the mint half slid away: a form changing.
 

@@ -22,7 +22,8 @@ export async function autosaveStore(bytes: Uint8Array): Promise<void> {
       const tx = db.transaction(STORE, "readwrite");
       tx.objectStore(STORE).put(bytes, KEY);
       tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
+      // A full disk can end it without an error event.
+      tx.onerror = tx.onabort = () => reject(tx.error);
     });
     db.close();
   } catch {
