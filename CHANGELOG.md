@@ -13,12 +13,22 @@ notes come after each list. Downloads are on
   make the board slow for minutes: steps came late and the computer worked hard
   and filled its memory. The board was saving the lesson over and over. It now
   saves once, in a pause after your last step.
+- **Slide pictures are made once and kept in the lesson.** The Pages panel shows
+  every slide at once when you open a lesson, also a slide that is a Smart
+  Object, and the computer no longer makes the pictures again each time. A new
+  lesson gets them while it lies open in Prepare and you are not using the
+  board. Never while you teach.
+- **The Library shows the slide** on a lesson's cover, not a green box with its
+  name.
 
 ### For developers
 
 - Autosave never starts while the last one is still being stored
   (`autosaveTick.ts`). Build steps and page changes hold off autosave and the
   slide pictures in the Pages panel, as the pen does.
+- Pictures of Smart Objects are kept in the package under `pictures/`
+  (`slidePictures.ts`, `library/zip.ts`; proposed in `rfcs/0004`). `Package`
+  now writes unknown entries back as they came.
 
 ## v0.2.15 (25 December 2026)
 

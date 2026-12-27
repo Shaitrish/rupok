@@ -246,7 +246,9 @@ export class LessonSync {
         await this.api.putEntry(this.lessonId, e.name, await readEntry(e, read)).catch(() => {});
         continue;
       }
-      if (this.entries.has(e.name)) continue;
+      // Slide pictures go with a whole-file upload only: one request each would
+      // use up the uploads an image or a Smart Object needs.
+      if (e.name.startsWith("pictures/") || this.entries.has(e.name)) continue;
       await this.api.putEntry(this.lessonId, e.name, await readEntry(e, read));
       this.entries.set(e.name, e.usize);
     }

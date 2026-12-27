@@ -3,17 +3,19 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ThumbPictures } from "../src/thumbPictures.ts";
+import { type SavedPicture, ThumbPictures } from "../src/thumbPictures.ts";
 
 /** A little over the time the queue watches the window's frames. */
 const LOOK = 400;
 const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 
-function setup(take?: (what: string, signal: AbortSignal) => Promise<string | null>) {
-  const s = { pen: false, moved: -Infinity, painting: true, taken: [] as string[], atOnce: 0, most: 0 };
+function setup(take?: (what: string, signal: AbortSignal) => Promise<string | null>, file: Record<string, SavedPicture<string>> = {}) {
+  const s = { kept: [] as string[], pen: false, moved: -Infinity, painting: true, taken: [] as string[], atOnce: 0, most: 0 };
   const pics = new ThumbPictures<string, string, string>({
     busy: (ms) => s.pen || Date.now() - s.moved < ms,
     frames: () => () => s.painting,
+    saved: (what) => file[what] ?? null,
+    taken: (what) => void s.kept.push(what),
     take: async (what, signal) => {
       s.taken.push(what);
       s.most = Math.max(s.most, ++s.atOnce);
@@ -123,4 +125,67 @@ test("a window that is not painted gets no pictures; one that stops while posing
   s.painting = true;
   await tick(1400);
   assert.equal(pics.get("o", "k", "o", "c", () => {}), "pic 2 o");
+});
+
+test("a picture from the lesson file is shown, and none is taken", async () => {
+  const { s, pics } = setup(undefined, { o1: { fresh: true, load: async () => "file o1" } });
+  s.pen = true; // also in the middle of a class
+  let redrawn = 0;
+  pics.show("c", true);
+  assert.equal(pics.get("o1", "k1", "o1", "c", () => redrawn++), null);
+  pics.ahead("o1", "k1", "o1");
+  await tick(10);
+  assert.equal(redrawn, 1);
+  assert.equal(pics.get("o1", "k1", "o1", "c", () => redrawn++), "file o1");
+  s.pen = false;
+  await tick(LOOK);
+  assert.deepEqual([s.taken, s.kept], [[], []]);
+});
+
+test("one that is out of date stays until the new one, which is handed on to be kept", async () => {
+  const { s, pics } = setup(undefined, { o1: { fresh: false, load: async () => "old o1" } });
+  const seen: (string | null)[] = [];
+  const draw = () => void seen.push((pics.forget("c"), pics.get("o1", "k1", "o1", "c", draw)));
+  pics.show("c", true);
+  draw();
+  await tick(1500 + LOOK);
+  assert.deepEqual(seen, [null, "old o1", "pic o1"]);
+  assert.deepEqual(s.kept, ["o1"]);
+});
+
+test("one the file cannot show is taken", async () => {
+  const file: Record<string, SavedPicture<string>> = { o1: { fresh: true, load: async () => (delete file.o1, null) } };
+  const { s, pics } = setup(undefined, file);
+  const draw = (): string | null => pics.get("o1", "k1", "o1", "c", draw);
+  pics.show("c", true);
+  draw();
+  await tick(LOOK);
+  assert.deepEqual(s.taken, ["o1"]);
+  assert.equal(draw(), "pic o1");
+});
+
+test("the ones nobody looks at come last, and only after a long pause", async () => {
+  const { s, pics } = setup();
+  s.moved = Date.now() - 2000; // long enough for one on screen, not for the rest
+  pics.ahead("o2", "k2", "o2");
+  pics.show("c", true);
+  pics.get("o1", "k1", "o1", "c", () => {});
+  await tick(LOOK + 400);
+  assert.deepEqual(s.taken, ["o1"]);
+  s.moved = -Infinity;
+  await tick(LOOK + 400);
+  assert.deepEqual(s.taken, ["o1", "o2"]);
+});
+
+test("another lesson: nothing is left of the one before", async () => {
+  const { s, pics } = setup((what) => tick(100).then(() => `pic ${what}`));
+  let redrawn = 0;
+  pics.show("c", true);
+  pics.get("o1", "k1", "o1", "c", () => redrawn++);
+  await tick(330);
+  assert.deepEqual(s.taken, ["o1"]);
+  pics.clear();
+  await tick(200);
+  assert.deepEqual([redrawn, s.kept], [0, []]);
+  assert.equal(pics.get("o1", "k1", "o1", "c", () => redrawn++), null);
 });

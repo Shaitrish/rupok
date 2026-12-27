@@ -59,6 +59,9 @@ export interface Entry {
   size: number;
   /** Last modification time (ms since the Unix epoch); 0 when unknown. */
   modified: number;
+  /** When the lesson was last edited, where that is not `modified`: slide
+   * pictures were put into the file since (session.ts `savePictures`). */
+  edited?: number;
   // Lessons only (from the manifest):
   title?: string;
   pages?: number;

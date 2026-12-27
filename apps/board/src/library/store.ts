@@ -39,6 +39,8 @@ interface CachedMeta {
   course?: LessonSummary["course"];
   library?: LessonSummary["library"];
   thumb: Blob | null;
+  /** `Entry.edited`. */
+  edited?: number;
 }
 
 interface TrashInfo {
@@ -138,6 +140,7 @@ export class FileLibrary implements LibraryStore {
     e.copiedFrom = c.library?.copiedFrom;
     e.thumb = this.thumbUrl(e.path, c);
     if (!e.modified) e.modified = c.modified;
+    e.edited = c.edited;
     return e;
   }
 
@@ -195,7 +198,8 @@ export class FileLibrary implements LibraryStore {
 
   // ------------------------------------------------------------ writes
 
-  async write(path: string, bytes: Uint8Array): Promise<Entry> {
+  /** `edited`: this write is not an edit, the last one was then. */
+  async write(path: string, bytes: Uint8Array, edited?: number): Promise<Entry> {
     checkPath(path);
     if (!isLessonName(basename(path))) throw new Error(`Lessons must end in ${LESSON_EXT}`);
     await this.driver.write(path, bytes);
@@ -203,7 +207,7 @@ export class FileLibrary implements LibraryStore {
     if (!r) throw new Error("The lesson was not saved");
     // Prime the cache from the bytes we hold: the new thumbnail shows at once.
     try {
-      const c = this.toCache(r, await summaryFromBytes(bytes));
+      const c = { ...this.toCache(r, await summaryFromBytes(bytes)), edited };
       this.memo.set(this.key(path), c);
       void idbPut("meta", this.key(path), c).catch(() => {});
     } catch { /* re-read on next list */ }

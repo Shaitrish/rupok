@@ -305,7 +305,7 @@ export async function recentLessons(limit = 40): Promise<Entry[]> {
   const s = need();
   const opened = libPrefs().opened;
   const lessons = (await s.walk("", { includeShared: true })).filter((e) => e.kind === "lesson");
-  const score = (e: Entry) => Math.max(opened[`${s.id}|${e.path}`] ?? 0, e.modified);
+  const score = (e: Entry) => Math.max(opened[`${s.id}|${e.path}`] ?? 0, e.edited ?? e.modified);
   return lessons.sort((a, b) => score(b) - score(a)).slice(0, limit);
 }
 

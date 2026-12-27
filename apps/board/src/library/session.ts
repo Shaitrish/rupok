@@ -20,6 +20,7 @@ import { forgetLessonPath, isDesktop, type LessonFile } from "../platform";
 import { mode, setLessonOpened, setSavedRevision, showToast, studentEntry } from "../state";
 import { autosaveLoad } from "../storage";
 import { pageKey, recallPage } from "../lastPage";
+import { coverPictures, lessonLoaded, lessonPictures, picturesSaved, picturesToSave, startSlidePictures } from "../slidePictures";
 import type { DesktopDriver } from "./desktop";
 import { idbGet, idbPut } from "./idb";
 import { acquire, heldElsewhere, onLockLost, release } from "./lock";
@@ -174,6 +175,7 @@ export function startLibrary(c: Controller) {
     setNotice({ kind: "lost" });
   });
   draftRev = c.board.revision();
+  startSlidePictures(() => void savePictures());
   window.addEventListener("pagehide", () => void flush());
   window.addEventListener("focus", () => current()?.sync && void pullCloud());
   document.addEventListener("visibilitychange", () => document.visibilityState === "hidden" && void flush());
@@ -309,6 +311,7 @@ export async function openLibrary() {
 /** Save and let go of the bound lesson (the board keeps showing it, unbound). */
 export async function closeLesson() {
   await flush();
+  await savePictures();
   unbind();
   // What opens next without the Library (a file, a new board) is the autosave.
   pageKey("autosave");
@@ -337,7 +340,8 @@ async function openNow(path: string, opts: { quiet?: boolean; lib?: FileLibrary 
   }
   try {
     await closeLesson();
-    let bytes = await s.read(path);
+    const file = await s.read(path);
+    let bytes = file;
     const sum = await summaryFromBytes(bytes);
     let recovered = false;
     // A save that did not finish (tab killed, disk full): the recovery copy is newer.
@@ -352,6 +356,7 @@ async function openNow(path: string, opts: { quiet?: boolean; lib?: FileLibrary 
     }
     pageKey(path);
     ctl.board.load(bytes);
+    void lessonLoaded(file); // not `bytes`: a recovery copy has no pictures
     ctl.board.goto_page(recallPage((JSON.parse(ctl.board.pages_json()) as unknown[]).length));
     ctl.fileHandle = null;
     forgetLessonPath();
@@ -393,6 +398,7 @@ async function openNow(path: string, opts: { quiet?: boolean; lib?: FileLibrary 
 /** Bind the lesson the board holds now to a new file at `path` and save it. */
 export async function adoptBoard(path: string, meta: Partial<Current> = {}) {
   const bytes = ctl.board.save();
+  void lessonLoaded(bytes);
   const sum = await summaryFromBytes(bytes);
   unbind();
   bind({ path, created: sum.created, id: meta.id ?? newLessonId(), author: meta.author ?? author(), copiedFrom: meta.copiedFrom, known: null, lib: meta.lib });
@@ -448,6 +454,46 @@ export function pushCloudNow(): Promise<void> {
   return queue(() => saveBytes(bytes, rev));
 }
 
+/** The cover, drawn again only when page 1 or a picture on it changed. */
+async function cover(): Promise<Uint8Array | null> {
+  const page = coverKey(ctl.board);
+  const objects = await coverPictures(page);
+  const key = `${page}\n${objects.key}`;
+  if (key !== lastCover.key) lastCover = { key, png: await objects.load().then((pics) => renderCover(ctl.board, page, pics)).catch(() => null) };
+  return lastCover.png;
+}
+
+/**
+ * Put slide pictures taken since the last save into the lesson's file, so they
+ * are taken once and not at every opening. The lesson itself is not changed:
+ * same document, same "modified" time inside, nothing to undo.
+ * A lesson with unsaved changes gets them with its next save, and so does one
+ * in Rupok Cloud (ponytail: one that is only ever read there has them taken
+ * again next time; push `pictures/` alone if that turns out to matter).
+ */
+function savePictures(): Promise<void> {
+  if (!ctl || !picturesToSave()) return saving;
+  return queue(async () => {
+    const s = store();
+    const cur = current();
+    if (!s || !cur?.known || cur.lib || suspended || studentEntry || mode() === "view" || pendingFolder()) return;
+    if (ctl.board.revision() !== libRev) return;
+    const same = (st: { size: number; mtime: number } | null) => st?.size === cur.known!.size && st.mtime === cur.known!.mtime;
+    if (!same(await s.driver.stat(cur.path))) return;
+    const bytes = await s.read(cur.path);
+    const thumb = await cover();
+    const pics = await lessonPictures();
+    const out = await patchLesson(bytes, { ...(thumb ? { thumb } : {}), pictures: pics.items });
+    // Changed by someone else meanwhile: theirs stays.
+    if (!same(await s.driver.stat(cur.path))) return;
+    const e = await s.write(cur.path, out, s.summary(cur.path)?.edited ?? cur.known.mtime);
+    const latest = current();
+    if (latest && latest.path === cur.path) setCurrent({ ...latest, known: { size: e.size, mtime: e.modified } });
+    picturesSaved(pics.taken);
+    bump();
+  });
+}
+
 async function saveBytes(bytes: Uint8Array, rev: number, force = false): Promise<void> {
   let cur = current();
   const s = libOf(cur);
@@ -470,6 +516,7 @@ async function saveBytes(bytes: Uint8Array, rev: number, force = false): Promise
     // Another document replaced the lesson on the board (Settings → New empty
     // lesson, an agent…). Never write it over the bound file: keep it as a new lesson.
     release();
+    await lessonLoaded(bytes);
     const path = await s.freeLessonPath(isSpecial(cur.path) ? "" : dirname(cur.path), ctl.board.title() || sum.title || "Untitled lesson");
     cur = { path, created: sum.created, id: newLessonId(), author: author(), known: null, lib: cur.lib };
     bind(cur);
@@ -497,13 +544,13 @@ async function saveBytes(bytes: Uint8Array, rev: number, force = false): Promise
       return;
     }
   }
-  const key = coverKey(ctl.board);
-  if (key !== lastCover.key) lastCover = { key, png: await renderCover(ctl.board, key).catch(() => null) };
+  const thumb = await cover();
+  const pics = await lessonPictures();
   const lib: LessonLibraryMeta = { id: cur.id };
   if (cur.author) lib.author = cur.author;
   if (cur.copiedFrom) lib.copiedFrom = cur.copiedFrom;
   const course = courseFromPath(cur.path) ?? undefined;
-  const out = await patchLesson(bytes, { library: lib, course, ...(lastCover.png ? { thumb: lastCover.png } : {}) });
+  const out = await patchLesson(bytes, { library: lib, course, ...(thumb ? { thumb } : {}), pictures: pics.items });
   if (cur.lib) {
     // Rupok Cloud: push Loro updates (or a whole file the server merges).
     if (cur.sync) await cur.sync.save(ctl.board, out);
@@ -524,6 +571,7 @@ async function saveBytes(bytes: Uint8Array, rev: number, force = false): Promise
     if (latest && latest.path === cur.path) setCurrent({ ...latest, known: { size: e.size, mtime: e.modified } });
   }
   libRev = rev;
+  picturesSaved(pics.taken);
   setSavedRevision(rev);
   if (notice()?.kind === "error") setNotice(null);
   bump();
@@ -534,6 +582,7 @@ async function saveBytes(bytes: Uint8Array, rev: number, force = false): Promise
 /** A lesson opened from a file (Ctrl+O, drag onto the board, the OS, a link). */
 async function onExternalLesson(f: LessonFile, bytes: Uint8Array) {
   externalLoad = true;
+  void lessonLoaded(bytes);
   // At once: an autosave of the new document must not land in the old file.
   unbind();
   draftRev = null;
@@ -668,6 +717,7 @@ async function reloadFromDisk() {
   const sum = await summaryFromBytes(bytes);
   const page = ctl.board.page_index();
   ctl.board.load(bytes);
+  void lessonLoaded(bytes);
   const n = (JSON.parse(ctl.board.pages_json()) as unknown[]).length;
   ctl.board.goto_page(Math.min(page, Math.max(0, n - 1)));
   const st = await s.driver.stat(cur.path);

@@ -82,6 +82,11 @@ lesson sent on its own still carries it:
   `copiedFrom` links a copy to its source, so Rupok Cloud can later link back.
 - `thumbs/0.png` (480 × 270) is the cover thumbnail, drawn from page 1 when the
   lesson is saved.
+- `pictures/` holds a picture of each Smart Object, for that cover and for the
+  Pages panel (`src/slidePictures.ts`, [RFC 0004](../rfcs/0004-object-pictures.md)).
+  The board takes them once, in Prepare, while nobody uses it, and
+  `savePictures` (`session.ts`) puts them into the file. That is not an edit:
+  the Library keeps the time of the last one (`Entry.edited`).
 
 > **Spec status.** `library` is a new manifest key. Readers already ignore
 > unknown manifest keys (`spec/rupok-format.md#versioning-and-forward-compatibility`),
