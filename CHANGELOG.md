@@ -5,22 +5,6 @@ notes come after each list. Downloads are on
 [rupok.app/download](https://rupok.app/download/) and on
 [GitHub Releases](https://github.com/Shaitrish/rupok/releases).
 
-## Unreleased
-
-### For teachers
-
-- **Ink that keeps up with your hand on Windows smartboards:** the Windows app
-  now reads the board's pen and touch itself and draws the line straight to
-  the screen, instead of waiting for the browser inside the app. For the Pen
-  and Ballpoint styles. If a board does not support it, writing works as it
-  did. Settings → About → Performance lab → Native ink.
-
-### For developers
-
-- Native ink (`apps/desktop/src/native_ink.rs`): an ink thread with raw HID
-  input, `rupok_ink`'s stroke builder, prediction and a DirectComposition
-  virtual surface; on by default. See docs/performance.md, "Native ink".
-
 ## v0.2.16 (27 December 2026)
 
 ### For teachers
@@ -29,12 +13,21 @@ notes come after each list. Downloads are on
   make the board slow for minutes: steps came late and the computer worked hard
   and filled its memory. The board was saving the lesson over and over. It now
   saves once, in a pause after your last step.
+- **Ink that keeps up with your hand on Windows smartboards:** the Windows app
+  now reads the board's pen and touch itself and draws the line straight to
+  the screen, instead of waiting for the browser inside the app. For the Pen
+  and Ballpoint styles. It is new: if a line shows
+  only when you lift the pen, switch it off in Settings → About →
+  Performance lab → Native ink, and writing works as it did.
 
 ### For developers
 
 - Autosave never starts while the last one is still being stored
   (`autosaveTick.ts`). Build steps and page changes hold off autosave and the
   slide pictures in the Pages panel, as the pen does.
+- Native ink (`apps/desktop/src/native_ink.rs`): an ink thread with raw HID
+  input, `rupok_ink`'s stroke builder, prediction and a DirectComposition
+  virtual surface; on by default. See docs/performance.md, "Native ink".
 
 ## v0.2.15 (25 December 2026)
 
