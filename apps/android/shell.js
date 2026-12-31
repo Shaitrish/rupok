@@ -41,6 +41,10 @@
     await done;
   }
 
+  // WebView 132+ has these, but its save screen cannot make a new file.
+  // Without them the board downloads instead, which the code below handles.
+  for (const picker of ["showSaveFilePicker", "showOpenFilePicker", "showDirectoryPicker"]) window[picker] = undefined;
+
   const click = HTMLAnchorElement.prototype.click;
   HTMLAnchorElement.prototype.click = function () {
     if (!port || !this.download || !this.href.startsWith("blob:")) return click.call(this);

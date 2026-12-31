@@ -14,10 +14,10 @@ function page() {
     click() { native.push(this.href); }
   }
   const files = new Map();
-  const window = { addEventListener: (_t, f) => listeners.push(f) };
+  const window = { addEventListener: (_t, f) => listeners.push(f), showSaveFilePicker() {} };
   const ctx = vm.createContext({ window, HTMLAnchorElement, btoa, console, Uint8Array, fetch: async (u) => ({ blob: async () => files.get(u) }) });
   const send = (e) => listeners.forEach((f) => f({ stopImmediatePropagation() {}, source: null, ports: [], ...e }));
-  return { run: () => vm.runInContext(code, ctx), send, HTMLAnchorElement, files, native };
+  return { run: () => vm.runInContext(code, ctx), window, send, HTMLAnchorElement, files, native };
 }
 
 /** The app's side of the port: collects files, answers when each is written. */
@@ -38,6 +38,7 @@ test("files reach the app whole, in order, one at a time", async () => {
   const p = page();
   assert.equal(p.run(), true);
   assert.equal(p.run(), false, "installs once per page");
+  assert.ok(!p.window.showSaveFilePicker, "the board downloads instead of using WebView's own save screen");
   const { port, got } = app();
   p.send({ data: "rupok-shell", ports: [port] });
 

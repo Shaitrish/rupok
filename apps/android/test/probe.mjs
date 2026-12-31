@@ -149,7 +149,7 @@ async function draw(tool, dy) {
   const shown = await ink();
   const [x, y, w, r] = await js(`(() => { const b = document.querySelector(".page-frame").getBoundingClientRect(); return [b.x, b.y + b.height / 2, b.width, devicePixelRatio]; })()`);
   await js(`window.seen = new Set(); addEventListener("pointerdown", (e) => seen.add(e.pointerType), { capture: true, once: true }); 0`);
-  sh(`input ${tool} swipe ${[x + w * 0.3, y + dy, x + w * 0.7, y + dy + 80].map((v) => Math.round(v * r)).join(" ")} 400`);
+  sh(`input ${tool} swipe ${[x + w * 0.3, y + dy, x + w * 0.7, y + dy + 80].map((v) => Math.round(v * r)).join(" ")} 1500`);
   await until("a new stroke", async () => (await strokes()) > before);
   await sleep(1000); // the pen has rested: the ink has moved from the wet tile to the main canvas
   const now = await ink();
@@ -183,109 +183,46 @@ await cdp("Input.dispatchKeyEvent", { type: "keyDown", key: "p", code: "KeyP", t
 await cdp("Input.dispatchKeyEvent", { type: "keyUp", key: "p", code: "KeyP", windowsVirtualKeyCode: 80 });
 
 
-const api = Number(sh("getprop ro.build.version.sdk"));
 const say = (...a) => console.log("PROBE", ...a);
 const shot = (n) => writeFileSync(join(out, `probe-${n}.png`), adbRaw("exec-out", "screencap", "-p"));
-const safe = async (n, f) => { try { say(n, await f()); } catch (e) { say(n, "ERROR", e.message); } };
 await sleep(1500);
-
-// 1. What the page gets for a swipe.
-await js(`window.ev = []; for (const t of ["pointerdown","pointermove","pointerup","pointercancel","touchcancel","lostpointercapture"]) addEventListener(t, (e) => ev.push([t.slice(0, 13), Math.round(e.clientX ?? -1), e.pointerType ?? "", +(e.width ?? 0).toFixed(1), +(e.pressure ?? 0).toFixed(2), e.isTrusted, Math.round(e.timeStamp), e.getCoalescedEvents ? e.getCoalescedEvents().length : 0]), true); 0`);
-const swipes = [["touchscreen", 400, -200], ["touchscreen", 1500, -140], ["stylus", 400, -80], ["touchscreen", 400, -20]];
-for (const [tool, ms, dy] of swipes) {
-  await safe(`swipe ${tool} ${ms}ms`, async () => {
-    const n0 = await strokes(), i0 = await ink();
-    const [x, y, w] = await js(`(() => { ev.length = 0; const b = document.querySelector(".page-frame").getBoundingClientRect(); return [b.x, b.y + b.height / 2, b.width]; })()`);
-    const a = Math.round(x + w * 0.3), b = Math.round(x + w * 0.7);
-    sh(`input ${tool} swipe ${a} ${Math.round(y + dy)} ${b} ${Math.round(y + dy + 20)} ${ms}`);
-    await sleep(1500);
-    const e = await js("ev");
-    const moves = e.filter((v) => v[0] === "pointermove");
-    return `${a}->${b} | strokes ${n0}->${await strokes()} ink ${i0}->${await ink()} | moves ${moves.length} last x ${moves.at(-1)?.[1]} coalesced ${moves.reduce((s, v) => s + v[7], 0)} | ${JSON.stringify(e.filter((v) => v[0] !== "pointermove"))} | first moves ${JSON.stringify(moves.slice(0, 3))}`;
-  });
-}
-shot("swipes");
-await safe("gesture prefs", () => js(`JSON.stringify({ g: localStorage.getItem("rupok.gestures"), d: localStorage.getItem("rupok.device") })`));
-
-// 2. The page-to-app link.
-await cdp("Page.addScriptToEvaluateOnNewDocument", { source: `window.msgs = []; addEventListener("message", (e) => msgs.push([String(typeof e.data === "string" ? e.data : JSON.stringify(e.data)).slice(0, 40), e.source === null ? "null" : e.source === window ? "self" : typeof e.source, e.origin, e.ports.length]), true);` });
-await js("location.reload(); 0").catch(() => {});
-await sleep(1500);
-await ready();
-await sleep(1500);
-await safe("messages", () => js("JSON.stringify([window.__rupokShell, msgs.slice(0, 10)])"));
-await safe("save", async () => {
-  await js(`window.errs = []; addEventListener("unhandledrejection", (e) => errs.push(String(e.reason))); 0`);
-  await ctrl("s");
-  await sleep(3000);
-  const r = `in front ${resumed()} | ${await status()} | ${await js("errs.join()")} | ${adb("logcat", "-d").split("\n").filter((l) => /CREATE_DOCUMENT/.test(l)).length} file screens`;
-  shot("save");
-  if (!resumed()) { launch(); await sleep(1000); }
-  return r;
-});
-
-// 3. Android 14: which change makes the ink canvas show.
-if (api === 34) {
-  await cdp("LayerTree.enable").catch(() => {});
-  const fresh = async () => { await js("location.reload(); 0").catch(() => {}); await sleep(1500); await ready(); await sleep(2000); };
-  await fresh();
-  await safe("children", () => js(`JSON.stringify([...document.querySelector("canvas.ink").parentElement.children].map((e) => { const s = getComputedStyle(e); return [e.tagName, String(e.className).slice(0, 24), s.position, s.zIndex, s.transform.slice(0, 30), s.willChange]; }))`));
-  await safe("canvas", () => js(`(() => { const c = document.querySelector("canvas.ink"), r = c.getBoundingClientRect(); return [c.width, c.height, r.x, r.y, r.width, r.height, rupokPerf.stats().strokes].join(); })()`));
-  await safe("baseline after reload", ink);
-  const tries = {
-    "will-change": `document.querySelector("canvas.ink").style.willChange = "transform"`,
-    "translateZ": `document.querySelector("canvas.ink").style.transform = "translateZ(0)"`,
-    "opacity .999": `document.querySelector("canvas.ink").style.opacity = ".999"`,
-    "display off-on": `(async () => { const c = document.querySelector("canvas.ink"); c.style.display = "none"; await new Promise((r) => setTimeout(r, 200)); c.style.display = ""; })()`,
-    "size nudge": `(async () => { const b = document.querySelector("canvas.ink").parentElement; b.style.right = "2px"; await new Promise((r) => setTimeout(r, 400)); b.style.right = ""; })()`,
-  };
-  for (const [name, code] of Object.entries(tries)) {
-    await safe(name, async () => {
-      await fresh();
-      const a = await ink();
-      await js(`${code}; 0`);
-      await sleep(700);
-      const b = await ink();
-      await js("rupokPerf.fullFrame(); 0");
-      await sleep(700);
-      const c = await ink();
-      sh("input stylus swipe 600 700 1200 720 400");
-      await sleep(1500);
-      return `before ${a} | after ${b} | with a new frame ${c} | after another stroke ${await ink()}`;
-    });
-  }
-  shot("nudge");
-  // The same board in Chrome 113 on the same device.
-  await safe("chrome", async () => {
-    sh(`echo "chrome --disable-fre --no-first-run --no-default-browser-check" > /data/local/tmp/chrome-command-line; am set-debug-app --persistent com.android.chrome; pm grant com.android.chrome android.permission.POST_NOTIFICATIONS`);
-    network(true);
-    await sleep(6000);
-    sh("am force-stop com.android.chrome; am start -a android.intent.action.VIEW -d https://rupok.app/board/ com.android.chrome");
-    adb("forward", "tcp:9333", "localabstract:chrome_devtools_remote");
-    ws.close();
-    const page = await until("Chrome's page", async () => (await (await fetch("http://127.0.0.1:9333/json")).json()).find((p) => p.type === "page" && p.url.startsWith("https://rupok.app/board/")), 60000);
-    ws = new WebSocket(page.webSocketDebuggerUrl);
-    await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
-    ws.onmessage = ({ data }) => { const m = JSON.parse(data); waiting.get(m.id)?.(m); waiting.delete(m.id); };
-    await ready();
-    await js(`localStorage.setItem("rupok.tour", "1"); localStorage.setItem("rupok.device", '{"setupDone":true}'); localStorage.setItem("rupok.prefs", '{"layoutChosen":true}'); 0`);
+for (const y of [450, 550]) { sh(`input stylus swipe 600 ${y} 1200 ${y + 20} 1500`); await sleep(1200); }
+await sleep(3000); // autosaved
+const wrap = (body) => `(() => { const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, o) { const c = this; ${body} return get.call(this, t, o); }; })();`;
+const nudge = (when) => `(() => { const t = setInterval(() => { const c = document.querySelector("canvas.ink"); if (!c || !window.rupokPerf) return; clearInterval(t); setTimeout(() => { const b = c.parentElement; b.style.right = "1px"; requestAnimationFrame(() => requestAnimationFrame(() => { b.style.right = ""; })); }, ${when}); }, 20); })();`;
+const variants = {
+  "as it is": "",
+  "one context (no tile)": wrap(`if (t === "webgl2" && c.className === "ink-wet") return null;`),
+  "preserveDrawingBuffer": wrap(`if (t === "webgl2") o = { ...o, preserveDrawingBuffer: true };`),
+  "antialias": wrap(`if (t === "webgl2") o = { ...o, antialias: true };`),
+  "no alpha": wrap(`if (t === "webgl2") o = { ...o, alpha: false };`),
+  "flush after blit": wrap(`const g = get.call(this, t, o); if (t === "webgl2" && g && !g.blit0) { g.blit0 = g.blitFramebuffer; g.blitFramebuffer = function (...a) { this.blit0(...a); this.flush(); }; } return g;`),
+  "clear before blit": wrap(`const g = get.call(this, t, o); if (t === "webgl2" && g && !g.blit0) { g.blit0 = g.blitFramebuffer; g.blitFramebuffer = function (...a) { this.clearBufferfv(this.COLOR, 0, [0, 0, 0, 0]); this.blit0(...a); }; } return g;`),
+  "nudge at start": nudge(0),
+  "nudge at 500 ms": nudge(500),
+  "as it is again": "",
+};
+for (const [name, source] of Object.entries(variants)) {
+  try {
+    const { identifier } = await cdp("Page.addScriptToEvaluateOnNewDocument", { source });
     await js("location.reload(); 0").catch(() => {});
-    await sleep(2000);
+    await sleep(1500);
     await ready();
-    await tapNode(/^No thanks$/).catch(() => {});
-    await sleep(1000);
-    const vals = [];
-    for (const dy of [600, 700, 800]) {
-      sh(`input stylus swipe 600 ${dy} 1200 ${dy + 20} 400`);
-      await sleep(1500);
-      const raw = adbRaw("exec-out", "screencap"), w = raw.readUInt32LE(0), at = raw.length - w * raw.readUInt32LE(4) * 4;
-      let n = 0;
-      for (let y = 560; y < 860; y++) for (let x = 580; x < 1220; x++) { const i = at + (y * w + x) * 4; n += raw[i] > 150 && raw[i + 1] > 150 && raw[i + 2] > 150; }
-      vals.push(`${await strokes()} strokes ${n} px`);
+    await sleep(2500);
+    const a = await ink();
+    const y = 650 + 20 * Object.keys(variants).indexOf(name);
+    sh(`input stylus swipe 600 ${y} 1200 ${y} 1000`);
+    await sleep(1200);
+    const b = await ink();
+    let c = "";
+    if (name.startsWith("nudge")) {
+      sh("input keyevent HOME"); await sleep(1500); launch(); await sleep(2000);
+      c = ` | after Home and back ${await ink()}`;
     }
-    shot("chrome");
-    return vals.join(" | ");
-  });
+    say(`${name}: ${await strokes()} strokes | loaded ink ${a} | after a stroke ${b}${c}`);
+    shot(name.replace(/\W+/g, "-"));
+    await cdp("Page.removeScriptToEvaluateOnNewDocument", { identifier });
+    await sleep(2000);
+  } catch (e) { say(name, "ERROR", e.message); }
 }
-network(true);
 finish();

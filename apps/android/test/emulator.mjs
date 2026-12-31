@@ -149,7 +149,7 @@ async function draw(tool, dy) {
   const shown = await ink();
   const [x, y, w, r] = await js(`(() => { const b = document.querySelector(".page-frame").getBoundingClientRect(); return [b.x, b.y + b.height / 2, b.width, devicePixelRatio]; })()`);
   await js(`window.seen = new Set(); addEventListener("pointerdown", (e) => seen.add(e.pointerType), { capture: true, once: true }); 0`);
-  sh(`input ${tool} swipe ${[x + w * 0.3, y + dy, x + w * 0.7, y + dy + 80].map((v) => Math.round(v * r)).join(" ")} 400`);
+  sh(`input ${tool} swipe ${[x + w * 0.3, y + dy, x + w * 0.7, y + dy + 80].map((v) => Math.round(v * r)).join(" ")} 1500`);
   await until("a new stroke", async () => (await strokes()) > before);
   await sleep(1000); // the pen has rested: the ink has moved from the wet tile to the main canvas
   const now = await ink();
