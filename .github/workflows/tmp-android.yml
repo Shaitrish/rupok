@@ -1,0 +1,69 @@
+name: Temporary Android emulator check
+
+# Throwaway: runs only on the branch tmp/android-emulator. Wraps the v0.2.16
+# web build (the "Web build" run of main) in the Android app and runs
+# apps/android/test/emulator.mjs on emulators.
+
+on:
+  push:
+    branches: [tmp/android-emulator]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  emulator:
+    name: Android API ${{ matrix.api }} (${{ matrix.mode }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { api: 26, arch: x86, mode: old }
+          - { api: 30, arch: x86, mode: old }
+          - { api: 34, arch: x86_64, mode: board }
+          - { api: 35, arch: x86_64, mode: board }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Fetch the web build of v0.2.16
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download 52059354790 -n rupok-web-dist -D dist
+      - name: Build the APK (inspectable)
+        run: |
+          export JAVA_HOME=$JAVA_HOME_21_X64 PATH=$JAVA_HOME_21_X64/bin:$PATH
+          mkdir -p ~/.android
+          [ -f ~/.android/debug.keystore ] || keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -keypass android \
+            -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          apps/android/test/run.sh
+          RUPOK_DEBUG=1 apps/android/build.sh dist
+      - name: Allow KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run on the emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: ${{ matrix.arch }}
+          target: google_apis
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: node apps/android/test/emulator.mjs ${{ matrix.mode }} apps/android/build/Rupok-0.2.16.apk out || (adb logcat -d > out/logcat-end.txt; exit 1)
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: android-${{ matrix.api }}
+          path: out
+          retention-days: 7

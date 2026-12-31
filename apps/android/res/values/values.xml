@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <color name="board">#ECEEF2</color>
+  <color name="icon">#111418</color>
+  <style name="App" parent="android:Theme.Material.Light.NoActionBar">
+    <item name="android:windowBackground">@color/board</item>
+    <item name="android:colorAccent">#20C997</item>
+  </style>
+</resources>
