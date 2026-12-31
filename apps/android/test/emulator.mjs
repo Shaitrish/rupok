@@ -36,6 +36,7 @@ const results = [];
 async function step(name, fn) {
   const t = Date.now();
   try {
+    if (results.length && mode === "board" && !resumed()) launch(); // left open by a step that failed
     const note = await fn();
     results.push([true, name]);
     console.log(`PASS  ${name}${note ? ` (${note})` : ""}  ${((Date.now() - t) / 1000).toFixed(1)} s`);
@@ -53,7 +54,7 @@ async function step(name, fn) {
 function dump() {
   sh("uiautomator dump /sdcard/ui.xml");
   return [...sh("cat /sdcard/ui.xml").matchAll(/<node [^>]*?>/g)].map(([n]) => {
-    const at = (k) => (new RegExp(` ${k}="([^"]*)"`).exec(n)?.[1] ?? "").replaceAll("&quot;", '"').replaceAll("&amp;", "&").replaceAll("&#10;", " ");
+    const at = (k) => (new RegExp(` ${k}=(["'])(.*?)\\1`).exec(n)?.[2] ?? "").replaceAll("&quot;", '"').replaceAll("&amp;", "&").replaceAll("&#10;", " ");
     const [x0, y0, x1, y1] = at("bounds").match(/\d+/g).map(Number);
     return { text: at("text") || at("content-desc"), id: at("resource-id"), x: (x0 + x1) >> 1, y: (y0 + y1) >> 1 };
   });
@@ -75,7 +76,7 @@ function finish() {
   process.exit(bad.length ? 1 : 0);
 }
 
-adb("logcat", "-c");
+try { adb("logcat", "-c"); } catch { /* Android 8 refuses it now and then */ }
 adb("install", "-r", apk);
 console.log(`Android ${sh("getprop ro.build.version.release").trim()}, ${/Current WebView package[^\n]*/.exec(sh("dumpsys webviewupdate"))?.[0] ?? "WebView unknown"}`);
 
@@ -142,6 +143,8 @@ async function draw(tool, dy) {
 const network = (on) => sh(`svc wifi ${on ? "enable" : "disable"}; svc data ${on ? "enable" : "disable"}`);
 
 sh("wm size 1920x1080; wm density 160; settings put system accelerometer_rotation 0"); // a full HD board
+sh("settings put secure show_ime_with_hard_keyboard 1");
+sh("settings put secure immersive_mode_confirmations confirmed"); // Android's own "Viewing full screen" tip, once per device
 network(false);
 await sleep(2000);
 
@@ -152,7 +155,10 @@ await step("starts the first time without internet", async () => {
   if (!resumed()) throw new Error("the app is not in front");
   return js(`rupokPerf.stats().backend + ", " + innerWidth + "x" + innerHeight + ", " + document.querySelector('meta[name="rupok-build"]').content`);
 });
-await js(`localStorage.setItem("rupok.tour", "1"); location.reload(); 0`).catch(() => {});
+// The first-run tour and layout question would cover the page.
+await js(`localStorage.setItem("rupok.tour", "1");
+  localStorage.setItem("rupok.prefs", JSON.stringify({ ...JSON.parse(localStorage.getItem("rupok.prefs") || "{}"), layoutChosen: true }));
+  location.reload(); 0`).catch(() => {});
 await sleep(1500);
 await step("reloads without internet", ready);
 await js(`document.activeElement?.blur(); 0`).catch(() => {});
@@ -188,17 +194,31 @@ await step("opens it again from Android's file screen", async () => {
   const name = file.split("/").pop();
   await ctrl("o");
   await until("the open screen", () => !resumed());
-  await tapNode(new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  await tapNode(new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`)); // not "Preview the file …"
   return until("Opened", async () => /Opened[^|]*/.exec(await status())?.[0]);
 });
 
 await step("turning and resizing the screen keeps the board", async () => {
   await js("window.kept = true");
-  sh("wm size 1080x1920");
-  await until("the new size", () => js("innerHeight > innerWidth"));
-  sh("wm size 1920x1080");
+  try {
+    sh("wm size 1080x1920");
+    await until("the new size", () => js("innerHeight > innerWidth"));
+  } finally {
+    sh("wm size 1920x1080");
+  }
   await until("the old size", () => js("innerWidth > innerHeight"));
   if (!(await js("window.kept"))) throw new Error("the page reloaded");
+});
+await step("the on-screen keyboard does not cover what is typed", async () => {
+  await js(`document.body.insertAdjacentHTML("beforeend", '<input id="probe" style="position:fixed;z-index:99999;left:40%;bottom:8px;width:300px;height:40px">'); 0`);
+  const [x, y] = await js(`(() => { const b = probe.getBoundingClientRect(); return [b.x + 150, b.y + 20].map((v) => Math.round(v * devicePixelRatio)); })()`);
+  const full = await js("innerHeight");
+  sh(`input tap ${x} ${y}`);
+  const small = await until("a shorter page", async () => { const h = await js("innerHeight"); return h < full - 100 && h; });
+  sh("input keyevent 4"); // Back closes the keyboard
+  await until("the full page", async () => (await js("innerHeight")) === full);
+  await js("probe.remove()");
+  return `${full} -> ${small} px`;
 });
 await step("Back stays in the class", async () => {
   sh("input keyevent 4");
