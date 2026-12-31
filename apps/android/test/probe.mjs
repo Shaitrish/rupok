@@ -134,7 +134,9 @@ const status = () => js(`[...document.querySelectorAll("[role=status]")].map((e)
 /** Light pixels on the dark page, from the screen itself: strokes the engine
  * has but the screen does not show would fool a check of the page. */
 async function ink() {
-  const [x0, y0, x1, y1] = await js(`(() => { const b = document.querySelector(".page-frame").getBoundingClientRect(); return [b.x + 20, b.y + 20, b.right - 20, b.bottom - 20].map((v) => Math.round(v * devicePixelRatio)); })()`);
+  const [x0, y0, x1, y1] = await js(`(() => {
+    if (!document.getElementById("no-toasts")) document.head.insertAdjacentHTML("beforeend", '<style id="no-toasts">[role=status]{opacity:0!important}</style>'); // toasts are light too
+    const b = document.querySelector(".page-frame").getBoundingClientRect(); return [b.x + 20, b.y + 20, b.right - 20, b.bottom - 20].map((v) => Math.round(v * devicePixelRatio)); })()`);
   const raw = adbRaw("exec-out", "screencap"); // header, then RGBA rows
   const w = raw.readUInt32LE(0), at = raw.length - w * raw.readUInt32LE(4) * 4;
   let n = 0;
@@ -181,96 +183,109 @@ await cdp("Input.dispatchKeyEvent", { type: "keyDown", key: "p", code: "KeyP", t
 await cdp("Input.dispatchKeyEvent", { type: "keyUp", key: "p", code: "KeyP", windowsVirtualKeyCode: 80 });
 
 
-const px = async (ms) => { const o = []; let t = 0; for (const at of ms) { await sleep(at - t); t = at; o.push(`${at}ms:${await ink()}`); } return o.join(" "); };
-const stats = () => js(`(() => { const s = rupokPerf.stats(); return "strokes " + s.strokes + " main " + s.mainFrames + " tile " + s.tileFrames + " kind " + rupokPerf.frameKind(); })()`);
+const api = Number(sh("getprop ro.build.version.sdk"));
+const say = (...a) => console.log("PROBE", ...a);
 const shot = (n) => writeFileSync(join(out, `probe-${n}.png`), adbRaw("exec-out", "screencap", "-p"));
-async function mouse(dy) {
-  const [x, y, w] = await js(`(() => { const b = document.querySelector(".page-frame").getBoundingClientRect(); return [b.x, b.y + b.height / 2, b.width]; })()`);
-  const ev = (type, k) => cdp("Input.dispatchMouseEvent", { type, x: x + w * (0.3 + 0.4 * k), y: y + dy + 60 * k, button: "left", buttons: type === "mouseReleased" ? 0 : 1, clickCount: 1 });
-  await ev("mousePressed", 0);
-  for (let i = 1; i <= 12; i++) await ev("mouseMoved", i / 12);
-  await ev("mouseReleased", 1);
-}
-// What the main canvas really holds, read in the frame that drew it.
-const readback = () => js(`new Promise((ok) => {
-  rupokPerf.fullFrame();
-  const c = document.querySelector("canvas.ink"), d = document.createElement("canvas");
-  let left = 6, best = 0;
-  const go = () => setTimeout(() => requestAnimationFrame(() => {
-    rupokPerf.fullFrame();
-    d.width = c.width; d.height = c.height;
-    const g = d.getContext("2d"); g.drawImage(c, 0, 0);
-    const p = g.getImageData(0, 0, d.width, d.height).data;
-    let n = 0; for (let i = 0; i < p.length; i += 4) n += p[i + 3] > 100 && p[i] > 150;
-    best = Math.max(best, n);
-    --left ? go() : ok(best);
-  }), 0);
-  go();
-})`);
-async function trial(name, dy) {
-  try {
-    console.log(`PROBE ${name}: before ${await ink()} | ${await stats()}`);
-    await mouse(dy);
-    console.log(`PROBE ${name}: after stroke ${await px([100, 600, 1500, 3000])} | ${await stats()}`);
-    shot(`${name}-stroke`);
-    console.log(`PROBE ${name}: main canvas holds ${await readback()} light px | then screen ${await px([500, 1500])} | ${await stats()}`);
-    shot(`${name}-full`);
-  } catch (e) { console.log(`PROBE ${name}: ${e.message}`); }
-}
-async function prefs(p) {
-  await js(`localStorage.setItem("rupok.prefs", JSON.stringify({ ...JSON.parse(localStorage.getItem("rupok.prefs") || "{}"), ...${JSON.stringify(p)} })); location.reload(); 0`).catch(() => {});
-  await sleep(1500);
-  await ready();
-  await sleep(1500);
-}
-/** WebGL without Rupok: a white square on a clear canvas over the page. */
-async function plain(name, body) {
-  try {
-    await js(`(() => {
-      document.getElementById("plain")?.remove();
-      const c = document.createElement("canvas"); c.id = "plain"; c.width = 1600; c.height = 700;
-      c.style.cssText = "position:fixed;left:160px;top:60px;z-index:99999;pointer-events:none";
-      document.body.append(c);
-      const gl = c.getContext("webgl2", { antialias: false });
-      const square = () => { gl.disable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.SCISSOR_TEST); gl.scissor(300, 200, 100, 100); gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT); };
-      ${body}
-    })()`);
-    console.log(`PROBE plain ${name}: ${await px([300, 1500, 3000])}`);
-    shot(`plain-${name}`);
-  } catch (e) { console.log(`PROBE plain ${name}: ${e.message}`); }
-}
-console.log(`PROBE GL: ${/GLES:[^\n]*/.exec(sh("dumpsys SurfaceFlinger"))?.[0]}`);
-await sleep(2000);
-await trial("app-default", -120);
-await trial("app-default-2nd", 0);
-await prefs({ wetLayer: "off" });
-await trial("app-no-tile", 100);
-await prefs({ wetLayer: "medium" });
-await js(`rupokBoardOp && 0`).catch(() => {});
-await js(`document.querySelector("canvas.ink").style.visibility = document.querySelector("canvas.ink-wet").style.visibility = "hidden"; 0`);
-await plain("once", "requestAnimationFrame(square);");
-await plain("5-frames", "let n = 0; const f = () => { square(); if (++n < 5) requestAnimationFrame(f); }; requestAnimationFrame(f);");
-await plain("blit", `const rb = gl.createRenderbuffer(), fb = gl.createFramebuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, rb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.RGBA8, 1600, 700);
-  requestAnimationFrame(() => { gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, rb); square(); gl.disable(gl.SCISSOR_TEST);
-  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fb); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null); gl.blitFramebuffer(0, 0, 1600, 700, 0, 700, 1600, 0, gl.COLOR_BUFFER_BIT, gl.NEAREST); });`);
+const safe = async (n, f) => { try { say(n, await f()); } catch (e) { say(n, "ERROR", e.message); } };
+await sleep(1500);
 
-// The same board in Chrome on the same device.
-try {
-  sh(`echo "chrome --disable-fre --no-first-run --no-default-browser-check" > /data/local/tmp/chrome-command-line; am set-debug-app --persistent com.android.chrome`);
-  network(true);
-  await sleep(6000);
-  sh("am force-stop com.android.chrome; am start -a android.intent.action.VIEW -d https://rupok.app/board/ com.android.chrome");
-  adb("forward", "tcp:9333", "localabstract:chrome_devtools_remote");
-  ws.close();
-  const page = await until("Chrome's page", async () => (await (await fetch("http://127.0.0.1:9333/json")).json()).find((p) => p.type === "page" && p.url.startsWith("https://rupok.app/board/")), 60000);
-  ws = new WebSocket(page.webSocketDebuggerUrl);
-  await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
-  ws.onmessage = ({ data }) => { const m = JSON.parse(data); waiting.get(m.id)?.(m); waiting.delete(m.id); };
-  await ready();
-  console.log("PROBE chrome: " + (await js("navigator.userAgent")));
-  await js(`localStorage.setItem("rupok.tour", "1"); localStorage.setItem("rupok.device", '{"setupDone":true}'); 0`);
-  await prefs({ layoutChosen: true });
-  await trial("chrome-default", -60);
-} catch (e) { console.log(`PROBE chrome: ${e.message}`); shot("chrome-failed"); }
+// 1. What the page gets for a swipe.
+await js(`window.ev = []; for (const t of ["pointerdown","pointermove","pointerup","pointercancel","touchcancel","lostpointercapture"]) addEventListener(t, (e) => ev.push([t.slice(0, 13), Math.round(e.clientX ?? -1), e.pointerType ?? "", +(e.width ?? 0).toFixed(1), +(e.pressure ?? 0).toFixed(2), e.isTrusted, Math.round(e.timeStamp), e.getCoalescedEvents ? e.getCoalescedEvents().length : 0]), true); 0`);
+const swipes = [["touchscreen", 400, -200], ["touchscreen", 1500, -140], ["stylus", 400, -80], ["touchscreen", 400, -20]];
+for (const [tool, ms, dy] of swipes) {
+  await safe(`swipe ${tool} ${ms}ms`, async () => {
+    const n0 = await strokes(), i0 = await ink();
+    const [x, y, w] = await js(`(() => { ev.length = 0; const b = document.querySelector(".page-frame").getBoundingClientRect(); return [b.x, b.y + b.height / 2, b.width]; })()`);
+    const a = Math.round(x + w * 0.3), b = Math.round(x + w * 0.7);
+    sh(`input ${tool} swipe ${a} ${Math.round(y + dy)} ${b} ${Math.round(y + dy + 20)} ${ms}`);
+    await sleep(1500);
+    const e = await js("ev");
+    const moves = e.filter((v) => v[0] === "pointermove");
+    return `${a}->${b} | strokes ${n0}->${await strokes()} ink ${i0}->${await ink()} | moves ${moves.length} last x ${moves.at(-1)?.[1]} coalesced ${moves.reduce((s, v) => s + v[7], 0)} | ${JSON.stringify(e.filter((v) => v[0] !== "pointermove"))} | first moves ${JSON.stringify(moves.slice(0, 3))}`;
+  });
+}
+shot("swipes");
+await safe("gesture prefs", () => js(`JSON.stringify({ g: localStorage.getItem("rupok.gestures"), d: localStorage.getItem("rupok.device") })`));
+
+// 2. The page-to-app link.
+await cdp("Page.addScriptToEvaluateOnNewDocument", { source: `window.msgs = []; addEventListener("message", (e) => msgs.push([String(typeof e.data === "string" ? e.data : JSON.stringify(e.data)).slice(0, 40), e.source === null ? "null" : e.source === window ? "self" : typeof e.source, e.origin, e.ports.length]), true);` });
+await js("location.reload(); 0").catch(() => {});
+await sleep(1500);
+await ready();
+await sleep(1500);
+await safe("messages", () => js("JSON.stringify([window.__rupokShell, msgs.slice(0, 10)])"));
+await safe("save", async () => {
+  await js(`window.errs = []; addEventListener("unhandledrejection", (e) => errs.push(String(e.reason))); 0`);
+  await ctrl("s");
+  await sleep(3000);
+  const r = `in front ${resumed()} | ${await status()} | ${await js("errs.join()")} | ${adb("logcat", "-d").split("\n").filter((l) => /CREATE_DOCUMENT/.test(l)).length} file screens`;
+  shot("save");
+  if (!resumed()) { launch(); await sleep(1000); }
+  return r;
+});
+
+// 3. Android 14: which change makes the ink canvas show.
+if (api === 34) {
+  await cdp("LayerTree.enable").catch(() => {});
+  const fresh = async () => { await js("location.reload(); 0").catch(() => {}); await sleep(1500); await ready(); await sleep(2000); };
+  await fresh();
+  await safe("children", () => js(`JSON.stringify([...document.querySelector("canvas.ink").parentElement.children].map((e) => { const s = getComputedStyle(e); return [e.tagName, String(e.className).slice(0, 24), s.position, s.zIndex, s.transform.slice(0, 30), s.willChange]; }))`));
+  await safe("canvas", () => js(`(() => { const c = document.querySelector("canvas.ink"), r = c.getBoundingClientRect(); return [c.width, c.height, r.x, r.y, r.width, r.height, rupokPerf.stats().strokes].join(); })()`));
+  await safe("baseline after reload", ink);
+  const tries = {
+    "will-change": `document.querySelector("canvas.ink").style.willChange = "transform"`,
+    "translateZ": `document.querySelector("canvas.ink").style.transform = "translateZ(0)"`,
+    "opacity .999": `document.querySelector("canvas.ink").style.opacity = ".999"`,
+    "display off-on": `(async () => { const c = document.querySelector("canvas.ink"); c.style.display = "none"; await new Promise((r) => setTimeout(r, 200)); c.style.display = ""; })()`,
+    "size nudge": `(async () => { const b = document.querySelector("canvas.ink").parentElement; b.style.right = "2px"; await new Promise((r) => setTimeout(r, 400)); b.style.right = ""; })()`,
+  };
+  for (const [name, code] of Object.entries(tries)) {
+    await safe(name, async () => {
+      await fresh();
+      const a = await ink();
+      await js(`${code}; 0`);
+      await sleep(700);
+      const b = await ink();
+      await js("rupokPerf.fullFrame(); 0");
+      await sleep(700);
+      const c = await ink();
+      sh("input stylus swipe 600 700 1200 720 400");
+      await sleep(1500);
+      return `before ${a} | after ${b} | with a new frame ${c} | after another stroke ${await ink()}`;
+    });
+  }
+  shot("nudge");
+  // The same board in Chrome 113 on the same device.
+  await safe("chrome", async () => {
+    sh(`echo "chrome --disable-fre --no-first-run --no-default-browser-check" > /data/local/tmp/chrome-command-line; am set-debug-app --persistent com.android.chrome; pm grant com.android.chrome android.permission.POST_NOTIFICATIONS`);
+    network(true);
+    await sleep(6000);
+    sh("am force-stop com.android.chrome; am start -a android.intent.action.VIEW -d https://rupok.app/board/ com.android.chrome");
+    adb("forward", "tcp:9333", "localabstract:chrome_devtools_remote");
+    ws.close();
+    const page = await until("Chrome's page", async () => (await (await fetch("http://127.0.0.1:9333/json")).json()).find((p) => p.type === "page" && p.url.startsWith("https://rupok.app/board/")), 60000);
+    ws = new WebSocket(page.webSocketDebuggerUrl);
+    await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
+    ws.onmessage = ({ data }) => { const m = JSON.parse(data); waiting.get(m.id)?.(m); waiting.delete(m.id); };
+    await ready();
+    await js(`localStorage.setItem("rupok.tour", "1"); localStorage.setItem("rupok.device", '{"setupDone":true}'); localStorage.setItem("rupok.prefs", '{"layoutChosen":true}'); 0`);
+    await js("location.reload(); 0").catch(() => {});
+    await sleep(2000);
+    await ready();
+    await tapNode(/^No thanks$/).catch(() => {});
+    await sleep(1000);
+    const vals = [];
+    for (const dy of [600, 700, 800]) {
+      sh(`input stylus swipe 600 ${dy} 1200 ${dy + 20} 400`);
+      await sleep(1500);
+      const raw = adbRaw("exec-out", "screencap"), w = raw.readUInt32LE(0), at = raw.length - w * raw.readUInt32LE(4) * 4;
+      let n = 0;
+      for (let y = 560; y < 860; y++) for (let x = 580; x < 1220; x++) { const i = at + (y * w + x) * 4; n += raw[i] > 150 && raw[i + 1] > 150 && raw[i + 2] > 150; }
+      vals.push(`${await strokes()} strokes ${n} px`);
+    }
+    shot("chrome");
+    return vals.join(" | ");
+  });
+}
 network(true);
 finish();

@@ -134,7 +134,9 @@ const status = () => js(`[...document.querySelectorAll("[role=status]")].map((e)
 /** Light pixels on the dark page, from the screen itself: strokes the engine
  * has but the screen does not show would fool a check of the page. */
 async function ink() {
-  const [x0, y0, x1, y1] = await js(`(() => { const b = document.querySelector(".page-frame").getBoundingClientRect(); return [b.x + 20, b.y + 20, b.right - 20, b.bottom - 20].map((v) => Math.round(v * devicePixelRatio)); })()`);
+  const [x0, y0, x1, y1] = await js(`(() => {
+    if (!document.getElementById("no-toasts")) document.head.insertAdjacentHTML("beforeend", '<style id="no-toasts">[role=status]{opacity:0!important}</style>'); // toasts are light too
+    const b = document.querySelector(".page-frame").getBoundingClientRect(); return [b.x + 20, b.y + 20, b.right - 20, b.bottom - 20].map((v) => Math.round(v * devicePixelRatio)); })()`);
   const raw = adbRaw("exec-out", "screencap"); // header, then RGBA rows
   const w = raw.readUInt32LE(0), at = raw.length - w * raw.readUInt32LE(4) * 4;
   let n = 0;

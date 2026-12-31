@@ -26,9 +26,8 @@ jobs:
       matrix:
         include:
           - { api: 34, arch: x86_64, mode: probe, gpu: swiftshader_indirect }
-          - { api: 34, arch: x86_64, mode: probe, gpu: swangle_indirect }
-          - { api: 35, arch: x86_64, mode: board, gpu: swiftshader_indirect }
-          - { api: 36, arch: x86_64, mode: board, gpu: swiftshader_indirect }
+          - { api: 35, arch: x86_64, mode: probe, gpu: swiftshader_indirect }
+          - { api: 36, arch: x86_64, mode: probe, gpu: swiftshader_indirect }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
