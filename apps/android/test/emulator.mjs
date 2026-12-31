@@ -131,14 +131,28 @@ async function ctrl(key) {
 const ready = () => until("the board", () => js(`!!document.querySelector("canvas.ink") && !document.querySelector(".loading") && !!window.rupokPerf`), 90000);
 const strokes = () => js("rupokPerf.stats().strokes");
 const status = () => js(`[...document.querySelectorAll("[role=status]")].map((e) => e.innerText).join(" | ")`);
+/** Light pixels on the dark page, from the screen itself: strokes the engine
+ * has but the screen does not show would fool a check of the page. */
+async function ink() {
+  const [x0, y0, x1, y1] = await js(`(() => { const b = document.querySelector(".page-frame").getBoundingClientRect(); return [b.x + 20, b.y + 20, b.right - 20, b.bottom - 20].map((v) => Math.round(v * devicePixelRatio)); })()`);
+  const raw = adbRaw("exec-out", "screencap"); // header, then RGBA rows
+  const w = raw.readUInt32LE(0), at = raw.length - w * raw.readUInt32LE(4) * 4;
+  let n = 0;
+  for (let y = y0; y < y1; y++) for (let i = at + (y * w + x0) * 4, end = at + (y * w + x1) * 4; i < end; i += 4) n += raw[i] > 150 && raw[i + 1] > 150 && raw[i + 2] > 150;
+  return n;
+}
 /** Draw across the page with `adb shell input`: real Android touch events. */
 async function draw(tool, dy) {
   const before = await strokes();
+  const shown = await ink();
   const [x, y, w, r] = await js(`(() => { const b = document.querySelector(".page-frame").getBoundingClientRect(); return [b.x, b.y + b.height / 2, b.width, devicePixelRatio]; })()`);
   await js(`window.seen = new Set(); addEventListener("pointerdown", (e) => seen.add(e.pointerType), { capture: true, once: true }); 0`);
   sh(`input ${tool} swipe ${[x + w * 0.3, y + dy, x + w * 0.7, y + dy + 80].map((v) => Math.round(v * r)).join(" ")} 400`);
   await until("a new stroke", async () => (await strokes()) > before);
-  return js("[...seen].join()");
+  await sleep(1000); // the pen has rested: the ink has moved from the wet tile to the main canvas
+  const now = await ink();
+  if (now < shown + 200) throw new Error(`the stroke is not on the screen (${shown} -> ${now} light pixels)`);
+  return `${await js("[...seen].join()")}, ${shown} -> ${now} light pixels`;
 }
 const network = (on) => sh(`svc wifi ${on ? "enable" : "disable"}; svc data ${on ? "enable" : "disable"}`);
 
@@ -155,8 +169,9 @@ await step("starts the first time without internet", async () => {
   if (!resumed()) throw new Error("the app is not in front");
   return js(`rupokPerf.stats().backend + ", " + innerWidth + "x" + innerHeight + ", " + document.querySelector('meta[name="rupok-build"]').content`);
 });
-// The first-run tour and layout question would cover the page.
+// The first-run tour, layout question and touch set-up would cover the page.
 await js(`localStorage.setItem("rupok.tour", "1");
+  localStorage.setItem("rupok.device", JSON.stringify({ ...JSON.parse(localStorage.getItem("rupok.device") || "{}"), setupDone: true }));
   localStorage.setItem("rupok.prefs", JSON.stringify({ ...JSON.parse(localStorage.getItem("rupok.prefs") || "{}"), layoutChosen: true }));
   location.reload(); 0`).catch(() => {});
 await sleep(1500);
@@ -258,6 +273,7 @@ await step("starts again without internet, with the lesson", async () => {
   await connect();
   await ready();
   const n = await until("the strokes", strokes);
+  await until("the strokes on the screen", async () => (await ink()) > 200 && !(await js(`!!document.querySelector(".scrim")`)));
   return `${n} strokes, updater ${await js("!!navigator.serviceWorker.controller")}`;
 });
 await step("no crash, no page errors", () => {
