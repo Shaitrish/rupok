@@ -45,6 +45,16 @@
   // Without them the board downloads instead, which the code below handles.
   for (const picker of ["showSaveFilePicker", "showOpenFilePicker", "showDirectoryPicker"]) window[picker] = undefined;
 
+  // WebView 113 stops showing the ink canvas once the wet-ink canvas exists,
+  // until the ink canvas has been resized. So resize it once, by a pixel.
+  const start = setInterval(() => {
+    const board = window.rupokPerf && document.querySelector("canvas.ink")?.parentElement;
+    if (!board) return;
+    clearInterval(start);
+    board.style.right = "1px";
+    requestAnimationFrame(() => requestAnimationFrame(() => (board.style.right = "")));
+  }, 50);
+
   const click = HTMLAnchorElement.prototype.click;
   HTMLAnchorElement.prototype.click = function () {
     if (!port || !this.download || !this.href.startsWith("blob:")) return click.call(this);

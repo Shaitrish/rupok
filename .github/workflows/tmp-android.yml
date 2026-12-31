@@ -25,7 +25,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { api: 34, arch: x86_64, mode: probe, gpu: swiftshader_indirect }
+          - { api: 26, arch: x86, mode: old, gpu: swiftshader_indirect }
+          - { api: 30, arch: x86_64, mode: old, gpu: swiftshader_indirect }
+          - { api: 34, arch: x86_64, mode: board, gpu: swiftshader_indirect }
           - { api: 35, arch: x86_64, mode: board, gpu: swiftshader_indirect }
           - { api: 36, arch: x86_64, mode: board, gpu: swiftshader_indirect }
     steps:
@@ -66,18 +68,3 @@ jobs:
           name: android-${{ matrix.api }}-${{ matrix.gpu }}
           path: out
           retention-days: 7
-  desktop:
-    name: Desktop Chrome by version
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-      - run: |
-          for v in 113.0.5672.63 114.0.5735.90 124.0.6367.207; do
-            curl -sfLo c.zip "https://storage.googleapis.com/chrome-for-testing-public/$v/linux64/chrome-linux64.zip" || { echo "PROBE desktop $v: no download"; continue; }
-            rm -rf "./chrome-$v"; unzip -q c.zip -d "chrome-$v"
-            timeout 200 node apps/android/test/desktop.mjs "$PWD/chrome-$v/chrome-linux64/chrome" "$v" || echo "PROBE desktop $v: failed"
-          done

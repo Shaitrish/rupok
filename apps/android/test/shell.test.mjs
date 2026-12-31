@@ -15,7 +15,7 @@ function page() {
   }
   const files = new Map();
   const window = { addEventListener: (_t, f) => listeners.push(f), showSaveFilePicker() {} };
-  const ctx = vm.createContext({ window, HTMLAnchorElement, btoa, console, Uint8Array, fetch: async (u) => ({ blob: async () => files.get(u) }) });
+  const ctx = vm.createContext({ window, HTMLAnchorElement, btoa, console, Uint8Array, setInterval() {}, fetch: async (u) => ({ blob: async () => files.get(u) }) });
   const send = (e) => listeners.forEach((f) => f({ stopImmediatePropagation() {}, source: null, ports: [], ...e }));
   return { run: () => vm.runInContext(code, ctx), window, send, HTMLAnchorElement, files, native };
 }
